@@ -1,6 +1,23 @@
 # Trainings Hub
 
-Persönliche Trainings-App. Die Daten kommen direkt von [Intervals.icu](https://intervals.icu)
-über einen persönlichen API-Schlüssel, der nur im Browser des jeweiligen Geräts gespeichert wird.
+Persönliche Trainings- und Erholungs-App. Alle Daten kommen direkt von
+[Intervals.icu](https://intervals.icu) über einen persönlichen API-Schlüssel,
+der nur im Browser des jeweiligen Geräts gespeichert wird. Kein Server, kein Konto, keine KI.
 
-Installierbar als App (PWA): Seite im Browser öffnen → "Zum Startbildschirm hinzufügen".
+Installierbar als App (PWA): Seite im Browser öffnen, dann „Zum Startbildschirm hinzufügen".
+
+## Was berechnet wird
+
+| Kennzahl | Grundlage |
+|---|---|
+| Erholung 0–100 | HRV (lnRMSSD) 50 %, Ruhepuls 25 %, Schlaf 25 %, jeweils als z-Wert gegen die eigene 60-Tage-Basislinie |
+| Tagesbelastung 0–21 | logarithmische Skala aus Tageslast ÷ Fitness, angelehnt an Borg/Whoop |
+| Tagesziel | aus der Erholung abgeleitete erlaubte Tageslast |
+| HRV-Status | 60-Tage-Basislinie ± SWC (0,5 × Streuung), Methode HRV4Training |
+| Fitness / Ermüdung / Form | CTL 42 Tage, ATL 7 Tage, Form = CTL − ATL (Intervals.icu) |
+| Belastungsverhältnis | ACWR = ATL ÷ CTL, Zielkorridor 0,8–1,3 |
+| Monotonie | nach Foster: Mittel ÷ Streuung der Tageslast über 7 Tage |
+| VO2max | drei Verfahren: Radleistung, Uth-Formel, HUNT-Gleichung |
+| Fitness-Alter | HUNT3-Referenzwerte nach Nes u. a. |
+
+Jede Zahl lässt sich in der App antippen; dort steht der vollständige Rechenweg.
