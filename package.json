@@ -13,15 +13,19 @@
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "@tanstack/query-sync-storage-persister": "^5.108.9",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-query-persist-client": "^5.108.9",
     "date-fns": "^4.4.0",
     "framer-motion": "^15.0.3",
+    "html-to-image": "^1.11.13",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

@@ -7,6 +7,10 @@ interface UiState {
   tab: TabId
   date: Date
   notice: string | null
+  journalOpen: boolean
+  workoutId: string | null
+  setJournalOpen: (open: boolean) => void
+  openWorkout: (id: string | null) => void
   setTab: (tab: TabId) => void
   notify: (msg: string) => void
   shiftDate: (days: number) => void
@@ -17,6 +21,10 @@ export const useUi = create<UiState>((set) => ({
   tab: 'overview',
   date: startOfDay(new Date()),
   notice: null,
+  journalOpen: false,
+  workoutId: null,
+  setJournalOpen: (journalOpen) => set({ journalOpen }),
+  openWorkout: (workoutId) => set({ workoutId }),
   setTab: (tab) => set({ tab }),
   notify: (msg) => {
     set({ notice: msg })

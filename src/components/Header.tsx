@@ -3,6 +3,7 @@ import { de } from 'date-fns/locale'
 import { motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, NotebookPen, RefreshCw, Share2 } from 'lucide-react'
 import { tick } from '../lib/haptics'
+import { shareElement } from '../lib/share'
 import { isTodaySelected, useUi } from '../store/uiStore'
 
 interface Props {
@@ -21,7 +22,17 @@ const iconBtn =
   'grid h-10 w-10 place-items-center rounded-full text-text active:bg-line/70 transition-colors disabled:opacity-30'
 
 export function Header({ syncing, lastSync, onRefresh }: Props) {
-  const { date, shiftDate, resetDate, notify } = useUi()
+  const { date, shiftDate, resetDate, notify, setJournalOpen } = useUi()
+  const share = async () => {
+    const el = document.getElementById('share-card')
+    if (!el) return notify('Teilen nur in der Übersicht')
+    try {
+      const r = await shareElement(el, `fitness-hub-${format(date, 'yyyy-MM-dd')}.png`)
+      if (r === 'downloaded') notify('Bild gespeichert')
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') notify('Teilen fehlgeschlagen')
+    }
+  }
   const today = isTodaySelected(date)
 
   return (
@@ -67,10 +78,10 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
 
         {/* Rechts: Share + Journal */}
         <div className="flex items-center justify-self-end">
-          <button type="button" className={iconBtn} onClick={() => (tick(), notify('Teilen kommt in Paket 3'))} aria-label="Teilen">
+          <button type="button" className={iconBtn} onClick={() => (tick(), void share())} aria-label="Teilen">
             <Share2 size={18} />
           </button>
-          <button type="button" className={iconBtn} onClick={() => (tick(), notify('Journal kommt in Paket 3'))} aria-label="Journal">
+          <button type="button" className={iconBtn} onClick={() => (tick(), setJournalOpen(true))} aria-label="Journal">
             <NotebookPen size={18} />
           </button>
         </div>

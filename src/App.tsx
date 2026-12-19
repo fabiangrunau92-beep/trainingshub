@@ -5,6 +5,7 @@ import { useIntervals } from './api/queries'
 import { ApiKeyCard } from './components/ApiKeyCard'
 import { BottomNav } from './components/BottomNav'
 import { Header } from './components/Header'
+import { JournalSheet } from './components/JournalSheet'
 import { PullToRefresh } from './components/PullToRefresh'
 import { useSettings } from './store/settingsStore'
 import { useUi, type TabId } from './store/uiStore'
@@ -71,6 +72,7 @@ export default function App() {
         </PullToRefresh>
       </main>
       <BottomNav />
+      <JournalSheet />
       <AnimatePresence>
         {notice && (
           <motion.div
