@@ -8,6 +8,14 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: '#000000',
   },
+  plugins: {
+    // Android 15 Edge-to-Edge: Insets als CSS env(safe-area-inset-*) bereitstellen
+    SystemBars: {
+      insetsHandling: 'css',
+      style: 'DARK',
+      initialViewportFitValueHint: 'cover',
+    },
+  },
 }
 
 export default config
