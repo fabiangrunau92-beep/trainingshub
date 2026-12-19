@@ -1,15 +1,16 @@
 import { motion } from 'framer-motion'
-import { Activity as ActIcon, ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import { useDayActivities, useDayMetrics, useIntervals, useSeries } from '../api/queries'
+import { ActivityList } from '../components/ActivityList'
 import { Card, Skeleton } from '../components/Card'
 import { Ring } from '../components/Ring'
 import { Sparkline } from '../components/Sparkline'
-import { de1, hm, typeDe } from '../lib/format'
+import { de1, hm } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { isoDay } from '../api/intervals'
 import { useJournal } from '../store/journalStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
-import { activityLoad, strainFromLoad, type DayMetrics } from '../utils/biometricsEngine'
+import type { DayMetrics } from '../utils/biometricsEngine'
 import { coachTip } from '../utils/coach'
 import { colors, recoveryColor } from '../theme/tokens'
 
@@ -46,7 +47,7 @@ const avg = (v: (number | null)[]) => {
 
 export function Overview() {
   const date = useUi((s) => s.date)
-  const { setTab, setJournalOpen, openWorkout } = useUi()
+  const { setTab, setJournalOpen } = useUi()
   const q = useIntervals()
   const m = useDayMetrics(date)
   const s30 = useSeries(date, 31)
@@ -129,33 +130,7 @@ export function Overview() {
         </div>
       </div>
 
-      <Card title="Aktivitäten">
-        {acts.length === 0 ? (
-          <p className="text-sm text-label">Keine Aktivität an diesem Tag.</p>
-        ) : (
-          <ul className="-mx-2">
-            {acts.map((a) => {
-              const load = activityLoad(a)
-              return (
-                <li key={a.id}>
-                  <button type="button" onClick={() => (tick(), openWorkout(a.id))} className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 text-left active:bg-line/60">
-                    <span className="num grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 text-xs" style={{ borderColor: colors.strain }}>
-                      {load != null ? de1(strainFromLoad(load)) : <ActIcon size={16} />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{a.name || typeDe(a.type)}</span>
-                      <span className="block text-xs text-label">
-                        {typeDe(a.type)} · {a.start.slice(11, 16)} · {hm(a.durationSec)} h{a.avgHr ? ` · Ø ${Math.round(a.avgHr)} bpm` : ''}
-                      </span>
-                    </span>
-                    <ChevronRight size={16} className="text-label" />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Card>
+      <ActivityList acts={acts} />
 
       <button
         type="button"

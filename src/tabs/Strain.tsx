@@ -1,0 +1,51 @@
+import { useDayActivities, useDayMetrics } from '../api/queries'
+import { ActivityList } from '../components/ActivityList'
+import { Card } from '../components/Card'
+import { Ring } from '../components/Ring'
+import { ZoneBars } from '../components/ZoneBars'
+import { de1 } from '../lib/format'
+import { useUi } from '../store/uiStore'
+import { colors, recoveryColor } from '../theme/tokens'
+
+export function Strain() {
+  const date = useUi((s) => s.date)
+  const m = useDayMetrics(date)
+  const acts = useDayActivities(date)
+  const zones = acts.reduce<number[]>((z, a) => {
+    a.hrZoneSecs?.forEach((s, i) => (z[i] = (z[i] ?? 0) + s))
+    return z
+  }, [])
+  const t = m?.target
+  const state = !m || !t ? null : m.strain < t[0] ? `Noch ${de1(t[0] - m.strain)} bis zum Zielbereich.` : m.strain > t[1] ? 'Über dem Ziel – Erholung einplanen.' : 'Im Zielbereich.'
+  return (
+    <div className="space-y-3">
+      <Card>
+        <div className="flex flex-col items-center">
+          <Ring
+            progress={m ? m.strain / 21 : null}
+            color={colors.strain}
+            value={m ? de1(m.strain) : '–'}
+            label="Tages-Strain (0–21)"
+            size={180}
+            stroke={13}
+            band={t ? [t[0] / 21, t[1] / 21] : null}
+          />
+          {t && m?.recovery != null && (
+            <p className="mt-3 text-center text-sm">
+              Ziel <span className="num">{de1(t[0])}–{de1(t[1])}</span> bei Erholung{' '}
+              <span className="num" style={{ color: recoveryColor(m.recovery) }}>{m.recovery} %</span>
+              <br />
+              <span className="text-label">{state}</span>
+            </p>
+          )}
+          {!t && <p className="mt-3 text-sm text-label">Ziel-Strain braucht einen Erholungswert.</p>}
+        </div>
+        <p className="mt-3 text-[11px] text-label">Strain = 6,2 × ln(1 + Load / 22), max. 21. Load aus Intervals.icu, sonst aus HF-Zonen.</p>
+      </Card>
+      <Card title="Herzfrequenz-Zonen heute">
+        <ZoneBars secs={zones.length ? zones : null} />
+      </Card>
+      <ActivityList acts={acts} />
+    </div>
+  )
+}

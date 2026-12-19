@@ -87,7 +87,8 @@ const isoDay = (d: Date) => {
   return z.toISOString().slice(0, 10)
 }
 
-export const SYNC_DAYS = 45
+// 90 T. Trends + 30 T. Baseline-Vorlauf
+export const SYNC_DAYS = 120
 
 export interface IntervalsData {
   wellness: WellnessDay[]
@@ -95,7 +96,7 @@ export interface IntervalsData {
   fetchedAt: number
 }
 
-/** 45 Tage Wellness + Aktivitäten parallel laden */
+/** SYNC_DAYS Tage Wellness + Aktivitäten parallel laden */
 export async function fetchIntervals(key: string, athleteId: string, signal?: AbortSignal): Promise<IntervalsData> {
   const newest = isoDay(new Date())
   const oldest = isoDay(new Date(Date.now() - SYNC_DAYS * 86400000))

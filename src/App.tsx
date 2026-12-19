@@ -6,25 +6,23 @@ import { ApiKeyCard } from './components/ApiKeyCard'
 import { BottomNav } from './components/BottomNav'
 import { Header } from './components/Header'
 import { JournalSheet } from './components/JournalSheet'
+import { WorkoutSheet } from './components/WorkoutSheet'
 import { PullToRefresh } from './components/PullToRefresh'
 import { useSettings } from './store/settingsStore'
 import { useUi, type TabId } from './store/uiStore'
 import { Overview } from './tabs/Overview'
-import { Placeholder } from './tabs/Placeholder'
+import { Coach } from './tabs/Coach'
 import { Recovery } from './tabs/Recovery'
 import { Sleep } from './tabs/Sleep'
+import { Strain } from './tabs/Strain'
 import { easeOutExpo } from './theme/tokens'
 
 const SCREENS: Record<TabId, () => React.JSX.Element> = {
   overview: () => <Overview />,
   sleep: () => <Sleep />,
   recovery: () => <Recovery />,
-  strain: () => (
-    <Placeholder title="Belastung" pkg={5} items={['Strain-Ring 0,0–21,0 mit Ziel-Korridor', 'HF-Zonen', 'Workout-Details']} />
-  ),
-  coach: () => (
-    <Placeholder title="Coach & Trends" pkg={5} items={['Strain vs. Erholung', 'CTL / ATL / TSB', 'Journal-Analyse', 'Backup Export/Import']} />
-  ),
+  strain: () => <Strain />,
+  coach: () => <Coach />,
 }
 
 export default function App() {
@@ -71,6 +69,7 @@ export default function App() {
       </main>
       <BottomNav />
       <JournalSheet />
+      <WorkoutSheet />
       <AnimatePresence>
         {notice && (
           <motion.div
