@@ -20,4 +20,7 @@ Installierbar als App (PWA): Seite im Browser öffnen, dann „Zum Startbildschi
 | VO2max | bis zu vier Verfahren: Radleistung (FTP), Uth-Formel, Jurca-Gleichung (BMI), HUNT-Gleichung (nur mit Taille) |
 | Fitness-Alter | geschätzte VO2max gegen die HUNT3-Referenzwerte nach Nes u. a.; eine Taillenmessung ist nicht nötig |
 
-Jede Zahl lässt sich in der App antippen; dort steht der vollständige Rechenweg.
+| Trainingsstand 0–100 | Mittel aus Grundlage, Aufbau, Konstanz und Balance |
+
+Jede Zahl lässt sich in der App antippen; dort stehen Teilwerte, Einordnung und Empfehlung.
+Die App lädt beim ersten Start 400 Tage und holt danach im Hintergrund bis zu rund fünf Jahre Historie nach.

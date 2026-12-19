@@ -42,8 +42,11 @@ h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em}
   padding:12px var(--pad) 18px;-webkit-overflow-scrolling:touch}
 .view{display:flex;flex-direction:column;gap:12px}
 #banner{padding:0 var(--pad) 4px;flex:0 0 auto}
-.msg{border:1px solid var(--line2);border-left-width:3px;background:var(--card);
-  padding:10px 12px;font-size:13px;line-height:1.4;margin-bottom:8px;border-radius:0 var(--r) var(--r) 0}
+.msg{position:relative;border:1px solid var(--line2);border-left-width:3px;background:var(--card);
+  padding:10px 38px 10px 12px;font-size:13px;line-height:1.4;margin-bottom:8px;border-radius:0 var(--r) var(--r) 0}
+.msg-x{position:absolute;top:6px;right:6px;width:26px;height:26px;display:grid;place-items:center;
+  background:none;border:0;color:var(--mut);cursor:pointer;border-radius:4px}
+.msg-x:active{background:var(--card2);color:var(--tx)}
 .msg.warn{border-left-color:var(--warn)} .msg.bad{border-left-color:var(--bad)}
 .msg.info{border-left-color:var(--info)}
 .msg .btn{margin-top:8px}
@@ -170,8 +173,6 @@ canvas{display:block;width:100%!important}
 .blk h4{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
 .blk p{margin:0 0 7px;font-size:13.5px;line-height:1.5}
 .blk p:last-child{margin-bottom:0}
-.calc{background:#0a0c0f;border:1px solid var(--line);padding:10px 12px;
-  font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cfd6e2;white-space:pre-wrap;overflow-x:auto}
 .kv{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
 .kv:first-child{border-top:0}
 .kv span{color:var(--mut)} .kv b{font-weight:650}

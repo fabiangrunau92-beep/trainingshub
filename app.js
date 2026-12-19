@@ -43,7 +43,7 @@ const S = {
   ath: null, ss: null, w: {}, acts: [],
   wDays: [], loaded: false, busy: false, err: null, stamp: store.get('stamp', 0),
   view: store.get('view', 'today'),
-  range: store.get('range', 90),
+  range: store.get('range', 90), from: null, deep: null,
   sport: store.get('sport', 'all'),
   fenced: 0
 };
@@ -95,46 +95,85 @@ function slimWell(w) {
   };
 }
 
-const SPAN_W = 400, SPAN_A = 400;
+const SPAN_FIRST = 400;            // erste, schnelle Ladung
+const SPAN_MAX = 2000;             // danach im Hintergrund: gut fünf Jahre
+const SPAN_W = SPAN_MAX, SPAN_A = SPAN_MAX;
+function saveActs(acts, from, until) {
+  for (const keep of [acts, acts.slice(-1200), acts.slice(-600)]) {
+    if (store.set('acts', { v: 3, from: keep.length < acts.length ? keep[0].day : from, until, a: keep })) return;
+  }
+}
+function mergeActs(list) {
+  const map = new Map(S.acts.map(x => [x.id, x]));
+  list.forEach(a => { const n = slimAct(a); map.set(n.id, n); });
+  const out = [...map.values()].sort((a, b) => (a.day + a.t) < (b.day + b.t) ? 1 : -1);
+  S.acts = out; S.fenced = out.filter(a => a.fenced).length;
+  return out;
+}
 async function loadAll(force) {
   S.busy = true; S.err = null; paint();
   const today = todayKey();
+  const cached = force ? null : store.get('acts', null);
   try {
     const [ath, ss] = await Promise.all([api('athlete/0'), api('athlete/0/sport-settings').catch(() => null)]);
     S.ath = ath; S.ss = ss;
 
-    const wRaw = await api(`athlete/0/wellness?oldest=${addDays(today, -SPAN_W)}&newest=${today}`);
-    const w = {};
+    const haveFrom = (cached && cached.v === 3 && cached.from) ? cached.from : null;
+    const wFrom = haveFrom || addDays(today, -SPAN_FIRST);
+    const wRaw = await api(`athlete/0/wellness?oldest=${wFrom}&newest=${today}`);
+    const w = force ? {} : Object.assign({}, store.get('well', {}));
     (wRaw || []).forEach(x => { if (x && /^\d{4}-\d\d-\d\d$/.test(x.id)) w[x.id] = slimWell(x); });
     S.w = w;
 
-    const cached = force ? null : store.get('acts', null);
-    let acts = [];
-    if (cached && cached.v === 2 && Array.isArray(cached.a) && cached.a.length) {
+    if (cached && cached.v === 3 && Array.isArray(cached.a) && cached.a.length) {
+      S.acts = cached.a; S.from = cached.from;
       const since = addDays(cached.until || addDays(today, -7), -4);
-      const fresh = await api(`athlete/0/activities?oldest=${since}&newest=${today}`);
-      const map = new Map(cached.a.map(x => [x.id, x]));
-      (fresh || []).forEach(a => { const s = slimAct(a); map.set(s.id, s); });
-      acts = [...map.values()].filter(a => a.day >= addDays(today, -SPAN_A));
+      mergeActs(await api(`athlete/0/activities?oldest=${since}&newest=${today}`) || []);
     } else {
-      const fresh = await api(`athlete/0/activities?oldest=${addDays(today, -SPAN_A)}&newest=${today}`);
-      acts = (fresh || []).map(slimAct);
+      S.from = addDays(today, -SPAN_FIRST);
+      S.acts = [];
+      mergeActs(await api(`athlete/0/activities?oldest=${S.from}&newest=${today}`) || []);
     }
-    acts.sort((a, b) => (a.day + a.t) < (b.day + b.t) ? 1 : -1);
-    S.acts = acts;
-    S.fenced = acts.filter(a => a.fenced).length;
-
-    store.set('acts', { v: 2, until: today, a: acts });
+    saveActs(S.acts, S.from, today);
     store.set('well', w);
     S.stamp = Date.now(); store.set('stamp', S.stamp);
     S.loaded = true;
   } catch (e) {
     S.err = e && e.code ? e : { code: 'net' };
     const ca = store.get('acts', null), cw = store.get('well', null);
-    if (ca && ca.a && !S.acts.length) { S.acts = ca.a; S.fenced = ca.a.filter(a => a.fenced).length; S.loaded = true; }
+    if (ca && ca.a && !S.acts.length) { S.acts = ca.a; S.from = ca.from; S.fenced = ca.a.filter(a => a.fenced).length; S.loaded = true; }
     if (cw && !Object.keys(S.w).length) { S.w = cw; S.loaded = true; }
   }
   S.busy = false; compute(); paint();
+  if (!S.err) deepen();
+}
+
+/* Ältere Jahre nachladen, ohne die Bedienung zu blockieren */
+let deepening = false;
+async function deepen() {
+  if (deepening || !S.key) return;
+  const today = todayKey(), limit = addDays(today, -SPAN_MAX);
+  if (!S.from || S.from <= limit) return;
+  deepening = true;
+  let empty = 0;
+  try {
+    while (S.from > limit) {
+      const to = addDays(S.from, -1), from = addDays(S.from, -400) < limit ? limit : addDays(S.from, -400);
+      S.deep = 'Lade ' + from.slice(0, 4) + ' …'; paint();
+      const [wRaw, aRaw] = await Promise.all([
+        api(`athlete/0/wellness?oldest=${from}&newest=${to}`).catch(() => []),
+        api(`athlete/0/activities?oldest=${from}&newest=${to}`).catch(() => [])
+      ]);
+      (wRaw || []).forEach(x => { if (x && /^\d{4}-\d\d-\d\d$/.test(x.id)) S.w[x.id] = slimWell(x); });
+      mergeActs(aRaw || []);
+      S.from = from;
+      saveActs(S.acts, S.from, today); store.set('well', S.w);
+      if (!(aRaw || []).length && !(wRaw || []).length) { empty++; if (empty >= 2) { S.from = limit; break; } } else empty = 0;
+      compute(); S.deep = null; paint();
+      await new Promise(r => setTimeout(r, 400));
+    }
+  } catch (e) { /* stilles Nachladen */ }
+  S.deep = null; deepening = false; paint();
 }
 
 /* ============================ Stammdaten ============================ */
@@ -254,11 +293,14 @@ function compute() {
   M.fitAge = fitnessAge();
   M.ef = efTrend();
 
+  /* --- Wochen (Grundlage für Stand und Spiel-Ebene) --- */
+  M.weeks = weekRows(80);
+
+  /* --- Trainingsstand --- */
+  M.status = trainingStatus();
+
   /* --- Spiel-Ebene --- */
   M.game = gamify();
-
-  /* --- Wochen --- */
-  M.weeks = weekRows(26);
 }
 
 function recovery(T) {
@@ -434,6 +476,44 @@ function efTrend() {
   const mx = mean(xs), my = mean(ys);
   const slope = sum(xs.map((x, i) => (x - mx) * (ys[i] - my))) / sum(xs.map(x => (x - mx) ** 2));
   return { rows, slope, first: mean(ys.slice(0, Math.max(3, n >> 2))), lastv: mean(ys.slice(-Math.max(3, n >> 2))) };
+}
+
+function trainingStatus() {
+  const parts = [];
+  const hist = M.days.map(d => d.ctl).filter(Number.isFinite);
+  const best = Math.max(...hist, 1);
+  // 1. Grundlage: eigene Bestmarke und absolute Höhe
+  const rel = clamp(M.ctl / best, 0, 1), abs = clamp(M.ctl / 80, 0, 1);
+  parts.push({ k: 'base', n: 'Grundlage', v: 100 * (0.6 * rel + 0.4 * abs), hint: 'Fitness ' + fx(M.ctl, 0) + ', Bestwert ' + fx(best, 0) });
+  // 2. Aufbau: Rampe über 4 Wochen, Zielkorridor +1 bis +5
+  const r = Number.isFinite(M.ramp28) ? M.ramp28 : 0;
+  const build = r < -3 ? 15 : r < 0 ? 40 + (r + 3) * 8 : r <= 5 ? 70 + r * 6 : clamp(100 - (r - 5) * 12, 25, 100);
+  parts.push({ k: 'build', n: 'Aufbau', v: clamp(build, 0, 100), hint: (r >= 0 ? '+' : '−') + fx(Math.abs(r), 1) + ' Fitness pro Woche' });
+  // 3. Konstanz: Trainingstage pro Woche über 8 Wochen und längste Lücke
+  const w8 = M.weeks.slice(-8);
+  const dpw = w8.length ? mean(w8.map(w => w.days)) : 0;
+  let gap = 0, run = 0;
+  M.days.slice(-56).forEach(d => { if (d.acts.some(isTrain)) run = 0; else { run++; gap = Math.max(gap, run); } });
+  const cons = clamp(dpw / 4 * 100, 0, 100) * (gap > 10 ? 0.6 : gap > 6 ? 0.82 : 1);
+  parts.push({ k: 'cons', n: 'Konstanz', v: cons, hint: fx(dpw, 1) + ' Trainingstage pro Woche, längste Pause ' + gap + ' Tage' });
+  // 4. Balance: Belastungsverhältnis und Monotonie
+  const a = M.acwr, mo = M.mono;
+  let bal = 70;
+  if (Number.isFinite(a)) bal = a >= 0.8 && a <= 1.3 ? 100 : a < 0.8 ? clamp(100 - (0.8 - a) * 110, 25, 100) : clamp(100 - (a - 1.3) * 130, 10, 100);
+  if (Number.isFinite(mo) && mo > 2) bal = clamp(bal - (mo - 2) * 30, 10, 100);
+  parts.push({ k: 'bal', n: 'Balance', v: bal, hint: 'Verhältnis ' + fx(a, 2) + ', Monotonie ' + fx(mo, 2) });
+
+  const score = clamp(mean(parts.map(p => p.v)), 0, 100);
+  const band = score >= 80 ? { t: 'Sehr solide', c: 'ok' } : score >= 65 ? { t: 'Gut aufgestellt', c: 'ok' }
+    : score >= 48 ? { t: 'Ausbaufähig', c: 'warn' } : { t: 'Da geht mehr', c: 'bad' };
+  const weak = parts.slice().sort((x, y) => x.v - y.v)[0];
+  const tips = {
+    base: 'Deine Grundlage ist der Hebel. Mehr ruhige Stunden pro Woche bauen sie am verlässlichsten auf.',
+    build: r > 5 ? 'Du steigerst gerade sehr schnell. Eine ruhigere Woche beugt Überlastung vor.' : 'Die Last steigt kaum noch. Eine Einheit mehr pro Woche oder längere Grundlagen bringen dich weiter.',
+    cons: 'Regelmäßigkeit bringt mehr als einzelne harte Tage. Drei bis vier feste Termine pro Woche sind das Ziel.',
+    bal: 'Das Verhältnis von frischer zu gewohnter Last passt nicht. Abwechslung zwischen harten und wirklich leichten Tagen hilft.'
+  };
+  return { score, parts, band, weak, text: `Am schwächsten steht gerade ${weak.n.toLowerCase()}. ${tips[weak.k]}` };
 }
 
 function weekRows(n) {
@@ -616,12 +696,34 @@ function ringSvg(pct, color, size = 76, w = 6) {
 
 /* ============================ Oberfläche ============================ */
 const VIEWS = ['today', 'form', 'train', 'body', 'level'];
+const RANGES = [{ v: 30, n: '30 T' }, { v: 90, n: '90 T' }, { v: 365, n: '1 Jahr' }, { v: 9999, n: 'Alles' }];
+const spanDays = () => S.range >= 9999 ? M.days.length : S.range;
+/* Lange Reihen ausdünnen, damit die Diagramme flüssig bleiben */
+function dateTicks(keys) {
+  const n = keys.length, span = n ? diffDays(keys[n - 1], keys[0]) : 0;
+  const out = new Array(n).fill('');
+  let lastY = '', lastM = '';
+  for (let i = 0; i < n; i++) {
+    const k = keys[i], y = k.slice(0, 4), mo = k.slice(5, 7);
+    if (span > 420) { if (y !== lastY) { out[i] = y; lastY = y; } }
+    else if (span > 100) { if (mo !== lastM) { out[i] = MON[+mo - 1]; lastM = mo; lastY = y; } }
+    else { if (i === 0 || (i > 0 && +k.slice(-2) === 1)) out[i] = dm(k); }
+  }
+  return out;
+}
+function thin(arr, max) {
+  if (arr.length <= max) return arr;
+  const step = arr.length / max, out = [];
+  for (let i = 0; i < max; i++) out.push(arr[Math.floor(i * step)]);
+  if (out[out.length - 1] !== arr[arr.length - 1]) out[out.length - 1] = arr[arr.length - 1];
+  return out;
+}
 function paint() {
   const T = todayKey();
   $('hdDate').textContent = wdOf(T) + ', ' + dm(T) + '.';
   const d = $('dot'); d.className = 'dot';
   if (S.loaded && M.rec && Number.isFinite(M.rec.score)) d.classList.add(M.rec.score >= 67 ? 'ok' : M.rec.score >= 34 ? 'warn' : 'bad');
-  $('hdSub').textContent = S.busy ? 'Lade Daten …'
+  $('hdSub').textContent = S.deep ? S.deep : S.busy ? 'Lade Daten …'
     : !S.key ? 'Nicht verbunden'
       : S.stamp ? 'Stand ' + new Date(S.stamp).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
         : '—';
@@ -632,21 +734,32 @@ function paint() {
   if (!S.loaded) { $('v-' + S.view).innerHTML = S.key ? `<div class="empty">Daten werden geladen …</div>` : `<div class="empty">Verbinde dich oben rechts über das Zahnrad mit Intervals.icu.</div>`; return; }
   ({ today: rToday, form: rForm, train: rTrain, body: rBody, level: rLevel })[S.view]();
 }
+const gone = new Set();            // nur für diese Sitzung (Fehler)
+const goneHard = store.get('gone', {});  // dauerhaft (Hinweise)
+function dismiss(id, hard) {
+  if (hard) { goneHard[id] = 1; store.set('gone', goneHard); } else gone.add(id);
+  paint();
+}
 function banner() {
   const b = $('banner'), m = [];
   if (S.view !== 'today' && S.key && !S.err) { b.hidden = true; b.innerHTML = ''; return; }
-  if (!S.key) m.push({ c: 'warn', t: 'Noch kein Intervals.icu-Schlüssel hinterlegt.', btn: 'Verbinden', a: 'cfg' });
+  if (!S.key) m.push({ id: 'nokey', c: 'warn', keep: 1, t: 'Noch kein Intervals.icu-Schlüssel hinterlegt.', btn: 'Verbinden', a: 'cfg' });
   else if (S.err) {
     const e = S.err;
-    if (e.code === 'badkey') m.push({ c: 'bad', t: 'Intervals.icu nimmt den gespeicherten Schlüssel nicht an.', btn: 'Schlüssel ändern', a: 'cfg' });
-    else if (e.code === 'rate') m.push({ c: 'warn', t: 'Intervals.icu bremst gerade zu viele Abfragen aus. Versuch es in ein paar Minuten noch einmal.' });
-    else m.push({ c: 'warn', t: 'Keine Verbindung zu Intervals.icu. Angezeigt werden die zuletzt geladenen Daten.' });
+    if (e.code === 'badkey') m.push({ id: 'badkey', c: 'bad', t: 'Intervals.icu nimmt den gespeicherten Schlüssel nicht an.', btn: 'Schlüssel ändern', a: 'cfg' });
+    else if (e.code === 'rate') m.push({ id: 'rate', c: 'warn', t: 'Intervals.icu bremst gerade zu viele Abfragen aus. Versuch es in ein paar Minuten noch einmal.' });
+    else m.push({ id: 'net', c: 'warn', t: 'Keine Verbindung zu Intervals.icu. Angezeigt werden die zuletzt geladenen Daten.' });
   }
-  if (S.loaded && M.rec && M.rec.conf === 'zu wenig') m.push({ c: 'info', t: 'Die Basislinie für HRV und Ruhepuls baut sich noch auf. Ab etwa zwei Wochen werden die Bewertungen verlässlich.' });
-  else if (S.loaded && M.rec && (M.rec.conf === 'im Aufbau' || M.rec.conf === 'mittel')) m.push({ c: 'info', t: `Basislinie aus ${M.rec.nBase} Tagen (${M.rec.conf}). Je mehr Nächte, desto genauer die Erholung.` });
-  if (S.fenced > 0) m.push({ c: 'info', t: `${S.fenced} Einheiten kommen über Strava in Intervals an. Strava gibt dafür keine Werte heraus, sie fehlen hier.` });
-  b.hidden = !m.length;
-  b.innerHTML = m.map(x => `<div class="msg ${x.c}">${esc(x.t)}${x.btn ? `<div><button class="btn" data-act="${x.a}">${esc(x.btn)}</button></div>` : ''}</div>`).join('');
+  if (S.loaded && M.rec && M.rec.conf === 'zu wenig') m.push({ id: 'base', c: 'info', hard: 1, t: 'Die Basislinie für HRV und Ruhepuls baut sich noch auf. Ab etwa zwei Wochen werden die Bewertungen verlässlich.' });
+  else if (S.loaded && M.rec && (M.rec.conf === 'im Aufbau' || M.rec.conf === 'mittel')) m.push({ id: 'base', c: 'info', hard: 1, t: `Basislinie aus ${M.rec.nBase} Tagen (${M.rec.conf}). Je mehr Nächte, desto genauer die Erholung.` });
+  if (S.fenced > 0) m.push({ id: 'strava', c: 'info', hard: 1, t: `${S.fenced} Einheiten kommen über Strava in Intervals an. Strava gibt dafür keine Werte heraus, sie fehlen hier.` });
+  const vis = m.filter(x => x.keep || (!gone.has(x.id) && !goneHard[x.id]));
+  b.hidden = !vis.length;
+  b.innerHTML = vis.map(x => `<div class="msg ${x.c}">
+    ${x.keep ? '' : `<button class="msg-x" type="button" data-x="${x.id}" data-hard="${x.hard ? 1 : 0}" aria-label="Meldung ausblenden">
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4"/></svg></button>`}
+    <div class="msg-t">${esc(x.t)}</div>
+    ${x.btn ? `<div><button class="btn" data-act="${x.a}">${esc(x.btn)}</button></div>` : ''}</div>`).join('');
 }
 
 function ageDelta(d) {
@@ -699,6 +812,17 @@ function rToday() {
       <i class="t" style="left:${(tg.mid / 21 * 100).toFixed(1)}%"></i>
     </div>
     <p class="fine" style="margin-top:9px">${esc(adviceToday(R, st, tg))}</p>
+  </div>
+
+  <div class="card tap" data-m="status">
+    <div class="sec" style="margin:0 0 9px"><h3>Trainingsstand</h3><span class="${M.status.band.c === 'ok' ? 'up' : M.status.band.c === 'bad' ? 'dn' : ''}">${esc(M.status.band.t)}</span></div>
+    <div style="display:flex;align-items:center;gap:13px">
+      <div style="font-size:31px;font-weight:700;letter-spacing:-.03em;line-height:1">${fx(M.status.score, 0)}</div>
+      <div style="flex:1 1 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:5px">
+        ${M.status.parts.map(pp => `<div><div class="bar" style="height:5px"><i style="width:${clamp(pp.v, 0, 100).toFixed(0)}%;background:${pp.v >= 70 ? 'var(--ok)' : pp.v >= 45 ? 'var(--warn)' : 'var(--bad)'}"></i></div>
+          <div style="font-size:9px;color:var(--mut);margin-top:4px;letter-spacing:.03em">${esc(pp.n)}</div></div>`).join('')}
+      </div>
+    </div>
   </div>
 
   <div class="tiles">
@@ -785,11 +909,11 @@ function actRow(a) {
 
 /* ---------- Form ---------- */
 function rForm() {
-  const v = $('v-form'), n = S.range, ds = M.days.slice(-n);
+  const v = $('v-form'), n = spanDays(), ds0 = M.days.slice(-n), ds = thin(ds0, 420);
   const z = M.zones;
   v.innerHTML = `
   <div class="seg" id="segRange">
-    ${[30, 90, 365].map(r => `<button type="button" data-r="${r}" aria-pressed="${r === n}">${r === 365 ? '12 Monate' : r + ' Tage'}</button>`).join('')}
+    ${RANGES.map(r => `<button type="button" data-r="${r.v}" aria-pressed="${r.v === n}">${r.n}</button>`).join('')}
   </div>
 
   <div class="card">
@@ -799,17 +923,17 @@ function rForm() {
   </div>
 
   <div class="tiles t3">
-    ${tile('ctl', 'Fitness', fx(M.ctl, 0), '', 'CTL, 42 Tage', '', ds.map(d => d.ctl), '#4c8dff')}
-    ${tile('atl', 'Ermüdung', fx(M.atl, 0), '', 'ATL, 7 Tage', '', ds.map(d => d.atl), '#ff5f56')}
-    ${tile('form', 'Form', fx(M.form, 0), '', formState(M.form).t, formState(M.form).c, ds.map(d => d.form), '#ff7a59')}
+    ${tile('ctl', 'Fitness', fx(M.ctl, 0), '', 'Schnitt über 42 Tage', '', thin(ds0, 120).map(d => d.ctl), '#4c8dff')}
+    ${tile('atl', 'Ermüdung', fx(M.atl, 0), '', 'Schnitt über 7 Tage', '', thin(ds0, 120).map(d => d.atl), '#ff5f56')}
+    ${tile('form', 'Form', fx(M.form, 0), '', formState(M.form).t, formState(M.form).c, thin(ds0, 120).map(d => d.form), '#ff7a59')}
   </div>
   <div class="tiles t3">
-    ${tile('acwr', 'Last-Verhältnis', fx(M.acwr, 2), '', acwrState(M.acwr).t, acwrState(M.acwr).c, ds.map(d => d.acwr), '#f2c14e')}
+    ${tile('acwr', 'Verhältnis', fx(M.acwr, 2), '', acwrState(M.acwr).t, acwrState(M.acwr).c, thin(ds0, 120).map(d => d.acwr), '#f2c14e')}
     ${tile('ramp', 'Rampe', (M.ramp >= 0 ? '+' : '−') + fx(Math.abs(M.ramp), 1), '/Wo', rampTxt(M.ramp), rampCls(M.ramp), null)}
     ${tile('mono', 'Monotonie', fx(M.mono, 2), '', M.mono > 2 ? 'zu gleichförmig' : 'gut verteilt', M.mono > 2 ? 'dn' : 'up', null)}
   </div>
 
-  <div class="sec"><h3>Wochenbelastung</h3><span>letzte ${Math.min(M.weeks.length, 16)} Wochen</span></div>
+  <div class="sec"><h3>Wochenbelastung</h3><span>letzte ${Math.min(M.weeks.length, n > 400 ? 78 : n > 150 ? 26 : 16)} Wochen</span></div>
   <div class="card">${chBox(140, 'cWeeks')}</div>
 
   <div class="sec"><h3>Intensitätsverteilung</h3><span>${z.nDays} Tage · ${z.src === 'hr' ? 'Puls' : 'Leistung'}</span></div>
@@ -818,7 +942,7 @@ function rForm() {
     <div class="lg" style="margin-top:10px"><span>Leicht ${fx(z.tot ? z.easy / z.tot * 100 : NaN, 0)} %</span><span>Mittel ${fx(z.tot ? z.mid / z.tot * 100 : NaN, 0)} %</span><span>Hart ${fx(z.tot ? z.hard / z.tot * 100 : NaN, 0)} %</span></div>
   </div>`;
 
-  const lab = ds.map(d => d.k);
+  const lab = ds.map(d => d.k), tk = dateTicks(lab);
   chart($('cPmc'), 'line', {
     labels: lab,
     datasets: [
@@ -827,16 +951,18 @@ function rForm() {
       { data: ds.map(d => d.form), borderColor: '#8b7bff', borderWidth: 1.5, yAxisID: 'y1' }
     ]
   }, baseOpts({
-    x: { ticks: { callback: (val, i) => { const k = lab[i]; return (n > 120 ? (k.slice(-2) === '01' ? MON[+k.slice(5, 7) - 1] : '') : (k.slice(-2) === '01' || i === 0 ? dm(k) : '')); }, autoSkip: false, maxRotation: 0, color: '#8a93a3', font: { size: 9 } } },
+    x: { ticks: { callback: (val, i) => tk[i] || '', autoSkip: false, maxRotation: 0, color: '#8a93a3', font: { size: 9 } } },
     y1: { position: 'right', grid: { display: false }, border: { display: false }, ticks: { color: '#8a93a3', font: { size: 9 }, maxTicksLimit: 4 } },
     tip: { title: it => dm(it[0].label) + '.', label: it => ['Fitness', 'Ermüdung', 'Form'][it.datasetIndex] + ': ' + fx(it.raw, 1) }
   }));
 
-  const wks = M.weeks.slice(-16);
+  const nw = n > 400 ? 78 : n > 150 ? 26 : 16;
+  const wks = M.weeks.slice(-nw);
+  const wtk = dateTicks(wks.map(w => w.k));
   chart($('cWeeks'), 'bar', {
     labels: wks.map(w => dm(w.k)),
     datasets: [{ data: wks.map(w => w.load), backgroundColor: wks.map((w, i) => i === wks.length - 1 ? 'rgba(76,141,255,.85)' : 'rgba(76,141,255,.42)'), borderColor: '#4c8dff', borderWidth: 1 }]
-  }, baseOpts({ x: { ticks: { autoSkip: true, maxTicksLimit: 8, color: '#8a93a3', font: { size: 9 } } }, tip: { title: it => 'Woche ab ' + it[0].label + '.', label: it => 'Last ' + fx(it.raw, 0) } }));
+  }, baseOpts({ x: { ticks: { callback: (v2, i) => wtk[i] || '', autoSkip: false, maxRotation: 0, color: '#8a93a3', font: { size: 9 } } }, tip: { title: it => 'Woche ab ' + it[0].label + '.', label: it => 'Last ' + fx(it.raw, 0) } }));
 }
 const rampTxt = r => !Number.isFinite(r) ? '–' : r > 7 ? 'sehr steil' : r > 4 ? 'steil' : r > 1 ? 'Aufbau' : r > -1 ? 'Halten' : 'Abbau';
 const rampCls = r => !Number.isFinite(r) ? '' : r > 7 ? 'dn' : r > 1 ? 'up' : '';
@@ -848,25 +974,25 @@ function zoneBar(z) {
 /* ---------- Training ---------- */
 function rTrain() {
   const v = $('v-train'), T = todayKey();
-  const from = addDays(T, -S.range + 1);
+  const from = addDays(T, -spanDays() + 1);
   let acts = S.acts.filter(a => a.day >= from && !a.fenced);
   if (S.sport !== 'all') acts = acts.filter(a => a.sport === S.sport);
   const tr = acts.filter(isTrain);
   const byS = {};
   acts.forEach(a => { (byS[a.sport] = byS[a.sport] || []).push(a); });
-  const z = zoneStats(S.range);
+  const z = zoneStats(spanDays());
   const wks = M.weeks.slice(-8);
 
   v.innerHTML = `
-  <div class="seg" id="segRange">${[30, 90, 365].map(r => `<button type="button" data-r="${r}" aria-pressed="${r === S.range}">${r === 365 ? '12 Monate' : r + ' Tage'}</button>`).join('')}</div>
+  <div class="seg" id="segRange">${RANGES.map(r => `<button type="button" data-r="${r.v}" aria-pressed="${r.v === S.range}">${r.n}</button>`).join('')}</div>
   <div class="seg" id="segSport">
     <button type="button" data-s="all" aria-pressed="${S.sport === 'all'}">Alle</button>
     ${Object.keys(SPORT).filter(k => k !== 'other' && S.acts.some(a => a.sport === k && !a.fenced)).map(k => `<button type="button" data-s="${k}" aria-pressed="${S.sport === k}">${SPORT[k].n}</button>`).join('')}
   </div>
 
   <div class="tiles t3">
-    ${tile('tEinheiten', 'Einheiten', String(tr.length), '', fx(tr.length / (S.range / 7), 1) + ' pro Woche')}
-    ${tile('tZeit', 'Zeit', hmShort(sum(acts.map(a => a.dur))), 'h', fx(sum(acts.map(a => a.dur)) / 3600 / (S.range / 7), 1) + ' h pro Woche')}
+    ${tile('tEinheiten', 'Einheiten', String(tr.length), '', fx(tr.length / (spanDays() / 7), 1) + ' pro Woche')}
+    ${tile('tZeit', 'Zeit', hmShort(sum(acts.map(a => a.dur))), 'h', fx(sum(acts.map(a => a.dur)) / 3600 / (spanDays() / 7), 1) + ' h pro Woche')}
     ${tile('tDist', 'Distanz', fkm(sum(acts.map(a => a.dist))), 'km', fx(sum(acts.map(a => a.elev)), 0) + ' hm')}
   </div>
 
@@ -1013,46 +1139,37 @@ function rLevel() {
 
 /* ============================ Detailansichten ============================ */
 function blk(t, h) { return `<div class="blk"><h4>${esc(t)}</h4>${h}</div>`; }
-function calc(s) { return `<div class="calc">${esc(s)}</div>`; }
 function kvs(rows) { return rows.map(r => `<div class="kv"><span>${esc(r[0])}</span><b>${r[1]}</b></div>`).join(''); }
 function bigv(v, u, pill) { return `<div><div class="big"><b>${v}</b><em>${esc(u || '')}</em></div>${pill ? `<div style="margin-top:9px"><span class="pill ${pill.c}">${esc(pill.t)}</span></div>` : ''}</div>`; }
 
 const SHEETS = {
   recovery() {
     const R = M.rec, v = verdict(R.score);
-    const rows = R.detail.map(d => [d.n + ' (' + d.b + ')', d.v + (Number.isFinite(d.z) ? ` · z ${d.z >= 0 ? '+' : '−'}${fx(Math.abs(d.z), 2)}` : '')]);
+    const rows = R.detail.map(d => [d.n, d.v + ' · ' + d.b + (Number.isFinite(d.z) ? (d.z >= 0 ? ' · über dem Schnitt' : ' · unter dem Schnitt') : '')]);
+    const driver = R.detail.slice().filter(d => Number.isFinite(d.sc)).sort((x, y) => x.sc - y.sc)[0];
     return {
       title: 'Erholung',
       body: bigv(fx(R.score, 0), '% von 100', v)
-        + blk('Woraus sie entsteht', kvs(rows.length ? rows : [['Keine Messwerte', '–']]))
-        + blk('So wird gerechnet', calc(
-          'Jeder Wert wird mit deiner eigenen Basislinie verglichen, nicht mit einem Normwert.\n\n'
-          + '1. HRV: z = (ln(HRV heute) − ln-Mittel 60 T) ÷ Streuung\n'
-          + '2. Ruhepuls: z = (Mittel 60 T − Ruhepuls heute) ÷ Streuung\n'
-          + '3. Schlaf: Score der Uhr, sonst Dauer ÷ Bedarf\n\n'
-          + 'Punkte je Teil = 50 + 22 × z, begrenzt auf 0 bis 100.\n'
-          + 'Gewichtung: HRV 50 %, Ruhepuls 25 %, Schlaf 25 %.\n'
-          + (R.pen > 0 ? `Abzug für die Last von gestern: −${fx(R.pen, 1)}\n` : '')
-          + `Basislinie: ${R.nBase || 0} Tage (${R.conf}).`))
-        + blk('Was das heißt', `<p>Die HRV bekommt das größte Gewicht, weil sie am schnellsten auf Restmüdigkeit reagiert. Ruhepuls und Schlaf bestätigen das Bild.</p><p>Einzelne Tage schwanken immer. Aussagekräftig wird es erst, wenn mehrere Tage in dieselbe Richtung zeigen.</p>`)
+        + blk('Woraus sie entsteht', kvs(rows.length ? rows : [['Keine Messwerte von heute Nacht', '–']]))
+        + blk('Was das heißt', `<p>Jeder Wert wird mit deiner eigenen Basislinie der letzten 60 Tage verglichen, nicht mit einem Normwert. Die HRV wiegt am schwersten, weil sie am schnellsten auf Restmüdigkeit reagiert; Ruhepuls und Schlaf bestätigen das Bild.</p>
+          ${driver ? `<p>Heute zieht <b>${esc(driver.n)}</b> den Wert am stärksten nach unten.</p>` : ''}
+          ${R.pen > 0 ? `<p>Die Last von gestern kostet zusätzlich ${fx(R.pen, 0)} Punkte.</p>` : ''}
+          <p>Einzelne Tage schwanken immer. Aussagekräftig wird es, wenn mehrere Tage in dieselbe Richtung zeigen.</p>`)
         + blk('Was du tun kannst', `<p>${esc(adviceToday(R, M.strain, M.target))}</p>`)
+        + blk('Verlässlichkeit', `<p class="fine">Basislinie aus ${R.nBase || 0} Tagen (${esc(R.conf)}). Die App sieht nur Training und Nacht — Arbeit, Essen und Stress im Alltag fehlen. Nimm den Wert als Hinweis, nicht als Urteil.</p>`)
     };
   },
   strain() {
-    const s = M.strain, b = strainBand(s), d = M.days[M.days.length - 1];
+    const s2 = M.strain, b2 = strainBand(s2), d = M.days[M.days.length - 1];
     const ds = M.days.slice(-30);
+    const avg = mean(M.days.slice(-28).map(x => strainOf(x.load, M.ctl)));
     return {
       title: 'Tagesbelastung',
-      body: bigv(fx(s, 1), 'von 21', b)
+      body: bigv(fx(s2, 1), 'von 21', b2)
         + `<div class="card" style="padding:10px">${chBox(130, 'shStrain')}</div>`
-        + blk('Heute zusammengekommen', kvs([['Trainingslast heute', fx(d.load, 0)], ['Deine Fitness (CTL)', fx(M.ctl, 0)], ['Verhältnis Last zu Fitness', fx(d.load / Math.max(M.ctl, 18), 2)], ['Einheiten', String(d.acts.filter(a => !a.fenced).length)]]))
-        + blk('So wird gerechnet', calc(
-          'Die Skala ist logarithmisch wie bei Whoop: von 16 auf 17 ist deutlich mehr Aufwand als von 4 auf 5.\n\n'
-          + 'r = Tageslast ÷ max(Fitness, 18)\n'
-          + 'Belastung = 21 × ln(1 + 2,2 × r) ÷ ln(1 + 2,2 × 3,2)\n\n'
-          + `r heute = ${fx(d.load / Math.max(M.ctl, 18), 2)}  →  ${fx(s, 1)}\n\n`
-          + 'Leicht 0–9 · Moderat 10–13 · Hoch 14–17 · Anschlag 18–21'))
-        + blk('Was das heißt', `<p>Die Skala misst an <b>deiner</b> Fitness. Dieselbe Ausfahrt gibt bei höherer Fitness weniger Punkte, weil sie dich weniger kostet. Deshalb ist ein 12er heute nicht derselbe Reiz wie ein 12er vor einem halben Jahr.</p>`)
+        + blk('Heute zusammengekommen', kvs([['Trainingslast heute', fx(d.load, 0)], ['Einheiten', String(d.acts.filter(a => !a.fenced).length)], ['Schnitt der letzten 4 Wochen', fx(avg, 1)], ['Höchstwert 90 Tage', fx(Math.max(...M.days.slice(-90).map(x => strainOf(x.load, M.ctl))), 1)]]))
+        + blk('Die Skala', `<p>Leicht 0–9 · Moderat 10–13 · Hoch 14–17 · Anschlag 18–21. Sie steigt nicht gleichmäßig: von 16 auf 17 steckt deutlich mehr Arbeit als von 4 auf 5.</p>
+          <p>Gemessen wird an <b>deiner</b> Fitness. Dieselbe Ausfahrt gibt bei höherer Fitness weniger Punkte, weil sie dich weniger kostet.</p>`)
     };
   },
   target() {
@@ -1061,13 +1178,7 @@ const SHEETS = {
       title: 'Tagesziel',
       body: bigv(fx(t.mid, 1), 'Zielbelastung', strainBand(t.mid))
         + blk('Spanne', kvs([['Untergrenze', fx(t.lo, 1)], ['Zielwert', fx(t.mid, 1)], ['Obergrenze', fx(t.hi, 1)], ['Heute erreicht', fx(M.strain, 1)], ['Entspricht Trainingslast', fx(t.load, 0)]]))
-        + blk('So wird gerechnet', calc(
-          'Aus deiner Erholung wird eine erlaubte Tageslast im Verhältnis zur Fitness abgeleitet:\n\n'
-          + 'rel = 0,40 + 1,25 × (Erholung ÷ 100)\n'
-          + `rel heute = 0,40 + 1,25 × ${fx((R.score || 0) / 100, 2)} = ${fx(0.4 + 1.25 * ((R.score || 0) / 100), 2)}\n`
-          + `Ziel-Last = rel × Fitness = ${fx(t.load, 0)}\n`
-          + 'Daraus die Belastungszahl über dieselbe log-Formel.\n\n'
-          + 'Bei 0 % Erholung bleibt rel = 0,40 (lockerer Reiz),\nbei 100 % wird rel = 1,65 (deutlicher Reiz).'))
+        + blk('Woher das Ziel kommt', `<p>Je besser du erholt bist, desto mehr Last verträgt der Tag. Bei voller Erholung liegt das Ziel deutlich über deiner Grundfitness, bei schlechter Erholung klar darunter.</p>`)
         + blk('Was du tun kannst', `<p>${esc(adviceToday(R, M.strain, t))}</p>`)
     };
   },
@@ -1075,30 +1186,27 @@ const SHEETS = {
     return {
       title: 'Energie',
       body: bigv(fx(M.energy, 0), '%', { t: energyTxt(M.energy), c: M.energy >= 45 ? 'ok' : M.energy >= 25 ? 'warn' : 'bad' })
-        + blk('So wird gerechnet', calc(
-          'Eigene Rechnung, angelehnt an Akku-Anzeigen anderer Uhren.\n\n'
-          + 'Start = 22 + 0,78 × Erholung\n'
-          + 'Abzug Training = 72 × Tageslast ÷ (1,25 × Fitness + 22)\n'
-          + 'Abzug Tagesverlauf = bis 8 Punkte über den Tag\n\n'
-          + `Start ${fx(22 + 0.78 * (M.rec.score || 0), 0)} − Training ${fx(72 * (M.days[M.days.length - 1].load / (1.25 * Math.max(M.ctl, 18) + 22)), 0)} = ${fx(M.energy, 0)}`))
-        + blk('Was das heißt', `<p>Das ist eine Schätzung, kein Messwert. Sie zeigt, wie viel von der Erholung des Morgens nach dem heutigen Training noch übrig ist.</p>`)
+        + blk('Woraus sie entsteht', kvs([['Erholung heute Morgen', fx(M.rec.score, 0) + ' %'], ['Trainingslast heute', fx(M.days[M.days.length - 1].load, 0)], ['Tageszeit', new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })]]))
+        + blk('Was das heißt', `<p>Die Anzeige startet morgens mit deiner Erholung und zieht über den Tag ab, was Training und Wachzeit kosten. Sie ist eine Schätzung, kein Messwert.</p>`)
     };
   },
   sleep() {
     const sl = M.rec.sl, ss = M.rec.ss;
     const last14 = M.slRows.slice(-14);
     const debt = sum(last14.slice(-7).map(r => M.sleep.need - r.m)) / 60;
+    const kurz = last14.slice(-7).filter(r => r.m < M.sleep.need - 45).length;
     return {
       title: 'Schlaf',
       body: bigv(Number.isFinite(sl) ? hmShort(sl * 60) : '–', 'Stunden letzte Nacht', Number.isFinite(ss) ? { t: 'Score ' + fx(ss, 0), c: ss >= 80 ? 'ok' : ss >= 60 ? 'warn' : 'bad' } : null)
         + blk('Zahlen', kvs([
-          ['Bedarf', hmShort(M.sleep.need * 60) + ' h'],
+          ['Dein Bedarf', hmShort(M.sleep.need * 60) + ' h'],
           ['Schnitt 30 Tage', Number.isFinite(M.sleep.base) ? hmShort(M.sleep.base * 60) + ' h' : '–'],
-          ['Nächte mit Daten', String(M.sleep.n)],
+          ['Kurze Nächte in 7 Tagen', String(kurz)],
           ['Schlafschuld 7 Tage', (debt > 0 ? '−' : '+') + fx(Math.abs(debt), 1) + ' h']
         ]))
-        + blk('Was das heißt', `<p>Schlafschuld ist die Summe dessen, was dir in sieben Nächten auf deinen Bedarf gefehlt hat. ${debt > 5 ? 'Über fünf Stunden Defizit drückt messbar auf HRV und Leistung.' : 'Dein Defizit ist im grünen Bereich.'}</p><p>Im Schichtdienst sind einzelne kurze Nächte normal. Wichtig ist der Schnitt über die Woche, nicht die einzelne Nacht.</p>`)
-        + blk('Hinweis', `<p class="fine">Die Werte kommen aus deiner Uhr beziehungsweise dem Helio Strap über Intervals.icu. Tage ohne Eintrag sind Nächte ohne getragenes Gerät.</p>`)
+        + blk('Was das heißt', `<p>Schlafschuld ist, was dir in sieben Nächten auf deinen Bedarf gefehlt hat. ${debt > 5 ? 'Über fünf Stunden Defizit drücken messbar auf HRV und Leistung.' : 'Dein Defizit ist im grünen Bereich.'}</p>
+          <p>Im Schichtdienst sind einzelne kurze Nächte normal. Entscheidend ist der Schnitt über die Woche.</p>
+          <p class="fine">Den Bedarf kannst du über das Zahnrad oben rechts anpassen.</p>`)
     };
   },
   hrv() {
@@ -1107,22 +1215,19 @@ const SHEETS = {
     const st = !Number.isFinite(d) || !Number.isFinite(h.swc) ? { t: '–', c: '' }
       : d < -2 * h.swc ? { t: 'Deutlich unterdrückt', c: 'bad' } : d < -h.swc ? { t: 'Unter dem Normalbereich', c: 'warn' }
         : d > h.swc ? { t: 'Über dem Normalbereich', c: 'ok' } : { t: 'Im Normalbereich', c: 'ok' };
+    const trend = Number.isFinite(h.r7) && Number.isFinite(h.base) ? Math.exp(h.r7) - Math.exp(h.base) : NaN;
     return {
       title: 'Herzratenvariabilität',
       body: bigv(last ? fx(last.v, 0) : '–', 'ms (rMSSD)', st)
         + blk('Deine Basislinie', kvs([
           ['Mittel 60 Tage', Number.isFinite(h.base) ? fx(Math.exp(h.base), 0) + ' ms' : '–'],
-          ['7-Tage-Schnitt', Number.isFinite(h.r7) ? fx(Math.exp(h.r7), 0) + ' ms' : '–'],
+          ['7-Tage-Schnitt', Number.isFinite(h.r7) ? fx(Math.exp(h.r7), 0) + ' ms' + (Number.isFinite(trend) ? ' (' + (trend >= 0 ? '+' : '−') + fx(Math.abs(trend), 1) + ')' : '') : '–'],
           ['Normalbereich', Number.isFinite(h.swc) ? fx(Math.exp(h.base - h.swc), 0) + ' – ' + fx(Math.exp(h.base + h.swc), 0) + ' ms' : '–'],
-          ['Tage in der Basislinie', String(h.n)]
+          ['Nächte in der Basislinie', String(h.n)]
         ]))
-        + blk('So wird gerechnet', calc(
-          'Nach der Methode von HRV4Training: gerechnet wird mit dem natürlichen Logarithmus (lnRMSSD),\nweil HRV-Werte schief verteilt sind.\n\n'
-          + 'Basislinie = Mittel von ln(HRV) über 60 Tage\n'
-          + 'Kleinste bedeutsame Änderung (SWC) = 0,5 × Streuung\n'
-          + 'Normalbereich = Basislinie ± SWC\n\n'
-          + 'Einzelne Tage außerhalb sind normal. Erst wenn der 7-Tage-Schnitt\nunter den Bereich rutscht, ist es ein echtes Signal.'))
-        + blk('Was das heißt', `<p>Eine hohe HRV steht für einen erholten Parasympathikus. Sie fällt bei harter Belastung, zu wenig Schlaf, Alkohol, Krankheit und Stress — auch bei Nachtdiensten.</p><p>Vergleiche dich nie mit anderen. Nur dein eigener Verlauf zählt.</p>`)
+        + blk('Was das heißt', `<p>Eine hohe HRV steht für ein erholtes Nervensystem. Sie fällt bei harter Belastung, zu wenig Schlaf, Alkohol, Krankheit, Stress und nach Nachtdiensten.</p>
+          <p>Einzelne Tage außerhalb des Normalbereichs sind unauffällig. Ein echtes Signal ist erst, wenn der 7-Tage-Schnitt aus dem Bereich rutscht.</p>
+          <p>Vergleich dich nie mit anderen. Nur dein eigener Verlauf zählt.</p>`)
     };
   },
   rhr() {
@@ -1131,52 +1236,56 @@ const SHEETS = {
     return {
       title: 'Ruhepuls',
       body: bigv(last ? fx(last.v, 0) : '–', 'bpm', !Number.isFinite(d) ? null : d > 5 ? { t: 'deutlich erhöht', c: 'bad' } : d > 2 ? { t: 'leicht erhöht', c: 'warn' } : d < -2 ? { t: 'niedrig, gutes Zeichen', c: 'ok' } : { t: 'normal', c: 'ok' })
-        + blk('Zahlen', kvs([['Mittel 60 Tage', fx(r.base, 1) + ' bpm'], ['7-Tage-Schnitt', fx(r.r7, 1) + ' bpm'], ['Streuung', fx(r.sd, 1) + ' bpm'], ['Tage mit Messung', String(r.n)]]))
-        + blk('Was das heißt', `<p>Ein um mehr als etwa 5 Schläge erhöhter Ruhepuls über mehrere Tage ist ein brauchbarer Hinweis auf beginnenden Infekt, zu wenig Schlaf oder Überlastung.</p><p>Über Monate sinkender Ruhepuls bei gleichem Training ist dagegen ein gutes Zeichen für wachsende Grundlagenausdauer.</p>`)
+        + blk('Zahlen', kvs([['Mittel 60 Tage', fx(r.base, 1) + ' bpm'], ['7-Tage-Schnitt', fx(r.r7, 1) + ' bpm'], ['Tiefster Wert', fx(Math.min(...M.rhrRows.map(x => x.v)), 0) + ' bpm'], ['Tage mit Messung', String(r.n)]]))
+        + blk('Was das heißt', `<p>Mehr als etwa 5 Schläge über dem Schnitt, und das über mehrere Tage, ist ein brauchbarer Hinweis auf einen beginnenden Infekt, zu wenig Schlaf oder Überlastung.</p>
+          <p>Ein über Monate sinkender Ruhepuls bei gleichem Training ist dagegen ein gutes Zeichen für wachsende Grundlagenausdauer.</p>`)
     };
   },
   form() {
     const f = M.form, st = formState(f);
     return {
       title: 'Form',
-      body: bigv(fx(f, 0), 'Punkte (CTL − ATL)', st)
-        + blk('Zahlen', kvs([['Fitness (CTL, 42 Tage)', fx(M.ctl, 1)], ['Ermüdung (ATL, 7 Tage)', fx(M.atl, 1)], ['Form', fx(f, 1)]]))
-        + blk('So wird gelesen', calc(
-          'über +20   sehr frisch, Form bröckelt\n'
-          + '+5 bis +20 frisch, gut für Wettkampf\n'
-          + '−10 bis +5 ausgeglichen\n'
-          + '−25 bis −10 produktiver Aufbau\n'
-          + 'unter −25  Überlastung droht'))
-        + blk('Was das heißt', `<p>Form ist kein Gefühl, sondern die Differenz aus langfristiger und kurzfristiger Last. Im Aufbau soll sie negativ sein, vor einem Wettkampf bringt sie ein Absenken der Last ins Plus.</p>`)
+      body: bigv(fx(f, 0), 'Punkte', st)
+        + blk('Zahlen', kvs([['Fitness (42 Tage)', fx(M.ctl, 1)], ['Ermüdung (7 Tage)', fx(M.atl, 1)], ['Form', fx(f, 1)]]))
+        + blk('Wie sich das liest', kvs([['über +20', 'sehr frisch, Form bröckelt'], ['+5 bis +20', 'frisch, gut für Wettkampf'], ['−10 bis +5', 'ausgeglichen'], ['−25 bis −10', 'produktiver Aufbau'], ['unter −25', 'Überlastung droht']]))
+        + blk('Was das heißt', `<p>Form ist kein Gefühl, sondern der Abstand zwischen langfristiger und kurzfristiger Belastung. Im Aufbau soll sie negativ sein; vor einem Wettkampf bringt weniger Last sie ins Plus.</p>`)
     };
   },
   ctl() {
-    return { title: 'Fitness (CTL)', body: bigv(fx(M.ctl, 0), 'Punkte', null)
-      + blk('Zahlen', kvs([['Vor 7 Tagen', fx(M.days[M.days.length - 8].ctl, 1)], ['Vor 28 Tagen', fx(M.days[M.days.length - 29].ctl, 1)], ['Rampe', (M.ramp >= 0 ? '+' : '−') + fx(Math.abs(M.ramp), 1) + ' pro Woche']]))
-      + blk('So wird gerechnet', calc('Gleitender Durchschnitt deiner Trainingslast über 42 Tage.\nJeder Tag zieht das Ergebnis um 1/42 in seine Richtung.\n\nCTL(heute) = CTL(gestern) + (Last heute − CTL(gestern)) ÷ 42'))
-      + blk('Was das heißt', `<p>CTL ist das Gedächtnis deines Trainings. Sie steigt langsam und fällt langsam. Zwei Wochen Pause kosten ungefähr ein Viertel.</p>`) };
+    return {
+      title: 'Fitness', body: bigv(fx(M.ctl, 0), 'Punkte', null)
+        + blk('Zahlen', kvs([['Vor 7 Tagen', fx(M.days[M.days.length - 8].ctl, 1)], ['Vor 28 Tagen', fx(M.days[M.days.length - 29].ctl, 1)], ['Höchstwert im Zeitraum', fx(Math.max(...M.days.map(d => d.ctl).filter(Number.isFinite)), 1)], ['Rampe', (M.ramp >= 0 ? '+' : '−') + fx(Math.abs(M.ramp), 1) + ' pro Woche']]))
+        + blk('Was das heißt', `<p>Die Fitness ist das Gedächtnis deines Trainings: ein gewichteter Schnitt über sechs Wochen. Sie steigt langsam und fällt langsam. Zwei Wochen Pause kosten ungefähr ein Viertel.</p>`)
+    };
   },
   atl() {
-    return { title: 'Ermüdung (ATL)', body: bigv(fx(M.atl, 0), 'Punkte', null)
-      + blk('So wird gerechnet', calc('Gleitender Durchschnitt über 7 Tage.\n\nATL(heute) = ATL(gestern) + (Last heute − ATL(gestern)) ÷ 7'))
-      + blk('Was das heißt', `<p>ATL reagiert schnell. Nach zwei harten Tagen schießt sie hoch, nach drei ruhigen Tagen ist sie wieder unten.</p>`) };
+    return {
+      title: 'Ermüdung', body: bigv(fx(M.atl, 0), 'Punkte', null)
+        + blk('Zahlen', kvs([['Vor 7 Tagen', fx(M.days[M.days.length - 8].atl, 1)], ['Fitness', fx(M.ctl, 1)]]))
+        + blk('Was das heißt', `<p>Die Ermüdung ist ein Schnitt über eine Woche und reagiert schnell. Nach zwei harten Tagen schießt sie hoch, nach drei ruhigen Tagen ist sie wieder unten.</p>`)
+    };
   },
   acwr() {
     const r = M.acwr, st = acwrState(r);
-    return { title: 'Belastungsverhältnis', body: bigv(fx(r, 2), 'akut ÷ chronisch', st)
-      + blk('Bewertung', calc('unter 0,80   zu wenig Reiz\n0,80 – 1,30  optimaler Bereich, geringstes Verletzungsrisiko\n1,30 – 1,50  erhöht\nüber 1,50    Überlastung, höchstes Risiko'))
-      + blk('So wird gerechnet', calc(`Verhältnis = ATL ÷ CTL = ${fx(M.atl, 1)} ÷ ${fx(M.ctl, 1)} = ${fx(r, 2)}`))
-      + blk('Was das heißt', `<p>Das Verhältnis vergleicht die Last der letzten Tage mit der, an die dein Körper gewöhnt ist. Zu schnelle Sprünge nach oben sind der häufigste Grund für Überlastungsbeschwerden.</p>`) };
+    return {
+      title: 'Belastungsverhältnis', body: bigv(fx(r, 2), 'akut zu chronisch', st)
+        + blk('Bewertung', kvs([['unter 0,80', 'zu wenig Reiz'], ['0,80 – 1,30', 'optimal, geringstes Risiko'], ['1,30 – 1,50', 'erhöht'], ['über 1,50', 'Überlastung, höchstes Risiko']]))
+        + blk('Was das heißt', `<p>Das Verhältnis vergleicht die Last der letzten Tage mit der, an die dein Körper gewöhnt ist. Zu schnelle Sprünge nach oben sind der häufigste Grund für Überlastungsbeschwerden.</p>`)
+    };
   },
   ramp() {
-    return { title: 'Rampe', body: bigv((M.ramp >= 0 ? '+' : '−') + fx(Math.abs(M.ramp), 1), 'CTL pro Woche', { t: rampTxt(M.ramp), c: M.ramp > 7 ? 'bad' : M.ramp > 1 ? 'ok' : '' })
-      + blk('Zahlen', kvs([['Letzte 7 Tage', (M.ramp >= 0 ? '+' : '−') + fx(Math.abs(M.ramp), 1)], ['Schnitt über 4 Wochen', (M.ramp28 >= 0 ? '+' : '−') + fx(Math.abs(M.ramp28), 1)]]))
-      + blk('Was das heißt', `<p>Als Faustregel gelten bis etwa 5 bis 7 CTL-Punkte Aufbau pro Woche als verträglich. Mehr über mehrere Wochen erhöht das Risiko für Überlastung deutlich.</p>`) };
+    return {
+      title: 'Rampe', body: bigv((M.ramp >= 0 ? '+' : '−') + fx(Math.abs(M.ramp), 1), 'Fitness pro Woche', { t: rampTxt(M.ramp), c: M.ramp > 7 ? 'bad' : M.ramp > 1 ? 'ok' : '' })
+        + blk('Zahlen', kvs([['Letzte 7 Tage', (M.ramp >= 0 ? '+' : '−') + fx(Math.abs(M.ramp), 1)], ['Schnitt über 4 Wochen', (M.ramp28 >= 0 ? '+' : '−') + fx(Math.abs(M.ramp28), 1)]]))
+        + blk('Was das heißt', `<p>Bis etwa 5 bis 7 Punkte Aufbau pro Woche gelten als verträglich. Mehr über mehrere Wochen erhöht das Risiko für Überlastung deutlich.</p>`)
+    };
   },
   mono() {
-    return { title: 'Monotonie', body: bigv(fx(M.mono, 2), '', { t: M.mono > 2 ? 'zu gleichförmig' : 'gut verteilt', c: M.mono > 2 ? 'warn' : 'ok' })
-      + blk('So wird gerechnet', calc(`Nach Foster:\n\nMonotonie = Mittel der Tageslast (7 T) ÷ Streuung\nWochenbelastung = Summe der Last × Monotonie\n\nMittel ${fx(mean(M.days.slice(-7).map(d => d.load)), 1)} ÷ Streuung ${fx(sd(M.days.slice(-7).map(d => d.load)), 1)} = ${fx(M.mono, 2)}\nWochenbelastung = ${fx(M.fosterStrain, 0)}`))
-      + blk('Was das heißt', `<p>Wer jeden Tag gleich viel trainiert, setzt keine Reize und erholt sich nie ganz. Werte über 2,0 bei gleichzeitig hoher Last gelten als Risiko. Harte und wirklich leichte Tage im Wechsel senken die Monotonie.</p>`) };
+    return {
+      title: 'Monotonie', body: bigv(fx(M.mono, 2), '', { t: M.mono > 2 ? 'zu gleichförmig' : 'gut verteilt', c: M.mono > 2 ? 'warn' : 'ok' })
+        + blk('Zahlen', kvs([['Last diese Woche', fx(M.weekLoad, 0)], ['Trainingsfreie Tage (7 T)', String(M.days.slice(-7).filter(d => d.load === 0).length)]]))
+        + blk('Was das heißt', `<p>Wer jeden Tag gleich viel trainiert, setzt keine Reize und erholt sich nie ganz. Werte über 2,0 bei hoher Last gelten als Risiko. Harte und wirklich leichte Tage im Wechsel senken die Monotonie.</p>`)
+    };
   },
   zones() {
     const z = M.zones;
@@ -1186,63 +1295,67 @@ const SHEETS = {
       title: 'Intensitätsverteilung',
       body: bigv(fx(easyP, 0), '% leicht', { t: easyP >= 75 ? 'polarisiert, gut' : easyP >= 60 ? 'brauchbar' : 'zu viel Mitte', c: easyP >= 75 ? 'ok' : easyP >= 60 ? 'warn' : 'bad' })
         + `<div>${zoneBar(z)}</div>`
-        + blk('Verteilung', kvs(z.z.map((s, i) => s > 0 ? ['Z' + (i + 1) + ' ' + z.names[i], hmShort(s) + ' h · ' + fx(s / z.tot * 100, 0) + ' %'] : null).filter(Boolean)))
-        + blk('Was das heißt', `<p>Die 80/20-Regel: etwa 80 % der Zeit locker in Zone 1 bis 2, der Rest wirklich hart. Viel Zeit in der Mitte (Zone 3) kostet Erholung, ohne einen starken Reiz zu setzen.</p><p>Bei dir sind es ${fx(easyP, 0)} % leicht, ${fx(z.mid / z.tot * 100, 0)} % Mitte und ${fx(z.hard / z.tot * 100, 0)} % hart über ${z.nDays} Tage.</p>`)
-        + blk('Quelle', `<p class="fine">Berechnet aus den ${z.src === 'hr' ? 'Pulszonen' : 'Leistungszonen'}, die Intervals.icu je Einheit liefert.</p>`)
+        + blk('Verteilung', kvs(z.z.map((s3, i) => s3 > 0 ? ['Z' + (i + 1) + ' ' + z.names[i], hmShort(s3) + ' h · ' + fx(s3 / z.tot * 100, 0) + ' %'] : null).filter(Boolean)))
+        + blk('Was das heißt', `<p>Die 80/20-Regel: rund 80 % der Zeit locker in Zone 1 bis 2, der Rest wirklich hart. Viel Zeit in der Mitte kostet Erholung, ohne einen starken Reiz zu setzen.</p>
+          <p>Bei dir sind es ${fx(easyP, 0)} % leicht, ${fx(z.mid / z.tot * 100, 0)} % Mitte und ${fx(z.hard / z.tot * 100, 0)} % hart über ${z.nDays} Tage.</p>`)
     };
   },
   vo2() {
     const v = M.vo2;
     return {
-      title: 'VO2max-Schätzung',
-      body: bigv(fx(v.best, 1), 'ml/kg/min (Median)', null)
+      title: 'VO2max', body: bigv(fx(v.best, 1), 'ml/kg/min', null)
         + blk('Die einzelnen Verfahren', kvs(v.list.map(o => [o.n, fx(o.v, 1)])))
-        + blk('Rechenwege', calc(v.list.map(o => o.n + ':\n  ' + o.d + ' = ' + fx(o.v, 1)).join('\n\n') || 'Noch keine Grundlage vorhanden.'))
-        + ((v.list.find(o => o.k === 'hunt') || v.list.find(o => o.k === 'jurca')) ? blk('Aktivitäts-Index aus deinen Daten', calc(
-          `Aus deinen Einheiten der letzten 8 Wochen abgeleitet:\n\nHäufigkeit ${fx(v.pa.perWeek, 1)} pro Woche → Code ${v.pa.freq}\nDauer im Mittel ${fx(v.pa.mins, 0)} min → Faktor ${v.pa.dur}\nIntensität (${fx(v.pa.hardShare * 100, 0)} % ab Zone 3) → Stufe ${v.pa.inten}\n\nHUNT-Index = ${v.pa.freq} × ${v.pa.dur} × ${v.pa.inten} = ${fx(v.pa.pa, 1)}\nJurca-Stufe = ${v.pa.lvl} von 4 → Zuschlag ${fx(v.pa.jd, 2)} MET`)) : '')
-        + blk('Wie genau ist das?', `<p>Die Verfahren weichen um bis zu ${fx(v.spread, 1)} ml/kg/min voneinander ab. Das ist normal: keines davon misst Sauerstoff, alle schätzen aus Hilfsgrößen.</p><p>Aussagekräftig ist vor allem die Richtung über Monate, nicht der absolute Wert.</p>`)
+        + blk('Wie genau ist das?', `<p>Die Verfahren weichen um bis zu ${fx(v.spread, 1)} ml/kg/min voneinander ab. Das ist normal: keines misst Sauerstoff, alle schätzen aus Hilfsgrößen wie Leistung, Ruhepuls und Körperbau.</p>
+          <p>Angezeigt wird der mittlere Wert. Aussagekräftig ist vor allem die Richtung über Monate, nicht die einzelne Zahl.</p>`)
     };
   },
   fitage() {
     const f = M.fitAge, p = M.p;
-    if (!Number.isFinite(f.age)) return { title: 'Fitness-Alter', body: `<p>Dafür fehlt noch ${esc((f.need || []).join(' und ') || 'eine VO2max-Schätzung')}. Du kannst das über das Zahnrad oben rechts eintragen. Eine Taillenmessung ist nicht nötig — die App rechnet wahlweise mit dem BMI.</p>` };
+    if (!Number.isFinite(f.age)) return { title: 'Fitness-Alter', body: `<p>Dafür fehlt noch ${esc((f.need || []).join(' und ') || 'eine VO2max-Schätzung')}. Du kannst das über das Zahnrad oben rechts eintragen. Eine Taillenmessung ist nicht nötig.</p>` };
     return {
       title: 'Fitness-Alter',
       body: bigv(fx(f.age, 0), 'Jahre · echt ' + fx(p.age, 0), { t: ageDelta(f.delta), c: f.delta > 0 ? 'ok' : f.delta < -2 ? 'bad' : '' })
-        + blk('Zahlen', kvs([['Geschätzte VO2max', fx(f.v, 1) + ' ml/kg/min'], ['Schnitt für dein Alter', fx(f.norm, 1) + ' ml/kg/min'], ['Streuung in der Altersgruppe', '± ' + fx(f.sd, 1)], ['Perzentil', fx(f.pct, 0) + '.']]))
-        + blk('So wird gerechnet', calc(
-          'Grundlage ist die norwegische HUNT3-Studie (Nes u. a.).\n\n'
-          + '1. VO2max schätzen (siehe VO2max-Kachel)\n'
-          + '2. Referenzwerte gesunder Männer je Altersgruppe:\n'
-          + '     20–29  54,4   30–39  49,1   40–49  47,2\n'
-          + '     50–59  42,6   60–69  39,2   70+    35,3\n'
-          + '3. Fitness-Alter = das Alter, dessen Durchschnitt\n'
-          + '   deiner geschätzten VO2max entspricht\n\n'
-          + `Deine ${fx(f.v, 1)} entsprechen dem Schnitt eines ${fx(f.age, 0)}-Jährigen.`))
-        + blk('Was das heißt', `<p>Das Fitness-Alter sagt nichts über Krankheiten oder Lebenserwartung. Es ordnet nur deine Ausdauer in die Normwerte gesunder Erwachsener ein.</p><p>Es reagiert am stärksten auf Ruhepuls, Körpergewicht und Trainingsumfang — alle drei kannst du beeinflussen.</p><p class="fine">Die VO2max dahinter ist der Median aus ${M.vo2.list.length} Verfahren. Eine Taillenmessung ist optional: ohne sie rechnet die App mit dem BMI statt mit dem Bauchumfang.</p>`)
+        + blk('Zahlen', kvs([['Geschätzte VO2max', fx(f.v, 1) + ' ml/kg/min'], ['Schnitt für dein Alter', fx(f.norm, 1) + ' ml/kg/min'], ['Du liegst bei', fx(f.pct, 0) + '. Perzentil'], ['Verglichen mit', 'gesunden Männern derselben Altersgruppe']]))
+        + blk('Was das heißt', `<p>Das Fitness-Alter ist das Alter, in dem deine geschätzte Ausdauerleistung dem Durchschnitt entspricht. Es sagt nichts über Krankheiten oder Lebenserwartung.</p>
+          <p>Am stärksten wirken Ruhepuls, Körpergewicht und Trainingsumfang — alle drei kannst du beeinflussen.</p>`)
     };
   },
   weight() {
     const p = M.p, w = Object.keys(S.w).sort().map(k => ({ k, v: S.w[k].kg })).filter(x => x.v > 20);
-    return { title: 'Gewicht', body: bigv(fx(p.weight, 1), 'kg', null)
-      + blk('Zahlen', kvs([['BMI', Number.isFinite(p.height) ? fx(p.weight / ((p.height / 100) ** 2), 1) : '–'], ['Messwerte in Intervals', String(w.length)], ['Quelle', num(S.cfg.weight) ? 'selbst eingetragen' : w.length ? 'Intervals.icu' : 'Profil']]))
-      + blk('Hinweis', `<p class="fine">Das Gewicht geht in die VO2max-Schätzung aus der Radleistung ein. Trag es über das Zahnrad ein, wenn deine Waage nicht mit Intervals verbunden ist.</p>`) };
+    return {
+      title: 'Gewicht', body: bigv(fx(p.weight, 1), 'kg', null)
+        + blk('Zahlen', kvs([['BMI', Number.isFinite(M.bmi) ? fx(M.bmi, 1) : '–'], ['Messwerte in Intervals', String(w.length)], ['Quelle', num(S.cfg.weight) ? 'selbst eingetragen' : w.length ? 'Intervals.icu' : 'Profil']]))
+        + blk('Hinweis', `<p class="fine">Das Gewicht geht in die VO2max-Schätzung und damit ins Fitness-Alter ein. Trag es über das Zahnrad ein, wenn deine Waage nicht mit Intervals verbunden ist.</p>`)
+    };
   },
   streak() {
     const g = M.game;
-    return { title: 'Serie', body: bigv(String(g.streak), 'aktive Tage am Stück', { t: 'Bestwert ' + g.best, c: 'ok' })
-      + blk('Was als aktiver Tag zählt', calc('• eine Trainingseinheit ab 7 Minuten (ohne Spaziergänge)\n• oder mindestens 7.500 Schritte\n• oder eine Einheit mit Trainingslast\n\nHelle Balken: Schritte-Tag. Volle Balken: Trainingstag.'))
-      + blk('Punkte', calc(`Punkte = Summe aller Trainingslasten + 12 je Trainingstag\nLevel = Wurzel(Punkte ÷ 130)\n\n${g.xp.toLocaleString('de-DE')} Punkte → Level ${g.lvl}\nNächstes Level bei ${g.nxt.toLocaleString('de-DE')}`)) };
+    return {
+      title: 'Serie', body: bigv(String(g.streak), 'aktive Tage am Stück', { t: 'Bestwert ' + g.best, c: 'ok' })
+        + blk('Was als aktiver Tag zählt', kvs([['Trainingseinheit', 'ab 7 Minuten, ohne Spaziergänge'], ['oder Schritte', 'ab 7.500'], ['Voller Balken', 'Trainingstag'], ['Heller Balken', 'nur Schritte']]))
+        + blk('Punkte und Level', kvs([['Punkte gesamt', g.xp.toLocaleString('de-DE')], ['Aktuelles Level', String(g.lvl)], ['Nächstes Level bei', g.nxt.toLocaleString('de-DE')]]))
+    };
   },
   ef() {
-    return { title: 'Aerobe Effizienz', body: bigv(fx(M.ef.lastv, 2), 'Effizienzfaktor', null)
-      + blk('Zahlen', kvs([['Zeitraumbeginn', fx(M.ef.first, 2)], ['Zuletzt', fx(M.ef.lastv, 2)], ['Einheiten mit Wert', String(M.ef.rows.length)]]))
-      + blk('So wird gerechnet', calc('Intervals.icu rechnet je Einheit:\n\nEffizienzfaktor = normalisierte Leistung ÷ Durchschnittspuls\n(beim Laufen: Tempo statt Leistung)\n\nSteigt der Wert bei gleichem Puls, wird die Grundlage besser.'))
-      + blk('Was das heißt', `<p>${esc(efTxt())}</p><p class="fine">Vergleichbar ist der Wert nur innerhalb derselben Sportart und bei ähnlichen Bedingungen. Hitze, Wind und Müdigkeit drücken ihn.</p>`) };
+    return {
+      title: 'Aerobe Effizienz', body: bigv(fx(M.ef.lastv, 2), 'Effizienzfaktor', null)
+        + blk('Zahlen', kvs([['Zeitraumbeginn', fx(M.ef.first, 2)], ['Zuletzt', fx(M.ef.lastv, 2)], ['Einheiten mit Wert', String(M.ef.rows.length)]]))
+        + blk('Was das heißt', `<p>${esc(efTxt())}</p>
+          <p class="fine">Der Wert setzt Leistung beziehungsweise Tempo ins Verhältnis zum Puls. Vergleichbar ist er nur innerhalb derselben Sportart und bei ähnlichen Bedingungen. Hitze, Wind und Müdigkeit drücken ihn.</p>`)
+    };
+  },
+  status() {
+    const st = M.status;
+    return {
+      title: 'Trainingsstand', body: bigv(fx(st.score, 0), 'von 100', st.band)
+        + blk('Die vier Teilwerte', kvs(st.parts.map(p => [p.n + ' · ' + p.hint, fx(p.v, 0)])))
+        + blk('Was das heißt', `<p>${esc(st.text)}</p>`)
+        + blk('Wie es gemeint ist', `<p class="fine">Der Wert fasst zusammen, wie solide dein Training gerade aufgestellt ist: Grundlage, Aufbau, Regelmäßigkeit und das Verhältnis von Belastung zu Erholung. Er bewertet nicht, wie schnell du bist.</p>`)
+    };
   }
 };
 ['tEinheiten', 'tZeit', 'tDist'].forEach(k => SHEETS[k] = () => ({
-  title: 'Umfang', body: bigv(String(S.acts.filter(a => a.day >= addDays(todayKey(), -S.range + 1) && isTrain(a)).length), 'Einheiten im Zeitraum', null)
+  title: 'Umfang', body: bigv(String(S.acts.filter(a => a.day >= addDays(todayKey(), -spanDays() + 1) && isTrain(a)).length), 'Einheiten im Zeitraum', null)
     + blk('Hinweis', `<p class="fine">Spaziergänge und Einheiten unter 7 Minuten zählen hier nicht als Training, erscheinen aber im Logbuch.</p>`)
 }));
 
@@ -1298,6 +1411,8 @@ document.addEventListener('click', e => {
   const nav = t.closest && t.closest('#nav button'); if (nav) return go(nav.dataset.v);
   if (t.closest && t.closest('[data-close]')) return closeSheet();
   if (t.closest && t.closest('#shClose')) return closeSheet();
+  const x = t.closest && t.closest('[data-x]');
+  if (x) return dismiss(x.dataset.x, x.dataset.hard === '1');
   const act = t.closest && t.closest('[data-act]');
   if (act) { const a = act.dataset.act; if (a === 'cfg') return openCfg(); return openAct(a); }
   const m = t.closest && t.closest('[data-m]'); if (m) return openSheet(m.dataset.m);
@@ -1316,13 +1431,14 @@ function openCfg() {
   $('cKey').placeholder = S.key ? 'gespeichert — leer lassen zum Behalten' : 'API-Schlüssel einfügen';
   $('cBirth').value = c.birth || ''; $('cWaist').value = c.waist || '';
   $('cWeight').value = c.weight || ''; $('cHeight').value = c.height || '';
+  $('cSleep').value = c.sleepNeed ? +(c.sleepNeed / 60).toFixed(1) : '';
   $('cfgMsg').textContent = '';
   $('cfg').showModal();
 }
 $('cCancel').onclick = () => $('cfg').close();
 $('cWipe').onclick = () => {
   if (!confirm('Schlüssel und alle gespeicherten Daten auf diesem Gerät löschen?')) return;
-  ['key', 'cfg', 'acts', 'well', 'stamp', 'view', 'range', 'sport'].forEach(store.del);
+  ['key', 'cfg', 'acts', 'well', 'stamp', 'view', 'range', 'sport', 'gone'].forEach(k => store.del(k));
   location.reload();
 };
 $('cfgForm').onsubmit = async ev => {
@@ -1330,7 +1446,8 @@ $('cfgForm').onsubmit = async ev => {
   const msg = $('cfgMsg');
   const cfg = {
     birth: num($('cBirth').value) || undefined, waist: num($('cWaist').value) || undefined,
-    weight: num($('cWeight').value) || undefined, height: num($('cHeight').value) || undefined
+    weight: num($('cWeight').value) || undefined, height: num($('cHeight').value) || undefined,
+    sleepNeed: num($('cSleep').value) ? clamp(Math.round(num($('cSleep').value) * 60), 300, 720) : undefined
   };
   const k = $('cKey').value.trim();
   if (k) {

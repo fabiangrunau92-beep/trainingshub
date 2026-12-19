@@ -1,4 +1,4 @@
-const C='th-v3';const CORE=['./','index.html','app.css','app.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='th-v4';const CORE=['./','index.html','app.css','app.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
 const EXTRA=['https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(C);
   await Promise.all(CORE.concat(EXTRA).map(u=>c.add(u).catch(()=>{})));await self.skipWaiting()})())});
