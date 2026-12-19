@@ -37,6 +37,9 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk FitnessHub-latest.apk
+      # Web-Bundle fürs Live-Update in der App (index.html im Wurzelverzeichnis des Zips)
+      - name: Web-Bundle packen
+        run: cd dist && zip -qr "../web-${GITHUB_SHA::7}.zip" .
       - uses: actions/upload-artifact@v4
         with:
           name: FitnessHub-${{ github.ref_name }}
@@ -48,6 +51,6 @@ jobs:
           TAG: apk-${{ github.ref_name }}
         run: |
           gh release delete "$TAG" --cleanup-tag -y || true
-          gh release create "$TAG" FitnessHub-latest.apk --target "$GITHUB_SHA" --prerelease \
+          gh release create "$TAG" FitnessHub-latest.apk web-*.zip --target "$GITHUB_SHA" --prerelease \
             --title "Fitness Hub APK (${{ github.ref_name }})" \
             --notes "Automatischer Build von ${GITHUB_SHA::7}. Installieren: APK herunterladen und öffnen."

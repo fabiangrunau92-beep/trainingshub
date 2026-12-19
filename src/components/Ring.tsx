@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { useId } from 'react'
+import { CountUp } from './CountUp'
 import { colors, easeOutExpo } from '../theme/tokens'
 
 interface Props {
@@ -14,10 +15,12 @@ interface Props {
   /** optionaler Zielbereich als Bogen (0..1) */
   band?: [number, number] | null
   onClick?: () => void
+  /** hochzählender Zahlenwert statt `value` */
+  count?: { n: number; fmt: (v: number) => string }
 }
 
 /** Fortschrittsring mit Glow, animiert beim Laden */
-export function Ring({ progress, color, value, label, sub, size = 104, stroke = 8, band, onClick }: Props) {
+export function Ring({ progress, color, value, label, sub, size = 104, stroke = 8, band, onClick, count }: Props) {
   const id = useId()
   const r = (size - stroke) / 2 - 3
   const c = 2 * Math.PI * r
@@ -69,7 +72,7 @@ export function Ring({ progress, color, value, label, sub, size = 104, stroke = 
         </svg>
         <div className="absolute inset-0 grid place-items-center">
           <span className="num text-xl leading-none" style={{ color: progress == null ? colors.label : colors.text }}>
-            {value}
+            {count ? <CountUp value={count.n} format={count.fmt} /> : value}
           </span>
         </div>
       </div>

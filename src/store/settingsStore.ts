@@ -5,6 +5,9 @@ interface SettingsState {
   apiKey: string
   athleteId: string
   setApiKey: (k: string) => void
+  /** eigene Angaben, falls Intervals.icu sie nicht liefert */
+  manual: { birthYear?: number; heightCm?: number; sex?: 'M' | 'F'; weight?: number }
+  setManual: (m: SettingsState['manual']) => void
 }
 
 /** Key aus alter v2-App übernehmen (localStorage 'th2-key', JSON-String) */
@@ -24,6 +27,8 @@ export const useSettings = create<SettingsState>()(
       apiKey: legacyKey(),
       athleteId: '0', // 0 = Besitzer des Keys
       setApiKey: (apiKey) => set({ apiKey: apiKey.trim() }),
+      manual: {},
+      setManual: (manual) => set({ manual }),
     }),
     { name: 'fh-settings', version: 1 },
   ),

@@ -1,14 +1,24 @@
 import { addDays, isToday, startOfDay } from 'date-fns'
 import { create } from 'zustand'
 
+export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' | 'sleepDur' | 'energy' | 'weight' | 'fitAge' | 'points' | 'spo2'
+
 export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'coach'
+export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'coach']
+
+export const todayStart = () => startOfDay(new Date())
 
 interface UiState {
   tab: TabId
+  /** Animationsrichtung beim Tabwechsel: 1 = nach rechts */
+  tabDir: number
   date: Date
   notice: string | null
   journalOpen: boolean
   workoutId: string | null
+  info: InfoKey | null
+  openInfo: (k: InfoKey | null) => void
+  setDate: (d: Date) => void
   setJournalOpen: (open: boolean) => void
   openWorkout: (id: string | null) => void
   setTab: (tab: TabId) => void
@@ -19,13 +29,17 @@ interface UiState {
 
 export const useUi = create<UiState>((set) => ({
   tab: 'overview',
+  tabDir: 0,
   date: startOfDay(new Date()),
   notice: null,
   journalOpen: false,
   workoutId: null,
+  info: null,
+  openInfo: (info) => set({ info }),
+  setDate: (d) => set({ date: startOfDay(d) > startOfDay(new Date()) ? startOfDay(new Date()) : startOfDay(d) }),
   setJournalOpen: (journalOpen) => set({ journalOpen }),
   openWorkout: (workoutId) => set({ workoutId }),
-  setTab: (tab) => set({ tab }),
+  setTab: (tab) => set((s) => ({ tab, tabDir: Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(s.tab)) })),
   notify: (msg) => {
     set({ notice: msg })
     setTimeout(() => set((s) => (s.notice === msg ? { notice: null } : s)), 2200)

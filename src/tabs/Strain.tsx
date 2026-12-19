@@ -1,6 +1,7 @@
 import { useDayActivities, useDayMetrics } from '../api/queries'
 import { ActivityList } from '../components/ActivityList'
 import { Card } from '../components/Card'
+import { Aurora, FlameScene } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { ZoneBars } from '../components/ZoneBars'
 import { de1 } from '../lib/format'
@@ -9,6 +10,7 @@ import { colors, recoveryColor } from '../theme/tokens'
 
 export function Strain() {
   const date = useUi((s) => s.date)
+  const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
   const acts = useDayActivities(date)
   const zones = acts.reduce<number[]>((z, a) => {
@@ -19,12 +21,15 @@ export function Strain() {
   const state = !m || !t ? null : m.strain < t[0] ? `Noch ${de1(t[0] - m.strain)} bis zum Zielbereich.` : m.strain > t[1] ? 'Über dem Ziel – Erholung einplanen.' : 'Im Zielbereich.'
   return (
     <div className="space-y-3">
-      <Card>
-        <div className="flex flex-col items-center">
+      <Card className="overflow-hidden" onClick={() => openInfo('strain')}>
+        <Aurora color={colors.strain} />
+        <FlameScene size={80} className="pointer-events-none absolute top-2 right-2 opacity-80" />
+        <div className="relative flex flex-col items-center">
           <Ring
             progress={m ? m.strain / 21 : null}
             color={colors.strain}
-            value={m ? de1(m.strain) : '–'}
+            value="–"
+            count={m ? { n: m.strain, fmt: de1 } : undefined}
             label="Tages-Strain (0–21)"
             size={180}
             stroke={13}

@@ -9,6 +9,12 @@ const config: CapacitorConfig = {
     backgroundColor: '#000000',
   },
   plugins: {
+    // Live-Update im manuellen Modus (eigene Bundles aus GitHub-Releases, keine Capgo-Cloud)
+    CapacitorUpdater: {
+      autoUpdate: false,
+      statsUrl: '',
+      appReadyTimeout: 10000,
+    },
     // Android 15 Edge-to-Edge: Insets als CSS env(safe-area-inset-*) bereitstellen
     SystemBars: {
       insetsHandling: 'css',

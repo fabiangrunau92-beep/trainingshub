@@ -58,6 +58,9 @@ export function toWellness(r: Raw): WellnessDay | null {
     spO2: n(r.spO2),
     ctl: n(r.ctl),
     atl: n(r.atl),
+    weight: n(r.weight),
+    vo2max: n(r.vo2max),
+    steps: n(r.steps),
   }
 }
 
@@ -113,3 +116,36 @@ export async function fetchIntervals(key: string, athleteId: string, signal?: Ab
 }
 
 export { isoDay }
+
+/** Profil für Fitness-Alter/VO2max (Geburtsjahr, Geschlecht, Größe, Gewicht, FTP, HFmax) */
+export interface Profile {
+  birthYear: number | null
+  sex: 'M' | 'F'
+  heightCm: number | null
+  weight: number | null
+  ftp: number | null
+  maxHr: number | null
+}
+
+export async function fetchProfile(key: string, athleteId: string, signal?: AbortSignal): Promise<Profile> {
+  const [a, ss] = await Promise.all([
+    get<Raw>(key, `athlete/${athleteId}`, signal),
+    get<Raw[]>(key, `athlete/${athleteId}/sport-settings`, signal).catch(() => [] as Raw[]),
+  ])
+  let ftp: number | null = null
+  let maxHr: number | null = null
+  for (const s of Array.isArray(ss) ? ss : []) {
+    const types = Array.isArray(s.types) ? (s.types as string[]).join(' ') : ''
+    if (/Ride/.test(types)) ftp = n(s.ftp) ?? ftp
+    maxHr = Math.max(maxHr ?? 0, n(s.max_hr) ?? 0) || maxHr
+  }
+  const h = n(a.height)
+  return {
+    birthYear: s(a.icu_date_of_birth) ? Number(s(a.icu_date_of_birth).slice(0, 4)) || null : null,
+    sex: s(a.sex).toUpperCase() === 'F' ? 'F' : 'M',
+    heightCm: h == null ? null : h < 3 ? Math.round(h * 100) : h,
+    weight: n(a.icu_weight) ?? n(a.weight),
+    ftp,
+    maxHr,
+  }
+}

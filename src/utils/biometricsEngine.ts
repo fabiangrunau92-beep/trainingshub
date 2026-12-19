@@ -17,6 +17,9 @@ export interface WellnessDay {
   spO2: number | null
   ctl: number | null
   atl: number | null
+  weight: number | null
+  vo2max: number | null
+  steps: number | null
 }
 
 /** Normalisierte Aktivität */

@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { CartesianGrid, ComposedChart, Bar, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from 'recharts'
-import { useIntervals, useSeries } from '../api/queries'
+import { Info } from 'lucide-react'
+import { Area, AreaChart } from 'recharts'
+import { useBody, useIntervals, useSeries } from '../api/queries'
+import { SummitScene } from '../components/Illustrations'
+import { CountUp } from '../components/CountUp'
 import { Card } from '../components/Card'
 import { Segmented } from '../components/Segmented'
 import { Settings } from '../components/Settings'
@@ -19,6 +23,9 @@ export function Coach() {
   const series = useSeries(date, range)
   const { data } = useIntervals()
   const entries = useJournal((s) => s.entries)
+  const openInfo = useUi((s) => s.openInfo)
+  const body = useBody(date)
+  const pts = (data?.wellness ?? []).filter((w) => w.date <= (series.at(-1)?.date ?? '') && w.ctl != null).slice(-90).map((w) => ({ label: short(w.date), ctl: Math.round(w.ctl!) }))
   const impact = habitImpact(useSeries(date, 90), entries)
 
   const sr = series.map((d) => ({ label: short(d.date), strain: d.strain, recovery: d.recovery }))
@@ -33,6 +40,34 @@ export function Coach() {
       <div className="flex justify-end">
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }, { v: 90, t: '90 T' }]} />
       </div>
+
+      <Card title="Fitnesspunkte" onClick={() => openInfo('points')} action={<Info size={13} className="text-label" aria-hidden />}>
+        <div className="mb-2 flex items-center gap-3">
+          <SummitScene size={84} progress={body?.points ? body.points.points / Math.max(1, body.points.peak) : 0.5} />
+          <div>
+            <p className="num text-3xl" style={{ color: colors.strain2 }}>{body?.points ? <CountUp value={body.points.points} /> : '–'}</p>
+            <p className="text-xs text-label">
+              {body?.points ? `${body.points.week != null ? `${body.points.week >= 0 ? '+' : '−'}${Math.abs(body.points.week)} in 7 Tagen · ` : ''}ohne Training in 7 T.: ${body.points.restIn7}` : 'keine Daten'}
+            </p>
+          </div>
+        </div>
+        <div style={{ height: 120 }} role="img" aria-label="Fitnesspunkte der letzten 90 Tage">
+          <ResponsiveContainer>
+            <AreaChart data={pts} margin={{ top: 4, right: 0, bottom: 0, left: -24 }}>
+              <defs>
+                <linearGradient id="ctlg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor={colors.strain2} stopOpacity={0.5} />
+                  <stop offset="1" stopColor={colors.strain2} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={24} />
+              <YAxis {...axis} domain={['dataMin - 5', 'dataMax + 5']} />
+              <Tooltip {...tip} formatter={(v) => [`${v} Punkte`, 'Fitness']} />
+              <Area dataKey="ctl" stroke={colors.strain2} strokeWidth={2} fill="url(#ctlg)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </Card>
 
       <Card title="Belastung vs. Erholung">
         <div style={{ height: 190 }} role="img" aria-label="Strain als Balken, Erholung als Linie">

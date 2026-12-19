@@ -1,15 +1,19 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { errorText, IntervalsError } from './api/intervals'
 import { useIntervals } from './api/queries'
 import { ApiKeyCard } from './components/ApiKeyCard'
 import { BottomNav } from './components/BottomNav'
 import { Header } from './components/Header'
+import { InfoSheet } from './components/InfoSheet'
 import { JournalSheet } from './components/JournalSheet'
+import { WeekStrip } from './components/WeekStrip'
+import { tick } from './lib/haptics'
+import { initUpdater } from './lib/updater'
 import { WorkoutSheet } from './components/WorkoutSheet'
 import { PullToRefresh } from './components/PullToRefresh'
 import { useSettings } from './store/settingsStore'
-import { useUi, type TabId } from './store/uiStore'
+import { TAB_ORDER, useUi, type TabId } from './store/uiStore'
 import { Overview } from './tabs/Overview'
 import { Coach } from './tabs/Coach'
 import { Recovery } from './tabs/Recovery'
@@ -27,6 +31,32 @@ const SCREENS: Record<TabId, () => React.JSX.Element> = {
 
 export default function App() {
   const tab = useUi((s) => s.tab)
+  const setTab = useUi((s) => s.setTab)
+  // Wischgeste links/rechts = Tab wechseln (nicht in Wochenleiste, Diagrammen, Sheets)
+  const touch = useRef<{ x: number; y: number; t: number } | null>(null)
+  const tabDir = useUi((s) => s.tabDir)
+  const onTouchStart = (e: React.TouchEvent) => {
+    const el = e.target as HTMLElement
+    touch.current = el.closest('[data-noswipe],.recharts-wrapper,input,textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }
+  }
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const s = touch.current
+    touch.current = null
+    if (!s) return
+    const dx = e.changedTouches[0].clientX - s.x
+    const dy = e.changedTouches[0].clientY - s.y
+    if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.6 || Date.now() - s.t > 700) return
+    const i = TAB_ORDER.indexOf(tab) + (dx < 0 ? 1 : -1)
+    if (i < 0 || i >= TAB_ORDER.length) return
+    tick()
+    setTab(TAB_ORDER[i])
+  }
+  useEffect(() => {
+    document.querySelector('[data-scroll]')?.scrollTo({ top: 0 })
+  }, [tab])
+  useEffect(() => {
+    void initUpdater(useUi.getState().notify)
+  }, [])
   const notice = useUi((s) => s.notice)
   const notify = useUi((s) => s.notify)
   const hasKey = useSettings((s) => !!s.apiKey)
@@ -53,12 +83,15 @@ export default function App() {
         <PullToRefresh onRefresh={refresh}>
           <div className="mx-auto max-w-xl px-3 py-3">
             {(!hasKey || errCode === 'badkey') && <ApiKeyCard hint={errCode === 'badkey' ? errorText.badkey : undefined} />}
+            <WeekStrip />
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={tab}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
+                onTouchStart={onTouchStart}
+                onTouchEnd={onTouchEnd}
+                initial={{ opacity: 0, x: tabDir * 40 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: tabDir * -40 }}
                 transition={{ duration: 0.28, ease: easeOutExpo }}
               >
                 <Screen />
@@ -70,6 +103,7 @@ export default function App() {
       <BottomNav />
       <JournalSheet />
       <WorkoutSheet />
+      <InfoSheet />
       <AnimatePresence>
         {notice && (
           <motion.div

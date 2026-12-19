@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useDayMetrics, useSeries } from '../api/queries'
+import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
+import { Aurora, HeartScene } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { Segmented } from '../components/Segmented'
 import { TrendChart, type TrendPoint } from '../components/TrendChart'
@@ -14,6 +16,7 @@ const zTxt = (z: number | null) => (z == null ? '–' : Math.abs(z) < 0.05 ? '±
 
 export function Recovery() {
   const date = useUi((s) => s.date)
+  const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
   const [range, setRange] = useState(7)
   const series = useSeries(date, range)
@@ -25,9 +28,11 @@ export function Recovery() {
 
   return (
     <div className="space-y-3">
-      <Card>
-        <div className="flex items-center gap-4">
-          <Ring progress={m?.recovery != null ? m.recovery / 100 : null} color={col} value={m?.recovery != null ? `${m.recovery}%` : '–'} label="Erholung" size={128} stroke={10} />
+      <Card className="overflow-hidden" onClick={() => openInfo('recovery')}>
+        <Aurora color={col} />
+        <HeartScene size={96} color={col} className="pointer-events-none absolute top-1 right-1 opacity-80" />
+        <div className="relative flex items-center gap-4">
+          <Ring progress={m?.recovery != null ? m.recovery / 100 : null} color={col} value="–" count={m?.recovery != null ? { n: m.recovery, fmt: (v) => `${Math.round(v)}%` } : undefined} label="Erholung" size={128} stroke={10} />
           <div className="space-y-2 text-sm">
             <p><span className="label block">HRV</span><span className="num text-lg">{m?.hrv != null ? Math.round(m.hrv) : '–'} ms</span> <span className="text-xs text-label">{zTxt(m?.hrvZ ?? null)}</span></p>
             <p><span className="label block">Ruhepuls</span><span className="num text-lg">{m?.restingHR != null ? Math.round(m.restingHR) : '–'} bpm</span> <span className="text-xs text-label">{zTxt(m?.rhrZ ?? null)}</span></p>
@@ -41,18 +46,18 @@ export function Recovery() {
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }]} />
       </div>
 
-      <Card title="HRV mit Normalbereich">
+      <Card title="HRV mit Normalbereich" onClick={() => openInfo('hrv')} action={<Info size={13} className="text-label" aria-hidden />}>
         <TrendChart data={pts((d) => d.hrv, (d) => d.hrvBase)} color={colors.recGreen} unit="ms" />
       </Card>
-      <Card title="Ruhepuls mit Normalbereich">
+      <Card title="Ruhepuls mit Normalbereich" onClick={() => openInfo('rhr')} action={<Info size={13} className="text-label" aria-hidden />}>
         <TrendChart data={pts((d) => d.restingHR, (d) => d.rhrBase)} color={colors.recRed} unit="bpm" />
       </Card>
       <div className="grid grid-cols-2 gap-3">
-        <Card title="Atemfrequenz">
+        <Card title="Atemfrequenz" onClick={() => openInfo('resp')} action={<Info size={13} className="text-label" aria-hidden />}>
           <p className="num text-2xl">{m?.respiration != null ? m.respiration.toFixed(1).replace('.', ',') : '–'}<span className="ml-1 text-xs font-normal text-label">/min</span></p>
           <TrendChart data={pts((d) => d.respiration, () => null)} color={colors.strain2} unit="/min" height={90} />
         </Card>
-        <Card title="SpO2">
+        <Card title="SpO2" onClick={() => openInfo('spo2')} action={<Info size={13} className="text-label" aria-hidden />}>
           <p className="num text-2xl">{m?.spO2 != null ? Math.round(m.spO2) : '–'}<span className="ml-1 text-xs font-normal text-label">%</span></p>
           <TrendChart data={pts((d) => d.spO2, () => null)} color={colors.sleep} unit="%" height={90} />
         </Card>

@@ -41,6 +41,7 @@ export function PullToRefresh({ onRefresh, children }: { onRefresh: () => Promis
   return (
     <div
       ref={ref}
+      data-scroll
       onTouchStart={onStart}
       onTouchMove={onMove}
       onTouchEnd={onEnd}

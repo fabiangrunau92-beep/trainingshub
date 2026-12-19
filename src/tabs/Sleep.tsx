@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useDayMetrics, useSeries, useWellnessDay } from '../api/queries'
+import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
+import { Aurora, MoonScene } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { Segmented } from '../components/Segmented'
 import { hm, hoursDe } from '../lib/format'
@@ -12,6 +14,7 @@ const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
 
 export function Sleep() {
   const date = useUi((s) => s.date)
+  const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
   const w = useWellnessDay(date)
   const [range, setRange] = useState(7)
@@ -32,9 +35,11 @@ export function Sleep() {
 
   return (
     <div className="space-y-3">
-      <Card>
-        <div className="flex items-center gap-4">
-          <Ring progress={m?.sleepPct != null ? m.sleepPct / 100 : null} color={colors.sleep} value={m?.sleepPct != null ? `${m.sleepPct}%` : '–'} label="Schlafleistung" size={128} stroke={10} />
+      <Card className="overflow-hidden" onClick={() => openInfo('sleep')} >
+        <Aurora color={colors.sleep} />
+        <MoonScene size={110} className="pointer-events-none absolute -top-2 right-0 opacity-90" />
+        <div className="relative flex items-center gap-4">
+          <Ring progress={m?.sleepPct != null ? m.sleepPct / 100 : null} color={colors.sleep} value="–" count={m?.sleepPct != null ? { n: m.sleepPct, fmt: (v) => `${Math.round(v)}%` } : undefined} label="Schlafleistung" size={128} stroke={10} />
           <div className="space-y-2 text-sm">
             <p>
               <span className="label block">Geschlafen</span>
@@ -54,7 +59,7 @@ export function Sleep() {
         </div>
       </Card>
 
-      <Card title="Schlafbedarf heute Nacht">
+      <Card title="Schlafbedarf heute Nacht" onClick={() => openInfo('sleep')} action={<Info size={13} className="text-label" aria-hidden />}>
         {m ? (
           <>
             <ul className="space-y-1.5 text-sm">

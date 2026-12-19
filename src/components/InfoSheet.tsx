@@ -1,0 +1,265 @@
+import type { ReactNode } from 'react'
+import { useBody, useDayMetrics } from '../api/queries'
+import { de1, hm, hoursDe } from '../lib/format'
+import { useUi, type InfoKey, type TabId } from '../store/uiStore'
+import { colors, recoveryColor } from '../theme/tokens'
+import type { DayMetrics } from '../utils/biometricsEngine'
+import type { BodyMetrics } from '../api/queries'
+import { AgeBadge, BatteryScene, FlameScene, HeartScene, MoonScene, SummitScene } from './Illustrations'
+import { Sheet } from './Sheet'
+
+interface Info {
+  title: string
+  art: ReactNode
+  value: string
+  unit?: string
+  color?: string
+  facts: [string, string][]
+  text: string[]
+  tab?: TabId
+}
+
+const f0 = (v: number | null | undefined, u = '') => (v == null ? '–' : `${Math.round(v)}${u}`)
+const zTxt = (z: number | null) => (z == null ? '–' : `${z >= 0 ? '+' : '−'}${de1(Math.abs(z))} σ`)
+
+function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
+  const rc = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
+  switch (k) {
+    case 'recovery':
+      return {
+        title: 'Erholung',
+        art: <HeartScene color={rc} />,
+        value: f0(m?.recovery),
+        unit: '%',
+        color: rc,
+        facts: [
+          ['HRV heute', `${f0(m?.hrv)} ms (${zTxt(m?.hrvZ ?? null)})`],
+          ['Ruhepuls heute', `${f0(m?.restingHR)} bpm (${zTxt(m?.rhrZ ?? null)})`],
+          ['Schlafleistung', f0(m?.sleepPct, ' %')],
+          ['Basis', m?.hrvBase ? `${m.hrvBase.n} Vortage${m.hrvBase.building ? ' (im Aufbau)' : ''}` : 'zu wenig Daten'],
+        ],
+        text: [
+          'Die Erholung zeigt, wie bereit dein Körper heute für Belastung ist. Sie vergleicht HRV und Ruhepuls von heute mit deinem eigenen 30-Tage-Normal und bezieht den Schlaf ein.',
+          'Grün (67–99 %): bereit für harte Einheiten. Gelb (34–66 %): moderat trainieren. Rot (1–33 %): Erholung vorziehen.',
+          'Gewichtung: HRV 50 %, Ruhepuls 35 %, Schlaf 15 %. Höhere HRV und niedrigerer Ruhepuls als normal heben den Wert.',
+        ],
+        tab: 'recovery',
+      }
+    case 'sleep':
+      return {
+        title: 'Schlafleistung',
+        art: <MoonScene />,
+        value: f0(m?.sleepPct),
+        unit: '%',
+        color: colors.sleep,
+        facts: [
+          ['Geschlafen', `${hm(m?.sleepSecs)} h`],
+          ['Bedarf', m ? hoursDe(m.need.totalH) : '–'],
+          ['davon Belastung gestern', m ? hoursDe(m.need.strainH) : '–'],
+          ['davon Schlafschuld', m ? hoursDe(m.need.debtH) : '–'],
+        ],
+        text: [
+          'Schlafleistung = geschlafene Zeit geteilt durch deinen Bedarf, höchstens 100 %.',
+          'Der Bedarf startet bei 8 Stunden. Je anstrengender der Vortag war, desto mehr kommt dazu (0,05 h pro Strain-Punkt), ebenso ein Teil der Schlafschuld der letzten 3 Nächte. Maximal 10 Stunden.',
+          'Ab 85 % zählt die Nacht als ausreichend.',
+        ],
+        tab: 'sleep',
+      }
+    case 'strain':
+      return {
+        title: 'Belastung (Strain)',
+        art: <FlameScene />,
+        value: m ? de1(m.strain) : '–',
+        unit: '/ 21',
+        color: colors.strain,
+        facts: [
+          ['Ziel heute', m?.target ? `${de1(m.target[0])}–${de1(m.target[1])}` : 'braucht Erholungswert'],
+          ['Skala', '0 leicht · 10 mittel · 14+ hart · 18+ sehr hart'],
+        ],
+        text: [
+          'Strain fasst die Herz-Kreislauf-Belastung des Tages auf einer Skala von 0 bis 21 zusammen. Die Skala ist logarithmisch: je höher du schon bist, desto mehr Training braucht der nächste Punkt.',
+          'Berechnung: 6,2 × ln(1 + Last ÷ 22). Die Last kommt aus Intervals.icu, sonst aus der Zeit in den Herzfrequenz-Zonen.',
+          'Das Ziel richtet sich nach deiner Erholung: grün 14–18, gelb 8–13,9, rot unter 8.',
+        ],
+        tab: 'strain',
+      }
+    case 'hrv':
+      return {
+        title: 'Herzfrequenzvariabilität',
+        art: <HeartScene color={colors.recGreen} />,
+        value: f0(m?.hrv),
+        unit: 'ms',
+        color: colors.recGreen,
+        facts: [
+          ['Dein Normal (30 T.)', m?.hrvBase ? `${f0(m.hrvBase.mean)} ± ${f0(m.hrvBase.sd)} ms` : '–'],
+          ['Abweichung', zTxt(m?.hrvZ ?? null)],
+        ],
+        text: [
+          'Die HRV misst die Schwankung zwischen zwei Herzschlägen in Ruhe (rMSSD, im Schlaf gemessen). Ein ausgeruhtes Nervensystem schwankt mehr.',
+          'Wichtig ist nicht der absolute Wert, sondern der Vergleich mit deinem eigenen Normal. Deutlich unter Normal deutet auf Stress, Krankheit, Alkohol oder zu wenig Erholung hin.',
+        ],
+        tab: 'recovery',
+      }
+    case 'rhr':
+      return {
+        title: 'Ruhepuls',
+        art: <HeartScene color={colors.recRed} />,
+        value: f0(m?.restingHR),
+        unit: 'bpm',
+        color: colors.recRed,
+        facts: [
+          ['Dein Normal (30 T.)', m?.rhrBase ? `${f0(m.rhrBase.mean)} ± ${f0(m.rhrBase.sd)} bpm` : '–'],
+          ['Abweichung', zTxt(m?.rhrZ ?? null)],
+        ],
+        text: [
+          'Der niedrigste Puls in der Nacht. Ein Ruhepuls über deinem Normal zeigt oft Ermüdung, beginnende Infekte, Hitze oder späte Mahlzeiten.',
+          'Langfristig sinkt der Ruhepuls mit besserer Ausdauer.',
+        ],
+        tab: 'recovery',
+      }
+    case 'resp':
+      return {
+        title: 'Atemfrequenz',
+        art: <MoonScene />,
+        value: m?.respiration != null ? de1(m.respiration) : '–',
+        unit: '/min',
+        color: colors.strain2,
+        facts: [],
+        text: ['Atemzüge pro Minute im Schlaf. Der Wert ist bei dir meist sehr stabil. Ein Anstieg um 1 oder mehr ist oft ein frühes Zeichen für Infekt oder Überlastung.'],
+        tab: 'recovery',
+      }
+    case 'spo2':
+      return {
+        title: 'Sauerstoffsättigung',
+        art: <HeartScene color={colors.sleep} />,
+        value: f0(m?.spO2),
+        unit: '%',
+        color: colors.sleep,
+        facts: [],
+        text: ['Anteil des mit Sauerstoff beladenen Hämoglobins im Schlaf. Normal sind 95–100 %. Uhren messen das ungenau, achte eher auf Ausreißer.'],
+        tab: 'recovery',
+      }
+    case 'sleepDur':
+      return {
+        title: 'Schlafdauer',
+        art: <MoonScene />,
+        value: hm(m?.sleepSecs),
+        unit: 'h',
+        color: colors.sleep,
+        facts: [['Bedarf', m ? hoursDe(m.need.totalH) : '–']],
+        text: ['Gesamte Schlafzeit der Nacht laut Uhr. Der Vergleich darunter zeigt die Abweichung zu deinem 30-Tage-Schnitt.'],
+        tab: 'sleep',
+      }
+    case 'energy':
+      return {
+        title: 'Energie-Akku',
+        art: <BatteryScene level={b?.energy ?? null} size={120} />,
+        value: f0(b?.energy),
+        unit: '%',
+        color: colors.recGreen,
+        facts: [
+          ['Start am Morgen', f0(m?.recovery, ' %')],
+          ['Abzug Belastung', m ? `− ${Math.round(2.5 * m.strain)} %` : '–'],
+        ],
+        text: [
+          'Eigene Schätzung, kein Messwert der Uhr. Intervals.icu überträgt keine Body Battery von Garmin, deshalb berechnet die App einen ähnlichen Wert.',
+          'Der Akku startet morgens mit deiner Erholung. Jeder Strain-Punkt zieht 2,5 % ab, jede wache Stunde 1,2 %. Für vergangene Tage siehst du den Stand am Abend.',
+        ],
+      }
+    case 'weight':
+      return {
+        title: 'Gewicht',
+        art: <SummitScene size={110} progress={0.5} />,
+        value: b?.weight != null ? de1(b.weight) : '–',
+        unit: 'kg',
+        color: colors.text,
+        facts: [['Quelle', 'letzte Messung in Intervals.icu, sonst Profil oder eigene Angabe']],
+        text: ['Das Gewicht geht in die VO2max-Schätzung aus der Radleistung und damit ins Fitness-Alter ein. Fehlt es, kannst du es im Coach-Tab unter Einstellungen eintragen.'],
+      }
+    case 'fitAge':
+      return {
+        title: 'Fitness-Alter',
+        art: <AgeBadge size={110} />,
+        value: b?.fitAge ? String(b.fitAge.fitnessAge) : '–',
+        unit: 'Jahre',
+        color: colors.recGreen,
+        facts: b?.fitAge
+          ? [
+              ['Echtes Alter', `${b.fitAge.age} Jahre`],
+              ['VO2max', `${de1(b.vo2.best ?? 0)} ml/kg/min`],
+              ['Schnitt für dein Alter', `${de1(b.fitAge.norm)} ml/kg/min`],
+              ['Perzentil', `${b.fitAge.percentile}.`],
+              ...b.vo2.list.map((e) => [e.name, `${de1(e.value)} · ${e.formula}`] as [string, string]),
+            ]
+          : [['Es fehlt', b?.missing.join(', ') || 'Daten']],
+        text: [
+          'Das Fitness-Alter ist das Alter, in dem deine geschätzte maximale Sauerstoffaufnahme (VO2max) dem Durchschnitt entspricht (Normwerte der HUNT3-Studie).',
+          'Die VO2max kommt von der Uhr, sonst aus FTP und Gewicht oder aus maximalem Puls und Ruhepuls. Am meisten bewegen es Ausdauertraining, Ruhepuls und Körpergewicht.',
+        ],
+      }
+    case 'points':
+      return {
+        title: 'Fitnesspunkte',
+        art: <SummitScene size={120} progress={b?.points ? b.points.points / Math.max(1, b.points.peak) : 0.5} />,
+        value: f0(b?.points?.points),
+        unit: 'Punkte',
+        color: colors.strain2,
+        facts: b?.points
+          ? [
+              ['Seit gestern', `${b.points.day != null && b.points.day >= 0 ? '+' : ''}${b.points.day != null ? de1(b.points.day) : '–'}`],
+              ['Seit 7 Tagen', `${b.points.week != null && b.points.week >= 0 ? '+' : ''}${b.points.week ?? '–'}`],
+              ['In 7 Tagen ohne Training', String(b.points.restIn7)],
+              ['Hoch (42 T.)', String(b.points.peak)],
+            ]
+          : [],
+        text: [
+          'Wie die Fitness bei Strava: Jedes Training bringt Punkte, abhängig von der Last. Ohne Training verlierst du sie langsam wieder.',
+          'Technisch ist das die Fitness (CTL) aus Intervals.icu: ein gewichteter Schnitt deiner Trainingslast über etwa 6 Wochen. Eine Woche Pause kostet rund 15 %.',
+        ],
+        tab: 'coach',
+      }
+  }
+}
+
+export function InfoSheet() {
+  const { info, openInfo, date, setTab } = useUi()
+  const m = useDayMetrics(date)
+  const b = useBody(date)
+  const i = info ? build(info, m, b) : null
+  return (
+    <Sheet open={!!i} onClose={() => openInfo(null)} title={i?.title ?? ''}>
+      {i && (
+        <div>
+          <div className="relative -mx-4 -mt-4 mb-4 flex flex-col items-center overflow-hidden bg-gradient-to-b from-line/60 to-transparent px-4 pt-5 pb-3">
+            {i.art}
+            <p className="num mt-2 text-4xl" style={{ color: i.color }}>
+              {i.value}
+              {i.unit && <span className="ml-1.5 text-base font-medium text-label">{i.unit}</span>}
+            </p>
+          </div>
+          {i.facts.length > 0 && (
+            <dl className="mb-4 divide-y divide-line rounded-xl border border-line">
+              {i.facts.map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3 px-3 py-2.5 text-sm">
+                  <dt className="text-label">{k}</dt>
+                  <dd className="num text-right">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <h3 className="label mb-2">Was bedeutet das?</h3>
+          <div className="space-y-2 text-sm leading-relaxed text-text/85">
+            {i.text.map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+          </div>
+          {i.tab && (
+            <button type="button" className="mt-5 min-h-12 w-full rounded-xl border border-line font-semibold active:bg-line" onClick={() => (openInfo(null), setTab(i.tab!))}>
+              Verlauf ansehen
+            </button>
+          )}
+        </div>
+      )}
+    </Sheet>
+  )
+}
