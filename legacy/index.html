@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trainings Hub</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="hd-l">
+      <span id="dot" class="dot"></span>
+      <div>
+        <div id="hdDate" class="hd-date">—</div>
+        <div id="hdSub" class="hd-sub">Lade …</div>
+      </div>
+    </div>
+    <div class="hd-r">
+      <button id="btnRefresh" class="ico" type="button" aria-label="Aktualisieren" title="Aktualisieren">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 11a8 8 0 1 0-.6 4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      <button id="btnCfg" class="ico" type="button" aria-label="Einstellungen" title="Einstellungen">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.4 5.4l2.1 2.1M16.5 16.5l2.1 2.1M18.6 5.4l-2.1 2.1M7.5 16.5l-2.1 2.1" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="banner" hidden></div>
+
+  <main id="scroll">
+    <section id="v-today" class="view"></section>
+    <section id="v-form"  class="view" hidden></section>
+    <section id="v-train" class="view" hidden></section>
+    <section id="v-body"  class="view" hidden></section>
+    <section id="v-level" class="view" hidden></section>
+  </main>
+
+  <nav id="nav">
+    <button data-v="today" class="on" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14l4-5 4 4 4-7 6 8" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Heute</span></button>
+    <button data-v="form" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M9.3 19V5M14.7 19v-7M20 19v-4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Form</span></button>
+    <button data-v="train" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-5 3 11 3-8 2 2h5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Training</span></button>
+    <button data-v="body" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 21v-3a7 7 0 0 1 14 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Körper</span></button>
+    <button data-v="level" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Level</span></button>
+  </nav>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-bg" data-close="1"></div>
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+    <div class="sheet-hd">
+      <h2 id="shTitle">—</h2>
+      <button id="shClose" class="ico" type="button" aria-label="Schließen">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+    </div>
+    <div id="shBody" class="sheet-body"></div>
+  </div>
+</div>
+
+<dialog id="cfg">
+  <form method="dialog" id="cfgForm">
+    <h3>Einstellungen</h3>
+    <label class="fl"><span>Intervals.icu API-Schlüssel</span>
+      <input id="cKey" type="password" autocomplete="off" placeholder="unverändert lassen = behalten"></label>
+    <p class="fine">Zu finden auf intervals.icu unter Einstellungen → Developer Settings. Bleibt nur auf diesem Gerät.</p>
+    <div class="grid2">
+      <label class="fl"><span>Geburtsjahr</span><input id="cBirth" type="number" inputmode="numeric" min="1920" max="2020" placeholder="1992"></label>
+      <label class="fl"><span>Taille in cm <em style="text-transform:none;letter-spacing:0;font-style:normal">(optional)</em></span><input id="cWaist" type="number" inputmode="numeric" min="50" max="180" placeholder="nicht nötig"></label>
+      <label class="fl"><span>Gewicht in kg</span><input id="cWeight" type="number" inputmode="decimal" min="30" max="250" step="0.1" placeholder="82.5"></label>
+      <label class="fl"><span>Größe in cm</span><input id="cHeight" type="number" inputmode="numeric" min="120" max="230" placeholder="178"></label>
+      <label class="fl"><span>Schlafbedarf in Std.</span><input id="cSleep" type="number" inputmode="decimal" min="5" max="12" step="0.5" placeholder="8"></label>
+    </div>
+    <p class="fine">Für Fitness-Alter und VO2max reichen Geburtsjahr, Gewicht und Größe — daraus rechnet die App mit dem BMI. Die Taille ist freiwillig und ergänzt nur ein weiteres Schätzverfahren. Alles andere kommt aus Intervals.icu.</p>
+    <p class="fine" id="cfgMsg"></p>
+    <div class="row-end">
+      <button type="button" class="btn" id="cWipe">Daten löschen</button>
+      <button type="button" class="btn" id="cCancel">Abbrechen</button>
+      <button type="submit" class="btn pri" id="cSave">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,4 +1,15 @@
-# Trainings Hub
+# Fitness Hub
+
+> Umbau v3 (Branch `fitness-hub-v3`): Vite + React + TypeScript + Tailwind + Capacitor (Android).
+> Die bisherige App liegt unverändert in `legacy/`.
+>
+> ```
+> npm ci && npm run dev        # lokal
+> npm run build && npx cap sync android   # Android-Projekt aktualisieren
+> ```
+> Nach dem Merge: GitHub → Settings → Pages → Source auf „GitHub Actions“ stellen.
+
+## Vorgänger: Trainings Hub (v2)
 
 Persönliche Trainings- und Erholungs-App. Alle Daten kommen direkt von
 [Intervals.icu](https://intervals.icu) über einen persönlichen API-Schlüssel,
