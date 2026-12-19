@@ -1,0 +1,62 @@
+import { useState } from 'react'
+import { useDayMetrics, useSeries } from '../api/queries'
+import { Card } from '../components/Card'
+import { Ring } from '../components/Ring'
+import { Segmented } from '../components/Segmented'
+import { TrendChart, type TrendPoint } from '../components/TrendChart'
+import { useUi } from '../store/uiStore'
+import type { Baseline, DayMetrics } from '../utils/biometricsEngine'
+import { colors, recoveryColor } from '../theme/tokens'
+
+const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
+const band = (b: Baseline | null): [number, number] | null => (b ? [b.mean - b.sd, b.mean + b.sd] : null)
+const zTxt = (z: number | null) => (z == null ? '–' : Math.abs(z) < 0.05 ? '± 0 σ' : `${z >= 0 ? '+' : '−'}${Math.abs(z).toFixed(1).replace('.', ',')} σ`)
+
+export function Recovery() {
+  const date = useUi((s) => s.date)
+  const m = useDayMetrics(date)
+  const [range, setRange] = useState(7)
+  const series = useSeries(date, range)
+  const pts = (f: (d: DayMetrics) => number | null, b: (d: DayMetrics) => Baseline | null): TrendPoint[] =>
+    series.map((d) => ({ label: short(d.date), value: f(d), band: band(b(d)) }))
+  const col = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
+  const statusTxt =
+    m?.status === 'building' ? `Baseline im Aufbau (${Math.max(m.hrvBase?.n ?? 0, m.rhrBase?.n ?? 0)}/14 Tage), Wert ist vorläufig.` : m?.status === 'baseline' ? 'Noch zu wenig Vortage für einen Erholungswert.' : m?.status === 'nodata' ? 'Keine Morgenwerte für diesen Tag.' : null
+
+  return (
+    <div className="space-y-3">
+      <Card>
+        <div className="flex items-center gap-4">
+          <Ring progress={m?.recovery != null ? m.recovery / 100 : null} color={col} value={m?.recovery != null ? `${m.recovery}%` : '–'} label="Erholung" size={128} stroke={10} />
+          <div className="space-y-2 text-sm">
+            <p><span className="label block">HRV</span><span className="num text-lg">{m?.hrv != null ? Math.round(m.hrv) : '–'} ms</span> <span className="text-xs text-label">{zTxt(m?.hrvZ ?? null)}</span></p>
+            <p><span className="label block">Ruhepuls</span><span className="num text-lg">{m?.restingHR != null ? Math.round(m.restingHR) : '–'} bpm</span> <span className="text-xs text-label">{zTxt(m?.rhrZ ?? null)}</span></p>
+          </div>
+        </div>
+        {statusTxt && <p className="mt-3 text-xs text-label">{statusTxt}</p>}
+        <p className="mt-2 text-[11px] text-label">Gewichtung: HRV 50 %, Ruhepuls 35 %, Schlaf 15 % (ohne Schlaf 60/40). σ = Abweichung vom 30-Tage-Normal, Fläche = Normal ± 1 σ.</p>
+      </Card>
+
+      <div className="flex justify-end">
+        <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }]} />
+      </div>
+
+      <Card title="HRV mit Normalbereich">
+        <TrendChart data={pts((d) => d.hrv, (d) => d.hrvBase)} color={colors.recGreen} unit="ms" />
+      </Card>
+      <Card title="Ruhepuls mit Normalbereich">
+        <TrendChart data={pts((d) => d.restingHR, (d) => d.rhrBase)} color={colors.recRed} unit="bpm" />
+      </Card>
+      <div className="grid grid-cols-2 gap-3">
+        <Card title="Atemfrequenz">
+          <p className="num text-2xl">{m?.respiration != null ? m.respiration.toFixed(1).replace('.', ',') : '–'}<span className="ml-1 text-xs font-normal text-label">/min</span></p>
+          <TrendChart data={pts((d) => d.respiration, () => null)} color={colors.strain2} unit="/min" height={90} />
+        </Card>
+        <Card title="SpO2">
+          <p className="num text-2xl">{m?.spO2 != null ? Math.round(m.spO2) : '–'}<span className="ml-1 text-xs font-normal text-label">%</span></p>
+          <TrendChart data={pts((d) => d.spO2, () => null)} color={colors.sleep} unit="%" height={90} />
+        </Card>
+      </div>
+    </div>
+  )
+}

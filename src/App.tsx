@@ -11,16 +11,14 @@ import { useSettings } from './store/settingsStore'
 import { useUi, type TabId } from './store/uiStore'
 import { Overview } from './tabs/Overview'
 import { Placeholder } from './tabs/Placeholder'
+import { Recovery } from './tabs/Recovery'
+import { Sleep } from './tabs/Sleep'
 import { easeOutExpo } from './theme/tokens'
 
 const SCREENS: Record<TabId, () => React.JSX.Element> = {
   overview: () => <Overview />,
-  sleep: () => (
-    <Placeholder title="Schlaf" pkg={4} items={['Schlaf-Ring 0–100 %', 'Schlafbedarf-Aufschlüsselung', 'Schlafphasen', '7-Tage-Verlauf']} />
-  ),
-  recovery: () => (
-    <Placeholder title="Erholung" pkg={4} items={['Erholungs-Ring', 'HRV & Ruhepuls mit Normalbereich', 'Atemfrequenz & SpO2']} />
-  ),
+  sleep: () => <Sleep />,
+  recovery: () => <Recovery />,
   strain: () => (
     <Placeholder title="Belastung" pkg={5} items={['Strain-Ring 0,0–21,0 mit Ziel-Korridor', 'HF-Zonen', 'Workout-Details']} />
   ),
