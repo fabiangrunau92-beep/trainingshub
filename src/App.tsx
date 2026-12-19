@@ -1,8 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect } from 'react'
+import { errorText, IntervalsError } from './api/intervals'
+import { useIntervals } from './api/queries'
+import { ApiKeyCard } from './components/ApiKeyCard'
 import { BottomNav } from './components/BottomNav'
 import { Header } from './components/Header'
 import { PullToRefresh } from './components/PullToRefresh'
+import { useSettings } from './store/settingsStore'
 import { useUi, type TabId } from './store/uiStore'
 import { Overview } from './tabs/Overview'
 import { Placeholder } from './tabs/Placeholder'
@@ -27,17 +31,21 @@ const SCREENS: Record<TabId, () => React.JSX.Element> = {
 export default function App() {
   const tab = useUi((s) => s.tab)
   const notice = useUi((s) => s.notice)
-  const [syncing, setSyncing] = useState(false)
-  const [lastSync, setLastSync] = useState<Date | null>(null)
+  const notify = useUi((s) => s.notify)
+  const hasKey = useSettings((s) => !!s.apiKey)
+  const q = useIntervals()
+  const syncing = q.isFetching
+  const lastSync = q.dataUpdatedAt ? new Date(q.dataUpdatedAt) : null
+  const errCode = q.error instanceof IntervalsError ? q.error.code : q.error ? 'http' : null
 
-  // Platzhalter bis Paket 2 (Intervals.icu-Sync)
+  useEffect(() => {
+    if (errCode && errCode !== 'badkey') notify(errorText[errCode])
+  }, [errCode, q.errorUpdatedAt, notify])
+
   const refresh = useCallback(async () => {
-    if (syncing) return
-    setSyncing(true)
-    await new Promise((r) => setTimeout(r, 700))
-    setLastSync(new Date())
-    setSyncing(false)
-  }, [syncing])
+    if (!hasKey || syncing) return
+    await q.refetch()
+  }, [hasKey, syncing, q])
 
   const Screen = SCREENS[tab]
 
@@ -47,6 +55,7 @@ export default function App() {
       <main className="h-full pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(env(safe-area-inset-bottom)+4rem)]">
         <PullToRefresh onRefresh={refresh}>
           <div className="mx-auto max-w-xl px-3 py-3">
+            {(!hasKey || errCode === 'badkey') && <ApiKeyCard hint={errCode === 'badkey' ? errorText.badkey : undefined} />}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={tab}

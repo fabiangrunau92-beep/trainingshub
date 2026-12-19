@@ -1,0 +1,114 @@
+import type { Activity, WellnessDay } from '../utils/biometricsEngine'
+
+const API = 'https://intervals.icu/api/v1/'
+
+export type IntervalsErrorCode = 'nokey' | 'badkey' | 'rate' | 'net' | 'http'
+
+export class IntervalsError extends Error {
+  code: IntervalsErrorCode
+  constructor(code: IntervalsErrorCode, msg?: string) {
+    super(msg ?? code)
+    this.code = code
+  }
+}
+
+export const errorText: Record<IntervalsErrorCode, string> = {
+  nokey: 'Kein API-Key hinterlegt',
+  badkey: 'API-Key ungültig',
+  rate: 'Zu viele Anfragen – später erneut',
+  net: 'Keine Verbindung – zeige gespeicherte Daten',
+  http: 'Intervals.icu-Fehler',
+}
+
+async function get<T>(key: string, path: string, signal?: AbortSignal): Promise<T> {
+  if (!key) throw new IntervalsError('nokey')
+  let r: Response
+  try {
+    r = await fetch(API + path, {
+      headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), Accept: 'application/json' },
+      signal,
+    })
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw e
+    throw new IntervalsError('net', String(e))
+  }
+  if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
+  if (r.status === 429) throw new IntervalsError('rate')
+  if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
+  return r.json() as Promise<T>
+}
+
+/* --------------------------- Null-tolerantes Mapping --------------------------- */
+
+type Raw = Record<string, unknown>
+const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+
+export function toWellness(r: Raw): WellnessDay | null {
+  const date = s(r.id).slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null
+  return {
+    date,
+    hrv: n(r.hrv),
+    hrvSDNN: n(r.hrvSDNN),
+    restingHR: n(r.restingHR),
+    sleepSecs: n(r.sleepSecs),
+    sleepScore: n(r.sleepScore),
+    respiration: n(r.respiration),
+    spO2: n(r.spO2),
+    ctl: n(r.ctl),
+    atl: n(r.atl),
+  }
+}
+
+export function toActivity(r: Raw): Activity | null {
+  const start = s(r.start_date_local).slice(0, 19)
+  const date = start.slice(0, 10)
+  if (!date) return null
+  const zones = Array.isArray(r.icu_hr_zone_times) ? (r.icu_hr_zone_times as unknown[]).map((z) => n(z) ?? 0) : null
+  return {
+    id: String(r.id ?? start),
+    date,
+    start,
+    type: s(r.type),
+    name: s(r.name),
+    durationSec: n(r.moving_time) ?? n(r.elapsed_time),
+    distanceM: n(r.distance),
+    load: n(r.icu_training_load),
+    hrZoneSecs: zones,
+    avgHr: n(r.average_heartrate),
+    maxHr: n(r.max_heartrate),
+    kcal: n(r.calories),
+  }
+}
+
+const isoDay = (d: Date) => {
+  const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+  return z.toISOString().slice(0, 10)
+}
+
+export const SYNC_DAYS = 45
+
+export interface IntervalsData {
+  wellness: WellnessDay[]
+  activities: Activity[]
+  fetchedAt: number
+}
+
+/** 45 Tage Wellness + Aktivitäten parallel laden */
+export async function fetchIntervals(key: string, athleteId: string, signal?: AbortSignal): Promise<IntervalsData> {
+  const newest = isoDay(new Date())
+  const oldest = isoDay(new Date(Date.now() - SYNC_DAYS * 86400000))
+  const q = `oldest=${oldest}&newest=${newest}`
+  const [w, a] = await Promise.all([
+    get<Raw[]>(key, `athlete/${athleteId}/wellness?${q}`, signal),
+    get<Raw[]>(key, `athlete/${athleteId}/activities?${q}`, signal),
+  ])
+  return {
+    wellness: (Array.isArray(w) ? w : []).map(toWellness).filter((x): x is WellnessDay => x != null).sort((x, y) => x.date.localeCompare(y.date)),
+    activities: (Array.isArray(a) ? a : []).map(toActivity).filter((x): x is Activity => x != null).sort((x, y) => x.start.localeCompare(y.start)),
+    fetchedAt: Date.now(),
+  }
+}
+
+export { isoDay }

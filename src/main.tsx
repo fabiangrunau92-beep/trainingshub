@@ -1,12 +1,16 @@
 import { Capacitor } from '@capacitor/core'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { persistMaxAge, persister, queryClient } from './api/queries'
 import './index.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: persistMaxAge }}>
+      <App />
+    </PersistQueryClientProvider>
   </StrictMode>,
 )
 

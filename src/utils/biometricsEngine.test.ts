@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest'
+import {
+  addDaysIso,
+  computeDay,
+  dayStrain,
+  hrvBaseline,
+  recoveryFromZ,
+  recoveryZone,
+  sleepDebtH,
+  sleepNeed,
+  sleepPerformance,
+  stats,
+  strainFromLoad,
+  zoneLoad,
+  type Activity,
+  type WellnessDay,
+} from './biometricsEngine'
+
+const w = (date: string, p: Partial<WellnessDay> = {}): WellnessDay => ({
+  date,
+  hrv: null,
+  hrvSDNN: null,
+  restingHR: null,
+  sleepSecs: null,
+  sleepScore: null,
+  respiration: null,
+  spO2: null,
+  ctl: null,
+  atl: null,
+  ...p,
+})
+const act = (date: string, p: Partial<Activity> = {}): Activity => ({
+  id: date + Math.random(),
+  date,
+  start: date + 'T08:00:00',
+  type: 'Ride',
+  name: 'x',
+  durationSec: 3600,
+  distanceM: null,
+  load: null,
+  hrZoneSecs: null,
+  avgHr: null,
+  maxHr: null,
+  kcal: null,
+  ...p,
+})
+/** n Tage vor `end` mit wechselnden Werten (μ=60/50, σ≈?) */
+const history = (end: string, n: number, f: (i: number) => Partial<WellnessDay>) =>
+  Array.from({ length: n }, (_, i) => w(addDaysIso(end, -(n - i)), f(i)))
+
+describe('stats', () => {
+  it('null bei zu wenig Werten, ignoriert null/NaN', () => {
+    expect(stats([1, null, NaN])).toBeNull()
+    const b = stats([2, 4, 6, null])!
+    expect(b.mean).toBe(4)
+    expect(b.sd).toBe(2)
+    expect(b.building).toBe(true)
+  })
+})
+
+describe('Recovery-Sigmoid', () => {
+  it('trifft Kalibrierpunkte', () => {
+    expect(recoveryFromZ(0)).toBe(65)
+    expect(recoveryFromZ(1.5)).toBe(90)
+    expect(recoveryFromZ(-1.5)).toBe(30)
+  })
+  it('bleibt in 1–99 und ist monoton', () => {
+    expect(recoveryFromZ(10)).toBe(99)
+    expect(recoveryFromZ(-10)).toBe(1)
+    expect(recoveryFromZ(0.5)).toBeGreaterThan(recoveryFromZ(0.4))
+  })
+  it('Zonen', () => {
+    expect(recoveryZone(67)).toBe('green')
+    expect(recoveryZone(66)).toBe('yellow')
+    expect(recoveryZone(33)).toBe('red')
+  })
+})
+
+describe('Strain', () => {
+  it('log-Formel, Deckel 21', () => {
+    expect(strainFromLoad(0)).toBe(0)
+    expect(strainFromLoad(22)).toBe(4.3) // 6.2*ln2
+    expect(strainFromLoad(100)).toBe(10.6) // 6.2*ln(1+100/22)
+    expect(strainFromLoad(100000)).toBe(21)
+  })
+  it('Zonen-Fallback in Minuten, Z6/Z7 wie Z5', () => {
+    expect(zoneLoad([600, 600, 0, 0, 0])).toBe(30) // 10*1 + 10*2
+    expect(zoneLoad([0, 0, 0, 0, 0, 60, 60])).toBe(16)
+    expect(zoneLoad(null)).toBeNull()
+    expect(zoneLoad([0, 0])).toBeNull()
+  })
+  it('Tages-Strain summiert Loads vor dem log, nutzt load vor Zonen', () => {
+    const acts = [act('2026-12-18', { load: 50, hrZoneSecs: [6000] }), act('2026-12-18', { load: null, hrZoneSecs: [3000] })]
+    expect(dayStrain(acts, '2026-12-18')).toBe(strainFromLoad(100))
+    expect(dayStrain(acts, '2026-12-17')).toBe(0)
+  })
+})
+
+describe('Schlaf', () => {
+  it('Bedarf mit Strain + Schuld, max 10 h', () => {
+    expect(sleepNeed(0, 0).totalH).toBe(8)
+    expect(sleepNeed(20, 0).totalH).toBe(9)
+    expect(sleepNeed(20, 5).totalH).toBe(10)
+  })
+  it('Performance gedeckelt auf 100', () => {
+    expect(sleepPerformance(8 * 3600, 8)).toBe(100)
+    expect(sleepPerformance(10 * 3600, 8)).toBe(100)
+    expect(sleepPerformance(6 * 3600, 8)).toBe(75)
+  })
+  it('Schuld = ⅓ der Defizite der letzten 3 Nächte', () => {
+    const days = [w('2026-12-18', { sleepSecs: 5 * 3600 }), w('2026-12-17', { sleepSecs: 9 * 3600 }), w('2026-12-16', { sleepSecs: null })]
+    expect(sleepDebtH(days, '2026-12-19')).toBeCloseTo(1)
+  })
+})
+
+describe('computeDay', () => {
+  const D = '2026-12-19'
+
+  it('keine Daten → nodata, kein Absturz', () => {
+    const m = computeDay([], [], D)
+    expect(m.status).toBe('nodata')
+    expect(m.recovery).toBeNull()
+    expect(m.strain).toBe(0)
+    expect(m.need.totalH).toBe(8)
+  })
+
+  it('wenig Historie → baseline', () => {
+    const days = [...history(D, 2, () => ({ hrv: 60, restingHR: 50 })), w(D, { hrv: 60, restingHR: 50 })]
+    expect(computeDay(days, [], D).status).toBe('baseline')
+  })
+
+  it('6 Tage Historie → building, Werte am Mittel ≈ 65 %', () => {
+    const days = [...history(D, 6, (i) => ({ hrv: 55 + (i % 2) * 10, restingHR: 48 + (i % 2) * 4 })), w(D, { hrv: 60, restingHR: 50 })]
+    const m = computeDay(days, [], D)
+    expect(m.status).toBe('building')
+    expect(m.recovery).toBe(65) // ohne Schlaf 60/40, beide Z=0
+    expect(m.zone).toBe('yellow')
+    expect(m.target).toEqual([8, 13.9])
+  })
+
+  it('stabile Baseline + gute Werte → ok, grün', () => {
+    const days = [
+      ...history(D, 30, (i) => ({ hrv: 55 + (i % 2) * 10, restingHR: 48 + (i % 2) * 4, sleepSecs: 8 * 3600 })),
+      w(D, { hrv: 75, restingHR: 45, sleepSecs: 8 * 3600 }),
+    ]
+    const m = computeDay(days, [], D)
+    expect(m.status).toBe('ok')
+    expect(m.sleepPct).toBe(100)
+    expect(m.recovery!).toBeGreaterThanOrEqual(90)
+    expect(m.zone).toBe('green')
+    expect(m.target).toEqual([14, 18])
+  })
+
+  it('HRV-Fallback auf SDNN und σ-Untergrenze 1', () => {
+    const days = [...history(D, 5, () => ({ hrvSDNN: 70 })), w(D, { hrvSDNN: 72 })]
+    expect(hrvBaseline(days, D)!.sd).toBe(0)
+    const m = computeDay(days, [], D)
+    expect(m.hrv).toBe(72)
+    expect(m.hrvZ).toBe(2) // (72-70)/max(0,1)
+    expect(m.recovery).toBe(recoveryFromZ(2))
+  })
+
+  it('nur Ruhepuls vorhanden → Recovery nur aus RHR', () => {
+    const days = [...history(D, 5, (i) => ({ restingHR: 50 + (i % 2) * 2 })), w(D, { restingHR: 51 })]
+    const m = computeDay(days, [], D)
+    expect(m.hrvZ).toBeNull()
+    expect(m.recovery).toBe(recoveryFromZ(m.rhrZ!))
+  })
+
+  it('gestriger Strain erhöht Schlafbedarf', () => {
+    const acts = [act(addDaysIso(D, -1), { load: 200 })]
+    const m = computeDay([w(D, { sleepSecs: 8 * 3600 })], acts, D)
+    expect(m.need.totalH).toBeCloseTo(8 + 0.05 * strainFromLoad(200))
+    expect(m.sleepPct).toBeLessThan(100)
+  })
+})
