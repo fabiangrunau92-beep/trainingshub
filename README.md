@@ -17,7 +17,7 @@ Installierbar als App (PWA): Seite im Browser öffnen, dann „Zum Startbildschi
 | Fitness / Ermüdung / Form | CTL 42 Tage, ATL 7 Tage, Form = CTL − ATL (Intervals.icu) |
 | Belastungsverhältnis | ACWR = ATL ÷ CTL, Zielkorridor 0,8–1,3 |
 | Monotonie | nach Foster: Mittel ÷ Streuung der Tageslast über 7 Tage |
-| VO2max | drei Verfahren: Radleistung, Uth-Formel, HUNT-Gleichung |
-| Fitness-Alter | HUNT3-Referenzwerte nach Nes u. a. |
+| VO2max | bis zu vier Verfahren: Radleistung (FTP), Uth-Formel, Jurca-Gleichung (BMI), HUNT-Gleichung (nur mit Taille) |
+| Fitness-Alter | geschätzte VO2max gegen die HUNT3-Referenzwerte nach Nes u. a.; eine Taillenmessung ist nicht nötig |
 
 Jede Zahl lässt sich in der App antippen; dort steht der vollständige Rechenweg.

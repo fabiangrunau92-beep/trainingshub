@@ -362,17 +362,29 @@ function paIndex() {
   const z = M.zones || zoneStats(56);
   const hardShare = z.tot > 0 ? (z.mid + z.hard) / z.tot : 0;
   const inten = hardShare < 0.1 ? 1 : hardShare < 0.3 ? 2 : 3;
-  return { pa: clamp(freq * dur * inten, 0, 15), freq, dur, inten, perWeek, mins, hardShare };
+  // Jurca-Stufe 0 bis 4 aus Häufigkeit, mit Zuschlag für lange und intensive Einheiten
+  let lvl = perWeek < 0.5 ? 0 : perWeek < 1.5 ? 1 : perWeek < 2.5 ? 2 : perWeek < 4 ? 3 : 4;
+  if (lvl > 0 && Number.isFinite(mins) && mins > 45 && hardShare > 0.2) lvl = Math.min(4, lvl + 1);
+  const JD = [0, 0.81, 1.17, 2.16, 3.05];
+  return { pa: clamp(freq * dur * inten, 0, 15), freq, dur, inten, perWeek, mins, hardShare, lvl, jd: JD[lvl] };
 }
 
 function vo2Estimates() {
   const p = M.p, out = [];
   const rhr = Number.isFinite(M.rhr.r7) ? M.rhr.r7 : M.rhr.base;
-  if (Number.isFinite(p.ftp) && Number.isFinite(p.weight) && p.weight > 30)
-    out.push({ k: 'ftp', n: 'Aus der Radleistung', v: (10.8 * p.ftp / p.weight) + 7, d: `10,8 × ${fx(p.ftp, 0)} W ÷ ${fx(p.weight, 1)} kg + 7` });
+  const pa = paIndex(); M.pa = pa;
+  const bmi = (Number.isFinite(p.weight) && Number.isFinite(p.height) && p.height > 100) ? p.weight / ((p.height / 100) ** 2) : NaN;
+  M.bmi = bmi;
+  if (Number.isFinite(p.ftp) && Number.isFinite(p.weight) && p.weight > 30) {
+    const pMax = p.ftp / 0.78;
+    out.push({ k: 'ftp', n: 'Aus der Radleistung', v: (10.8 * pMax / p.weight) + 7, d: `FTP ${fx(p.ftp, 0)} W ÷ 0,78 = ${fx(pMax, 0)} W bei VO2max\n10,8 × ${fx(pMax, 0)} ÷ ${fx(p.weight, 1)} kg + 7` });
+  }
   if (Number.isFinite(p.hrMax) && Number.isFinite(rhr) && rhr > 25)
     out.push({ k: 'uth', n: 'Aus Puls (Uth)', v: 15.3 * p.hrMax / rhr, d: `15,3 × ${fx(p.hrMax, 0)} ÷ ${fx(rhr, 0)}` });
-  const pa = paIndex(); M.pa = pa;
+  if (Number.isFinite(p.age) && Number.isFinite(bmi) && Number.isFinite(rhr)) {
+    const mets = 18.81 + (p.sex === 'F' ? 0 : 2.49) - 0.08 * p.age - 0.17 * bmi - 0.05 * rhr + pa.jd;
+    out.push({ k: 'jurca', n: 'Aus BMI und Puls (Jurca)', v: mets * 3.5, d: `(18,81 + ${p.sex === 'F' ? '0' : '2,49'} − 0,08×${fx(p.age, 0)} − 0,17×${fx(bmi, 1)} − 0,05×${fx(rhr, 0)} + ${fx(pa.jd, 2)}) × 3,5` });
+  }
   if (Number.isFinite(p.age) && Number.isFinite(p.waist) && Number.isFinite(rhr)) {
     const v = p.sex === 'F'
       ? 74.736 - 0.247 * p.age - 0.259 * p.waist - 0.114 * rhr + 0.198 * pa.pa
@@ -394,9 +406,16 @@ function normVO2(age, sex) {
   }
   return { v: t[t.length - 1][1], sd: t[t.length - 1][2] };
 }
+function missingFor() {
+  const p = M.p, out = [];
+  if (!Number.isFinite(p.age)) out.push('dein Geburtsjahr');
+  if (!Number.isFinite(p.weight)) out.push('dein Gewicht');
+  if (!Number.isFinite(p.height)) out.push('deine Größe');
+  return out;
+}
 function fitnessAge() {
   const p = M.p, v = M.vo2.best;
-  if (!Number.isFinite(v) || !Number.isFinite(p.age)) return { age: NaN, v, need: !Number.isFinite(p.age) ? 'Geburtsjahr' : 'VO2max' };
+  if (!Number.isFinite(v) || !Number.isFinite(p.age)) return { age: NaN, v, need: missingFor() };
   const t = HUNT_NORM[p.sex === 'F' ? 'F' : 'M'];
   let fa = NaN;
   for (let a = 20; a <= 80; a += 0.25) { const n = normVO2(a, p.sex); if (n.v <= v) { fa = a; break; } }
@@ -884,12 +903,12 @@ function rBody() {
   const hrvN = M.hrvRows.slice(-60), rhrN = M.rhrRows.slice(-60), slN = M.slRows.slice(-30);
   v.innerHTML = `
   <div class="card tap" data-m="fitage">
-    <div class="sec" style="margin:0 0 10px"><h3>Fitness-Alter</h3><span>HUNT-Modell</span></div>
+    <div class="sec" style="margin:0 0 10px"><h3>Fitness-Alter</h3><span>Normwerte HUNT3</span></div>
     ${Number.isFinite(fa.age) ? `
       <div class="big"><b>${fx(fa.age, 0)}</b><em>Jahre &nbsp;·&nbsp; echt ${fx(p.age, 0)}</em></div>
       <div style="margin-top:10px"><span class="pill ${fa.delta > 0 ? 'ok' : fa.delta < -2 ? 'bad' : ''}">${ageDelta(fa.delta)}</span></div>
       <p class="fine" style="margin-top:10px">Geschätzte VO2max ${fx(fa.v, 1)} ml/kg/min. Schnitt für ${fx(p.age, 0)} Jahre: ${fx(fa.norm, 1)}. Das entspricht etwa dem ${fx(fa.pct, 0)}. Perzentil.</p>`
-      : `<p class="fine">Dafür fehlt noch: ${esc(fa.need === 'Geburtsjahr' ? 'dein Geburtsjahr' : 'eine VO2max-Schätzung')}. Trag die fehlenden Angaben über das Zahnrad oben ein.</p>`}
+      : `<p class="fine">Dafür fehlt noch ${esc((fa.need || []).join(' und ') || 'eine VO2max-Schätzung')}. Trag das über das Zahnrad oben rechts ein — die Taille brauchst du dafür nicht.</p>`}
   </div>
 
   <div class="tiles">
@@ -1179,14 +1198,14 @@ const SHEETS = {
       body: bigv(fx(v.best, 1), 'ml/kg/min (Median)', null)
         + blk('Die einzelnen Verfahren', kvs(v.list.map(o => [o.n, fx(o.v, 1)])))
         + blk('Rechenwege', calc(v.list.map(o => o.n + ':\n  ' + o.d + ' = ' + fx(o.v, 1)).join('\n\n') || 'Noch keine Grundlage vorhanden.'))
-        + (v.list.find(o => o.k === 'hunt') ? blk('Aktivitäts-Index (PA)', calc(
-          `Aus deinen Einheiten der letzten 8 Wochen abgeleitet:\n\nHäufigkeit ${fx(v.pa.perWeek, 1)} pro Woche → Code ${v.pa.freq}\nDauer im Mittel ${fx(v.pa.mins, 0)} min → Faktor ${v.pa.dur}\nIntensität (${fx(v.pa.hardShare * 100, 0)} % ab Zone 3) → Stufe ${v.pa.inten}\n\nPA = ${v.pa.freq} × ${v.pa.dur} × ${v.pa.inten} = ${fx(v.pa.pa, 1)}`)) : '')
+        + ((v.list.find(o => o.k === 'hunt') || v.list.find(o => o.k === 'jurca')) ? blk('Aktivitäts-Index aus deinen Daten', calc(
+          `Aus deinen Einheiten der letzten 8 Wochen abgeleitet:\n\nHäufigkeit ${fx(v.pa.perWeek, 1)} pro Woche → Code ${v.pa.freq}\nDauer im Mittel ${fx(v.pa.mins, 0)} min → Faktor ${v.pa.dur}\nIntensität (${fx(v.pa.hardShare * 100, 0)} % ab Zone 3) → Stufe ${v.pa.inten}\n\nHUNT-Index = ${v.pa.freq} × ${v.pa.dur} × ${v.pa.inten} = ${fx(v.pa.pa, 1)}\nJurca-Stufe = ${v.pa.lvl} von 4 → Zuschlag ${fx(v.pa.jd, 2)} MET`)) : '')
         + blk('Wie genau ist das?', `<p>Die Verfahren weichen um bis zu ${fx(v.spread, 1)} ml/kg/min voneinander ab. Das ist normal: keines davon misst Sauerstoff, alle schätzen aus Hilfsgrößen.</p><p>Aussagekräftig ist vor allem die Richtung über Monate, nicht der absolute Wert.</p>`)
     };
   },
   fitage() {
     const f = M.fitAge, p = M.p;
-    if (!Number.isFinite(f.age)) return { title: 'Fitness-Alter', body: `<p>Dafür fehlt noch ${esc(f.need === 'Geburtsjahr' ? 'dein Geburtsjahr' : 'eine VO2max-Schätzung')}. Du kannst Geburtsjahr, Taille, Gewicht und Größe über das Zahnrad oben rechts eintragen.</p>` };
+    if (!Number.isFinite(f.age)) return { title: 'Fitness-Alter', body: `<p>Dafür fehlt noch ${esc((f.need || []).join(' und ') || 'eine VO2max-Schätzung')}. Du kannst das über das Zahnrad oben rechts eintragen. Eine Taillenmessung ist nicht nötig — die App rechnet wahlweise mit dem BMI.</p>` };
     return {
       title: 'Fitness-Alter',
       body: bigv(fx(f.age, 0), 'Jahre · echt ' + fx(p.age, 0), { t: ageDelta(f.delta), c: f.delta > 0 ? 'ok' : f.delta < -2 ? 'bad' : '' })
@@ -1200,7 +1219,7 @@ const SHEETS = {
           + '3. Fitness-Alter = das Alter, dessen Durchschnitt\n'
           + '   deiner geschätzten VO2max entspricht\n\n'
           + `Deine ${fx(f.v, 1)} entsprechen dem Schnitt eines ${fx(f.age, 0)}-Jährigen.`))
-        + blk('Was das heißt', `<p>Das Fitness-Alter sagt nichts über Krankheiten oder Lebenserwartung. Es ordnet nur deine Ausdauer in die Normwerte gesunder Erwachsener ein.</p><p>Es reagiert am stärksten auf Ruhepuls, Taille und Trainingsumfang — alle drei kannst du beeinflussen.</p>`)
+        + blk('Was das heißt', `<p>Das Fitness-Alter sagt nichts über Krankheiten oder Lebenserwartung. Es ordnet nur deine Ausdauer in die Normwerte gesunder Erwachsener ein.</p><p>Es reagiert am stärksten auf Ruhepuls, Körpergewicht und Trainingsumfang — alle drei kannst du beeinflussen.</p><p class="fine">Die VO2max dahinter ist der Median aus ${M.vo2.list.length} Verfahren. Eine Taillenmessung ist optional: ohne sie rechnet die App mit dem BMI statt mit dem Bauchumfang.</p>`)
     };
   },
   weight() {
