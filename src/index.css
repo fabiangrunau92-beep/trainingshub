@@ -8,12 +8,12 @@
   --color-text: #ffffff;
   --color-label: #8e929b;
 
-  --color-rec-green: #16e066;
-  --color-rec-yellow: #f5a623;
-  --color-rec-red: #ff3b30;
-  --color-strain: #00a3ff;
-  --color-strain-2: #00e5ff;
-  --color-sleep: #8ecae6;
+  --color-rec-green: #4CC38A;
+  --color-rec-yellow: #E3B05F;
+  --color-rec-red: #E26A5E;
+  --color-strain: #4E9FE0;
+  --color-strain-2: #6BC3D3;
+  --color-sleep: #9BB5DA;
 
   --radius-card: 16px;
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);

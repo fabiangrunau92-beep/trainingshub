@@ -228,13 +228,13 @@ export function Aurora({ color }: { color: string }) {
     <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden>
       <motion.div
         className="absolute -top-1/2 -left-1/4 h-[140%] w-[80%] rounded-full blur-3xl"
-        style={{ background: color, opacity: 0.16 }}
+        style={{ background: color, opacity: 0.11 }}
         animate={r ? undefined : { x: ['0%', '40%', '0%'], y: ['0%', '10%', '0%'] }}
         transition={{ repeat: Infinity, duration: 14, ease: 'easeInOut' }}
       />
       <motion.div
         className="absolute -right-1/4 -bottom-1/2 h-[120%] w-[70%] rounded-full blur-3xl"
-        style={{ background: colors.strain, opacity: 0.1 }}
+        style={{ background: colors.strain, opacity: 0.07 }}
         animate={r ? undefined : { x: ['0%', '-30%', '0%'] }}
         transition={{ repeat: Infinity, duration: 18, ease: 'easeInOut' }}
       />

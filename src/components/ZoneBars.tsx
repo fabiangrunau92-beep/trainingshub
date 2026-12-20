@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { hm } from '../lib/format'
 
 /** Farbverlauf für beliebig viele Zonen (grau → blau → grün → gelb → orange → rot → violett) */
-const PALETTE = ['#8E929B', '#00A3FF', '#16E066', '#F5D323', '#F5A623', '#FF3B30', '#B44CFF']
+const PALETTE = ['#8E929B', '#4E9FE0', '#4CC38A', '#D8C46E', '#E3B05F', '#E26A5E', '#A68BE0']
 const zoneColor = (i: number, n: number) => PALETTE[Math.round((i / Math.max(1, n - 1)) * (Math.min(n, PALETTE.length) - 1))] ?? PALETTE[PALETTE.length - 1]
 
 interface Props {

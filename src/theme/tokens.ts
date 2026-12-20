@@ -5,12 +5,12 @@ export const colors = {
   line: '#22252A',
   text: '#FFFFFF',
   label: '#8E929B',
-  recGreen: '#16E066',
-  recYellow: '#F5A623',
-  recRed: '#FF3B30',
-  strain: '#00A3FF',
-  strain2: '#00E5FF',
-  sleep: '#8ECAE6',
+  recGreen: '#4CC38A',
+  recYellow: '#E3B05F',
+  recRed: '#E26A5E',
+  strain: '#4E9FE0',
+  strain2: '#6BC3D3',
+  sleep: '#9BB5DA',
   sleep2: '#FFFFFF',
 } as const
 

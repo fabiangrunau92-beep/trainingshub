@@ -22,7 +22,7 @@ import type { DayMetrics } from '../utils/biometricsEngine'
 import { coachTip } from '../utils/coach'
 import { habitImpact } from '../utils/trends'
 
-export const ACCENTS: Record<Exclude<Accent, 'zone'>, string> = { blue: colors.strain, green: colors.recGreen, violet: '#9b7bff', mono: '#d0d3d9' }
+export const ACCENTS: Record<Exclude<Accent, 'zone'>, string> = { blue: colors.strain, green: colors.recGreen, violet: '#A28FE0', mono: '#d0d3d9' }
 export const ACCENT_LABEL: Record<Accent, string> = { zone: 'nach Erholung', blue: 'Blau', green: 'Grün', violet: 'Violett', mono: 'Grau' }
 
 const pct = (v: number) => `${Math.round(v)}%`
@@ -119,7 +119,7 @@ function Hero() {
               <span className="num">{txt}</span>
             </div>
             <div className="h-3 overflow-hidden rounded-full bg-line">
-              <motion.div className="h-full rounded-full" style={{ background: c, boxShadow: `0 0 12px ${c}` }} initial={{ width: 0 }} animate={{ width: `${((v ?? 0) / max) * 100}%` }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
+              <motion.div className="h-full rounded-full" style={{ background: c, boxShadow: `0 0 8px ${c}66` }} initial={{ width: 0 }} animate={{ width: `${((v ?? 0) / max) * 100}%` }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
             </div>
           </button>
         ))}
