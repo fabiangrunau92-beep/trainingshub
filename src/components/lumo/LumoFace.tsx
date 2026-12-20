@@ -238,7 +238,7 @@ const GESTURE_ANIM = {
   idle: {},
   hop: { y: [0, -12, 0, -5, 0], scaleY: [1, 0.92, 1.05, 0.97, 1] },
   wiggle: { rotate: [0, -8, 8, -6, 6, 0] },
-  tilt: { rotate: [0, 12, 12, 0] },
+  tilt: {},
   look: {},
   stretch: { scaleX: [1, 1.12, 0.94, 1], scaleY: [1, 0.9, 1.08, 1] },
   // 30 neue Bewegungen
@@ -246,8 +246,13 @@ const GESTURE_ANIM = {
   bounceBall: { y: [0, -18, 0, -10, 0, -4, 0], scaleY: [1, 1.05, 0.85, 1.03, 0.9, 1, 1] },
   shiver: { x: [0, -2, 2, -2, 2, -1, 1, 0] },
   moonwalk: { x: [0, -10, -20, -10, 0], rotate: [0, -4, 0, -4, 0] },
-  nod: { y: [0, 3, 0, 3, 0], rotate: [0, 3, 0, 3, 0] },
-  headShake: { rotate: [0, -6, 6, -6, 6, 0], x: [0, -1, 1, -1, 1, 0] },
+  nod: {},
+  headShake: {},
+  // nur Kopf, Ohren oder Arme
+  peek: {},
+  perk: {},
+  wave: {},
+  cheerArms: { y: [0, -6, 0, -6, 0] },
   squash: { scaleY: [1, 0.7, 1.15, 1], scaleX: [1, 1.25, 0.9, 1] },
   dance: { rotate: [0, -10, 10, -10, 10, 0], y: [0, -4, 0, -4, 0, 0] },
   sway: { rotate: [0, 5, -5, 5, 0], x: [0, 3, -3, 3, 0] },
@@ -276,21 +281,53 @@ const GESTURE_ANIM = {
   lean: { rotate: [0, -7, -7, 0] },
   lie: { scaleY: [1, 0.82, 0.82, 1], y: [0, 6, 6, 0] },
 } satisfies Record<string, TargetAndTransition>
+
+/** Kopf bewegt sich eigenständig (Drehpunkt Hals) */
+const HEAD_ANIM: Partial<Record<string, TargetAndTransition>> = {
+  nod: { rotate: [0, 8, 0, 8, 0], y: [0, 2, 0, 2, 0] },
+  headShake: { rotate: [0, -10, 10, -10, 10, 0] },
+  tilt: { rotate: [0, 16, 16, 0] },
+  peek: { rotate: [0, -14, -14, 14, 14, 0], x: [0, -2, -2, 2, 2, 0] },
+  look: { x: [0, -3, -3, 3, 3, 0], rotate: [0, -5, -5, 5, 5, 0] },
+  perk: { y: [0, -4, -4, 0], rotate: [0, -4, 4, 0] },
+  graze: { rotate: [0, 22, 20, 22, 0], y: [0, 9, 10, 9, 0] },
+  yawn: { rotate: [0, -12, -12, 0], y: [0, -2, -2, 0] },
+  sneeze: { rotate: [0, -8, -8, 14, 0], y: [0, -2, -2, 3, 0] },
+  bow: { rotate: [0, 14, 14, 0], y: [0, 4, 4, 0] },
+  rear: { rotate: [0, -10, -10, 0] },
+  dance: { rotate: [0, 10, -10, 10, -10, 0] },
+  shake: { rotate: [0, -12, 12, -12, 12, -12, 12, 0] },
+  wave: { rotate: [0, 8, 8, 8, 0] },
+  lean: { rotate: [0, -6, -6, 0] },
+  dizzy: { rotate: [0, -12, 12, -10, 10, 0] },
+}
+/** Ohren klappen eigenständig */
+const EAR_ANIM: Partial<Record<string, number[]>> = {
+  perk: [0, -28, -28, 0],
+  headShake: [0, 20, -20, 20, -20, 0],
+  shake: [0, 25, -25, 25, -25, 25, 0],
+  sneeze: [0, 0, -30, 10, 0],
+  hop: [0, -20, 10, 0],
+  doubleHop: [0, -20, 10, -20, 10, 0],
+  bounceBall: [0, -25, 15, -15, 0],
+  sprint: [0, 15, 0, 15, 0, 15, 0],
+  trot: [0, 15, 0, 15, 0],
+}
 type Gesture = keyof typeof GESTURE_ANIM
 const GESTURES = (Object.keys(GESTURE_ANIM) as Gesture[]).filter((g) => g !== 'idle')
 const LONG: Gesture[] = ['bounceBall', 'moonwalk', 'dizzy', 'pendulum', 'jelly', 'dance', 'hopLeft', 'hopRight', 'sprint', 'graze', 'trot', 'shake', 'lie']
 
-const BIG: Gesture[] = ['bounceBall', 'moonwalk', 'dance', 'hopLeft', 'hopRight', 'doubleHop', 'jelly', 'squash', 'float', 'sneeze', 'bow', 'graze', 'rear', 'trot']
+const BIG: Gesture[] = ['wave', 'peek', 'perk', 'bounceBall', 'moonwalk', 'dance', 'hopLeft', 'hopRight', 'doubleHop', 'jelly', 'squash', 'float', 'sneeze', 'bow', 'graze', 'rear', 'trot']
 /** Bewegungen je Umgebung */
 const SCENE_MOVES: [RegExp, Gesture[]][] = [
   [/bike|velodrome|pass/, ['lean', 'nod', 'sprint', 'lean']],
   [/track|finish|forest|bridge|city|rainwalk/, ['trot', 'sprint', 'doubleHop', 'hopRight']],
   [/beach|lake|pool/, ['shake', 'sway', 'float', 'shake']],
-  [/gym|podium|stage/, ['squash', 'tiptoe', 'bow', 'rear', 'jelly']],
-  [/home|bed|hammock|library|cafe|kitchen|office|train|plane|starhill|moon|lighthouse|doctor/, ['yawn', 'nod', 'stretch', 'lie', 'sway']],
-  [/meadow|garden|autumnpark|summit|camping|yoga/, ['graze', 'hop', 'rear', 'sway', 'graze']],
+  [/gym|podium|stage/, ['squash', 'cheerArms', 'bow', 'wave', 'rear', 'jelly']],
+  [/home|bed|hammock|library|cafe|kitchen|office|train|plane|starhill|moon|lighthouse|doctor/, ['yawn', 'nod', 'peek', 'stretch', 'lie', 'wave', 'perk']],
+  [/meadow|garden|autumnpark|summit|camping|yoga/, ['graze', 'hop', 'perk', 'rear', 'peek', 'graze']],
   [/ski|sled|sauna/, ['shiver', 'lean', 'shake']],
-  [/xmas|fireworks|easter|church|balloon/, ['doubleHop', 'dance', 'bounceBall', 'bow']],
+  [/xmas|fireworks|easter|church|balloon/, ['doubleHop', 'dance', 'wave', 'cheerArms', 'bow']],
 ]
 const movesFor = (scene?: string) => SCENE_MOVES.find(([r]) => scene && r.test(scene))?.[1] ?? null
 const rnd = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)]
@@ -343,7 +380,9 @@ function useGesture(enabled: boolean, ref: RefObject<SVGSVGElement | null>, scen
 const WOOL = '#F6F1E7'
 const WOOL_EDGE = '#E4DCCB'
 const LEG = '#3B3F4A'
-const SKIN = '#4A4F5C'
+const SKIN = '#F2D6C6'
+const FACE = '#F7E3D4'
+const INK = '#2A2235'
 
 
 /**
@@ -354,17 +393,17 @@ const SKIN = '#4A4F5C'
  * 10 Kraftpaket (Muskelshirt, Bauchmuskeln, ein Arm angespannt) · 11 Wettkampfschaf (beide Arme, Silber) ·
  * 12 Champion (Gold, Glanz).
  */
-function LumoBody({ stage, sick }: { stage: number; sick: boolean }) {
+function LumoBody({ stage, sick, g = 'idle' }: { stage: number; sick: boolean; g?: string }) {
   const t = Math.max(0, Math.min(11, stage))
   const k = t / 11
   const uid = useId().replace(/:/g, '')
   const wool = sick ? '#E9EEE6' : WOOL
-  const rx = 24 - 9 * k
-  const ry = 15 - k
-  const cy = 72 - 6 * k
+  const rx = 20 - 7 * k
+  const ry = 13 - k
+  const cy = 74 - 4 * k
   const bottom = cy + ry
   const ground = 97
-  const legW = 7.5 - 2 * k
+  const legW = 8 - 1.6 * k
   const legX = Math.max(5, rx * 0.42)
   const shirt = t >= 5 ? (t >= 10 ? PINK : t >= 8 ? '#4E9FE0' : '#3FB5A0') : null
   const tank = t >= 9
@@ -377,7 +416,7 @@ function LumoBody({ stage, sick }: { stage: number; sick: boolean }) {
     if (flex)
       return (
         <g key={`a${d}`}>
-          <path d={`M${sx} ${shoulderY + 2} l${d * 10} 1 l${d * 1} -12`} stroke={SKIN} strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={`M${sx} ${shoulderY + 2} l${d * 10} 1 l${d * 1} -12`} stroke={SKIN} strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           <ellipse cx={sx + d * 6} cy={shoulderY + 1} rx={3 + bicep * 0.55} ry={2.6 + bicep * 0.55} fill={SKIN} />
           <circle cx={sx + d * 11} cy={shoulderY - 11} r="3.6" fill={SKIN} />
           {t >= 8 && d === -1 && <rect x={sx + d * 11 - 3.6} y={shoulderY - 8.5} width="7.2" height="2.8" rx="1.4" fill={PINK} />}
@@ -387,9 +426,9 @@ function LumoBody({ stage, sick }: { stage: number; sick: boolean }) {
     const ey = shoulderY + armLen
     return (
       <g key={`a${d}`}>
-        <path d={`M${sx} ${shoulderY + 1} Q${sx + d * 5} ${shoulderY + armLen * 0.5} ${ex} ${ey}`} stroke={SKIN} strokeWidth="5" fill="none" strokeLinecap="round" />
+        <path d={`M${sx} ${shoulderY + 1} Q${sx + d * 5} ${shoulderY + armLen * 0.5} ${ex} ${ey}`} stroke={SKIN} strokeWidth="6" fill="none" strokeLinecap="round" />
         {bicep > 0 && <ellipse cx={sx + d * 3.2} cy={shoulderY + armLen * 0.38} rx={2.4 + bicep * 0.4} ry={3 + bicep * 0.45} fill={SKIN} />}
-        <circle cx={ex} cy={ey} r="3.4" fill={SKIN} />
+        <circle cx={ex} cy={ey} r="4" fill={SKIN} />
         {t >= 7 && d === -1 && <rect x={ex - 3.4} y={ey - 6} width="6.8" height="2.6" rx="1.3" fill={PINK} />}
         {(t === 4 || t === 5) && d === 1 && (
           <g>
@@ -409,14 +448,15 @@ function LumoBody({ stage, sick }: { stage: number; sick: boolean }) {
         const x = 50 + d * legX - legW / 2
         const top = bottom - 5
         const h = ground - top
+        const step = ['trot', 'sprint', 'dance', 'hopLeft', 'hopRight'].includes(g)
         return (
-          <g key={d}>
+          <motion.g key={`${d}${g}`} animate={step ? { y: d > 0 ? [0, -4, 0, -4, 0] : [0, 0, -4, 0, -4, 0] } : { y: 0 }} transition={{ duration: 1.4 }}>
             <rect x={x} y={top} width={legW} height={h} rx={legW / 2} fill={LEG} />
             {t >= 8 && <ellipse cx={x + legW / 2 - d * 0.5} cy={top + h * 0.55} rx={legW * 0.66} ry={h * 0.18} fill={LEG} />}
             {t >= 3 && <rect x={x - 0.3} y={ground - 6.5} width={legW + 0.6} height="2.6" fill="#F2F4F7" />}
             {t === 1 && <ellipse cx={x + legW / 2} cy={ground - 1.2} rx={legW * 0.95} ry="2.8" fill="#F5A3C7" stroke="#fff" strokeWidth="0.7" strokeDasharray="1 1" />}
             {t >= 2 && <rect x={x - 1.8} y={ground - 4} width={legW + 3.6} height="4.4" rx="2.2" fill={shoe} />}
-          </g>
+          </motion.g>
         )
       })}
       {/* Körper aus Wolle mit Löckchen am Rand */}
@@ -466,7 +506,14 @@ function LumoBody({ stage, sick }: { stage: number; sick: boolean }) {
       {/* hängende Arme vorne */}
       {[-1, 1].map((d) => {
         const flex = (d === 1 && t >= 9) || (d === -1 && t >= 10)
-        return flex ? null : arm(d as 1 | -1, false)
+        if (flex) return null
+        const swing = ['trot', 'sprint', 'dance', 'moonwalk'].includes(g)
+        const rot = g === 'wave' && d === 1 ? [0, -150, -125, -150, -125, -150, 0] : g === 'cheerArms' ? [0, d * -150, d * -150, d * -150, 0] : swing ? [0, d * 30, d * -30, d * 30, d * -30, 0] : g === 'stretch' ? [0, d * -120, d * -120, 0] : [0, d * 4, 0]
+        return (
+          <motion.g key={`${d}${g}`} animate={{ rotate: rot }} transition={g === 'idle' ? { duration: 3.6, repeat: Infinity, ease: 'easeInOut', delay: d > 0 ? 0.4 : 0 } : { duration: 1.4, ease: 'easeInOut' }} style={{ transformOrigin: `${50 + d * (rx + 1)}px ${shoulderY + 1}px`, transformBox: 'view-box' }}>
+            {arm(d as 1 | -1, false)}
+          </motion.g>
+        )
       })}
       {/* angespannte Arme vorne */}
       {t >= 9 && arm(1, true)}
@@ -490,22 +537,27 @@ function LumoBody({ stage, sick }: { stage: number; sick: boolean }) {
   )
 }
 
-/** Kopfwolle (Schopf) */
+/** Kopfwolle: runder Wollkranz um das Gesicht (Grundfigur Nr. 7) */
 function HeadWool({ sick }: { sick: boolean }) {
   const wool = sick ? '#E9EEE6' : WOOL
   return (
     <g>
-      {[
-        [50, 33, 16],
-        [34, 40, 12],
-        [66, 40, 12],
-        [41, 27, 10],
-        [59, 27, 10],
-      ].map(([x, y, r], i) => (
-        <g key={i}>
-          <circle cx={x} cy={y} r={r} fill={wool} stroke={WOOL_EDGE} strokeWidth="1.4" />
-          <path d={`M${x - r * 0.45} ${y - r * 0.1} q${r * 0.22} ${-r * 0.4} ${r * 0.5} 0`} stroke={WOOL_EDGE} strokeWidth="1.4" fill="none" strokeLinecap="round" />
-        </g>
+      {Array.from({ length: 13 }, (_, i) => {
+        const a = (i / 13) * Math.PI * 2 - Math.PI / 2
+        return <circle key={i} cx={50 + Math.cos(a) * 27} cy={52 + Math.sin(a) * 24} r="9" fill={wool} stroke={WOOL_EDGE} strokeWidth="1.4" />
+      })}
+      <ellipse cx="50" cy="52" rx="27" ry="24" fill={wool} />
+    </g>
+  )
+}
+
+/** Stirnlocken über dem Gesicht */
+function Fringe({ sick }: { sick: boolean }) {
+  const wool = sick ? '#E9EEE6' : WOOL
+  return (
+    <g>
+      {[[41, 41, 6.5], [50, 38.5, 7.5], [59, 41, 6.5]].map(([x, y, r], i) => (
+        <circle key={i} cx={x} cy={y} r={r} fill={wool} stroke={WOOL_EDGE} strokeWidth="1.2" />
       ))}
     </g>
   )
@@ -536,32 +588,49 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
     >
       <AmbientArt a={ambient} />
       <motion.g key={g} animate={GESTURE_ANIM[g]} transition={{ duration: LONG.includes(g) ? 1.8 : 1.1, ease: 'easeInOut' }} style={{ transformOrigin: '50px 92px', transformBox: 'view-box' }}>
-      <LumoBody stage={body} sick={sick} />
-      <g transform="translate(50 37) scale(0.66) translate(-50 -50)">
+      <LumoBody stage={body} sick={sick} g={g} />
+      <motion.g animate={{ rotate: [0, 3, 0, -3, 0] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }} style={{ transformOrigin: '50px 52px', transformBox: 'view-box' }}>
+      <motion.g key={`h${g}`} animate={HEAD_ANIM[g] ?? { rotate: 0, x: 0, y: 0 }} transition={{ duration: LONG.includes(g) ? 1.8 : 1.2, ease: 'easeInOut' }} style={{ transformOrigin: '50px 52px', transformBox: 'view-box' }}>
+      <g transform="translate(50 35) scale(0.8) translate(-50 -50)">
       <HeadWool sick={sick} />
-      <ellipse cx="29" cy="46" rx="9" ry="5" fill="#4A4F5C" transform={`rotate(${tired || eyesClosed ? 30 : -15} 29 46)`} />
-      <ellipse cx="71" cy="46" rx="9" ry="5" fill="#4A4F5C" transform={`rotate(${tired || eyesClosed ? -30 : 15} 71 46)`} />
-      <ellipse cx="50" cy="55" rx="17" ry="20" fill="#4A4F5C" />
+      {[-1, 1].map((d) => (
+        <motion.g key={`e${d}${g}`} animate={{ rotate: (EAR_ANIM[g] ?? [0, 0, 0, -18, 0, 0]).map((v) => v * d) }} transition={EAR_ANIM[g] ? { duration: 1.2 } : { duration: 5, repeat: Infinity, delay: d > 0 ? 2.2 : 0, times: [0, 0.8, 0.85, 0.88, 0.92, 1] }} style={{ transformOrigin: `${50 + d * 25}px 56px`, transformBox: 'view-box' }}>
+          <ellipse cx={50 + d * 29} cy="57" rx="9" ry="5" fill={SKIN} transform={`rotate(${(tired || eyesClosed ? 35 : -12) * -d} ${50 + d * 29} 57)`} />
+        </motion.g>
+      ))}
+      <ellipse cx="50" cy="59" rx="20" ry="17.5" fill={sick ? '#EFE6DA' : FACE} />
+      <Fringe sick={sick} />
       <OutfitArt o={outfit} sleepy={eyesClosed} />
       {eyesClosed ? (
         <>
-          <path d="M40 54 q4 3 8 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
-          <path d="M52 54 q4 3 8 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path d="M37 57 q4 3 8 0" stroke={INK} strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path d="M55 57 q4 3 8 0" stroke={INK} strokeWidth="2" fill="none" strokeLinecap="round" />
         </>
       ) : (
-        <motion.g animate={{ scaleY: [1, 1, 0.1, 1] }} transition={{ duration: 4.2, repeat: Infinity, times: [0, 0.9, 0.95, 1] }} style={{ transformOrigin: '50px 53px', transformBox: 'view-box' }}>
-          <ellipse cx="44" cy="53" rx="4.2" ry={tired ? 2.5 : 5} fill="#fff" />
-          <ellipse cx="56" cy="53" rx="4.2" ry={tired ? 2.5 : 5} fill="#fff" />
+        <motion.g animate={{ scaleY: [1, 1, 0.1, 1] }} transition={{ duration: 4.2, repeat: Infinity, times: [0, 0.9, 0.95, 1] }} style={{ transformOrigin: '50px 57px', transformBox: 'view-box' }}>
           <motion.g animate={look ? { x: [0, -2, -2, 2, 2, 0] } : { x: 0 }} transition={{ duration: 1.5 }}>
-            <circle cx={mood === 'think' ? 45 : 44.5} cy={mood === 'think' ? 51 : 54} r="2.2" fill="#1C1F26" />
-            <circle cx={mood === 'think' ? 57 : 56.5} cy={mood === 'think' ? 51 : 54} r="2.2" fill="#1C1F26" />
+            {[41, 59].map((x) => {
+              const y = mood === 'think' ? 55 : 57
+              return (
+                <g key={x}>
+                  <ellipse cx={x} cy={y} rx="4.8" ry={tired ? 2.6 : 5.8} fill={INK} />
+                  {!tired && <circle cx={x - 1.5 + (mood === 'think' ? 1 : 0)} cy={y - 2} r="1.9" fill="#fff" />}
+                  {!tired && <circle cx={x + 1.5} cy={y + 1.8} r="0.9" fill="#fff" />}
+                </g>
+              )
+            })}
           </motion.g>
-          {tired && <path d="M39 49 l9 2 M61 49 l-9 2" stroke="#4A4F5C" strokeWidth="2.5" />}
+          {tired && <path d="M36 51 l9 2 M64 51 l-9 2" stroke={INK} strokeWidth="2" strokeLinecap="round" />}
         </motion.g>
       )}
-      <circle cx="38" cy="62" r="3" fill={PINK} opacity="0.45" />
-      <circle cx="62" cy="62" r="3" fill={PINK} opacity="0.45" />
-      {mood === 'cheer' ? <path d="M43 64 q7 8 14 0z" fill="#fff" /> : tired ? <path d="M45 67 q5 -3 10 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" /> : mood === 'think' ? <path d="M46 66 h8" stroke="#fff" strokeWidth="2" strokeLinecap="round" /> : <path d="M44 64 q6 5 12 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />}
+      <ellipse cx="33" cy="65" rx="5" ry="3.3" fill="#FF9FB8" opacity="0.65" />
+      <ellipse cx="67" cy="65" rx="5" ry="3.3" fill="#FF9FB8" opacity="0.65" />
+      {mood === 'cheer' ? (
+        <g>
+          <path d="M44.5 65 q5.5 7 11 0z" fill={INK} />
+          <path d="M47.5 68.2 q2.5 -2 5 0 q-2.5 1.6 -5 0z" fill="#FF7AA0" />
+        </g>
+      ) : tired ? <path d="M46 69 q4 -2.5 8 0" stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" /> : mood === 'think' ? <path d="M47 68 h6" stroke={INK} strokeWidth="1.8" strokeLinecap="round" /> : <path d="M46 66 q4 3.6 8 0" stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" />}
       {sick && (
         <g>
           <rect x="54" y="63" width="16" height="3" rx="1.5" fill="#E8EDF7" transform="rotate(18 54 64)" />
@@ -571,6 +640,8 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
       )}
       <ExtraArt e={extra} />
       </g>
+      </motion.g>
+      </motion.g>
       </motion.g>
       {tired && <path d="M68 28 q4 6 0 8 q-4 -2 0 -8z" fill="#9BB5DA" />}
       {mood === 'sleepy' && (
