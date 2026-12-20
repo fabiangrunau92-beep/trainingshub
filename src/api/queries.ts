@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import { useSettings } from '../store/settingsStore'
 import { addDaysIso, computeDay, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 import { league, type League } from '../utils/rank'
+import { fitnessParts, matches, pointsOf, recoveryParts, rideParts, runParts, sleepParts, standing, trainingParts, type Domain, type Match, type Row as LRow, type Standing } from '../utils/leagues'
 import { energy, energyParts, fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type EnergyParts, type FitnessAge, type FitnessPoints } from '../utils/fitness'
 import { readiness, type Readiness } from '../utils/readiness'
 import { insights, type Insight } from '../utils/insights'
@@ -360,4 +361,73 @@ export function useLeague(date: Date): { now: League | null; before: League | nu
     const now = at(day)
     return { now: now.l, before: at(addDaysIso(day, -28)).l, measuredVo2: now.vo2 }
   }, [data, prof, manual, day])
+}
+
+export interface DomainStanding {
+  d: Domain
+  now: Standing | null
+  week: Standing | null
+  matches: Match[]
+  points: number
+  history: { date: string; score: number }[]
+}
+
+/** Ligen aller Bereiche: Stand heute, vor 7 Tagen, Spieltage der letzten 10 Wochen */
+export function useStandings(date: Date): Record<Domain, DomainStanding> | null {
+  const rowsAll = useDaily(date, 140)
+  const { data } = useIntervals()
+  const { data: prof } = useProfile()
+  const manual = useSettings((s) => s.manual)
+  const day = isoDay(date)
+  return useMemo(() => {
+    if (!data || !rowsAll.length) return null
+    const rows: LRow[] = rowsAll.map((r) => ({ date: r.date, hrv: r.hrv, rhr: r.rhr, sleepH: r.sleepH, recovery: r.recovery, load: r.load, ctl: r.ctl }))
+    const birth = manual.birthYear ?? prof?.birthYear ?? null
+    const age = birth ? +day.slice(0, 4) - birth : null
+    const female = (manual.sex ?? prof?.sex) === 'F'
+    const goal = manual.sleepGoalH ?? 8
+    const lastW = <K extends keyof WellnessDay>(d: string, k: K) => [...data.wellness].reverse().find((w) => w.date <= d && w[k] != null)?.[k] ?? null
+    const base: Record<Exclude<Domain, 'fitness'>, (d: string) => Standing | null> = {
+      sleep: (d) => standing(sleepParts(rows, d, goal), 'sleep'),
+      recovery: (d) => standing(recoveryParts(rows, d, age), 'recovery'),
+      training: (d) => standing(trainingParts(rows, data.activities, d), 'training'),
+      run: (d) => standing(runParts(data.activities, d), 'run'),
+      ride: (d) => {
+        const w = manual.weight ?? lastWeight(data.wellness, d) ?? prof?.weight ?? null
+        return standing(rideParts(data.activities, d, (lastW(d, 'eftp') as number | null) ?? prof?.ftp ?? null, w, lastW(d, 'ctl') as number | null, female), 'ride')
+      },
+    }
+    const memo = new Map<string, Standing | null>()
+    const get = (k: Exclude<Domain, 'fitness'>, d: string) => {
+      const key = k + d
+      if (!memo.has(key)) memo.set(key, base[k](d))
+      return memo.get(key)!
+    }
+    const at: Record<Domain, (d: string) => Standing | null> = {
+      sleep: (d) => get('sleep', d),
+      recovery: (d) => get('recovery', d),
+      training: (d) => get('training', d),
+      run: (d) => get('run', d),
+      ride: (d) => get('ride', d),
+      fitness: (d) => standing(fitnessParts({ sleep: get('sleep', d), recovery: get('recovery', d), training: get('training', d), run: get('run', d), ride: get('ride', d) }), 'fitness'),
+    }
+    const out = {} as Record<Domain, DomainStanding>
+    for (const d of Object.keys(at) as Domain[]) {
+      const cache = new Map<string, number | null>()
+      const sAt = (x: string) => {
+        if (!cache.has(x)) cache.set(x, at[d](x)?.score ?? null)
+        return cache.get(x)!
+      }
+      const m = matches(sAt, day, 10)
+      out[d] = {
+        d,
+        now: at[d](day),
+        week: at[d](addDaysIso(day, -7)),
+        matches: m,
+        points: pointsOf(m),
+        history: Array.from({ length: 13 }, (_, i) => addDaysIso(day, -7 * (12 - i))).map((x) => ({ date: x, score: sAt(x) })).filter((x): x is { date: string; score: number } => x.score != null),
+      }
+    }
+    return out
+  }, [data, rowsAll, prof, manual, day])
 }

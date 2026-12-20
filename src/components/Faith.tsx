@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { isoDay } from '../api/intervals'
-import { BREATH_PRAYERS, churchDay, EVENING, LITURGY, MORNING, psalmOfWeek, seasonVerse, type ChurchDay } from '../lib/faith'
+import { BREATH_PRAYERS, EVENING, MORNING, psalmOfWeek } from '../lib/faith'
 import { tick } from '../lib/haptics'
 import { streak, useFaith } from '../store/faithStore'
 import { useSettings } from '../store/settingsStore'
@@ -10,121 +10,7 @@ import { Sheet } from './Sheet'
 
 /* ------------------------------ Bilder ------------------------------ */
 
-/** Adventskranz mit n brennenden Kerzen */
-export function AdventWreath({ lit, size = 120 }: { lit: number; size?: number }) {
-  const xs = [28, 48, 72, 92]
-  return (
-    <svg width={size} height={size * 0.7} viewBox="0 0 120 84" aria-hidden>
-      <ellipse cx="60" cy="66" rx="52" ry="13" fill="#2F5D3A" />
-      {Array.from({ length: 22 }, (_, i) => {
-        const a = (i / 22) * Math.PI * 2
-        return <ellipse key={i} cx={60 + Math.cos(a) * 46} cy={66 + Math.sin(a) * 11} rx="9" ry="4" fill={i % 2 ? '#3F7A4C' : '#26503A'} transform={`rotate(${(a * 180) / Math.PI} ${60 + Math.cos(a) * 46} ${66 + Math.sin(a) * 11})`} />
-      })}
-      {[0.4, 1.9, 3.3, 4.8].map((a, i) => <circle key={i} cx={60 + Math.cos(a) * 44} cy={66 + Math.sin(a) * 10} r="3.2" fill="#C8463F" />)}
-      {xs.map((x, i) => (
-        <g key={x}>
-          <rect x={x - 5} y={36 - (i % 2) * 4} width="10" height={30 + (i % 2) * 4} rx="2" fill="#8E6FC4" />
-          {i < lit && (
-            <motion.path
-              d={`M${x} ${20 - (i % 2) * 4} C${x + 5} ${27 - (i % 2) * 4} ${x + 4} ${33 - (i % 2) * 4} ${x} ${33 - (i % 2) * 4} C${x - 4} ${33 - (i % 2) * 4} ${x - 5} ${27 - (i % 2) * 4} ${x} ${20 - (i % 2) * 4}Z`}
-              fill="#FFC95E"
-              style={{ transformOrigin: `${x}px ${33 - (i % 2) * 4}px` }}
-              animate={{ scaleY: [1, 1.15, 0.95, 1.08, 1], scaleX: [1, 0.92, 1.05, 0.96, 1] }}
-              transition={{ duration: 1.6 + i * 0.2, repeat: Infinity }}
-            />
-          )}
-          {i < lit && <circle cx={x} cy={28 - (i % 2) * 4} r="12" fill="#FFC95E" opacity="0.12" />}
-        </g>
-      ))}
-    </svg>
-  )
-}
-
-/** Sinnbild je Zeit im Kirchenjahr */
-export function SeasonArt({ c, size = 96 }: { c: ChurchDay; size?: number }) {
-  if (c.season === 'Advent') return <AdventWreath lit={c.candles} size={size * 1.25} />
-  const col = LITURGY[c.color]
-  const s = c.season
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
-      <circle cx="50" cy="50" r="44" fill={col} opacity="0.12" />
-      {(s === 'Weihnachtszeit' || s === 'Epiphaniaszeit') && (
-        <g>
-          <motion.path d="M50 14 L56 42 L84 50 L56 58 L50 86 L44 58 L16 50 L44 42Z" fill="#FFD77A" animate={{ opacity: [0.8, 1, 0.8] }} transition={{ duration: 3, repeat: Infinity }} />
-          <circle cx="50" cy="50" r="6" fill="#fff" />
-        </g>
-      )}
-      {s === 'Passionszeit' && <path d="M46 18h8v22h18v8H54v36h-8V48H28v-8h18z" fill={col} />}
-      {s === 'Osterzeit' && (
-        <g>
-          <circle cx="50" cy="62" r="20" fill="#FFD77A" />
-          {Array.from({ length: 9 }, (_, i) => {
-            const a = Math.PI + (i / 8) * Math.PI
-            return <line key={i} x1={50 + Math.cos(a) * 26} y1={62 + Math.sin(a) * 26} x2={50 + Math.cos(a) * 38} y2={62 + Math.sin(a) * 38} stroke="#FFD77A" strokeWidth="3" strokeLinecap="round" />
-          })}
-          <rect x="8" y="62" width="84" height="26" fill="var(--color-card)" />
-          <path d="M14 70 Q50 60 86 70" stroke={col} strokeWidth="2" fill="none" />
-        </g>
-      )}
-      {s === 'Pfingsten' && (
-        <g>
-          <path d="M50 80 C30 70 30 48 44 34 C44 46 52 48 52 40 C52 30 58 26 60 18 C74 36 74 70 50 80Z" fill="#E3714F" />
-          <path d="M50 76 C40 68 40 56 48 48 C50 56 58 58 58 50 C64 60 62 72 50 76Z" fill="#FFC95E" />
-        </g>
-      )}
-      {(s === 'Trinitatiszeit' || s === 'Vorpassionszeit' || s === 'Ende des Kirchenjahres') && (
-        <g>
-          <path d="M50 86 V40" stroke="#C9A25A" strokeWidth="3" />
-          {[0, 1, 2, 3, 4].map((i) => (
-            <g key={i}>
-              <ellipse cx={44} cy={30 + i * 10} rx="5" ry="8" fill="#E3B05F" transform={`rotate(-25 44 ${30 + i * 10})`} />
-              <ellipse cx={56} cy={30 + i * 10} rx="5" ry="8" fill="#E3B05F" transform={`rotate(25 56 ${30 + i * 10})`} />
-            </g>
-          ))}
-          <ellipse cx="50" cy="22" rx="5" ry="9" fill="#E3B05F" />
-        </g>
-      )}
-    </svg>
-  )
-}
-
 /* ------------------------------ Kacheln ------------------------------ */
-
-function useChurch() {
-  const date = useUi((s) => s.date)
-  return churchDay(isoDay(date))
-}
-
-/** Kirchenjahr: Zeit, Farbe, Fest, Wochenspruch, Bild */
-export function ChurchTile() {
-  const on = useSettings((s) => s.verses)
-  const c = useChurch()
-  if (!on) return null
-  const v = seasonVerse(c)
-  const col = LITURGY[c.color]
-  return (
-    <div className="card relative h-full overflow-hidden p-3.5" style={{ background: `linear-gradient(135deg, ${col}2a, transparent 70%), var(--color-card)` }}>
-      <div className="absolute inset-y-0 left-0 w-1" style={{ background: col }} />
-      <div className="flex items-center gap-3">
-        <div className="shrink-0">
-          <SeasonArt c={c} size={76} />
-        </div>
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold tracking-[0.18em] uppercase" style={{ color: col }}>
-            {c.feast ?? c.season}
-          </p>
-          {c.feast && <p className="text-[11px] text-label">{c.season}</p>}
-          {v && (
-            <>
-              <p className="mt-1 font-serif text-[13px] leading-snug italic">„{v.t}“</p>
-              <p className="text-[10px] text-label">{v.ref}</p>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
 
 /** Morgen- bzw. Abendsegen nach Uhrzeit */
 export function BlessingTile() {

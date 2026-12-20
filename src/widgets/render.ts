@@ -5,7 +5,7 @@
 export type WSize = 'small' | 'medium' | 'large'
 export const PX: Record<WSize, [number, number]> = { small: [400, 400], medium: [800, 400], large: [800, 800] }
 
-export type Art = 'wreath' | 'shield' | 'moon' | 'sun' | 'cross' | 'star' | 'flame' | 'wheat' | 'mountain' | 'heart' | 'battery'
+export type Art = 'wreath' | 'shield' | 'moon' | 'sun' | 'cross' | 'star' | 'flame' | 'wheat' | 'mountain' | 'heart' | 'battery' | 'lumo'
 
 export interface Ring {
   p: number | null
@@ -406,6 +406,42 @@ function art(c: CanvasRenderingContext2D, a: Art, cx: number, cy: number, s: num
       rr(c, -30, -12, Math.max(4, 54 * (n / 100)), 24, 4)
       c.fill()
       break
+    case 'lumo': {
+      // Wolle: Kreise im Ring
+      c.fillStyle = '#F2F4F7'
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2
+        c.beginPath()
+        c.arc(Math.cos(a) * 30, Math.sin(a) * 30 - 2, 16, 0, Math.PI * 2)
+        c.fill()
+      }
+      c.beginPath()
+      c.arc(0, -2, 32, 0, Math.PI * 2)
+      c.fill()
+      // Gesicht
+      c.fillStyle = '#3A3F4B'
+      c.beginPath()
+      c.ellipse(0, 6, 20, 23, 0, 0, Math.PI * 2)
+      c.fill()
+      // Stirnband
+      c.fillStyle = color
+      c.fillRect(-24, -14, 48, 8)
+      // Augen
+      c.fillStyle = '#fff'
+      for (const x of [-8, 8]) {
+        c.beginPath()
+        c.arc(x, 2, 4.5, 0, Math.PI * 2)
+        c.fill()
+      }
+      c.strokeStyle = '#fff'
+      c.lineWidth = 2.5
+      c.lineCap = 'round'
+      c.beginPath()
+      if (n >= 1) c.arc(0, 13, 7, 0.15 * Math.PI, 0.85 * Math.PI)
+      else { c.moveTo(-5, 17); c.lineTo(5, 17) }
+      c.stroke()
+      break
+    }
   }
   c.restore()
 }

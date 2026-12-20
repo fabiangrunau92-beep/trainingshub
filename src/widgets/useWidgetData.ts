@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react'
 import { isoDay } from '../api/intervals'
-import { useBody, useDayMetrics, useIntervals, useLeague, useReadiness, useSeries, useWellnessDay } from '../api/queries'
-import { churchDay, nextFeast, seasonVerse } from '../lib/faith'
+import { useBody, useDayMetrics, useIntervals, useReadiness, useStandings, useSeries, useWellnessDay } from '../api/queries'
+import { useLumo } from '../components/lumo/useLumo'
+import type { Domain } from '../utils/leagues'
 import { PINK, useTonight } from '../lib/useTonight'
 import { verseFor } from '../lib/verses'
 import { useFaith } from '../store/faithStore'
 import { useSettings } from '../store/settingsStore'
 import { records } from '../utils/records'
 import { deltaIfBed, toClock } from '../utils/sleepPlan'
-import type { WidgetData } from './catalog'
+import type { WidgetData, WLeague } from './catalog'
 
 const avg = (v: (number | null)[]) => {
   const l = v.filter((x): x is number => x != null)
@@ -23,7 +24,9 @@ export function useWidgetData(): WidgetData | null {
   const m = useDayMetrics(date)
   const body = useBody(date)
   const rd = useReadiness(date)
-  const lg = useLeague(date)
+  const st = useStandings(date)
+  const lumo = useLumo('home')
+  const faith = useSettings((x) => x.verses)
   const s7 = useSeries(date, 7)
   const w = useWellnessDay(date)
   const t = useTonight()
@@ -31,7 +34,12 @@ export function useWidgetData(): WidgetData | null {
   const stepGoal = useSettings((s) => s.manual.stepGoal) ?? 10000
   return useMemo(() => {
     if (!data) return null
-    const church = churchDay(day)
+    const leagues: Partial<Record<Domain, WLeague>> = {}
+    if (st)
+      for (const [k, v] of Object.entries(st) as [Domain, (typeof st)[Domain]][]) {
+        if (!v.now) continue
+        leagues[k] = { name: v.now.name, score: v.now.score, tier: v.now.league, inLeague: v.now.inLeague, zone: v.now.zone, form: v.matches.map((x) => x.result), points: v.points, delta: v.week ? v.now.score - v.week.score : null }
+      }
     const dow = (date.getDay() + 6) % 7
     const wk = s7.slice(-(dow + 1))
     let bed: WidgetData['bed'] = null
@@ -56,14 +64,12 @@ export function useWidgetData(): WidgetData | null {
       weight: body?.weight ?? null,
       steps: w?.steps ?? null,
       stepGoal,
-      league: lg.now,
+      leagues,
+      lumo: lumo ? { t: faith ? lumo.wisdom.t : lumo.analysis, ref: faith ? lumo.wisdom.ref : undefined, analysis: faith ? lumo.analysis : '', happy: lumo.mood === 'happy' || lumo.mood === 'cheer' } : null,
       records: records(data.activities, data.wellness),
       bank: t?.bank ?? null,
       bed,
       verse: verseFor(day, m?.recovery ?? null),
-      church,
-      churchVerse: seasonVerse(church),
-      nextFeast: nextFeast(day),
       thanks: lastThanks,
       hrv7: s7.map((x) => x.hrv),
       rhr7: s7.map((x) => x.restingHR),
@@ -72,5 +78,5 @@ export function useWidgetData(): WidgetData | null {
       ctl42: ctl,
       week: { rec: avg(wk.map((x) => x.recovery)), strain: wk.reduce((a, x) => a + x.strain, 0), sleepH: avg(wk.map((x) => (x.sleepSecs != null ? x.sleepSecs / 3600 : null))), active: wk.filter((x) => x.strain > 0).length },
     }
-  }, [data, day, date, m, body, rd, lg, s7, w, t, thanks, stepGoal])
+  }, [data, day, date, m, body, rd, st, lumo, faith, s7, w, t, thanks, stepGoal])
 }

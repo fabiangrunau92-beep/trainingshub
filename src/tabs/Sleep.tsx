@@ -1,3 +1,6 @@
+import { Sections } from '../components/Sections'
+import { LeagueCard } from '../components/League'
+import { LumoCard } from '../components/lumo/LumoCard'
 import { useSettings } from '../store/settingsStore'
 import { nightVerse } from '../lib/verses'
 import { isoDay } from '../api/intervals'
@@ -24,35 +27,40 @@ const LVL_COL = { gut: colors.recGreen, leicht: '#F0A6C8', deutlich: '#E886B4', 
 function SleepBankCard({ b }: { b: SleepBank }) {
   const debt = Math.max(0, -b.balanceH)
   const col = LVL_COL[b.level]
-  const max = Math.max(1, ...b.nights.map((n) => Math.abs(n.deltaH ?? 0)))
+  const last7 = b.nights.slice(-7)
+  const WDS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
   return (
-    <Card title="Schlafkonto · 14 Nächte">
-      <div className="flex items-end justify-between">
+    <Card className="overflow-hidden">
+      <div className="flex items-center justify-between">
         <div>
-          <p className="num text-3xl" style={{ color: col }}>
-            {b.balanceH > 0 ? '+' : b.balanceH < 0 ? '−' : ''}
-            {hm(Math.abs(b.balanceH) * 3600)} h
+          <p className="label">Schlafkonto</p>
+          <p className="num mt-1 text-4xl leading-none" style={{ color: debt >= 0.1 ? col : colors.recGreen }}>
+            {debt >= 0.1 ? '−' : '+'}
+            {hm(Math.abs(b.balanceH) * 3600)}
+            <span className="ml-1 text-base text-label">h</span>
           </p>
-          <p className="text-xs text-label">{debt >= 0.1 ? `Schlafschuld · ${b.level}` : 'ausgeglichen'}</p>
+          <p className="mt-1 text-xs text-label">{debt >= 0.1 ? (debt < 1 ? 'fast ausgeglichen' : debt < 3 ? 'leicht im Minus' : debt < 6 ? 'deutlich im Minus' : 'stark im Minus') : 'im Plus – gut gemacht'}</p>
         </div>
-        <div className="text-right text-xs text-label">
-          <p>7 Nächte: <span className="num text-text">{b.week > 0 ? '+' : b.week < 0 ? '−' : ''}{hoursDe(Math.abs(b.week))}</span></p>
-          {b.payback > 0 && <p>Ausgleich ~{b.payback} Nächte à +1 h</p>}
-        </div>
+        <svg width="74" height="74" viewBox="0 0 74 74" aria-hidden>
+          <circle cx="37" cy="37" r="31" fill="none" stroke="var(--color-line)" strokeWidth="7" />
+          <circle cx="37" cy="37" r="31" fill="none" stroke={debt >= 0.1 ? col : colors.recGreen} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${Math.max(4, Math.min(1, 1 - debt / 8) * 195)} 195`} transform="rotate(-90 37 37)" />
+          <text x="37" y="42" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--color-text)">{Math.round(Math.max(0, Math.min(1, 1 - debt / 8)) * 100)}%</text>
+        </svg>
       </div>
-      <div className="mt-3 flex h-16 items-center gap-1" role="img" aria-label="Saldo je Nacht">
-        {b.nights.map((n) => {
-          const h = n.deltaH == null ? 0 : (Math.abs(n.deltaH) / max) * 30
+      <div className="mt-4 grid grid-cols-7 gap-1 text-center">
+        {last7.map((n) => {
+          const ok = n.deltaH != null && n.deltaH >= -0.25
           return (
-            <div key={n.date} className="flex h-full flex-1 flex-col justify-center">
-              <div className="flex h-1/2 items-end">{n.deltaH != null && n.deltaH > 0 && <div className="w-full rounded-t-sm" style={{ height: h, background: colors.recGreen }} />}</div>
-              <div className="h-px w-full bg-line" />
-              <div className="flex h-1/2 items-start">{n.deltaH != null && n.deltaH < 0 && <div className="w-full rounded-b-sm" style={{ height: h, background: PINK }} />}{n.deltaH == null && <div className="mx-auto mt-0.5 h-1 w-1 rounded-full bg-line" />}</div>
+            <div key={n.date} className="flex flex-col items-center gap-1">
+              <div className="grid h-8 w-8 place-items-center rounded-full text-[10px] font-semibold" style={{ background: n.deltaH == null ? 'var(--color-line)' : ok ? colors.recGreen + '33' : PINK + '33', color: n.deltaH == null ? undefined : ok ? colors.recGreen : PINK }}>
+                {n.sleepH != null ? hm(n.sleepH * 3600) : '–'}
+              </div>
+              <span className="text-[9px] text-label">{WDS[new Date(n.date + 'T12:00:00Z').getUTCDay()]}</span>
             </div>
           )
         })}
       </div>
-      <p className="mt-1 text-[10px] text-label">Schlaf minus Bedarf je Nacht · {b.measured}/14 gemessen · Berechnet</p>
+      {b.payback > 0 && <p className="mt-3 rounded-xl bg-line px-3 py-2 text-xs">So gleichst du aus: {Math.min(b.payback, 7)} Nächte je 1 h länger – oder {Math.ceil(debt / 0.5)} Nächte je 30 min früher ins Bett.</p>}
     </Card>
   )
 }
@@ -85,6 +93,11 @@ function SleepDay() {
   const nv = nightVerse(isoDay(date))
   return (
     <div className="space-y-3">
+      <Sections
+        page="sleep"
+        title="Schlaf"
+        items={[
+          { id: 'ring', title: 'Schlafleistung', node: (
       <Card className="overflow-hidden" onClick={() => openInfo('sleep')} >
         <Aurora color={colors.sleep} />
         <MoonScene size={110} className="pointer-events-none absolute -top-2 right-0 opacity-90" />
@@ -108,9 +121,13 @@ function SleepDay() {
           </div>
         </div>
       </Card>
-
-      {bank && bank.measured > 0 && <SleepBankCard b={bank} />}
-
+          ) },
+          { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="sleep" compact /> },
+          bank && bank.measured > 0 && { id: 'bank', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
+          { id: 'plan', title: 'Heute Nacht', node: <SleepPlanCard /> },
+          { id: 'league', title: 'Liga Schlaf', node: <LeagueCard d="sleep" /> },
+          { id: 'week', title: 'Weckzeiten', node: <SleepWeek /> },
+          { id: 'need', title: 'Bedarf letzte Nacht', node: (
       <Card title="Bedarf letzte Nacht" onClick={() => openInfo('sleep')} action={<Info size={13} className="text-label" aria-hidden />}>
         {m ? (
           <>
@@ -131,10 +148,8 @@ function SleepDay() {
           <p className="text-sm text-label">Keine Daten.</p>
         )}
       </Card>
-
-      <SleepPlanCard />
-      <SleepWeek />
-
+          ) },
+          { id: 'chart', title: 'Verlauf', node: (
       <Card>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="label">Verlauf · Ø {avgH != null ? hm(avgH * 3600) : '–'} h</h2>
@@ -159,11 +174,14 @@ function SleepDay() {
           </ResponsiveContainer>
         </div>
       </Card>
-      {versesOn && (
+          ) },
+          versesOn && { id: 'verse', title: 'Nachtvers', node: (
         <p className="px-2 pt-1 text-center font-serif text-xs italic text-label">
           „{nv.t}“ <span className="not-italic">– {nv.ref}</span>
         </p>
-      )}
+          ) },
+        ]}
+      />
     </div>
   )
 }

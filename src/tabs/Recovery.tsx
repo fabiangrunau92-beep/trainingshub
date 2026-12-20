@@ -1,3 +1,6 @@
+import { Sections } from '../components/Sections'
+import { LeagueCard } from '../components/League'
+import { LumoCard } from '../components/lumo/LumoCard'
 import { PeriodView } from '../components/Period'
 import { BodyAnalysis } from '../components/BodyAnalysis'
 import { useState } from 'react'
@@ -31,6 +34,11 @@ function RecoveryDay() {
 
   return (
     <div className="space-y-3">
+      <Sections
+        page="recovery"
+        title="Erholung"
+        items={[
+          { id: 'ring', title: 'Erholung', node: (
       <Card className="overflow-hidden" onClick={() => openInfo('recovery')}>
         <Aurora color={col} />
         <HeartScene size={96} color={col} className="pointer-events-none absolute top-1 right-1 opacity-80" />
@@ -42,10 +50,13 @@ function RecoveryDay() {
           </div>
         </div>
       </Card>
-
-      <RecoveryFactors />
-      <ReadinessCard />
-
+          ) },
+          { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="recovery" compact /> },
+          { id: 'factors', title: 'Einflussfaktoren', node: <RecoveryFactors /> },
+          { id: 'readiness', title: 'Bereitschaft', node: <ReadinessCard /> },
+          { id: 'league', title: 'Liga Erholung', node: <LeagueCard d="recovery" /> },
+          { id: 'trends', title: 'HRV & Ruhepuls', node: (
+            <div className="space-y-3">
       <div className="flex justify-end">
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }]} />
       </div>
@@ -75,6 +86,10 @@ function RecoveryDay() {
           <TrendChart data={pts((d) => d.spO2, () => null)} color={colors.sleep} unit="%" height={90} />
         </Card>
       </div>
+            </div>
+          ) },
+        ]}
+      />
     </div>
   )
 }

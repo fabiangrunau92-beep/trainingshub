@@ -1,84 +1,105 @@
+import { useState } from 'react'
 import { BedDouble } from 'lucide-react'
-import { hoursDe } from '../lib/format'
+import { hm } from '../lib/format'
+import { tick } from '../lib/haptics'
+import { PINK, useTonight } from '../lib/useTonight'
 import { useSettings } from '../store/settingsStore'
 import { colors } from '../theme/tokens'
-import { bedtime, deltaIfBed, toClock, toMin } from '../utils/sleepPlan'
+import { bedtime, LATENCY_MIN, toClock } from '../utils/sleepPlan'
 import { Card } from './Card'
-import { PINK, useTonight } from '../lib/useTonight'
-import { useState } from 'react'
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
-const FROM = 20 * 60
-const TO = 25 * 60
+const norm = (m: number) => (m < 12 * 60 ? m + 1440 : m)
 
-/** Zeitleiste 20–1 Uhr: grün = Bedarf gedeckt, pink = neue Schlafschuld */
+/**
+ * Zeitleiste: Ziel-Bettzeit → Schlafziel → Weckzeit.
+ * Grün = Schlaf, der das Ziel erfüllt; rot = was durch späteres Zubettgehen fehlt.
+ */
 export function SleepTimeline({ compact = false }: { compact?: boolean }) {
   const t = useTonight()
   const [nowMin] = useState(() => {
-    const now = new Date()
-    return now.getHours() * 60 + now.getMinutes() + (now.getHours() < 5 ? 1440 : 0)
+    const n = new Date()
+    return n.getHours() * 60 + n.getMinutes()
   })
+  const [pick, setPick] = useState<number | null>(null)
   if (!t) return null
-  const { b } = t
-  const steps = Array.from({ length: (TO - FROM) / 15 }, (_, i) => FROM + i * 15)
-  const pos = (min: number) => `${((min - FROM) / (TO - FROM)) * 100}%`
-  const bed = b.bedMin < 12 * 60 ? b.bedMin + 1440 : b.bedMin
-  const late = bed + 60
+  const target = norm(t.b.bedMin)
+  const wake = t.b.wakeMin + 1440
+  const now = norm(nowMin)
+  const bed = pick ?? (now > target && now < wake - 120 ? now : target)
+  const from = Math.min(target, bed) - 45
+  const to = wake + 15
+  const pos = (m: number) => `${((m - from) / (to - from)) * 100}%`
+  const lostMin = Math.max(0, bed - target)
+  const sleepMin = wake - bed - LATENCY_MIN
+  const hours = Array.from({ length: 30 }, (_, i) => Math.ceil(from / 60) * 60 + i * 60).filter((m) => m <= to)
   return (
     <div>
-      <div className="relative h-7 overflow-hidden rounded-full">
-        <div className="flex h-full">
-          {steps.map((s) => {
-            const d = deltaIfBed(b, s % 1440)
-            const a = Math.min(1, -d / 2.5)
-            return <div key={s} className="h-full flex-1" style={{ background: d >= -0.01 ? colors.recGreen : PINK, opacity: d >= -0.01 ? 0.85 : 0.35 + a * 0.65 }} />
-          })}
-        </div>
-        {bed >= FROM && bed <= TO && <div className="absolute inset-y-0 w-0.5 bg-white" style={{ left: pos(bed) }} />}
-        {nowMin >= FROM && nowMin <= TO && <div className="absolute inset-y-0 w-0.5 bg-black/60" style={{ left: pos(nowMin) }} />}
+      <div className="relative h-8 rounded-full bg-line">
+        <div className="absolute inset-y-0 rounded-full" style={{ left: pos(Math.max(bed, target) + LATENCY_MIN), right: `calc(100% - ${pos(wake)})`, background: `linear-gradient(90deg, ${colors.sleep}, ${colors.recGreen})` }} />
+        {lostMin > 0 && <div className="absolute inset-y-0 rounded-l-full" style={{ left: pos(target), width: `calc(${pos(bed)} - ${pos(target)})`, background: PINK }} />}
+        <div className="absolute -inset-y-1 w-1 rounded bg-white shadow" style={{ left: pos(bed) }} />
       </div>
-      <div className="mt-1 flex justify-between text-[9px] text-label">
-        {[20, 21, 22, 23, 0, 1].map((h) => (
-          <span key={h}>{h}</span>
+      <div className="relative mt-1 h-3 text-[9px] text-label">
+        {hours.map((m) => (
+          <span key={m} className="absolute -translate-x-1/2" style={{ left: pos(m) }}>
+            {(m / 60) % 24}
+          </span>
         ))}
       </div>
-      {!compact && late <= TO && (
-        <p className="mt-1 text-[11px] text-label">
-          Um {toClock(late)} im Bett: <span style={{ color: PINK }}>−{hoursDe(-deltaIfBed(b, late % 1440))}</span> neue Schlafschuld
-        </p>
+      {!compact && (
+        <>
+          <input
+            type="range"
+            min={target - 60}
+            max={target + 180}
+            step={15}
+            value={bed}
+            onChange={(e) => setPick(Number(e.target.value))}
+            className="mt-2 w-full accent-[#9BB5DA]"
+            aria-label="Zubettgehzeit ausprobieren"
+          />
+          <p className="text-center text-xs">
+            Um <b className="num">{toClock(bed)}</b> ins Bett → <b className="num">{hm(sleepMin * 60)} h</b> Schlaf
+            {lostMin > 0 ? (
+              <span style={{ color: PINK }}> · {hm(lostMin * 60)} h unter Ziel</span>
+            ) : (
+              <span style={{ color: colors.recGreen }}> · Ziel erreicht</span>
+            )}
+          </p>
+        </>
       )}
     </div>
   )
 }
 
-/** Karte: Zubettgehzeit heute, Weckzeit, Ausschlaf-Empfehlung */
+/** Karte: Zubettgehzeit heute, Weckzeit, Ziel */
 export function SleepPlanCard() {
   const t = useTonight()
   if (!t) return null
-  const { b, bank, wd } = t
-  const debt = Math.max(0, -bank.balanceH)
+  const { b, wd } = t
   return (
-    <Card title="Schlafplan heute Nacht" action={<BedDouble size={14} className="text-label" aria-hidden />}>
-      <div className="flex items-end justify-between">
+    <Card title="Heute Nacht" action={<BedDouble size={14} className="text-label" aria-hidden />}>
+      <div className="mb-3 grid grid-cols-3 text-center">
         <div>
-          <p className="text-[11px] text-label">ins Bett um</p>
-          <p className="num text-3xl">{toClock(b.bedMin)}</p>
+          <p className="text-[10px] text-label">Ins Bett</p>
+          <p className="num text-2xl">{toClock(b.bedMin)}</p>
         </div>
-        <div className="text-right text-xs">
-          <p className="text-label">{b.free ? `${WD[wd]} frei · ausschlafen bis` : `Wecker ${WD[wd]}`}</p>
-          <p className="num text-lg">{toClock(b.wakeMin)}</p>
-          <p className="text-[10px] text-label">Bedarf {hoursDe(b.needMin / 60)}</p>
+        <div>
+          <p className="text-[10px] text-label">{t.goalSet ? 'Schlafziel' : 'Bedarf'}</p>
+          <p className="num text-2xl">{hm(t.targetH * 3600)}</p>
+        </div>
+        <div>
+          <p className="text-[10px] text-label">{b.free ? `${WD[wd]} frei bis` : `Wecker ${WD[wd]}`}</p>
+          <p className="num text-2xl">{toClock(b.wakeMin)}</p>
         </div>
       </div>
-      <div className="mt-3">
-        <SleepTimeline />
-      </div>
-      {debt >= 1 && !b.free && <p className="mt-2 text-[11px]">Schuld {hoursDe(debt)}: Heute 30 min früher ins Bett baut sie ab, ohne den Rhythmus zu verschieben.</p>}
+      <SleepTimeline />
     </Card>
   )
 }
 
-/** Woche: Weckzeiten einstellen, freie Tage, Zubettgehzeiten */
+/** Woche: Weckzeiten einstellen, freie Tage */
 export function SleepWeek() {
   const wake = useSettings((s) => s.wake)
   const setWake = useSettings((s) => s.setWake)
@@ -86,32 +107,36 @@ export function SleepWeek() {
   if (!t) return null
   const order = [1, 2, 3, 4, 5, 6, 0]
   return (
-    <Card title="Wochenplan">
-      <ul className="space-y-1">
+    <Card title="Weckzeiten">
+      <div className="grid grid-cols-7 gap-1 text-center">
         {order.map((d) => {
-          const b = bedtime(wake, d, 8 + t.need.strainH, Math.max(0, -t.bank.balanceH))
+          const b = bedtime(wake, d, t.targetH, Math.max(0, -t.bank.balanceH))
           return (
-            <li key={d} className="grid grid-cols-[2rem_1fr_auto_auto] items-center gap-2 text-sm">
-              <span className="text-label">{WD[d]}</span>
-              <span className="text-[11px] text-label">
-                Bett {toClock(b.bedMin)}
-                {b.free ? ' · ausschlafen' : ''}
-              </span>
-              <input
-                type="time"
-                value={wake[d]}
-                onChange={(e) => setWake(d, e.target.value)}
-                className="num min-h-9 rounded-lg border border-line bg-transparent px-1.5 text-sm"
-                aria-label={`Weckzeit ${WD[d]}`}
-              />
-              <button type="button" onClick={() => setWake(d, wake[d] ? '' : toClock(toMin('06:00')))} className={`min-h-9 rounded-lg border px-2 text-[11px] ${wake[d] ? 'border-line text-label' : 'border-text'}`}>
-                {wake[d] ? 'frei?' : 'frei'}
+            <div key={d} className="flex flex-col items-center gap-1">
+              <span className="text-[10px] text-label">{WD[d]}</span>
+              <button
+                type="button"
+                onClick={() => (tick(), setWake(d, wake[d] ? '' : '06:00'))}
+                className={`h-6 w-full rounded-md text-[10px] font-semibold ${wake[d] ? 'bg-line' : 'border border-dashed border-line text-label'}`}
+                aria-label={`${WD[d]} ${wake[d] ? 'als frei markieren' : 'Wecker setzen'}`}
+              >
+                {wake[d] ? 'Wecker' : 'frei'}
               </button>
-            </li>
+              {wake[d] ? (
+                <label className="relative block w-full">
+                  <span className="num block rounded-md border border-line py-0.5 text-center text-[11px]">{wake[d]}</span>
+                  <input type="time" value={wake[d]} onChange={(e) => setWake(d, e.target.value)} className="absolute inset-0 h-full w-full opacity-0" aria-label={`Weckzeit ${WD[d]}`} />
+                </label>
+              ) : (
+                <span className="num text-[11px] text-label">{toClock(b.wakeMin)}</span>
+              )}
+              <span className="num text-[9px] text-label">↓ {toClock(b.bedMin)}</span>
+            </div>
           )
         })}
-      </ul>
-      <p className="mt-2 text-[10px] text-label">Weckzeiten stellst du hier ein. Intervals liefert keine Uhrzeiten von der Uhr.</p>
+      </div>
+      <p className="mt-2 text-[10px] text-label">Freie Tage: Ausschlafen nach Schlafschuld, höchstens 2 h länger.</p>
     </Card>
   )
 }
+

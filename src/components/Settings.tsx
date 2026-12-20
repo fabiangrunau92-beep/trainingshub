@@ -1,6 +1,6 @@
 import { WidgetSettings } from '../widgets/WidgetSettings'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Download, LayoutGrid, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, LayoutGrid, RefreshCw, Trash2, Upload, User, Target, Home, Link2, Palette, Smartphone, Hand, Database, Info as InfoI, type LucideIcon } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { queryClient, useProfile } from '../api/queries'
 import { tick } from '../lib/haptics'
@@ -15,10 +15,28 @@ import { colors, easeOutExpo } from '../theme/tokens'
 
 type Manual = ReturnType<typeof useSettings.getState>['manual']
 
+const SEC: Record<string, [LucideIcon, string]> = {
+  Profil: [User, '#4E9FE0'],
+  Ziele: [Target, '#4CC38A'],
+  Startseite: [Home, '#E3B05F'],
+  Verbindung: [Link2, '#6BC3D3'],
+  Darstellung: [Palette, '#A98BE8'],
+  Widgets: [Smartphone, '#E86FA8'],
+  Bedienung: [Hand, '#E3B05F'],
+  Daten: [Database, '#8A94A6'],
+  App: [InfoI, '#8A94A6'],
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const [I, c] = SEC[title] ?? [InfoI, '#8A94A6']
   return (
-    <section className="mb-5">
-      <h2 className="label mb-2 px-1">{title}</h2>
+    <section className="mb-4">
+      <h2 className="mb-1.5 flex items-center gap-2 px-1 text-[11px] font-semibold tracking-wide text-label uppercase">
+        <span className="grid h-5 w-5 place-items-center rounded-md" style={{ background: c + '26', color: c }}>
+          <I size={12} aria-hidden />
+        </span>
+        {title}
+      </h2>
       <div className="card divide-y divide-line overflow-hidden">{children}</div>
     </section>
   )
@@ -27,10 +45,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Row({ label, hint, children, onClick }: { label: string; hint?: string; children?: ReactNode; onClick?: () => void }) {
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left ${onClick ? 'active:bg-line/60' : ''}`}>
-      <span className="flex-1">
-        <span className="block text-sm">{label}</span>
-        {hint && <span className="block text-[11px] text-label">{hint}</span>}
+    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`flex min-h-12 w-full items-center gap-3 px-3.5 py-2 text-left ${onClick ? 'active:bg-line/60' : ''}`}>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-medium">{label}</span>
+        {hint && <span className="block text-[10.5px] leading-snug text-label">{hint}</span>}
       </span>
       {children}
       {onClick && !children && <ChevronRight size={18} className="text-label" />}
@@ -68,6 +86,7 @@ const avatarHue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(
 /** Einstellungen als eigene Seite (schiebt von rechts herein) */
 export function SettingsPage() {
   const { settingsOpen, setSettingsOpen, setHomeEditOpen, notify } = useUi()
+  const [widgetsOpen, setWidgetsOpen] = useState(false)
   const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag } = useSettings()
   const { data: prof } = useProfile()
   const file = useRef<HTMLInputElement>(null)
@@ -216,13 +235,20 @@ export function SettingsPage() {
               <Row label="Design">
                 <Segmented label="Design" value={theme} onChange={setTheme} options={[{ v: 'dark', t: 'Dunkel' }, { v: 'light', t: 'Hell' }, { v: 'system', t: 'Auto' }]} />
               </Row>
-              <Row label="Glaube" hint="Verse, Kirchenjahr, Segen, Stille, Dankbarkeit">
+              <Row label="Glaube" hint="Verse, Lumos Gedanken, Segen, Stille, Dankbarkeit">
                 <Toggle on={verses} onChange={(v) => setFlag('verses', v)} label="Glaube" />
               </Row>
             </Section>
 
             <Section title="Widgets">
-              <WidgetSettings />
+              <Row label="Startbildschirm-Widgets" hint="Inhalt je Platz wählen, mit Vorschau" onClick={() => (tick(), setWidgetsOpen(!widgetsOpen))}>
+                <ChevronRight size={18} className={`text-label transition-transform ${widgetsOpen ? 'rotate-90' : ''}`} />
+              </Row>
+              {widgetsOpen && (
+                <div className="px-3.5 py-3">
+                  <WidgetSettings />
+                </div>
+              )}
             </Section>
 
             <Section title="Bedienung">

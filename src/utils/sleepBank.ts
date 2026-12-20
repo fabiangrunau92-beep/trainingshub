@@ -32,13 +32,14 @@ export interface SleepBank {
   level: 'gut' | 'leicht' | 'deutlich' | 'hoch'
 }
 
-export function sleepBank(days: WellnessDay[], acts: Activity[], date: string, n = BANK_NIGHTS): SleepBank {
+/** baseH: Grundbedarf bzw. eigenes Schlafziel (Einstellungen) */
+export function sleepBank(days: WellnessDay[], acts: Activity[], date: string, n = BANK_NIGHTS, baseH = SLEEP_BASE_H): SleepBank {
   const by = new Map(days.map((d) => [d.date, d]))
   const nights: BankNight[] = []
   for (let i = n - 1; i >= 0; i--) {
     const d = addDaysIso(date, -i)
     const w = by.get(d)
-    const needH = SLEEP_BASE_H + 0.05 * Math.max(0, dayStrain(acts, addDaysIso(d, -1)))
+    const needH = baseH + 0.05 * Math.max(0, dayStrain(acts, addDaysIso(d, -1)))
     const sleepH = w?.sleepSecs != null && w.sleepSecs > 0 ? w.sleepSecs / 3600 : null
     const deltaH = sleepH != null ? Math.min(MAX_SURPLUS_H, sleepH - needH) : null
     nights.push({ date: d, sleepH, needH, deltaH })

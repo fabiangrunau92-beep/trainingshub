@@ -1,4 +1,13 @@
+import { Sections } from '../components/Sections'
+import { useState } from 'react'
 import { PeriodView } from '../components/Period'
+import { LeagueCard } from '../components/League'
+import { LumoCard } from '../components/lumo/LumoCard'
+import { RideAnalysis, RunAnalysis } from '../components/SportPredict'
+import { SubTabs } from '../components/SubTabs'
+import { useIntervals } from '../api/queries'
+import { SPORT_RE } from '../utils/sport'
+import { SportView } from './Fitness'
 import { LoadScience } from '../components/LoadScience'
 import { useDayActivities, useDayMetrics, useSportZones } from '../api/queries'
 import { ActivityList } from '../components/ActivityList'
@@ -58,6 +67,41 @@ function StrainDay() {
   )
 }
 
+type Sub = 'all' | 'run' | 'ride'
+const LABEL: Record<Sub, string> = { all: 'Übersicht', run: 'Laufen', ride: 'Radfahren' }
+
+/** Training: Übersicht (Belastung) · Laufen · Radfahren – je mit eigener Liga */
 export function Strain() {
-  return <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} />
+  const { data } = useIntervals()
+  const [sub, setSub] = useState<Sub>('all')
+  const acts = data?.activities ?? []
+  const subs = (['all', 'run', 'ride'] as Sub[]).filter((s) => s === 'all' || acts.some((a) => SPORT_RE[s].test(a.type)))
+  return (
+    <div className="space-y-3">
+      {subs.length > 1 && <SubTabs value={sub} options={subs.map((v) => ({ v, t: LABEL[v] }))} onChange={setSub} />}
+      {sub === 'all' ? (
+        <Sections
+          page="training"
+          title="Training"
+          items={[
+            { id: 'main', title: 'Belastung', node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
+            { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="training" compact /> },
+            { id: 'league', title: 'Liga Trainingssteuerung', node: <LeagueCard d="training" /> },
+          ]}
+        />
+      ) : (
+        <Sections
+          key={sub}
+          page={sub}
+          title={LABEL[sub]}
+          items={[
+            { id: 'league', title: `Liga ${LABEL[sub]}`, node: <LeagueCard d={sub} big /> },
+            { id: 'lumo', title: 'Lumo', node: <LumoCard ctx={sub} compact /> },
+            { id: 'predict', title: sub === 'run' ? 'Zielzeiten & Laufökonomie' : 'Fahrzeiten', node: <div className="space-y-3">{sub === 'run' ? <RunAnalysis /> : <RideAnalysis />}</div> },
+            { id: 'stats', title: 'Kennzahlen & Umfang', node: <SportView sport={sub} /> },
+          ]}
+        />
+      )}
+    </div>
+  )
 }

@@ -4,12 +4,22 @@
  */
 import { LEVEL_LABEL, type Readiness } from '../utils/readiness'
 import type { DayMetrics } from '../utils/biometricsEngine'
-import type { League } from '../utils/rank'
+import { DOMAIN_LABEL, LEAGUE_COLORS, type Domain } from '../utils/leagues'
 import type { Records } from '../utils/records'
 import type { SleepBank } from '../utils/sleepBank'
-import type { ChurchDay } from '../lib/faith'
 import type { Verse } from '../lib/verses'
 import type { Art, Spec, WSize } from './render'
+
+export interface WLeague {
+  name: string
+  score: number
+  tier: number
+  inLeague: number
+  zone: 'up' | 'down' | 'mid'
+  form: ('S' | 'U' | 'N')[]
+  points: number
+  delta: number | null
+}
 
 export interface WidgetData {
   date: string
@@ -22,14 +32,13 @@ export interface WidgetData {
   weight: number | null
   steps: number | null
   stepGoal: number
-  league: League | null
+  /** Ligen je Bereich (fitness = Gesamt) */
+  leagues: Partial<Record<Domain, WLeague>>
+  lumo: { t: string; ref?: string; analysis: string; happy: boolean } | null
   records: Records | null
   bank: SleepBank | null
   bed: { bed: string; wake: string; free: boolean; cells: string[]; mark: number | null } | null
   verse: Verse
-  church: ChurchDay
-  churchVerse: Verse | null
-  nextFeast: { name: string; days: number } | null
   thanks: string | null
   hrv7: (number | null)[]
   rhr7: (number | null)[]
@@ -44,9 +53,22 @@ const recCol = (p: number | null) => (p == null ? '#9AA2AE' : p >= 67 ? C.green 
 const r0 = (v: number | null | undefined) => (v == null ? '–' : String(Math.round(v)))
 const d1 = (v: number) => v.toFixed(1).replace('.', ',')
 const hm = (h: number | null) => (h == null ? '–' : `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`)
-const LITURGY: Record<string, string> = { violett: '#8E6FC4', weiß: '#E9E4D4', grün: '#4CC38A', rot: '#D9576B', schwarz: '#8A8A96' }
-const TIER = ['#8A94A6', '#6BC3D3', '#4CC38A', '#4E9FE0', '#A98BE8', '#E3B05F', '#E26A5E']
-const seasonArt = (c: ChurchDay): Art => (c.season === 'Advent' ? 'wreath' : c.season === 'Passionszeit' ? 'cross' : c.season === 'Osterzeit' ? 'sun' : c.season === 'Pfingsten' ? 'flame' : c.season.startsWith('Weih') || c.season.startsWith('Epi') ? 'star' : 'wheat')
+const zoneTxt = (l: WLeague) => (l.zone === 'up' ? 'Aufstieg nah' : l.zone === 'down' ? 'Abstiegszone' : `${l.inLeague.toFixed(1).replace('.', ',')}/10 in Stufe`)
+const sgn = (v: number | null) => (v == null || Math.abs(v) < 0.1 ? '' : `${v > 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(1).replace('.', ',')}`)
+const leagueSpec = (d: WidgetData, k: Domain): Spec => {
+  const l = d.leagues[k]
+  return {
+    accent: LEAGUE_COLORS[l?.tier ?? 0],
+    label: `Liga · ${DOMAIN_LABEL[k]}`,
+    art: 'shield',
+    artN: l ? l.tier % 3 : 0,
+    big: l ? String(Math.round(l.score)) : '–',
+    sub: l?.name ?? 'keine Daten',
+    sub2: l ? [sgn(l.delta), zoneTxt(l)].filter(Boolean).join(' · ') : undefined,
+    bar: l ? { p: l.inLeague / 10, color: LEAGUE_COLORS[l.tier] } : undefined,
+  }
+}
+const LEAGUE_DOMAINS: Domain[] = ['run', 'ride', 'training', 'recovery', 'sleep']
 
 export interface Kind {
   id: string
@@ -117,8 +139,53 @@ export const KINDS: Kind[] = [
     build: (d) => ({ accent: C.blue, label: 'Fitness', big: d.points ? d1(d.points.points) : '–', sub: d.points?.week != null ? `${d.points.week >= 0 ? '+' : '−'}${d1(Math.abs(d.points.week))} in 7 Tagen` : undefined, spark: { v: d.ctl42, color: C.blue }, art: 'mountain' }),
   },
   {
-    id: 'league', title: 'Liga', group: 'Training', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: TIER[d.league?.league ?? 0], label: 'Liga', art: 'shield', artN: d.league?.league ?? 0, big: d.league ? String(Math.round(d.league.score * 100)) : '–', sub: d.league?.name ?? 'keine Daten', bar: d.league ? { p: d.league.pct, color: TIER[d.league.league] } : undefined }),
+    id: 'league', title: 'Liga · Gesamtfitness', group: 'Training', sizes: ['small', 'medium'],
+    build: (d) => leagueSpec(d, 'fitness'),
+  },
+  {
+    id: 'league-run', title: 'Liga · Laufen', group: 'Training', sizes: ['small', 'medium'],
+    build: (d) => leagueSpec(d, 'run'),
+  },
+  {
+    id: 'league-ride', title: 'Liga · Radfahren', group: 'Training', sizes: ['small', 'medium'],
+    build: (d) => leagueSpec(d, 'ride'),
+  },
+  {
+    id: 'league-training', title: 'Liga · Trainingssteuerung', group: 'Training', sizes: ['small', 'medium'],
+    build: (d) => leagueSpec(d, 'training'),
+  },
+  {
+    id: 'league-recovery', title: 'Liga · Erholung', group: 'Körper', sizes: ['small', 'medium'],
+    build: (d) => leagueSpec(d, 'recovery'),
+  },
+  {
+    id: 'league-sleep', title: 'Liga · Schlaf', group: 'Schlaf', sizes: ['small', 'medium'],
+    build: (d) => leagueSpec(d, 'sleep'),
+  },
+  {
+    id: 'leagues', title: 'Alle Ligen', group: 'Training', sizes: ['medium', 'large'],
+    build: (d) => ({
+      accent: LEAGUE_COLORS[d.leagues.fitness?.tier ?? 0],
+      label: 'Ligen',
+      big: d.leagues.fitness ? String(Math.round(d.leagues.fitness.score)) : '–',
+      sub: d.leagues.fitness?.name ?? 'Gesamtfitness',
+      rows: LEAGUE_DOMAINS.filter((k) => d.leagues[k]).map((k) => [DOMAIN_LABEL[k], `${d.leagues[k]!.name} ${d.leagues[k]!.zone === 'up' ? '▲' : d.leagues[k]!.zone === 'down' ? '▼' : ''}`.trim()] as [string, string]),
+    }),
+  },
+  {
+    id: 'matchday', title: 'Spieltag & Form', group: 'Training', sizes: ['small', 'medium'],
+    build: (d) => {
+      const l = d.leagues.fitness
+      const best = LEAGUE_DOMAINS.map((k) => [k, d.leagues[k]] as const).filter((x) => x[1]).sort((a, b) => (b[1]!.points - a[1]!.points))[0]
+      return {
+        accent: C.gold,
+        label: 'Spieltag · Form',
+        art: 'star',
+        big: l ? l.form.slice(-5).join(' ') || '–' : '–',
+        sub: l ? `${l.points} Punkte in 10 Wochen` : 'keine Daten',
+        sub2: best ? `Tabellenführer: ${DOMAIN_LABEL[best[0]]} (${best[1]!.points} P.)` : undefined,
+      }
+    },
   },
   {
     id: 'peak', title: 'Höchste Form', group: 'Training', sizes: ['small', 'medium'],
@@ -146,15 +213,19 @@ export const KINDS: Kind[] = [
   },
   {
     id: 'verse', title: 'Tagesvers', group: 'Glaube', sizes: ['small', 'medium', 'large'],
-    build: (d) => ({ accent: '#D9C7A0', label: d.church.feast ?? 'Tagesvers', bg: d.hour >= 20 || d.hour < 6 ? 'night' : d.hour < 9 ? 'dawn' : d.hour >= 17 ? 'dusk' : 'plain', quote: { t: d.verse.t, ref: d.verse.ref }, art: d.hour >= 19 || d.hour < 6 ? 'moon' : 'sun' }),
+    build: (d) => ({ accent: '#D9C7A0', label: 'Tagesvers', bg: d.hour >= 20 || d.hour < 6 ? 'night' : d.hour < 9 ? 'dawn' : d.hour >= 17 ? 'dusk' : 'plain', quote: { t: d.verse.t, ref: d.verse.ref }, art: d.hour >= 19 || d.hour < 6 ? 'moon' : 'sun' }),
   },
   {
-    id: 'church', title: 'Kirchenjahr', group: 'Glaube', sizes: ['small', 'medium', 'large'],
-    build: (d) => ({ accent: LITURGY[d.church.color], label: d.church.feast ?? d.church.season, bg: 'dusk', quote: d.churchVerse ? { t: d.churchVerse.t, ref: d.churchVerse.ref } : { t: d.verse.t, ref: d.verse.ref }, sub: d.church.feast ? d.church.season : undefined, art: seasonArt(d.church), artN: d.church.candles }),
-  },
-  {
-    id: 'feast', title: 'Nächstes Fest', group: 'Glaube', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: LITURGY[d.church.color], label: 'Nächstes Fest', big: d.nextFeast ? (d.nextFeast.days === 0 ? 'Heute' : String(d.nextFeast.days)) : '–', unit: d.nextFeast && d.nextFeast.days ? (d.nextFeast.days === 1 ? 'Tag' : 'Tage') : '', sub: d.nextFeast?.name, art: seasonArt(d.church), artN: d.church.candles }),
+    id: 'lumo', title: 'Lumo des Tages', group: 'Glaube', sizes: ['medium', 'large', 'small'],
+    build: (d, size) => ({
+      accent: '#E3B05F',
+      label: 'Lumo',
+      bg: 'glow',
+      art: 'lumo',
+      artN: d.lumo?.happy ? 1 : 0,
+      quote: d.lumo ? { t: d.lumo.t, ref: d.lumo.ref ?? '' } : undefined,
+      sub: size === 'small' ? undefined : d.lumo?.analysis,
+    }),
   },
   {
     id: 'thanks', title: 'Dankbar für …', group: 'Glaube', sizes: ['small', 'medium'],
@@ -170,13 +241,13 @@ export const KINDS: Kind[] = [
   {
     id: 'overview', title: 'Tagesüberblick', group: 'Kombi', sizes: ['large'],
     build: (d) => ({
-      accent: recCol(d.m?.recovery ?? null), label: d.church.feast ?? 'Dein Tag', bg: 'glow',
+      accent: recCol(d.m?.recovery ?? null), label: 'Dein Tag', bg: 'glow',
       rings: [
         { p: d.m?.sleepPct != null ? d.m.sleepPct / 100 : null, color: C.sleep, text: d.m?.sleepPct != null ? `${d.m.sleepPct}%` : '–', label: 'Schlaf' },
         { p: d.m?.recovery != null ? d.m.recovery / 100 : null, color: recCol(d.m?.recovery ?? null), text: d.m?.recovery != null ? `${Math.round(d.m.recovery)}%` : '–', label: 'Erholung' },
         { p: d.m ? d.m.strain / 21 : null, color: C.blue, text: d.m ? d1(d.m.strain) : '–', label: 'Strain' },
       ],
-      rows: [['Bereitschaft', d.readiness ? LEVEL_LABEL[d.readiness.level] : '–'], ['Ins Bett', d.bed ? `${d.bed.bed} → ${d.bed.wake}` : '–'], ['Liga', d.league?.name ?? '–']],
+      rows: [['Bereitschaft', d.readiness ? LEVEL_LABEL[d.readiness.level] : '–'], ['Ins Bett', d.bed ? `${d.bed.bed} → ${d.bed.wake}` : '–'], ['Liga', d.leagues.fitness?.name ?? '–']],
       quote: { t: d.verse.t, ref: d.verse.ref },
     }),
   },
@@ -190,4 +261,4 @@ export const SLOTS = [
   { id: 'm2', size: 'medium', name: 'Mittel 2' },
   { id: 'l1', size: 'large', name: 'Groß' },
 ] as const
-export const DEFAULT_KINDS: Record<string, string> = { s1: 'recovery', s2: 'sleepPlan', m1: 'rings', m2: 'church', l1: 'overview' }
+export const DEFAULT_KINDS: Record<string, string> = { s1: 'recovery', s2: 'sleepPlan', m1: 'rings', m2: 'verse', l1: 'overview' }

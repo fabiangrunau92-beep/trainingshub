@@ -64,7 +64,7 @@ export function Trends() {
               <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={24} />
               <YAxis {...axis} domain={['dataMin - 5', 'dataMax + 5']} />
               <Tooltip {...tip} formatter={(v) => [`${v} Punkte`, 'Fitness']} />
-              <Area dataKey="ctl" stroke={colors.strain2} strokeWidth={2} fill="url(#ctlg)" />
+              <Area dataKey="ctl" stroke={colors.strain2} strokeWidth={1.25} fill="url(#ctlg)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>

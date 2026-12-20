@@ -15,15 +15,18 @@ export function useTonight() {
   const m = useDayMetrics(date)
   const { data } = useIntervals()
   const wake = useSettings((s) => s.wake)
+  const goalH = useSettings((s) => s.manual.sleepGoalH)
   const day = isoDay(date)
   return useMemo(() => {
     if (!data || !m) return null
     const tomorrow = addDaysIso(day, 1)
     const need = sleepNeed(m.strain, sleepDebtH(data.wellness, tomorrow))
-    const bank = sleepBank(data.wellness, data.activities, day)
+    const bank = sleepBank(data.wellness, data.activities, day, 14, goalH ?? 8)
     const wd = new Date(tomorrow + 'T12:00:00Z').getUTCDay()
-    const b = bedtime(wake, wd, need.totalH, Math.max(0, -bank.balanceH))
-    return { need, bank, b, wd }
-  }, [data, m, wake, day])
+    // Ziel aus den Einstellungen hat Vorrang, sonst berechneter Bedarf
+    const targetH = goalH ?? need.totalH
+    const b = bedtime(wake, wd, targetH, Math.max(0, -bank.balanceH))
+    return { need, bank, b, wd, targetH, goalSet: goalH != null }
+  }, [data, m, wake, day, goalH])
 }
 

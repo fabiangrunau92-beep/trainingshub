@@ -60,7 +60,7 @@ function Kpi({ k, v, prev, unit = '' }: { k: string; v: number | null; prev?: nu
   )
 }
 
-function SportView({ sport }: { sport: SportId }) {
+export function SportView({ sport }: { sport: SportId }) {
   const date = useUi((s) => s.date)
   const { data } = useIntervals()
   const b = useBody(date)
@@ -161,7 +161,7 @@ export function Fitness() {
   const { data } = useIntervals()
   const [sub, setSub] = useState<Sub>('points')
   const has = (sp: SportId) => (data?.activities ?? []).some((a) => SPORT_RE[sp].test(a.type))
-  const subs: Sub[] = ['points', 'records', 'age', ...(['ride', 'run'] as SportId[]).filter(has), 'steps', ...(has('strength') ? (['strength'] as Sub[]) : [])]
+  const subs: Sub[] = ['points', 'records', 'age', 'steps', ...(has('strength') ? (['strength'] as Sub[]) : [])]
   return (
     <div className="space-y-3">
       <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5" data-noswipe role="tablist" aria-label="Bereich">

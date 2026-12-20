@@ -34,6 +34,13 @@ const SCREENS: Record<TabId, () => React.JSX.Element> = {
   age: () => <Fitness />,
 }
 
+const INTRO: Partial<Record<TabId, [string, string]>> = {
+  sleep: ['Schlaf', 'Wie gut du schläfst, dein Schlafkonto und wann du heute ins Bett solltest.'],
+  recovery: ['Erholung', 'Wie bereit dein Körper ist – aus HRV, Ruhepuls und Schlaf.'],
+  strain: ['Training', 'Belastung im Überblick, dazu Laufen und Radfahren mit Prognosen.'],
+  age: ['Fitness', 'Ligen, Bestleistungen und dein Fitness-Alter.'],
+}
+
 export default function App() {
   useWidgetSync()
   const tab = useUi((s) => s.tab)
@@ -111,6 +118,12 @@ export default function App() {
                 exit={{ opacity: 0, x: tabDir * -40 }}
                 transition={{ duration: 0.28, ease: easeOutExpo }}
               >
+                {INTRO[tab] && (
+                  <div className="mb-3 px-1">
+                    <h1 className="text-xl font-bold tracking-tight">{INTRO[tab]![0]}</h1>
+                    <p className="text-[11px] leading-snug text-label">{INTRO[tab]![1]}</p>
+                  </div>
+                )}
                 <Screen />
               </motion.div>
             </AnimatePresence>

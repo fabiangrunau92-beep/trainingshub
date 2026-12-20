@@ -4,13 +4,14 @@ import { persist } from 'zustand/middleware'
 export type WidgetId =
   | 'hero'
   | 'verse'
-  | 'church'
   | 'blessing'
   | 'psalm'
   | 'gratitude'
   | 'stille'
   | 'sleepPlan'
   | 'league'
+  | 'lumo'
+  | 'leagues'
   | 'records'
   | 'readiness'
   | 'insights'
@@ -59,10 +60,10 @@ export interface HomePrefs {
 
 export const DEFAULT_WIDGETS: WidgetItem[] = [
   { id: 'hero', size: 'full' },
+  { id: 'lumo', size: 'full' },
   { id: 'readiness', size: 'full' },
   { id: 'insights', size: 'full' },
   { id: 'verse', size: 'full' },
-  { id: 'church', size: 'full' },
   { id: 'tip', size: 'full' },
   { id: 'energy', size: 'half' },
   { id: 'points', size: 'half' },
@@ -121,7 +122,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 4,
+      version: 6,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         const st = p as { widgets?: WidgetItem[] }
@@ -135,9 +136,14 @@ export const useHome = create<HomeState>()(
           const at = Math.max(0, st.widgets.findIndex((x) => x.id === 'insights') + 1)
           st.widgets.splice(at, 0, { id: 'verse', size: 'full' })
         }
-        if (v < 4 && st?.widgets && !st.widgets.some((x) => x.id === 'church')) {
+        if (v < 4 && st?.widgets && !st.widgets.some((x) => x.id === 'stille')) {
           const at = Math.max(0, st.widgets.findIndex((x) => x.id === 'verse') + 1)
-          st.widgets.splice(at, 0, { id: 'church', size: 'full' }, { id: 'stille', size: 'half' }, { id: 'gratitude', size: 'half' })
+          st.widgets.splice(at, 0, { id: 'stille', size: 'half' }, { id: 'gratitude', size: 'half' })
+        }
+        if (st?.widgets) st.widgets = st.widgets.filter((x) => (x.id as string) !== 'church')
+        if (v < 6 && st?.widgets && !st.widgets.some((x) => x.id === 'lumo')) {
+          const at = Math.max(0, st.widgets.findIndex((x) => x.id === 'hero') + 1)
+          st.widgets.splice(at, 0, { id: 'lumo', size: 'full' })
         }
         return st as never
       },

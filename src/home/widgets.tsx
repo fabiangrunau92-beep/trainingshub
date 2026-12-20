@@ -3,11 +3,12 @@ import { motion } from 'framer-motion'
 import { Info, NotebookPen } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
-import { useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, useLeague, useSeries, useWellnessDay } from '../api/queries'
-import { BlessingTile, ChurchTile, GratitudeTile, PsalmTile, StilleTile } from '../components/Faith'
+import { useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, useSeries, useStandings, useWellnessDay } from '../api/queries'
+import { BlessingTile, GratitudeTile, PsalmTile, StilleTile } from '../components/Faith'
 import { SleepTimeline } from '../components/SleepPlan'
 import { useTonight } from '../lib/useTonight'
-import { Emblem } from '../tabs/Points'
+import { LeagueTable, TierBadge } from '../components/League'
+import { LumoCard } from '../components/lumo/LumoCard'
 import { records } from '../utils/records'
 import { toClock } from '../utils/sleepPlan'
 import { ActivityList } from '../components/ActivityList'
@@ -443,16 +444,16 @@ function SleepPlanHome() {
 
 function LeagueTile() {
   const date = useUi((s) => s.date)
-  const { now } = useLeague(date)
+  const now = useStandings(date)?.fitness.now
   const setTab = useUi((s) => s.setTab)
   if (!now) return null
   return (
     <button type="button" onClick={() => setTab('age')} className="card flex h-full w-full items-center gap-2 p-3 text-left">
-      <Emblem r={{ id: now.league, name: now.name, min: 0, motto: '' }} size={44} />
+      <TierBadge tier={now.league} size={44} />
       <div className="min-w-0">
-        <p className="label">Liga</p>
+        <p className="label">Liga · Gesamtfitness</p>
         <p className="text-sm leading-tight font-bold">{now.name}</p>
-        <p className="num text-[11px] text-label">{Math.round(now.score * 100)} Wertung</p>
+        <p className="num text-[11px] text-label">{Math.round(now.score)} / 100</p>
       </div>
     </button>
   )
@@ -510,13 +511,14 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   goal: { title: 'Tagesziel Belastung', desc: 'Fortschritt zum Ziel-Strain', sizes: ['full', 'half'], Comp: Goal },
   journal: { title: 'Journal', desc: 'heutiger Eintrag', sizes: ['half', 'full'], Comp: Journal },
   habits: { title: 'Einflüsse', desc: 'Journal-Analyse', sizes: ['full'], Comp: Habits },
-  church: { title: 'Kirchenjahr', desc: 'Zeit, Fest, Wochenspruch', sizes: ['full', 'half'], Comp: ChurchTile },
   blessing: { title: 'Morgen-/Abendsegen', desc: 'Luthers Segen zur Tageszeit', sizes: ['full', 'half'], Comp: BlessingTile },
   psalm: { title: 'Psalm der Woche', desc: 'jede Woche ein Psalm', sizes: ['full', 'half'], Comp: PsalmTile },
   gratitude: { title: 'Dankbarkeit', desc: 'ein Satz am Tag', sizes: ['half', 'full'], Comp: GratitudeTile },
   stille: { title: 'Stille-Minute', desc: 'Atemgebet, hebt die HRV', sizes: ['half', 'full'], Comp: StilleTile },
   sleepPlan: { title: 'Schlafplan', desc: 'Zubettgehzeit mit Zeitleiste', sizes: ['full'], Comp: SleepPlanHome },
-  league: { title: 'Liga', desc: 'deine Fitness-Einstufung', sizes: ['half', 'full'], Comp: LeagueTile },
+  league: { title: 'Liga', desc: 'Gesamtfitness-Einstufung', sizes: ['half', 'full'], Comp: LeagueTile },
+  lumo: { title: 'Lumo', desc: 'Gedanke und Analyse des Tages', sizes: ['full'], Comp: () => <LumoCard ctx="home" /> },
+  leagues: { title: 'Alle Ligen', desc: 'Laufen, Rad, Training, Erholung, Schlaf', sizes: ['full'], Comp: LeagueTable },
   records: { title: 'Höchste Form', desc: 'Allzeit-Bestwert', sizes: ['half', 'full'], Comp: PeakTile },
   activities: { title: 'Aktivitäten', desc: 'Einheiten des Tages', sizes: ['full', 'half'], Comp: Activities },
 }

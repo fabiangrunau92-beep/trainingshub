@@ -13,7 +13,7 @@ export function Sparkline({ values, color, height = 28 }: { values: (number | nu
   const [li, lv] = pts[pts.length - 1]
   return (
     <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" className="w-full" style={{ height }} aria-hidden>
-      <path d={d} fill="none" stroke={color} strokeWidth={1.6} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke={color} strokeWidth={1.2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
       <circle cx={x(li)} cy={y(lv)} r={2.2} fill={color} />
     </svg>
   )
