@@ -1,3 +1,4 @@
+import { ChartBox } from './ChartBox'
 import { useMemo } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useIntervals, usePowerCurves } from '../api/queries'
@@ -41,21 +42,21 @@ export function PowerCurveCard({ weight }: { weight: number | null }) {
   return (
     <>
       <Card title="Leistungskurve">
-        <div className="h-44" role="img" aria-label="Leistungskurve: beste Leistung je Dauer">
+        <ChartBox h={176} label="Leistungskurve: beste Leistung je Dauer">
           <ResponsiveContainer>
             <LineChart data={rows} margin={{ top: 4, right: 6, bottom: 0, left: -22 }}>
               <CartesianGrid stroke={colors.line} vertical={false} />
               <XAxis dataKey="sec" type="number" scale="log" domain={['dataMin', 'dataMax']} ticks={[5, 60, 300, 1200, 3600]} tickFormatter={dur} tick={{ fill: colors.label, fontSize: 9 }} tickLine={false} axisLine={false} allowDataOverflow />
               <YAxis tick={{ fill: colors.label, fontSize: 9 }} tickLine={false} axisLine={false} />
-              <Tooltip {...TIP} labelFormatter={(v) => dur(Number(v))} formatter={(v, k) => [`${v} W`, k === 'd42' ? '42 T.' : k === 'y' ? '1 Jahr' : 'Gesamt']} />
+              <Tooltip {...TIP} labelFormatter={(v) => dur(Number(v))} formatter={(v, k) => [`${v} W`, k === 'd42' ? '42 Tage' : k === 'y' ? '1 Jahr' : 'Gesamt']} />
               <Line dataKey="all" stroke={colors.label} strokeWidth={1.5} dot={false} connectNulls />
               <Line dataKey="y" stroke={colors.strain2} strokeWidth={1.5} dot={false} connectNulls />
               <Line dataKey="d42" stroke={colors.strain} strokeWidth={2.5} dot={false} connectNulls />
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </ChartBox>
         <p className="mt-1 flex gap-3 text-[11px] text-label">
-          <span style={{ color: colors.strain }}>━ 42 T.</span>
+          <span style={{ color: colors.strain }}>━ 42 Tage</span>
           <span style={{ color: colors.strain2 }}>━ 1 Jahr</span>
           <span>━ Gesamt</span>
           {model?.cp != null && (

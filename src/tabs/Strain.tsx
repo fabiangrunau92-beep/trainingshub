@@ -1,3 +1,4 @@
+import { PageAdvice } from '../components/extras/Advice'
 import { Sections } from '../components/Sections'
 import { WeekSummary } from '../components/WeekSummary'
 import { useState } from 'react'
@@ -86,10 +87,11 @@ export function Strain() {
           page="training"
           title="Training"
           items={[
+            { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="training" compact /> },
+            { id: 'advice', title: 'Verbessern', node: <PageAdvice id="strain" /> },
             { id: 'suggest', title: 'Vorschlag für heute', node: <SuggestionCard /> },
             { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },
             { id: 'main', title: 'Belastung', node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
-            { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="training" compact /> },
             { id: 'league', title: 'Rang Trainingssteuerung', node: <LeagueCard d="training" /> },
           ]}
         />
@@ -99,8 +101,8 @@ export function Strain() {
           page={sub}
           title={LABEL[sub]}
           items={[
-            { id: 'league', title: `Rang ${LABEL[sub]}`, node: <LeagueCard d={sub} big /> },
             { id: 'lumo', title: 'Lumo', node: <LumoCard ctx={sub} compact /> },
+            { id: 'league', title: `Rang ${LABEL[sub]}`, node: <LeagueCard d={sub} big /> },
             { id: 'predict', title: sub === 'run' ? 'Zielzeiten & Laufökonomie' : 'Fahrzeiten', node: <div className="space-y-3">{sub === 'run' ? <RunAnalysis /> : <RideAnalysis />}</div> },
             { id: 'stats', title: 'Kennzahlen & Umfang', node: <SportView sport={sub} /> },
           ]}

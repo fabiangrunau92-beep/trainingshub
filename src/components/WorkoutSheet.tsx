@@ -10,6 +10,8 @@ import { RouteMap } from './RouteMap'
 import { ZoneBars } from './ZoneBars'
 import { compareActivity } from '../utils/actCompare'
 import { Sheet } from './Sheet'
+import { ShareButton } from './extras/ShareStudio'
+import { heatPenaltyPct, heatHrBpm, carbsPerHour } from '../utils/science'
 
 const de2 = (v: number) => v.toFixed(2).replace('.', ',')
 const pace = (mps: number) => {
@@ -56,7 +58,34 @@ export function WorkoutSheet() {
     <Sheet open={!!a} onClose={() => openWorkout(null)} title={a ? a.name || typeDe(a.type) : ''}>
       {a && (
         <>
-          <p className="mb-2 text-xs text-label">{typeDe(a.type)} · {a.date.split('-').reverse().join('.')} · {a.start.slice(11, 16)}</p>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-xs text-label">{typeDe(a.type)} · {a.date.split('-').reverse().join('.')} · {a.start.slice(11, 16)}</p>
+            <ShareButton
+              make={() => {
+                const run = /Run|Walk|Hike/.test(a.type)
+                const ride = /Ride/.test(a.type)
+                return {
+                  kicker: `${typeDe(a.type)} · ${a.date.split('-').reverse().join('.')}`,
+                  big: a.distanceM ? de1(a.distanceM / 1000) : hm(a.durationSec),
+                  unit: a.distanceM ? 'km' : 'h',
+                  title: a.name || typeDe(a.type),
+                  stats: stats.filter(([k, v]) => v !== '–' && ['Dauer', 'Tempo', 'Ø Puls', 'Höhenmeter', 'Ø Leistung', 'Kalorien'].includes(k)),
+                  color: run ? colors.recGreen : ride ? colors.strain : '#E3B05F',
+                  outfit: ride ? 'helmet' : run ? 'headband' : 'cap',
+                  extra: 'sunglasses',
+                  seed: a.id,
+                }
+              }}
+            />
+          </div>
+          {a.avgTemp != null && /Run/.test(a.type) && heatPenaltyPct(a.avgTemp) >= 1 && a.avgSpeed ? (
+            <p className="mb-2 rounded-md border border-line px-2.5 py-1.5 text-[12.5px] leading-snug">
+              {Math.round(a.avgTemp)} °C: Hitze kostet ≈ {de1(heatPenaltyPct(a.avgTemp))} % Tempo{heatHrBpm(a.avgTemp) > 0 ? ` und ≈ ${heatHrBpm(a.avgTemp)} Pulsschläge` : ''}. Bei 12 °C wärst du ≈ <b>{pace(a.avgSpeed * (1 + heatPenaltyPct(a.avgTemp) / 100))} /km</b> gelaufen.
+            </p>
+          ) : null}
+          {(a.durationSec ?? 0) >= 5400 && (
+            <p className="mb-2 text-[12px] text-label">Verpflegung für diese Dauer: {carbsPerHour((a.durationSec ?? 0) / 60).g.join('–')} g Kohlenhydrate pro Stunde ({carbsPerHour((a.durationSec ?? 0) / 60).note}).</p>
+          )}
           <RouteMap id={a.id} />
           <dl className="mb-4 grid grid-cols-3 gap-1.5">
             {stats.filter(([, v]) => v !== '–').map(([k, v]) => (

@@ -1,0 +1,63 @@
+/**
+ * Automatisches, verschlüsseltes Backup aller lokalen Daten (ohne Intervals-Cache).
+ * AES-GCM, Schlüssel per PBKDF2 aus deinem Intervals-API-Key → nur du kannst es öffnen.
+ * Ablage: Dokumente/FitnessHub (bleibt bei Neuinstallation erhalten), die letzten 7 Tage.
+ */
+import { isNative } from './native'
+
+const SKIP = new Set(['fh-query-cache'])
+const enc = new TextEncoder()
+
+async function key(secret: string, salt: Uint8Array) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveKey'])
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as BufferSource, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+}
+const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u))
+const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+
+export function snapshot(): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i)!
+    if (k.startsWith('fh-') && !SKIP.has(k)) out[k] = localStorage.getItem(k) ?? ''
+  }
+  return out
+}
+
+export async function encrypt(data: object, secret: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const k = await key(secret, salt)
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(JSON.stringify(data))))
+  return JSON.stringify({ v: 1, app: 'fitness-hub', at: new Date().toISOString(), salt: b64(salt), iv: b64(iv), ct: b64(ct) })
+}
+
+export async function decrypt(file: string, secret: string): Promise<Record<string, string>> {
+  const j = JSON.parse(file) as { salt: string; iv: string; ct: string }
+  const k = await key(secret, unb64(j.salt))
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(j.iv) }, k, unb64(j.ct))
+  return JSON.parse(new TextDecoder().decode(pt))
+}
+
+/** einmal am Tag beim Start */
+export async function autoBackup(secret: string, last: number, done: (t: number) => void) {
+  if (!isNative() || !secret || Date.now() - last < 20 * 3600000) return
+  try {
+    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
+    const day = new Date().toISOString().slice(0, 10)
+    const data = await encrypt(snapshot(), secret)
+    await Filesystem.writeFile({ path: `FitnessHub/backup-${day}.fhb`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
+    const list = await Filesystem.readdir({ path: 'FitnessHub', directory: Directory.Documents })
+    const old = list.files.map((f) => f.name).filter((n) => n.startsWith('backup-')).sort().slice(0, -7)
+    for (const n of old) await Filesystem.deleteFile({ path: `FitnessHub/${n}`, directory: Directory.Documents })
+    done(Date.now())
+  } catch {
+    /* nächster Start versucht es erneut */
+  }
+}
+
+/** Wiederherstellen aus Datei-Inhalt */
+export async function restore(file: string, secret: string) {
+  const data = await decrypt(file, secret)
+  for (const [k, v] of Object.entries(data)) if (k.startsWith('fh-')) localStorage.setItem(k, v)
+}

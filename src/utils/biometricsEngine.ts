@@ -32,6 +32,26 @@ export interface WellnessDay {
   rampRate?: number | null
   /** eFTP Rad aus Intervals (sportInfo) */
   eftp?: number | null
+  /** subjektive Intervals-Skalen 1–4 und weitere Felder */
+  stress?: number | null
+  fatigue?: number | null
+  soreness?: number | null
+  mood?: number | null
+  motivation?: number | null
+  injury?: number | null
+  hydration?: number | null
+  hydrationVolume?: number | null
+  kcalConsumed?: number | null
+  carbohydrates?: number | null
+  protein?: number | null
+  fatTotal?: number | null
+  systolic?: number | null
+  diastolic?: number | null
+  bloodGlucose?: number | null
+  lactate?: number | null
+  baevskySI?: number | null
+  abdomen?: number | null
+  comments?: string | null
 }
 
 /** Normalisierte Aktivität */
@@ -65,6 +85,13 @@ export interface Activity {
   trimp?: number | null
   vi?: number | null // Variabilitätsindex NP/AP
   rpe?: number | null
+  /** in Intervals als Pendelfahrt markiert */
+  commute?: boolean
+  gearId?: string | null
+  /** Intervals „Gefühl“ 1–5 */
+  feel?: number | null
+  /** Ø Temperatur der Uhr in °C */
+  avgTemp?: number | null
 }
 
 export const BASELINE_DAYS = 30

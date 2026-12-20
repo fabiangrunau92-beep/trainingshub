@@ -115,6 +115,34 @@ function ExtraArt({ e }: { e: Extra }) {
           <path d="M84 26 q2 -3 5 -2" stroke="#fff" strokeWidth="1.5" fill="none" opacity="0.7" />
         </g>
       )
+    case 'thermo':
+      return (
+        <g>
+          <rect x="58" y="62" width="22" height="4" rx="2" fill="#F6F1E7" transform="rotate(-18 58 64)" />
+          <circle cx="79" cy="57" r="3" fill="#D9475E" />
+          <path d="M34 40 q4 -4 8 0" stroke="#9BB5DA" strokeWidth="2" fill="none" />
+          <circle cx="66" cy="38" r="2" fill="#9BB5DA" opacity="0.8" />
+        </g>
+      )
+    case 'bandage':
+      return (
+        <g>
+          <rect x="52" y="40" width="16" height="7" rx="3" fill="#E9C9A7" transform="rotate(-25 60 43)" />
+          <path d="M57 41 v5 M61 40 v5" stroke="#C9A584" strokeWidth="1" transform="rotate(-25 60 43)" />
+        </g>
+      )
+    case 'halo':
+      return (
+        <motion.ellipse cx="50" cy="10" rx="16" ry="4" fill="none" stroke={GOLD} strokeWidth="3" animate={{ opacity: [0.6, 1, 0.6] }} transition={{ duration: 2.4, repeat: Infinity }} />
+      )
+    case 'suitcase':
+      return (
+        <g>
+          <rect x="74" y="64" width="20" height="16" rx="3" fill="#E3B05F" />
+          <path d="M80 64 v-4 h8 v4" stroke="#8A6A2E" strokeWidth="2" fill="none" />
+          <path d="M74 71 h20" stroke="#8A6A2E" strokeWidth="1.5" />
+        </g>
+      )
     case 'santa':
       return (
         <g>

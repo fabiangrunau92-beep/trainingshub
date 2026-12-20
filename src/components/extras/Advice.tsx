@@ -1,0 +1,133 @@
+// oxlint-disable react/only-export-components -- Karte + Hook gehören zusammen
+import { useMemo, useState } from 'react'
+import { CheckCircle2, ChevronDown, Lightbulb, TriangleAlert } from 'lucide-react'
+import { isoDay } from '../../api/intervals'
+import { useDaily, useIntervals } from '../../api/queries'
+import { useTonight } from '../../lib/useTonight'
+import { useSettings } from '../../store/settingsStore'
+import { useSmart } from '../../store/smartStore'
+import { useUi } from '../../store/uiStore'
+import { colors } from '../../theme/tokens'
+import { monotony } from '../../utils/load'
+import { CAF_SLEEP_MG, caffeineAt, durability, heatPenaltyPct, heatHrBpm } from '../../utils/science'
+import { toClock } from '../../utils/sleepPlan'
+import type { HeroKey } from '../lumo/HeroScene'
+import { useAcwr } from './smartHooks'
+import { useIllnessFlag } from './Phase'
+import { useNowWeather } from './hooks'
+
+export interface AdviceItem {
+  tone: 'warn' | 'tip' | 'good'
+  t: string
+}
+const META = {
+  warn: { I: TriangleAlert, c: colors.recYellow, l: 'Achtung' },
+  tip: { I: Lightbulb, c: colors.strain2, l: 'Tipp' },
+  good: { I: CheckCircle2, c: colors.recGreen, l: 'Läuft gut' },
+} as const
+const ORDER = { warn: 0, tip: 1, good: 2 }
+
+/** Einheitlicher „Verbessern“-Block: Warnungen zuerst, dann Tipps, dann was gut läuft */
+export function AdviceCard({ list, title = 'Verbessern', max = 3 }: { list: AdviceItem[]; title?: string; max?: number }) {
+  const [all, setAll] = useState(false)
+  if (!list.length) return null
+  const sorted = [...list].sort((a, b) => ORDER[a.tone] - ORDER[b.tone])
+  const shown = all ? sorted : sorted.slice(0, max)
+  return (
+    <section className="card mb-3 p-3.5">
+      <h2 className="label mb-2">{title}</h2>
+      <ul className="space-y-2">
+        {shown.map((a) => {
+          const m = META[a.tone]
+          return (
+            <li key={a.t} className="grid grid-cols-[18px_1fr] gap-x-2 text-[13.5px] leading-snug">
+              <m.I size={16} className="mt-[2px]" style={{ color: m.c }} aria-label={m.l} />
+              <span>{a.t}</span>
+            </li>
+          )
+        })}
+      </ul>
+      {sorted.length > max && (
+        <button type="button" onClick={() => setAll((x) => !x)} className="mt-2 flex min-h-9 items-center gap-1 text-[12.5px] font-semibold text-label">
+          {all ? 'weniger' : `${sorted.length - max} weitere`} <ChevronDown size={14} className={all ? 'rotate-180' : ''} />
+        </button>
+      )}
+    </section>
+  )
+}
+
+const de1 = (v: number) => v.toFixed(1).replace('.', ',')
+
+/** Hinweise je Seite aus echten Daten */
+export function usePageAdvice(id: HeroKey): AdviceItem[] {
+  const date = useUi((s) => s.date)
+  const rows = useDaily(date, 60)
+  const { data } = useIntervals()
+  const a = useAcwr()
+  const t = useTonight()
+  const ill = useIllnessFlag()
+  const w = useNowWeather()
+  const doses = useSmart((s) => s.caffeine)
+  const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
+  const [now] = useState(() => Date.now())
+  const end = isoDay(date)
+  return useMemo(() => {
+    const out: AdviceItem[] = []
+    if (rows.length < 14) return out
+    const last = rows.at(-1)!
+    const base = rows.slice(-31, -1)
+    const mean = (f: (r: (typeof rows)[number]) => number | null) => {
+      const v = base.map(f).filter((x): x is number => x != null)
+      return v.length >= 7 ? v.reduce((s, x) => s + x, 0) / v.length : null
+    }
+    if (id === 'recovery') {
+      if (ill) out.push({ tone: 'warn', t: 'Ruhepuls hoch und HRV tief zugleich – typisches Infektzeichen. Heute kein intensives Training.' })
+      const h = mean((r) => r.hrv)
+      if (last.hrv != null && h && last.hrv < h * 0.88) out.push({ tone: 'warn', t: `HRV ${Math.round(((h - last.hrv) / h) * 100)} % unter deinem Schnitt: locker bewegen, viel trinken, früh schlafen.` })
+      else if (last.hrv != null && h && last.hrv > h * 1.08) out.push({ tone: 'good', t: 'HRV über deinem Schnitt – gute Grundlage für eine harte Einheit.' })
+      const r = mean((x) => x.rhr)
+      if (last.rhr != null && r && last.rhr - r >= 4 && !ill) out.push({ tone: 'warn', t: `Ruhepuls ${Math.round(last.rhr - r)} Schläge über normal – Stress, Alkohol, Hitze oder ein Infekt?` })
+      const sl = rows.slice(-3).map((x) => x.sleepH).filter((x): x is number => x != null)
+      if (sl.length === 3 && sl.every((x) => x < goal - 1)) out.push({ tone: 'tip', t: 'Drei kurze Nächte in Folge drücken die Erholung am stärksten. Heute zuerst Schlaf.' })
+    }
+    if (id === 'sleep') {
+      if (t) {
+        const debt = Math.max(0, -t.bank.balanceH)
+        if (debt >= 3) out.push({ tone: 'warn', t: `${de1(debt)} h Schlafschuld. Heute ab ${toClock(t.b.bedMin)} ins Bett – das baut ca. ${Math.round(t.b.paybackMin)} Minuten ab.` })
+        else out.push({ tone: 'good', t: 'Schlafkonto ausgeglichen. Gleiche Bettzeit halten.' })
+        const bed = new Date(now)
+        bed.setHours(0, 0, 0, 0)
+        const caf = caffeineAt(doses, bed.getTime() + t.b.bedMin * 60000)
+        if (caf >= CAF_SLEEP_MG) out.push({ tone: 'warn', t: `Zur Bettzeit noch ≈ ${Math.round(caf)} mg Koffein im Blut – kein Kaffee mehr heute.` })
+      }
+      const w7 = rows.slice(-7).map((x) => x.sleepH).filter((x): x is number => x != null)
+      if (w7.length >= 5) {
+        const m = w7.reduce((s, x) => s + x, 0) / w7.length
+        const sd = Math.sqrt(w7.reduce((s, x) => s + (x - m) ** 2, 0) / w7.length)
+        if (sd > 1) out.push({ tone: 'tip', t: `Deine Schlafdauer schwankt um ±${de1(sd)} h. Regelmäßigkeit ist für die HRV oft wichtiger als eine lange Nacht.` })
+      }
+    }
+    if (id === 'strain' || id === 'age') {
+      if (a?.zone === 'danger') out.push({ tone: 'warn', t: `Belastungsampel rot (${de1(a.ratio)}): Die letzte Woche war deutlich mehr, als dein Körper gewohnt ist. 2–3 lockere Tage.` })
+      else if (a?.zone === 'high') out.push({ tone: 'warn', t: `Belastungsampel gelb (${de1(a.ratio)}): Last nicht weiter steigern.` })
+      else if (a?.zone === 'low') out.push({ tone: 'tip', t: 'Weniger Last als gewohnt. Wer aufbauen will: höchstens ~10 % pro Woche mehr.' })
+      else if (a?.zone === 'sweet') out.push({ tone: 'good', t: 'Belastung im optimalen Bereich – so geht Aufbau ohne Verletzungsrisiko.' })
+      const mo = monotony(rows.slice(-7).map((r) => r.load))
+      if (mo && mo.monotony > 2) out.push({ tone: 'tip', t: 'Jeder Tag ähnlich hart. Mehr Wechsel aus hart und locker senkt das Übertrainingsrisiko (Foster).' })
+      let on = 0
+      for (let i = rows.length - 1; i >= 0 && rows[i].load > 0; i--) on++
+      if (on >= 6) out.push({ tone: 'warn', t: `${on} Tage ohne Pause. Ein Ruhetag bringt jetzt mehr als eine weitere Einheit.` })
+      if (w && w.temp >= 22) out.push({ tone: 'tip', t: `${Math.round(w.temp)} °C: rechne mit ≈ ${de1(heatPenaltyPct(w.temp))} % langsamerem Tempo und ≈ +${heatHrBpm(w.temp)} Puls. Nach Gefühl laufen, nicht nach Pace.` })
+      if (w && w.temp <= 0) out.push({ tone: 'tip', t: `${Math.round(w.temp)} °C: 10 Minuten länger einlaufen, Intervalle eher drinnen.` })
+      const du = data ? durability(data.activities, end) : null
+      if (du) out.push(du.rating === 'gut' ? { tone: 'good', t: `Durchhaltevermögen stark: nur ${de1(du.median)} % Puls-Drift in langen Einheiten.` } : { tone: 'tip', t: `Puls-Drift ${de1(du.median)} % in langen Einheiten. Mehr lange, ruhige Einheiten verbessern das.` })
+      const c0 = rows.at(-8)?.ctl
+      if (c0 != null && last.ctl != null && last.ctl - c0 > 8) out.push({ tone: 'warn', t: `Fitness steigt ${de1(last.ctl - c0)} Punkte pro Woche – über 8 wird es riskant.` })
+    }
+    return out
+  }, [rows, id, a, t, ill, w, doses, goal, now, data, end])
+}
+
+export function PageAdvice({ id }: { id: HeroKey }) {
+  return <AdviceCard list={usePageAdvice(id)} />
+}

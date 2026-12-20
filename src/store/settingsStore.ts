@@ -6,7 +6,7 @@ interface SettingsState {
   athleteId: string
   setApiKey: (k: string) => void
   /** eigene Angaben, falls Intervals.icu sie nicht liefert */
-  manual: { name?: string; birthYear?: number; heightCm?: number; sex?: 'M' | 'F'; weight?: number; bodyFat?: number; stepGoal?: number; sleepGoalH?: number; bikeKg?: number; maxHr?: number; lthr?: number; restHr?: number; ftp?: number; thresholdPace?: string; caffeineCut?: string; chronotype?: 'early' | 'mid' | 'late'; shiftWork?: boolean; waterGoalL?: number; kcalGoal?: number; proteinGoalG?: number; weightGoal?: number; vo2maxLab?: number; injuries?: string }
+  manual: { name?: string; birthYear?: number; heightCm?: number; sex?: 'M' | 'F'; weight?: number; bodyFat?: number; stepGoal?: number; sleepGoalH?: number; bikeKg?: number; maxHr?: number; lthr?: number; restHr?: number; ftp?: number; thresholdPace?: string; caffeineCut?: string; chronotype?: 'early' | 'mid' | 'late'; shiftWork?: boolean; waterGoalL?: number; kcalGoal?: number; proteinGoalG?: number; weightGoal?: number; vo2maxLab?: number; injuries?: string; commuteKm?: number }
   setManual: (m: SettingsState['manual']) => void
   haptics: boolean
   reduceMotion: boolean

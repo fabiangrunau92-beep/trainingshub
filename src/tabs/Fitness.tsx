@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { AdviceCard } from '../components/extras/Advice'
+import { ChartBox } from '../components/ChartBox'
+import { useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { CheckCircle2, Lightbulb, TriangleAlert } from 'lucide-react'
 import { isoDay } from '../api/intervals'
 import { useBody, useDaily, useIntervals } from '../api/queries'
 import { Card } from '../components/Card'
+import { onOpenUi } from '../native/bus'
 import { Goals } from '../components/extras/Goals'
 import { BAR_TIP } from '../components/chartTip'
 import { tick } from '../lib/haptics'
@@ -20,26 +22,9 @@ import { PowerCurveCard } from '../components/PowerCurve'
 type Sub = 'age' | 'points' | 'goals' | 'records' | SportId | 'steps'
 const LABEL: Record<Sub, string> = { points: 'Rang', goals: 'Ziele', records: 'Bestleistungen', age: 'Fitness-Alter', ride: 'Radfahren', run: 'Laufen', steps: 'Schritte', strength: 'Kraft' }
 const d1 = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('de-DE') : v.toFixed(1).replace('.', ','))
-const ICON = { good: CheckCircle2, tip: Lightbulb, warn: TriangleAlert }
-const ICOL = { good: colors.recGreen, tip: colors.strain2, warn: colors.recYellow }
 
 function AdviceList({ list }: { list: Advice[] }) {
-  if (!list.length) return null
-  return (
-    <Card title="Verbessern">
-      <ul className="space-y-2">
-        {list.map((a) => {
-          const I = ICON[a.tone]
-          return (
-            <li key={a.t} className="flex gap-2 text-xs leading-snug">
-              <I size={14} className="mt-px shrink-0" style={{ color: ICOL[a.tone] }} aria-hidden />
-              <span>{a.t}</span>
-            </li>
-          )
-        })}
-      </ul>
-    </Card>
-  )
+  return <AdviceCard list={list} max={4} />
 }
 
 function Kpi({ k, v, prev, unit = '' }: { k: string; v: number | null; prev?: number | null; unit?: string }) {
@@ -89,7 +74,7 @@ export function SportView({ sport }: { sport: SportId }) {
       <AdviceList list={advice} />
       {sport === 'ride' && <PowerCurveCard weight={b?.weight ?? null} />}
       <Card title="Umfang pro Woche">
-        <div className="h-28">
+        <ChartBox h={112} label="Umfang pro Woche">
           <ResponsiveContainer>
             <BarChart data={weeks} margin={{ top: 4, right: 0, bottom: 0, left: -28 }}>
               <XAxis dataKey="l" tick={{ fill: colors.label, fontSize: 9 }} tickLine={false} axisLine={false} interval={2} />
@@ -98,7 +83,7 @@ export function SportView({ sport }: { sport: SportId }) {
               <Bar dataKey="h" fill={colors.strain} radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </ChartBox>
       </Card>
       {sport !== 'strength' && s.dist.model !== 'zu wenig Daten' && (
         <Card title={`Intensität 4 Wochen · ${s.dist.model}`}>
@@ -161,6 +146,8 @@ function StepsView() {
 export function Fitness() {
   const { data } = useIntervals()
   const [sub, setSub] = useState<Sub>('points')
+  const setTab = useUi((s) => s.setTab)
+  useEffect(() => onOpenUi('goals', () => (setTab('age'), setSub('goals'))), [setTab])
   const has = (sp: SportId) => (data?.activities ?? []).some((a) => SPORT_RE[sp].test(a.type))
   const subs: Sub[] = ['points', 'goals', 'records', 'age', 'steps', ...(has('strength') ? (['strength'] as Sub[]) : [])]
   return (

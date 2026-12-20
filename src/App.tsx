@@ -12,6 +12,11 @@ import { AnalysisSheet } from './components/Period'
 import { InfoSheet } from './components/InfoSheet'
 import { SettingsPage } from './components/Settings'
 import { MorningBrief } from './components/extras/MorningBrief'
+import { NotifyScheduler } from './components/extras/NotifyScheduler'
+import { AppLock } from './components/extras/AppLock'
+import { initNative } from './native/native'
+import { autoBackup } from './native/backup'
+import { useBackup } from './store/securityStore'
 import { useHome } from './store/homeStore'
 import { JournalSheet } from './components/JournalSheet'
 import { WeekStrip } from './components/WeekStrip'
@@ -89,6 +94,11 @@ export default function App() {
   }, [tab])
   useEffect(() => {
     void initUpdater(useUi.getState().notify)
+    void initNative()
+    setTimeout(() => {
+      const b = useBackup.getState()
+      if (b.on) void autoBackup(useSettings.getState().apiKey, b.last, b.setLast)
+    }, 8000)
   }, [])
   const notice = useUi((s) => s.notice)
   const notify = useUi((s) => s.notify)
@@ -164,6 +174,8 @@ export default function App() {
       <HomeEditor />
       <SettingsPage />
       {hasKey && <MorningBrief />}
+      {hasKey && <NotifyScheduler />}
+      <AppLock />
       <AnimatePresence>
         {notice && (
           <motion.div

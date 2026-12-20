@@ -53,7 +53,7 @@ export function WeekSummary() {
   return (
     <Card>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-y-1">
-        <h2 className="label">Diese Woche <span className="font-normal normal-case tracking-normal">· vs. Vorwoche</span></h2>
+        <h2 className="label">Diese Woche <span className="font-normal normal-case tracking-normal">· im Vergleich zur letzten</span></h2>
         <div className="flex gap-1" role="tablist" aria-label="Sportart">
           {opts.map((s) => (
             <button key={s} type="button" role="tab" aria-selected={sp === s} onClick={() => (tick(), setSp(s))} className={`min-h-7 rounded px-2 text-xs font-semibold ${sp === s ? 'bg-text text-bg' : 'text-label'}`}>
@@ -68,7 +68,7 @@ export function WeekSummary() {
             <p className="text-[11px] text-label">{s.k}</p>
             <p className="num text-[17px] leading-tight whitespace-nowrap">{s.v}</p>
             {s.d != null && s.d !== 0 && (
-              <p className="num text-[11px] whitespace-nowrap" style={{ color: s.d > 0 ? colors.recGreen : colors.recRed }} title="gegenüber Vorwoche">
+              <p className="num text-[11px] whitespace-nowrap" style={{ color: s.d > 0 ? colors.recGreen : colors.recRed }} title="im Vergleich zur letzten Woche">
                 {s.d > 0 ? '▲ ' : '▼ '}
                 {Math.abs(s.d)}
                 {s.abs ? '' : ' %'}
@@ -89,7 +89,7 @@ export function WeekSummary() {
         <div className="flex items-baseline justify-between text-[11px] text-label">
           <span>12 Wochen · Zeit</span>
           <span>
-            Ø 4 Wo.: <span className="num text-text">{hm(a4('h') * 3600)} h</span>
+            Ø 4 Wochen: <span className="num text-text">{hm(a4('h') * 3600)} h</span>
             {showKm && (
               <>
                 {' '}· <span className="num text-text">{de1(a4('km'))} km</span>

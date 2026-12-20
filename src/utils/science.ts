@@ -1,0 +1,160 @@
+/**
+ * Wissenschaftliche Rechnungen, die Intervals.icu NICHT liefert.
+ * Was Intervals selbst rechnet (CTL/ATL/TSB, eFTP, W', Decoupling, EF, Last) wird nur angezeigt.
+ */
+import type { Activity } from './biometricsEngine'
+
+const mean = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0)
+
+/* ---------------- ACWR (EWMA) – Williams et al. 2017, BJSM; Zonen nach Gabbett 2016 ---------------- */
+export type AcwrZone = 'low' | 'sweet' | 'high' | 'danger'
+export interface Acwr {
+  ratio: number
+  acute: number
+  chronic: number
+  zone: AcwrZone
+}
+export const acwrZone = (r: number): AcwrZone => (r < 0.8 ? 'low' : r <= 1.3 ? 'sweet' : r <= 1.5 ? 'high' : 'danger')
+
+/** Exponentiell gewichtetes Akut:Chronisch-Verhältnis; λ = 2/(N+1), N = 7 bzw. 28 Tage. Mind. 28 Tage. */
+export function ewmaAcwr(daily: number[]): Acwr | null {
+  if (daily.length < 28) return null
+  const la = 2 / 8
+  const lc = 2 / 29
+  let a = mean(daily.slice(0, 7))
+  let c = mean(daily.slice(0, 28))
+  for (const x of daily) {
+    a = la * x + (1 - la) * a
+    c = lc * x + (1 - lc) * c
+  }
+  if (c <= 0.5) return null
+  const ratio = Math.round((a / c) * 100) / 100
+  return { ratio, acute: a, chronic: c, zone: acwrZone(ratio) }
+}
+
+/* ---------------- Koffein – 1-Kompartiment-Modell, t½ ≈ 5 h, tmax ≈ 45 min ---------------- */
+export const CAF_HALF_H = 5
+const KE = Math.LN2 / CAF_HALF_H
+const KA = 5
+/** Richtwert: unter ~50 mg im Blut zur Bettzeit stört Koffein den Tiefschlaf kaum (Drake 2013, Gardiner 2023) */
+export const CAF_SLEEP_MG = 50
+
+export function caffeineAt(doses: { t: number; mg: number }[], at: number): number {
+  let s = 0
+  for (const d of doses) {
+    const h = (at - d.t) / 3600000
+    if (h <= 0) continue
+    s += d.mg * (KA / (KA - KE)) * (Math.exp(-KE * h) - Math.exp(-KA * h))
+  }
+  return Math.max(0, s)
+}
+
+/** Späteste Uhrzeit (ms) für eine weitere Dosis, damit zur Bettzeit < CAF_SLEEP_MG übrig sind */
+export function lastCoffeeBefore(bedMs: number, mg = 80, doses: { t: number; mg: number }[] = []): number {
+  const left = Math.max(0, CAF_SLEEP_MG - caffeineAt(doses, bedMs))
+  if (left <= 0) return bedMs - 24 * 3600000
+  // nach tmax gilt grob mg·e^(−ke·h) ≤ left
+  const h = Math.log(mg / left) / KE
+  return bedMs - Math.max(0, h) * 3600000
+}
+
+/* ---------------- Hitze/Kälte – Ely 2007 (MSSE), El Helou 2012 (PLoS One) ---------------- */
+/** Leistungs-/Pace-Verlust in % gegenüber optimalen ~10–15 °C (Ausdauerlauf) */
+export function heatPenaltyPct(tempC: number): number {
+  if (tempC > 15) return Math.round((tempC - 15) * 0.35 * 10) / 10
+  if (tempC < 0) return Math.round(-tempC * 0.15 * 10) / 10
+  return 0
+}
+/** Puls-Zuschlag bei Hitze, Richtwert ~1 Schlag/min je °C über 20 °C (kardiovaskulärer Drift) */
+export const heatHrBpm = (tempC: number) => Math.max(0, Math.round(tempC - 20))
+
+/* ---------------- Durchhaltevermögen – Maunder 2021 (Sports Med): Decoupling langer Einheiten ---------------- */
+export interface Durability {
+  n: number
+  median: number
+  prevMedian: number | null
+  rating: 'gut' | 'mittel' | 'schwach'
+  list: { date: string; dec: number; min: number; type: string }[]
+}
+const median = (v: number[]) => {
+  const s = [...v].sort((a, b) => a - b)
+  return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0
+}
+/** Decoupling (von Intervals) aller Einheiten ≥ 90 min; < 5 % = gut (Friel) */
+export function durability(acts: Activity[], end: string, minSec = 5400): Durability | null {
+  const long = acts
+    .filter((a) => a.date <= end && (a.durationSec ?? 0) >= minSec && a.decoupling != null && Math.abs(a.decoupling) < 40)
+    .sort((a, b) => b.date.localeCompare(a.date))
+  if (long.length < 2) return null
+  const now = long.slice(0, 6)
+  const prev = long.slice(6, 12)
+  const m = median(now.map((a) => a.decoupling as number))
+  return {
+    n: now.length,
+    median: Math.round(m * 10) / 10,
+    prevMedian: prev.length >= 2 ? Math.round(median(prev.map((a) => a.decoupling as number)) * 10) / 10 : null,
+    rating: m < 5 ? 'gut' : m < 8 ? 'mittel' : 'schwach',
+    list: now.map((a) => ({ date: a.date, dec: a.decoupling as number, min: Math.round((a.durationSec ?? 0) / 60), type: a.type })),
+  }
+}
+
+/* ---------------- Critical Speed – Jones & Vanhatalo 2017: Distanz = CS·t + D' (3–20 min) ---------------- */
+export function criticalSpeed(dist: number[], secs: number[]): { cs: number; dPrime: number; r2: number } | null {
+  const pts: [number, number][] = []
+  for (let i = 0; i < dist.length; i++) if (secs[i] >= 150 && secs[i] <= 1500 && dist[i] > 0) pts.push([secs[i], dist[i]])
+  if (pts.length < 3) return null
+  const mx = mean(pts.map((p) => p[0]))
+  const my = mean(pts.map((p) => p[1]))
+  let sxy = 0
+  let sxx = 0
+  let syy = 0
+  for (const [x, y] of pts) {
+    sxy += (x - mx) * (y - my)
+    sxx += (x - mx) ** 2
+    syy += (y - my) ** 2
+  }
+  if (sxx <= 0 || syy <= 0) return null
+  const cs = sxy / sxx
+  const dPrime = my - cs * mx
+  if (cs <= 1 || cs > 8 || dPrime < 0 || dPrime > 800) return null
+  return { cs, dPrime, r2: (sxy * sxy) / (sxx * syy) }
+}
+
+/* ---------------- Verpflegung – Jeukendrup 2014 (Sports Med) ---------------- */
+export function carbsPerHour(min: number): { g: [number, number]; note: string } {
+  if (min < 60) return { g: [0, 0], note: 'Wasser reicht' }
+  if (min < 120) return { g: [30, 60], note: 'z. B. ein Gel oder Banane je Stunde' }
+  if (min < 150) return { g: [60, 60], note: 'Glukose-Mix' }
+  return { g: [60, 90], note: 'Glukose + Fruktose (2:1)' }
+}
+
+/* ---------------- Energie Gehen – Ainsworth Compendium 2011: ~3,5 MET bei 5 km/h ---------------- */
+export const walkKcal = (kg: number, min: number, kmh = 5) => Math.round((kmh >= 6 ? 4.3 : kmh >= 5 ? 3.5 : 3) * kg * (min / 60))
+
+/* ---------------- Trainingsmonotonie-Warnung + Ramp (Foster 1998; Intervals rampRate) ---------------- */
+export const rampWarn = (ctlWeek: number | null) => (ctlWeek == null ? null : ctlWeek > 8 ? 'zu steil' : ctlWeek > 5 ? 'zügig' : ctlWeek < -5 ? 'Abbau' : 'stabil')
+
+/* ---------------- Zone-2-Grenze ohne Labor – Maffetone/MAF ist umstritten; besser LT1 ≈ 0,8 × LTHR (Seiler) ---------------- */
+export const lt1FromLthr = (lthr: number) => Math.round(lthr * 0.8)
+
+/* ---------------- Vergleich zweier Zeiträume (gut/schlecht) ---------------- */
+export interface Change {
+  key: string
+  label: string
+  now: number
+  prev: number
+  delta: number
+  pct: number
+  good: boolean | null
+}
+export function changes(defs: { key: string; label: string; now: number | null; prev: number | null; better: 'up' | 'down' | null; minPct?: number }[]): Change[] {
+  const out: Change[] = []
+  for (const d of defs) {
+    if (d.now == null || d.prev == null || d.prev === 0) continue
+    const delta = d.now - d.prev
+    const pct = (delta / Math.abs(d.prev)) * 100
+    if (Math.abs(pct) < (d.minPct ?? 3)) continue
+    out.push({ key: d.key, label: d.label, now: d.now, prev: d.prev, delta, pct, good: d.better == null ? null : d.better === 'up' ? delta > 0 : delta < 0 })
+  }
+  return out.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))
+}

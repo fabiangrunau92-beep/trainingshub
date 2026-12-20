@@ -291,10 +291,8 @@ export function SeasonTable() {
   if (!rows.length) return null
   return (
     <div className="card p-3">
-      <div className="mb-2 flex items-baseline justify-between">
-        <p className="label">Wochenvergleich</p>
-        <p className="text-[11px] text-label">10 Wochen, je gegen Vorwoche</p>
-      </div>
+      <p className="label">Fortschritt der letzten 10 Wochen</p>
+      <p className="mt-0.5 mb-2 text-[12px] leading-snug text-label">Jede Woche mit der davor verglichen: ▲ besser · ● gleich · ▼ schlechter</p>
       <table className="w-full text-xs">
         <thead>
           <tr className="text-[11px] text-label">

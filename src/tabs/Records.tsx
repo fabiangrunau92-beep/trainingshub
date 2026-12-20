@@ -128,6 +128,11 @@ export function Records() {
         ))}
       </div>
       {rec.totals.since && <p className="-mt-1 text-center text-[11px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
+      {rec.all.length > 0 && (
+        <Card title="Allzeit-Rekorde">
+          <RecList l={rec.all} color="#E3B05F" />
+        </Card>
+      )}
       {powRows.length > 0 && (
         <Card title="Rad · Leistung" action={<Medal size={14} style={{ color: colors.strain }} aria-hidden />}>
           <Grid>
@@ -161,11 +166,6 @@ export function Records() {
         </Card>
       )}
       <VerseLine t="Lasset uns laufen durch Geduld in dem Kampf, der uns verordnet ist." r="Hebräer 12,1" />
-      {rec.all.length > 0 && (
-        <Card title="Allgemein">
-          <RecList l={rec.all} color="#E3B05F" />
-        </Card>
-      )}
     </div>
   )
 }

@@ -570,6 +570,22 @@ export function draw(canvas: HTMLCanvasElement, size: WSize, s: Spec, aspect?: n
       c.textAlign = 'left'
     })
     top += Math.min(s.rows.length, Math.floor((bottom - top) / 44)) * 44
+  } else if (s.rows && size === 'medium' && !s.rings) {
+    // Ziffernblatt mittel: Kacheln in zwei/drei Spalten
+    const cols = w > 900 ? 4 : w > 600 ? 3 : 2
+    const cw = (w - P * 2) / cols
+    const rh = 74
+    const n = Math.min(s.rows.length, cols * Math.max(1, Math.floor((bottom - top) / rh)))
+    s.rows.slice(0, n).forEach(([k, v], i) => {
+      const x = P + (i % cols) * cw
+      const y = top + Math.floor(i / cols) * rh
+      c.fillStyle = LBL
+      c.font = `500 22px ${SANS}`
+      c.fillText(k, x, y)
+      c.fillStyle = TXT
+      fitText(c, v, x, y + 26, cw - 12, 40, (px) => `700 ${px}px ${SANS}`, 32, 18, TXT)
+    })
+    top += Math.ceil(n / cols) * rh
   }
   if (s.quote && size === 'large' && bottom - top > 80) {
     const used = fitText(c, `„${s.quote.t}“`, P, top + 8, w - P * 2, bottom - top - 44, (px) => `italic 500 ${px}px ${SERIF}`, 30, 18, TXT)

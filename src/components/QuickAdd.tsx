@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { NotebookPen, Scale, Smile, Sunrise } from 'lucide-react'
+import { Coffee, HeartPulse, NotebookPen, Salad, Scale, Smile, Sunrise, Activity } from 'lucide-react'
+import { useSmart } from '../store/smartStore'
+import { PhasePicker } from './extras/Phase'
 import { putWellness, isoDay } from '../api/intervals'
 import { queryClient } from '../api/queries'
 import { tick } from '../lib/haptics'
@@ -8,7 +10,7 @@ import { useUi } from '../store/uiStore'
 import { Sheet } from './Sheet'
 import { WeightField } from './WeightField'
 
-type Mode = 'menu' | 'weight' | 'feel'
+type Mode = 'menu' | 'weight' | 'feel' | 'body' | 'food'
 
 /** Intervals-Skalen 1 (sehr gut/niedrig) … 4 (schlecht/hoch) */
 const FEEL: { k: 'fatigue' | 'soreness' | 'stress' | 'mood' | 'motivation'; t: string; o: string[] }[] = [
@@ -17,6 +19,29 @@ const FEEL: { k: 'fatigue' | 'soreness' | 'stress' | 'mood' | 'motivation'; t: s
   { k: 'stress', t: 'Stress', o: ['niedrig', 'normal', 'hoch', 'extrem'] },
   { k: 'mood', t: 'Stimmung', o: ['super', 'gut', 'okay', 'mies'] },
   { k: 'motivation', t: 'Motivation', o: ['hoch', 'gut', 'mittel', 'niedrig'] },
+  { k: 'injury' as 'mood', t: 'Verletzung', o: ['keine', 'leicht', 'spürbar', 'stark'] },
+  { k: 'hydration' as 'mood', t: 'Getrunken', o: ['viel', 'gut', 'wenig', 'kaum'] },
+]
+
+interface NumDef {
+  k: string
+  t: string
+  unit: string
+  step?: number
+}
+const BODY: NumDef[] = [
+  { k: 'systolic', t: 'Blutdruck systolisch', unit: 'mmHg' },
+  { k: 'diastolic', t: 'Blutdruck diastolisch', unit: 'mmHg' },
+  { k: 'bodyFat', t: 'Körperfett', unit: '%', step: 0.1 },
+  { k: 'abdomen', t: 'Bauchumfang', unit: 'cm', step: 0.5 },
+  { k: 'bloodGlucose', t: 'Blutzucker', unit: 'mmol/l', step: 0.1 },
+  { k: 'lactate', t: 'Laktat', unit: 'mmol/l', step: 0.1 },
+]
+const FOOD: NumDef[] = [
+  { k: 'kcalConsumed', t: 'Gegessen', unit: 'kcal' },
+  { k: 'carbohydrates', t: 'Kohlenhydrate', unit: 'g' },
+  { k: 'protein', t: 'Eiweiß', unit: 'g' },
+  { k: 'fatTotal', t: 'Fett', unit: 'g' },
 ]
 
 /** Plus-Menü: Gewicht, Befinden, Journal, Check-in – Werte gehen nach Intervals.icu */
@@ -24,14 +49,22 @@ export function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void
   const [mode, setMode] = useState<Mode>('menu')
   const setJournalOpen = useUi((s) => s.setJournalOpen)
   const close = () => (setMode('menu'), onClose())
+  const addCoffee = useSmart((s) => s.addCoffee)
+  const notify = useUi((s) => s.notify)
+  const [phase, setPhase] = useState(false)
   const items = [
     { Icon: Scale, t: 'Gewicht', d: 'in Intervals speichern', go: () => setMode('weight') },
     { Icon: Smile, t: 'Befinden', d: 'Müdigkeit, Stress, Stimmung', go: () => setMode('feel') },
     { Icon: NotebookPen, t: 'Journal', d: 'Gewohnheiten, Notiz', go: () => (close(), setJournalOpen(true)) },
     { Icon: Sunrise, t: 'Check-in', d: 'Wie fühlst du dich?', go: () => (close(), setJournalOpen(true)) },
+    { Icon: HeartPulse, t: 'Körperwerte', d: 'Blutdruck, Körperfett, Bauch', go: () => setMode('body') },
+    { Icon: Salad, t: 'Ernährung', d: 'kcal, Kohlenhydrate, Eiweiß', go: () => setMode('food') },
+    { Icon: Coffee, t: 'Kaffee', d: 'ein Tipp, für die Koffein-Uhr', go: () => (addCoffee(80), notify('Kaffee notiert ☕'), close()) },
+    { Icon: Activity, t: 'Phase', d: 'krank, verletzt, Urlaub …', go: () => (close(), setPhase(true)) },
   ]
   return (
-    <Sheet open={open} onClose={close} title={mode === 'weight' ? 'Gewicht' : mode === 'feel' ? 'Befinden heute' : 'Eintragen'}>
+    <>
+    <Sheet open={open} onClose={close} title={mode === 'weight' ? 'Gewicht' : mode === 'feel' ? 'Befinden heute' : mode === 'body' ? 'Körperwerte heute' : mode === 'food' ? 'Ernährung heute' : 'Eintragen'}>
       {mode === 'menu' && (
         <div className="grid grid-cols-2 gap-2">
           {items.map(({ Icon, t, d, go }) => (
@@ -50,7 +83,45 @@ export function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void
         </div>
       )}
       {mode === 'feel' && <Feel onDone={close} />}
+      {mode === 'body' && <Nums defs={BODY} onDone={close} />}
+      {mode === 'food' && <Nums defs={FOOD} onDone={close} />}
     </Sheet>
+    <PhasePicker open={phase} onClose={() => setPhase(false)} />
+    </>
+  )
+}
+
+async function saveWellness(v: Record<string, number | string | null>, notify: (m: string) => void): Promise<boolean> {
+  const { apiKey, athleteId } = useSettings.getState()
+  try {
+    await putWellness(apiKey, athleteId, isoDay(new Date()), v)
+    await queryClient.invalidateQueries({ queryKey: ['intervals'] })
+    notify('In Intervals.icu gespeichert')
+    return true
+  } catch {
+    notify('Speichern fehlgeschlagen')
+    return false
+  }
+}
+
+function Nums({ defs, onDone }: { defs: NumDef[]; onDone: () => void }) {
+  const notify = useUi((s) => s.notify)
+  const [v, setV] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const body = Object.fromEntries(Object.entries(v).filter(([, x]) => x.trim() !== '').map(([k, x]) => [k, Number(x.replace(',', '.'))]).filter(([, x]) => Number.isFinite(x as number)))
+  return (
+    <div className="space-y-2">
+      {defs.map((d) => (
+        <label key={d.k} className="grid grid-cols-[1fr_110px_56px] items-center gap-2 text-sm">
+          <span>{d.t}</span>
+          <input inputMode="decimal" value={v[d.k] ?? ''} onChange={(e) => setV({ ...v, [d.k]: e.target.value })} className="num min-h-11 rounded-md border border-line bg-transparent px-2 text-right" aria-label={d.t} />
+          <span className="text-xs text-label">{d.unit}</span>
+        </label>
+      ))}
+      <button type="button" disabled={busy || !Object.keys(body).length} onClick={async () => (setBusy(true), (await saveWellness(body, notify)) && onDone(), setBusy(false))} className="mt-2 min-h-12 w-full rounded-xl bg-text font-semibold text-bg disabled:opacity-40">
+        {busy ? 'Speichert …' : 'In Intervals speichern'}
+      </button>
+    </div>
   )
 }
 

@@ -13,6 +13,7 @@ export function useSuggestion(date: Date): Suggestion | null {
   const rows = useDaily(date, 28)
   const { data } = useIntervals()
   const restDay = useExtras((s) => s.restDay)
+  const phase = useExtras((s) => s.phase?.kind)
   const day = isoDay(date)
   return useMemo(() => {
     if (!data) return null
@@ -28,9 +29,12 @@ export function useSuggestion(date: Date): Suggestion | null {
         hardDaysAgo = rows.length - 1 - i
         break
       }
+    if (phase === 'sick') return { kind: 'rest', sport: null, title: 'Gesund werden', minutes: 0, intensity: 'Ruhe', why: 'Du bist krank – heute kein Training. Trinken, schlafen, nach 24 h fieberfrei locker wieder einsteigen.', steps: '' }
+    if (phase === 'rest') return { kind: 'rest', sport: null, title: 'Ruhephase', minutes: 0, intensity: 'Ruhe', why: 'Bewusst nichts leisten – auch das ist Training.', steps: '' }
+    if (phase === 'injured') return { kind: 'easy', sport: null, title: 'Alternativtraining', minutes: 30, intensity: 'Zone 1–2, schmerzfrei', why: 'Verletzt: nur was die Stelle nicht belastet (z. B. Rad statt Laufen, Oberkörper, Mobilität).', steps: '' }
     if (restDay != null && new Date(day + 'T12:00:00').getDay() === restDay) return { kind: 'rest', sport: null, title: 'Ruhetag', minutes: 0, intensity: 'Ruhe', why: 'Dein fester Ruhetag – Erholung für Leib und Seele.', steps: '' }
     return suggest({ level: rd?.level ?? null, score: rd?.score ?? null, tsb: last?.tsb ?? null, ctl: last?.ctl ?? null, sport: runs + rides === 0 ? null : rides > runs ? 'ride' : 'run', hardDaysAgo })
-  }, [data, rows, rd, day, restDay])
+  }, [data, rows, rd, day, restDay, phase])
 }
 
 /** Wetter + bestes Fenster heute/morgen */

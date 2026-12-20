@@ -32,7 +32,7 @@ export const usePages = create<PageState>()(
           return { pages }
         }),
     }),
-    { name: 'fh-pages', version: 1 },
+    { name: 'fh-pages', version: 2, migrate: () => ({ pages: {} }) as never },
   ),
 )
 

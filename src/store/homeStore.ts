@@ -39,6 +39,18 @@ export type WidgetId =
   | 'sabbath'
   | 'review'
   | 'challenges'
+  | 'phase'
+  | 'commute'
+  | 'gear'
+  | 'feel'
+  | 'field1'
+  | 'field2'
+  | 'field3'
+  | 'field4'
+  | 'acwr'
+  | 'durability'
+  | 'changes'
+  | 'caffeine'
 
 export type WidgetSize = 'half' | 'full'
 
@@ -66,6 +78,7 @@ export interface HomePrefs {
 export const DEFAULT_WIDGETS: WidgetItem[] = [
   { id: 'hero', size: 'full' },
   { id: 'lumo', size: 'full' },
+  { id: 'phase', size: 'full' },
   { id: 'readiness', size: 'full' },
   { id: 'review', size: 'full' },
   { id: 'sabbath', size: 'full' },
@@ -130,7 +143,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 7,
+      version: 8,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         const st = p as { widgets?: WidgetItem[] }
@@ -157,6 +170,10 @@ export const useHome = create<HomeState>()(
           const at = Math.max(0, st.widgets.findIndex((x) => x.id === 'readiness') + 1)
           const add = (['review', 'sabbath', 'suggest'] as WidgetId[]).filter((id) => !st.widgets!.some((x) => x.id === id))
           st.widgets.splice(at, 0, ...add.reverse().map((id) => ({ id, size: 'full' as WidgetSize })))
+        }
+        if (v < 8 && st?.widgets && !st.widgets.some((x) => x.id === 'phase')) {
+          const at = Math.max(0, st.widgets.findIndex((x) => x.id === 'lumo') + 1)
+          st.widgets.splice(at, 0, { id: 'phase', size: 'full' })
         }
         return st as never
       },

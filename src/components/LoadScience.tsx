@@ -29,7 +29,7 @@ export function LoadScience({ len }: { len: number }) {
         <div className="rounded-xl border border-line px-1 py-2">
           <p className="text-[11px] text-label">Akut : Chronisch</p>
           <p className="num text-lg" style={{ color: a ? ACWR_COL[a.zone] : colors.label }}>{a ? d2(a.ratio) : '–'}</p>
-          <p className="text-[11px] text-label">{a ? ACWR_TXT[a.zone] : '28 T. nötig'}</p>
+          <p className="text-[11px] text-label">{a ? ACWR_TXT[a.zone] : 'braucht 28 Tage Daten'}</p>
         </div>
         <div className="rounded-xl border border-line px-1 py-2">
           <p className="text-[11px] text-label">Monotonie</p>

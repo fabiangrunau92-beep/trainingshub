@@ -1,3 +1,4 @@
+import { ChartBox } from '../components/ChartBox'
 import { TIP } from '../components/chartTip'
 import { useState } from 'react'
 import { CartesianGrid, ComposedChart, Bar, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from 'recharts'
@@ -48,11 +49,11 @@ export function Trends() {
           <div>
             <p className="num text-3xl" style={{ color: colors.strain2 }}>{body?.points ? <CountUp value={body.points.points} /> : '–'}</p>
             <p className="text-xs text-label">
-              {body?.points ? `${body.points.week != null ? `${body.points.week >= 0 ? '+' : '−'}${Math.abs(body.points.week)} in 7 Tagen · ` : ''}ohne Training in 7 T.: ${body.points.restIn7}` : 'keine Daten'}
+              {body?.points ? `${body.points.week != null ? `${body.points.week >= 0 ? '+' : '−'}${Math.abs(body.points.week)} in 7 Tagen · ` : ''}ohne Training in 7 Tagen: ${body.points.restIn7}` : 'keine Daten'}
             </p>
           </div>
         </div>
-        <div style={{ height: 120 }} role="img" aria-label="Fitnesspunkte der letzten 90 Tage">
+        <ChartBox h={120} label="Fitnesspunkte der letzten 90 Tage">
           <ResponsiveContainer>
             <AreaChart data={pts} margin={{ top: 4, right: 0, bottom: 0, left: -24 }}>
               <defs>
@@ -67,11 +68,11 @@ export function Trends() {
               <Area dataKey="ctl" stroke={colors.strain2} strokeWidth={1.25} fill="url(#ctlg)" />
             </AreaChart>
           </ResponsiveContainer>
-        </div>
+        </ChartBox>
       </Card>
 
-      <Card title="Belastung vs. Erholung">
-        <div style={{ height: 190 }} role="img" aria-label="Strain als Balken, Erholung als Linie">
+      <Card title="Belastung und Erholung">
+        <ChartBox h={190} label="Strain als Balken, Erholung als Linie">
           <ResponsiveContainer>
             <ComposedChart data={sr} margin={{ top: 6, right: 0, bottom: 0, left: -24 }}>
               <CartesianGrid stroke={colors.line} vertical={false} />
@@ -84,7 +85,7 @@ export function Trends() {
               <Line yAxisId="r" dataKey="recovery" name="Erholung %" stroke={colors.recGreen} strokeWidth={2} dot={false} connectNulls />
             </ComposedChart>
           </ResponsiveContainer>
-        </div>
+        </ChartBox>
       </Card>
 
       <Card title="Fitness · Ermüdung · Form">
@@ -98,7 +99,7 @@ export function Trends() {
             ))}
           </div>
         )}
-        <div style={{ height: 170 }} role="img" aria-label="CTL, ATL und TSB aus Intervals.icu">
+        <ChartBox h={170} label="CTL, ATL und TSB aus Intervals.icu">
           <ResponsiveContainer>
             <ComposedChart data={fit} margin={{ top: 6, right: 6, bottom: 0, left: -24 }}>
               <CartesianGrid stroke={colors.line} vertical={false} />
@@ -110,11 +111,11 @@ export function Trends() {
               <Bar dataKey="tsb" name="TSB" fill={colors.recYellow} fillOpacity={0.6} />
             </ComposedChart>
           </ResponsiveContainer>
-        </div>
+        </ChartBox>
         <p className="mt-1 text-xs text-label">Werte direkt aus Intervals.icu. TSB = CTL − ATL.</p>
       </Card>
 
-      <Card title="Journal-Analyse (90 T.)">
+      <Card title="Journal-Analyse (90 Tage)">
         <ul className="space-y-2 text-sm">
           {impact.map((h) => (
             <li key={h.key} className="flex items-center justify-between gap-2">
@@ -129,7 +130,7 @@ export function Trends() {
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-label">Ø Erholung am Morgen danach, mit vs. ohne. Zusammenhang, keine Ursache.</p>
+        <p className="mt-2 text-xs text-label">Ø Erholung am Morgen danach, mit und ohne im Vergleich. Zusammenhang, keine Ursache.</p>
       </Card>
 
     </div>

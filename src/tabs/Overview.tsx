@@ -1,5 +1,7 @@
+import { onOpenUi } from '../native/bus'
+import { PhaseButton } from '../components/extras/Phase'
 import { useShallow } from 'zustand/react/shallow'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, ChevronRight, GripVertical, Maximize2, Minimize2, Palette, Pencil, Plus, X } from 'lucide-react'
 import { format } from 'date-fns'
@@ -65,6 +67,8 @@ export function Overview() {
   const checkedIn = useJournal((s) => s.entries[isoDay(date)]?.feeling != null)
   const [edit, setEdit] = useState(false)
   const [add, setAdd] = useState(false)
+  useEffect(() => onOpenUi('add', () => setAdd(true)), [])
+  useEffect(() => onOpenUi('journal', () => setJournalOpen(true)), [setJournalOpen])
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(TouchSensor, { activationConstraint: { distance: 4 } }))
   const onEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
@@ -88,6 +92,7 @@ export function Overview() {
           <p className="text-xs text-label">{format(date, 'EEEE, d. MMMM', { locale: de })}</p>
         </div>
         <div className="flex gap-1.5">
+          {!edit && <PhaseButton />}
           {edit && (
             <button type="button" onClick={() => (tick(), setHomeEditOpen(true))} className="grid h-9 w-9 place-items-center rounded-full border border-line active:bg-line" aria-label="Kacheln und Stil">
               <Palette size={15} />

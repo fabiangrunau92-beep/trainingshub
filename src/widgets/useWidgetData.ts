@@ -10,6 +10,7 @@ import { useSettings } from '../store/settingsStore'
 import { records } from '../utils/records'
 import { deltaIfBed, toClock } from '../utils/sleepPlan'
 import type { WidgetData, WLeague } from './catalog'
+import { useAcwr } from '../components/extras/smartHooks'
 
 const avg = (v: (number | null)[]) => {
   const l = v.filter((x): x is number => x != null)
@@ -32,6 +33,7 @@ export function useWidgetData(): WidgetData | null {
   const t = useTonight()
   const thanks = useFaith((s) => s.thanks)
   const stepGoal = useSettings((s) => s.manual.stepGoal) ?? 10000
+  const acwr = useAcwr()
   return useMemo(() => {
     if (!data) return null
     const leagues: Partial<Record<Domain, WLeague>> = {}
@@ -55,6 +57,7 @@ export function useWidgetData(): WidgetData | null {
     const lastThanks = [...thanks].reverse().find((x) => x.date === day)?.t ?? null
     return {
       date: day,
+      acwr: acwr ? { ratio: acwr.ratio, zone: acwr.zone } : null,
       hour: date.getHours(),
       m,
       readiness: rd,
@@ -78,5 +81,5 @@ export function useWidgetData(): WidgetData | null {
       ctl42: ctl,
       week: { rec: avg(wk.map((x) => x.recovery)), strain: wk.reduce((a, x) => a + x.strain, 0), sleepH: avg(wk.map((x) => (x.sleepSecs != null ? x.sleepSecs / 3600 : null))), active: wk.filter((x) => x.strain > 0).length },
     }
-  }, [data, day, date, m, body, rd, st, lumo, faith, s7, w, t, thanks, stepGoal])
+  }, [data, day, date, m, body, rd, st, lumo, faith, s7, w, t, thanks, stepGoal, acwr])
 }

@@ -1,3 +1,4 @@
+import { ChartBox } from './ChartBox'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useDaily, useIntervals, type DailyRow } from '../api/queries'
@@ -55,7 +56,7 @@ function StatTile({ id, len }: { id: MetricId; len: number }) {
       <span className="num text-xl">{st.value != null ? def.fmt(st.value) : '–'}</span>
       {def.unit && <span className="ml-1 text-xs text-label">{def.unit}</span>}
       <span className="block text-xs" style={{ color: good == null ? colors.label : good ? colors.recGreen : colors.recRed }}>
-        {delta == null ? '–' : `${delta >= 0 ? '+' : '−'}${def.fmt(Math.abs(delta))} vs. vorher`}
+        {delta == null ? '–' : `${delta >= 0 ? '+' : '−'}${def.fmt(Math.abs(delta))} gegenüber vorher`}
       </span>
       <Bars values={rows.slice(-len).map(def.get)} color={def.color} rel={def.agg === 'avg' && def.id !== 'strain'} />
     </button>
@@ -141,9 +142,9 @@ function RangeBar({ a, f, color }: { a: NonNullable<ReturnType<typeof analyse>>;
 function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
   const def = METRICS[id]
   const items = [
-    { t: '7 Tage vs. Vorwoche', len: 7 },
-    { t: '30 Tage vs. Vormonat', len: 30 },
-    { t: '90 Tage vs. davor', len: 90 },
+    { t: '7 Tage im Vergleich zur Woche davor', len: 7 },
+    { t: '30 Tage im Vergleich zum Monat davor', len: 30 },
+    { t: '90 Tage im Vergleich zu davor', len: 90 },
   ].filter((x) => rows.length >= x.len * 2)
   const pct = percentileOfLast(rows, def.get)
   const res = items.map((x) => ({ ...x, ...periodCompare(rows, def.get, x.len) })).filter((x) => x.now != null && x.prev != null)
@@ -216,13 +217,13 @@ function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
                 <div className="absolute inset-y-0 rounded" style={{ background: c, width: `${w}%`, left: d.diff >= 0 ? '50%' : `${50 - w}%` }} />
               </div>
               <p className="mt-0.5 text-[11px] text-label">
-                {d.hiLabel} vs. ruhige Tage · Zusammenhang {Math.abs(d.r) >= 0.5 ? 'stark' : Math.abs(d.r) >= 0.3 ? 'mittel' : 'schwach'} (r = {d.r.toFixed(2).replace('.', ',')}, n = {d.n})
+                {d.hiLabel} gegenüber ruhigen Tagen · Zusammenhang {Math.abs(d.r) >= 0.5 ? 'stark' : Math.abs(d.r) >= 0.3 ? 'mittel' : 'schwach'} (r = {d.r.toFixed(2).replace('.', ',')}, n = {d.n})
               </p>
             </li>
           )
         })}
       </ul>
-      <p className="mt-2 text-[11px] text-label">Oberes vs. unteres Drittel des Faktors · Zusammenhang, keine Ursache</p>
+      <p className="mt-2 text-[11px] text-label">Oberes gegen unteres Drittel · Zusammenhang, keine Ursache</p>
     </Card>
   )
 }
@@ -251,7 +252,7 @@ function AnalysisBody({ id }: { id: MetricId }) {
           <Compare id={id} rows={rows} />
           <Drivers id={id} rows={rows} />
           <Card title="Nach Wochentag">
-            <div className="h-24">
+            <ChartBox h={96} label="Nach Wochentag">
               <ResponsiveContainer>
                 <BarChart data={wd} margin={{ top: 4, right: 0, bottom: 0, left: -28 }}>
                   <XAxis dataKey="d" tick={{ fill: colors.label, fontSize: 10 }} tickLine={false} axisLine={false} />
@@ -264,7 +265,7 @@ function AnalysisBody({ id }: { id: MetricId }) {
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
-            </div>
+            </ChartBox>
           </Card>
           {a.best && a.worst && (
             <p className="text-xs text-label">

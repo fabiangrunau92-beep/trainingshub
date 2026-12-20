@@ -1,0 +1,130 @@
+import { useState } from 'react'
+import { Activity, BriefcaseMedical, Flame, HeartCrack, Palmtree, Plane, Sparkles, Sun, Thermometer, Waves } from 'lucide-react'
+import { isoDay } from '../../api/intervals'
+import { useDayMetrics } from '../../api/queries'
+import { tick } from '../../lib/haptics'
+import { useExtras, type PhaseKind } from '../../store/extrasStore'
+import { useUi } from '../../store/uiStore'
+import { colors } from '../../theme/tokens'
+import { useLumoLook } from '../lumo/useLook'
+import { LumoFace } from '../lumo/LumoFace'
+import { Sheet } from '../Sheet'
+
+export const PHASES: Record<PhaseKind, { t: string; d: string; c: string; I: typeof Sun; tip: string }> = {
+  normal: { t: 'Normal', d: 'Alltag, Training nach Plan', c: colors.recGreen, I: Activity, tip: 'Alles im Takt – die App plant nach deinen Werten.' },
+  sick: { t: 'Krank', d: 'kein Training, Erholung zählt', c: '#E86FA8', I: Thermometer, tip: 'Nackenregel: nur Schnupfen → ganz locker möglich. Fieber, Gliederschmerzen, Husten → Pause. Nach 24 h fieberfrei mit 2–3 kurzen, lockeren Tagen einsteigen.' },
+  injured: { t: 'Verletzt', d: 'schonen, Alternativen', c: '#E3B05F', I: BriefcaseMedical, tip: 'Schmerzfrei bleiben. Alternativsport ohne Belastung der Stelle hält die Fitness – Umfang nach Rückkehr wöchentlich max. +10 %.' },
+  vacation: { t: 'Urlaub', d: 'frei, Werte zählen weniger', c: '#6BC3D3', I: Palmtree, tip: 'Genießen! Bewegung nach Lust; 2 kurze Einheiten pro Woche halten ~90 % der Fitness für 2–3 Wochen.' },
+  rest: { t: 'Ruhephase / Sabbat', d: 'bewusst nichts leisten', c: '#E3B05F', I: Sparkles, tip: 'Ruhe ist Teil des Trainings. Die Zahlen treten zurück – „Kommt her zu mir, alle, die ihr mühselig und beladen seid; ich will euch erquicken.“' },
+  stress: { t: 'Stressige Zeit', d: 'Arbeit, Familie, Prüfungen', c: '#A98BE8', I: Flame, tip: 'Stress belastet wie Training. Intensität runter, Schlaf hoch – kurze lockere Einheiten senken Stress messbar.' },
+  travel: { t: 'Reise', d: 'Zeitverschiebung, wenig Schlaf', c: '#4E9FE0', I: Plane, tip: 'Morgens Licht, abends dunkel – pro Stunde Zeitverschiebung braucht der Körper etwa einen Tag.' },
+  build: { t: 'Aufbau', d: 'mehr Umfang, gezielt', c: colors.strain, I: Waves, tip: 'Umfang langsam steigern (Fitness +3 bis +5 pro Woche), jede 3.–4. Woche locker.' },
+  taper: { t: 'Tapering', d: 'vor dem Wettkampf', c: colors.recGreen, I: Sun, tip: 'Umfang −40 bis −60 %, Intensität kurz halten. Frische schlägt Fitness am Renntag.' },
+}
+
+/** Krankheitszeichen: Ruhepuls deutlich hoch UND HRV deutlich tief (z-Werte gegenüber deiner Basis) */
+export function useIllnessFlag(): boolean {
+  const date = useUi((s) => s.date)
+  const m = useDayMetrics(date)
+  if (!m || m.hrvZ == null || m.rhrZ == null) return false
+  return m.rhrZ <= -1.5 && m.hrvZ <= -1.2
+}
+
+export function PhasePicker({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const phase = useExtras((s) => s.phase)
+  const set = useExtras((s) => s.setPhase)
+  const date = useUi((s) => s.date)
+  return (
+    <Sheet open={open} onClose={onClose} title="In welcher Phase bist du?">
+      <div className="grid grid-cols-2 gap-2 p-1">
+        {(Object.keys(PHASES) as PhaseKind[]).map((k) => {
+          const p = PHASES[k]
+          const on = (phase?.kind ?? 'normal') === k
+          return (
+            <button
+              key={k}
+              type="button"
+              onClick={() => {
+                tick()
+                set(k === 'normal' ? null : { kind: k, since: isoDay(date) })
+                onClose()
+              }}
+              className={`flex min-h-16 items-start gap-2 rounded-md border p-2.5 text-left ${on ? 'bg-line' : ''}`}
+              style={{ borderColor: on ? p.c : 'var(--color-line)' }}
+            >
+              <p.I size={18} style={{ color: p.c }} className="mt-0.5 shrink-0" />
+              <span>
+                <span className="block text-sm font-semibold">{p.t}</span>
+                <span className="block text-xs leading-snug text-label">{p.d}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <p className="px-1 pt-2 text-[11.5px] text-label">Die Phase passt Vorschläge, Hinweise und Lumo an. Nichts wird an Intervals gesendet.</p>
+    </Sheet>
+  )
+}
+
+/** Startseite: aktuelle Phase mit Lumo; erkennt Krankheitszeichen automatisch */
+export function PhaseCard() {
+  const phase = useExtras((s) => s.phase)
+  const set = useExtras((s) => s.setPhase)
+  const date = useUi((s) => s.date)
+  const flag = useIllnessFlag()
+  const [open, setOpen] = useState(false)
+  const kind = phase?.kind ?? 'normal'
+  const p = PHASES[kind]
+  const look = useLumoLook('home', isoDay(date))
+  const days = phase ? Math.max(1, Math.round((Date.parse(isoDay(date)) - Date.parse(phase.since)) / 86400000) + 1) : 0
+  if (kind === 'normal' && !flag) return null
+  return (
+    <>
+      <div className="card relative overflow-hidden p-3" style={{ background: `linear-gradient(120deg, ${p.c}26, transparent 60%), var(--card-bg)` }}>
+        {kind === 'normal' && flag ? (
+          <div className="flex items-center gap-3">
+            <HeartCrack size={28} style={{ color: '#E86FA8' }} className="shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">Ruhepuls hoch, HRV tief</p>
+              <p className="text-xs text-label">Typisch für einen beginnenden Infekt oder große Müdigkeit. Bist du krank?</p>
+            </div>
+            <button type="button" onClick={() => (tick(), set({ kind: 'sick', since: isoDay(date) }))} className="min-h-9 rounded-md bg-text px-3 text-xs font-semibold text-bg">
+              Ja
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 text-left">
+            <LumoFace size={56} mood={kind === 'sick' || kind === 'injured' ? 'tired' : 'happy'} outfit={look.outfit} extra={look.extra} />
+            <div className="min-w-0 flex-1">
+              <p className="label" style={{ color: p.c }}>
+                {p.t} · Tag {days}
+              </p>
+              <p className="text-[13px] leading-snug">{p.tip}</p>
+            </div>
+          </button>
+        )}
+        {kind !== 'normal' && (
+          <button type="button" onClick={() => (tick(), set(null))} className="mt-2 min-h-9 w-full rounded-md border border-line text-xs font-semibold">
+            {kind === 'sick' ? 'Wieder gesund' : kind === 'injured' ? 'Wieder fit' : 'Phase beenden'}
+          </button>
+        )}
+      </div>
+      <PhasePicker open={open} onClose={() => setOpen(false)} />
+    </>
+  )
+}
+
+/** kleiner Auswahl-Knopf (z. B. im Kopf der Startseite) */
+export function PhaseButton() {
+  const phase = useExtras((s) => s.phase)
+  const [open, setOpen] = useState(false)
+  const p = PHASES[phase?.kind ?? 'normal']
+  return (
+    <>
+      <button type="button" onClick={() => (tick(), setOpen(true))} className="flex min-h-9 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs font-semibold" aria-label="Phase wählen">
+        <p.I size={14} style={{ color: p.c }} /> {p.t}
+      </button>
+      <PhasePicker open={open} onClose={() => setOpen(false)} />
+    </>
+  )
+}

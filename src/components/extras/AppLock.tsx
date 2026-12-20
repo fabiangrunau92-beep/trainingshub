@@ -1,0 +1,45 @@
+import { useEffect, useState } from 'react'
+import { Fingerprint } from 'lucide-react'
+import { isNative } from '../../native/native'
+import { useSecurity } from '../../store/securityStore'
+import { LumoFace } from '../lumo/LumoFace'
+
+/** Sperrbildschirm beim Start und nach > 60 s im Hintergrund (Fingerabdruck/Gesicht) */
+export function AppLock() {
+  const lock = useSecurity((s) => s.lock)
+  const [locked, setLocked] = useState(() => lock && isNative())
+  const unlock = async () => {
+    try {
+      const { NativeBiometric } = await import('@capgo/capacitor-native-biometric')
+      await NativeBiometric.verifyIdentity({ reason: 'Fitness Hub entsperren', title: 'Fitness Hub' })
+      setLocked(false)
+    } catch {
+      /* bleibt gesperrt */
+    }
+  }
+  useEffect(() => {
+    if (!lock || !isNative()) return
+    let away = 0
+    let h: { remove: () => void } | undefined
+    void import('@capacitor/app').then(({ App }) =>
+      App.addListener('appStateChange', (s) => {
+        if (!s.isActive) away = Date.now()
+        else if (away && Date.now() - away > 60000) setLocked(true)
+      }).then((x) => (h = x)),
+    )
+    return () => h?.remove()
+  }, [lock])
+  useEffect(() => {
+    if (locked) void unlock()
+  }, [locked])
+  if (!locked) return null
+  return (
+    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-bg">
+      <LumoFace size={96} mood="think" outfit="headband" lively={false} />
+      <p className="text-lg font-semibold">Fitness Hub ist gesperrt</p>
+      <button type="button" onClick={() => void unlock()} className="flex min-h-12 items-center gap-2 rounded-md bg-text px-5 font-semibold text-bg">
+        <Fingerprint size={20} /> Entsperren
+      </button>
+    </div>
+  )
+}

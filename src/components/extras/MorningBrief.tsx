@@ -5,6 +5,7 @@ import { useDayMetrics, useReadiness } from '../../api/queries'
 import { EVENING, MORNING } from '../../lib/faith'
 import { useLumoLook } from '../lumo/useLook'
 import { useExtras } from '../../store/extrasStore'
+import { onOpenUi } from '../../native/bus'
 import { useSettings } from '../../store/settingsStore'
 import { recoveryColor } from '../../theme/tokens'
 import { LEVEL_LABEL } from '../../utils/readiness'
@@ -64,6 +65,7 @@ export function MorningBrief() {
   const rd = useReadiness(today)
   const l = useLumo('home', 0)
   const [open, setOpen] = useState(false)
+  useEffect(() => onOpenUi('morning', () => setOpen(true)), [])
   useEffect(() => {
     if (enabled && seen !== day && m && today.getHours() < 14) {
       const t = setTimeout(() => setOpen(true), 900)

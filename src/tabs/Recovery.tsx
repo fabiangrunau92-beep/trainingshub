@@ -1,3 +1,4 @@
+import { PageAdvice } from '../components/extras/Advice'
 import { Sections } from '../components/Sections'
 import { LeagueCard } from '../components/League'
 import { LumoCard } from '../components/lumo/LumoCard'
@@ -39,6 +40,8 @@ function RecoveryDay() {
         page="recovery"
         title="Erholung"
         items={[
+          { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="recovery" compact /> },
+          { id: 'advice', title: 'Verbessern', node: <PageAdvice id="recovery" /> },
           { id: 'ring', title: 'Erholung', node: (
       <Card className="overflow-hidden" onClick={() => openInfo('recovery')}>
         <Aurora color={col} />
@@ -52,7 +55,6 @@ function RecoveryDay() {
         </div>
       </Card>
           ) },
-          { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="recovery" compact /> },
           { id: 'factors', title: 'Einflussfaktoren', node: <RecoveryFactors /> },
           { id: 'readiness', title: 'Bereitschaft', node: <ReadinessCard /> },
           { id: 'patterns', title: 'Muster', node: <PatternsCard /> },

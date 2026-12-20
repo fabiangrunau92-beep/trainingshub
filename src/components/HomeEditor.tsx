@@ -69,6 +69,15 @@ const SWITCHES: { k: keyof HomePrefs; t: string; d: string }[] = [
   { k: 'compact', t: 'Kompakt', d: 'weniger Abstand zwischen Kacheln' },
 ]
 
+const CATS: [string, WidgetId[]][] = [
+  ['Überblick', ['hero', 'readiness', 'insights', 'tip', 'week', 'lumo', 'phase', 'changes', 'strainChart', 'activities']],
+  ['Freie Datenfelder', ['field1', 'field2', 'field3', 'field4']],
+  ['Erholung & Schlaf', ['hrv', 'rhr', 'resp', 'spo2', 'sleepDur', 'sleepNeed', 'sleepPlan', 'energy', 'feel', 'caffeine']],
+  ['Training', ['acwr', 'durability', 'form', 'goal', 'points', 'suggest', 'weather', 'commute', 'gear', 'records']],
+  ['Körper & Ziele', ['fitAge', 'weight', 'steps', 'league', 'leagues', 'challenges', 'review']],
+  ['Glaube & Journal', ['verse', 'blessing', 'psalm', 'gratitude', 'stille', 'sabbath', 'journal', 'habits']],
+]
+
 /** Bearbeitungsmenü der Startseite */
 export function HomeEditor() {
   const { homeEditOpen, setHomeEditOpen, notify } = useUi(useShallow((s) => ({ homeEditOpen: s.homeEditOpen, setHomeEditOpen: s.setHomeEditOpen, notify: s.notify })))
@@ -85,24 +94,29 @@ export function HomeEditor() {
           ))}
         </Reorder.Group>
 
-        {missing.length > 0 && (
-          <>
-            <p className="label mb-2">Hinzufügen</p>
-            <div className="mb-5 grid grid-cols-2 gap-1.5">
-              {missing.map((id) => (
-                <button key={id} type="button" onClick={() => (tick(), add(id, WIDGETS[id].sizes[0]))} className="flex min-h-14 items-center gap-2 rounded-xl border border-dashed border-line px-2 text-left active:bg-line/60">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rec-green/15 text-rec-green">
-                    <Plus size={15} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-xs font-semibold">{WIDGETS[id].title}</span>
-                    <span className="block truncate text-[11px] text-label">{WIDGETS[id].desc}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+        {missing.length > 0 &&
+          [...CATS, ['Weitere', missing.filter((id) => !CATS.some(([, l]) => l.includes(id)))] as [string, WidgetId[]]].map(([cat, ids]) => {
+            const list = ids.filter((id) => missing.includes(id))
+            if (!list.length) return null
+            return (
+              <div key={cat}>
+                <p className="label mb-2">{cat}</p>
+                <div className="mb-4 grid grid-cols-2 gap-1.5">
+                  {list.map((id) => (
+                    <button key={id} type="button" onClick={() => (tick(), add(id, WIDGETS[id].sizes[0]))} className="flex min-h-14 items-center gap-2 rounded-xl border border-dashed border-line px-2 text-left active:bg-line/60">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rec-green/15 text-rec-green">
+                        <Plus size={15} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-semibold">{WIDGETS[id].title}</span>
+                        <span className="block text-[11px] leading-tight text-label">{WIDGETS[id].desc}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
 
         <p className="label mb-3 border-t border-line pt-4">Stil</p>
         <Choice<HeroStyle> label="Ringe oben" value={prefs.heroStyle} onChange={(v) => setPref('heroStyle', v)} options={[{ v: 'rings', t: 'Drei Ringe' }, { v: 'focus', t: 'Fokus Erholung' }, { v: 'bars', t: 'Balken' }]} />

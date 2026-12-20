@@ -9,10 +9,18 @@ import { LEAGUE_COLORS } from '../../utils/leagues'
 import { SPORT_RE } from '../../utils/sport'
 import { LumoFace } from '../lumo/LumoFace'
 import { Sheet } from '../Sheet'
+import { ShareButton } from './ShareStudio'
 
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
 const n0 = (v: number) => Math.round(v).toLocaleString('de-DE')
 const f1 = (v: number) => v.toFixed(1).replace('.', ',')
+
+type Viz =
+  | { kind: 'bars'; v: number[]; labels: string[]; hi?: number }
+  | { kind: 'line'; v: (number | null)[]; peak?: number }
+  | { kind: 'donut'; parts: { l: string; v: number; c: string }[] }
+  | { kind: 'heat'; v: number[] }
+  | { kind: 'peaks'; n: number }
 
 interface Slide {
   k: string
@@ -21,6 +29,93 @@ interface Slide {
   title: string
   sub?: string
   color: string
+  viz?: Viz
+}
+
+const MON3 = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
+const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+
+function VizArt({ v, color }: { v: Viz; color: string }) {
+  if (v.kind === 'bars') {
+    const max = Math.max(...v.v, 1)
+    return (
+      <div className="mx-auto mt-5 flex h-24 w-full max-w-xs items-end gap-1">
+        {v.v.map((x, i) => (
+          <div key={i} className="flex flex-1 flex-col items-center gap-1">
+            <motion.div initial={{ height: 0 }} animate={{ height: `${Math.max(3, (x / max) * 80)}px` }} transition={{ delay: 0.2 + i * 0.04, duration: 0.5 }} className="w-full rounded-t-[3px]" style={{ background: color, opacity: i === v.hi ? 1 : 0.35 }} />
+            <span className={`text-[10px] ${i === v.hi ? 'font-bold text-text' : 'text-label'}`}>{v.labels[i]}</span>
+          </div>
+        ))}
+      </div>
+    )
+  }
+  if (v.kind === 'line') {
+    const vals = v.v.map((x) => x ?? NaN)
+    const ok = vals.filter((x) => !Number.isNaN(x))
+    if (ok.length < 2) return null
+    const lo = Math.min(...ok)
+    const hi = Math.max(...ok)
+    const W = 300
+    const H = 90
+    const pts = vals.map((x, i) => (Number.isNaN(x) ? null : [(i / (vals.length - 1)) * W, H - ((x - lo) / Math.max(1, hi - lo)) * (H - 10) - 5] as const)).filter((p): p is readonly [number, number] => p != null)
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')
+    const pk = v.peak != null ? pts.reduce((m, p) => (p[1] < m[1] ? p : m), pts[0]) : null
+    return (
+      <svg viewBox={`0 0 ${W} ${H + 14}`} className="mx-auto mt-5 w-full max-w-xs" aria-hidden>
+        <motion.path d={`${d} L${W} ${H} L0 ${H}Z`} fill={color} opacity={0.15} />
+        <motion.path d={d} stroke={color} strokeWidth="2.5" fill="none" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2 }} />
+        {pk && <circle cx={pk[0]} cy={pk[1]} r="5" fill={color} stroke="#fff" strokeWidth="2" />}
+        {MON3.map((m, i) => (
+          <text key={i} x={(i + 0.5) * (W / 12)} y={H + 12} fontSize="9" textAnchor="middle" fill="currentColor" opacity="0.5">{m}</text>
+        ))}
+      </svg>
+    )
+  }
+  if (v.kind === 'donut') {
+    const sum = v.parts.reduce((s, p) => s + p.v, 0) || 1
+    let acc = 0
+    return (
+      <div className="mt-5 flex items-center justify-center gap-4">
+        <svg viewBox="0 0 42 42" width="110" height="110" aria-hidden className="-rotate-90">
+          {v.parts.map((p) => {
+            const len = (p.v / sum) * 100
+            const el = <circle key={p.l} cx="21" cy="21" r="15.9" fill="none" stroke={p.c} strokeWidth="6" strokeDasharray={`${len} ${100 - len}`} strokeDashoffset={-acc} />
+            acc += len
+            return el
+          })}
+        </svg>
+        <ul className="space-y-1 text-left text-[13px]">
+          {v.parts.map((p) => (
+            <li key={p.l} className="flex items-center gap-2">
+              <span className="size-2.5 rounded-[2px]" style={{ background: p.c }} />
+              {p.l} <span className="num text-label">{Math.round((p.v / sum) * 100)} %</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+  if (v.kind === 'heat') {
+    const max = Math.max(...v.v, 1)
+    return (
+      <div className="mx-auto mt-5 grid w-full max-w-xs grid-flow-col grid-rows-7 gap-[2px]" style={{ gridTemplateColumns: `repeat(${Math.ceil(v.v.length / 7)}, 1fr)` }} aria-hidden>
+        {v.v.map((x, i) => (
+          <span key={i} className="aspect-square rounded-[1.5px]" style={{ background: x > 0 ? color : 'var(--color-line)', opacity: x > 0 ? 0.3 + 0.7 * (x / max) : 0.5 }} />
+        ))}
+      </div>
+    )
+  }
+  const n = Math.min(12, Math.max(1, Math.round(v.n)))
+  return (
+    <svg viewBox="0 0 300 90" className="mx-auto mt-5 w-full max-w-xs" aria-hidden>
+      {Array.from({ length: n }, (_, i) => {
+        const x = (i / n) * 300
+        const w = 300 / n
+        return <motion.path key={i} d={`M${x} 90 L${x + w / 2} 18 L${x + w} 90Z`} fill={color} opacity={0.35 + (i % 2) * 0.25} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: i * 0.08 }} style={{ transformOrigin: `${x + w / 2}px 90px`, transformBox: 'view-box' }} />
+      })}
+      <path d="M0 90 H300" stroke="currentColor" opacity="0.3" />
+    </svg>
+  )
 }
 
 /** Jahresrückblick: Kennzahlen eines Kalenderjahres (nur echte Daten, leere Werte werden ausgelassen) */
@@ -42,6 +137,11 @@ function useYearSlides(year: number): Slide[] {
     const yr = rows.filter((r) => r.date.startsWith(y))
     const hours = acts.reduce((s, a) => s + (a.durationSec ?? 0), 0) / 3600
     const km = (re: RegExp) => acts.filter((a) => re.test(a.type)).reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000
+    const kmMonth = (re: RegExp) => {
+      const m = new Array(12).fill(0)
+      for (const a of acts) if (re.test(a.type)) m[+a.date.slice(5, 7) - 1] += (a.distanceM ?? 0) / 1000
+      return m
+    }
     const runKm = km(SPORT_RE.run)
     const rideKm = km(SPORT_RE.ride)
     const byMonth = new Array(12).fill(0)
@@ -53,14 +153,53 @@ function useYearSlides(year: number): Slide[] {
     const peak = yr.reduce<{ v: number; d: string } | null>((m, r) => (r.ctl != null && (!m || r.ctl > m.v) ? { v: r.ctl, d: r.date } : m), null)
     const sl = yr.map((r) => r.sleepH).filter((v): v is number => v != null && v > 0)
     const activeDays = new Set(acts.map((a) => a.date)).size
+    // Tage-Raster (wie ein Kalender): Stunden je Tag ab erstem Montag
+    const start = new Date(`${y}-01-01T12:00:00Z`)
+    const shift = (start.getUTCDay() + 6) % 7
+    const heat = new Array(shift + 366).fill(0)
+    for (const a of acts) {
+      const d = Math.round((Date.parse(a.date + 'T12:00:00Z') - start.getTime()) / 86400000)
+      heat[shift + d] += (a.durationSec ?? 0) / 3600
+    }
     const out: Slide[] = [
-      { k: 'h', big: n0(hours), unit: 'Std.', title: 'in Bewegung', sub: `${acts.length} Einheiten an ${activeDays} Tagen`, color: colors.recGreen },
+      { k: 'h', big: n0(hours), unit: 'Std.', title: 'in Bewegung', sub: `${acts.length} Einheiten an ${activeDays} Tagen`, color: colors.recGreen, viz: { kind: 'heat', v: heat.slice(0, Math.ceil(heat.length / 7) * 7) } },
     ]
-    if (runKm > 0) out.push({ k: 'run', big: n0(runKm), unit: 'km', title: 'gelaufen', sub: lRun?.distanceM ? `Längster Lauf: ${f1(lRun.distanceM / 1000)} km am ${lRun.date.slice(8, 10)}.${lRun.date.slice(5, 7)}.` : undefined, color: '#6BC3D3' })
-    if (rideKm > 0) out.push({ k: 'ride', big: n0(rideKm), unit: 'km', title: 'geradelt', sub: lRide?.distanceM ? `Längste Fahrt: ${n0(lRide.distanceM / 1000)} km am ${lRide.date.slice(8, 10)}.${lRide.date.slice(5, 7)}.` : undefined, color: '#7D8CE8' })
-    out.push({ k: 'm', big: MON[topM], title: 'dein aktivster Monat', sub: `${f1(byMonth[topM])} Std. Training`, color: '#E3B05F' })
-    if (peak) out.push({ k: 'ctl', big: n0(peak.v), unit: 'Fitness', title: 'Höchststand des Jahres', sub: `erreicht am ${peak.d.slice(8, 10)}.${peak.d.slice(5, 7)}.`, color: colors.recGreen })
-    if (sl.length >= 30) out.push({ k: 'sleep', big: f1(sl.reduce((s, v) => s + v, 0) / sl.length), unit: 'Std.', title: 'Schlaf pro Nacht', sub: `aus ${sl.length} gemessenen Nächten`, color: '#A98BE8' })
+    if (runKm > 0) out.push({ k: 'run', big: n0(runKm), unit: 'km', title: 'gelaufen', sub: lRun?.distanceM ? `Längster Lauf: ${f1(lRun.distanceM / 1000)} km am ${lRun.date.slice(8, 10)}.${lRun.date.slice(5, 7)}.` : undefined, color: '#6BC3D3', viz: { kind: 'bars', v: kmMonth(SPORT_RE.run), labels: MON3, hi: new Date().getMonth() } })
+    if (rideKm > 0) out.push({ k: 'ride', big: n0(rideKm), unit: 'km', title: 'geradelt', sub: lRide?.distanceM ? `Längste Fahrt: ${n0(lRide.distanceM / 1000)} km am ${lRide.date.slice(8, 10)}.${lRide.date.slice(5, 7)}.` : undefined, color: '#7D8CE8', viz: { kind: 'bars', v: kmMonth(SPORT_RE.ride), labels: MON3, hi: new Date().getMonth() } })
+    out.push({ k: 'm', big: MON[topM], title: 'dein aktivster Monat', sub: `${f1(byMonth[topM])} Std. Training`, color: '#E3B05F', viz: { kind: 'bars', v: byMonth, labels: MON3, hi: topM } })
+    const mix = [
+      { l: 'Laufen', re: SPORT_RE.run, c: '#6BC3D3' },
+      { l: 'Radfahren', re: SPORT_RE.ride, c: '#7D8CE8' },
+      { l: 'Kraft', re: SPORT_RE.strength, c: '#E86FA8' },
+    ].map((x) => ({ l: x.l, c: x.c, v: acts.filter((a) => x.re.test(a.type)).reduce((s, a) => s + (a.durationSec ?? 0) / 3600, 0) }))
+    const other = hours - mix.reduce((s, x) => s + x.v, 0)
+    const parts = [...mix, { l: 'Sonstiges', c: '#8E9AB3', v: Math.max(0, other) }].filter((x) => x.v > 0.5)
+    if (parts.length >= 2) {
+      const top = [...parts].sort((a, b) => b.v - a.v)[0]
+      out.push({ k: 'mix', big: `${Math.round((top.v / hours) * 100)} %`, title: `${top.l} war dein Ding`, sub: 'Anteil an deinen Trainingsstunden', color: top.c, viz: { kind: 'donut', parts } })
+    }
+    const byWd = new Array(7).fill(0)
+    for (const a of acts) byWd[(new Date(a.date + 'T12:00:00Z').getUTCDay() + 6) % 7] += 1
+    const topWd = byWd.indexOf(Math.max(...byWd))
+    out.push({ k: 'wd', big: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][topWd], title: 'dein Trainingstag', sub: `${byWd[topWd]} Einheiten an diesem Wochentag`, color: '#4CC38A', viz: { kind: 'bars', v: byWd, labels: WD, hi: topWd } })
+    const hm = acts.reduce((s, a) => s + (a.elevationM ?? 0), 0)
+    if (hm >= 3000) out.push({ k: 'hm', big: n0(hm), unit: 'Hm', title: 'bergauf', sub: `${f1(hm / 2962)}× auf die Zugspitze (ab Meereshöhe)`, color: '#A98BE8', viz: { kind: 'peaks', n: hm / 2962 } })
+    const days = [...new Set(acts.map((a) => a.date))].sort()
+    let best = 0
+    let cur = 0
+    for (let i = 0; i < days.length; i++) {
+      cur = i && Date.parse(days[i]) - Date.parse(days[i - 1]) === 86400000 ? cur + 1 : 1
+      best = Math.max(best, cur)
+    }
+    if (best >= 3) out.push({ k: 'streak', big: String(best), unit: 'Tage', title: 'längste Serie am Stück', sub: 'jeden Tag mindestens eine Einheit', color: '#E3B05F' })
+    if (peak) out.push({ k: 'ctl', big: n0(peak.v), unit: 'Fitness', title: 'Höchststand des Jahres', sub: `erreicht am ${peak.d.slice(8, 10)}.${peak.d.slice(5, 7)}.`, color: colors.recGreen, viz: { kind: 'line', v: yr.filter((_, i) => i % 3 === 0).map((r) => r.ctl), peak: peak.v } })
+    if (sl.length >= 30) {
+      const sm = new Array(12).fill(0)
+      const sn = new Array(12).fill(0)
+      for (const r of yr) if (r.sleepH) (sm[+r.date.slice(5, 7) - 1] += r.sleepH, sn[+r.date.slice(5, 7) - 1]++)
+      const avgM = sm.map((s, i) => (sn[i] ? s / sn[i] : 0))
+      out.push({ k: 'sleep', big: f1(sl.reduce((s, v) => s + v, 0) / sl.length), unit: 'Std.', title: 'Schlaf pro Nacht', sub: `aus ${sl.length} gemessenen Nächten`, color: '#A98BE8', viz: { kind: 'bars', v: avgM, labels: MON3, hi: avgM.indexOf(Math.max(...avgM)) } })
+    }
     const fit = st?.fitness.now
     if (fit && curYear) out.push({ k: 'lg', big: fit.name, title: 'Gesamtfitness heute', sub: `${n0(fit.score)} Punkte`, color: LEAGUE_COLORS[fit.league] ?? colors.recGreen })
     return out
@@ -83,9 +222,9 @@ function Story({ year, onClose }: { year: number; onClose: () => void }) {
           <span key={x.k} className="h-1 flex-1 rounded-sm" style={{ background: j <= i ? s.color : colors.line }} />
         ))}
       </div>
-      <div className="relative flex min-h-[340px] flex-col items-center justify-center overflow-hidden rounded-lg text-center" style={{ background: `radial-gradient(circle at 50% 30%, ${s.color}33, transparent 70%)` }}>
+      <div className="relative flex min-h-[420px] flex-col items-center justify-center overflow-hidden rounded-lg text-center" style={{ background: `radial-gradient(circle at 50% 30%, ${s.color}33, transparent 70%)` }}>
         <AnimatePresence mode="wait">
-          <motion.div key={s.k} initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4 }} className="px-4">
+          <motion.div key={s.k} initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4 }} className="w-full px-4">
             {s.k === 'v' ? (
               <>
                 <LumoFace mood="happy" size={72} outfit="medal" extra="scarf" />
@@ -101,6 +240,7 @@ function Story({ year, onClose }: { year: number; onClose: () => void }) {
                 </p>
                 <p className="mt-2 text-lg font-semibold">{s.title}</p>
                 {s.sub && <p className="mt-1 text-sm text-label">{s.sub}</p>}
+                {s.viz && <VizArt v={s.viz} color={s.color} />}
               </>
             )}
           </motion.div>
@@ -108,6 +248,11 @@ function Story({ year, onClose }: { year: number; onClose: () => void }) {
         <button aria-label="Zurück" className="absolute inset-y-0 left-0 w-1/3" onClick={() => go(-1)} />
         <button aria-label="Weiter" className="absolute inset-y-0 right-0 w-2/3" onClick={() => (i === all.length - 1 ? onClose() : go(1))} />
       </div>
+      {s.k !== 'v' && (
+        <div className="mt-3 flex justify-center">
+          <ShareButton label="Diese Karte teilen" make={() => ({ kicker: `Mein Jahr ${year}`, big: s.big, unit: s.unit, title: s.title, sub: s.sub, color: s.color, bars: s.viz?.kind === 'bars' ? s.viz.v : undefined, outfit: 'medal', extra: 'party', seed: `${year}${s.k}` })} />
+        </div>
+      )}
       <div className="mt-3 flex items-center justify-between text-sm text-label">
         <button className="flex min-h-11 items-center gap-1 disabled:opacity-30" disabled={i === 0} onClick={() => go(-1)}>
           <ChevronLeft size={18} /> Zurück

@@ -14,6 +14,8 @@ import { SuggestionCard } from '../components/extras/SuggestionCard'
 import { SabbathCard, WeatherLine } from '../components/extras/MorningBrief'
 import { YearReviewButton } from '../components/extras/YearReview'
 import { ChallengesHome } from '../components/extras/Goals'
+import { PhaseCard } from '../components/extras/Phase'
+import { AcwrTile, CaffeineTile, ChangesCard, CommuteCard, DurabilityCard, FeelCard, FieldTile, GearCard } from '../components/extras/Smart'
 import { records } from '../utils/records'
 import { toClock } from '../utils/sleepPlan'
 import { ActivityList } from '../components/ActivityList'
@@ -79,7 +81,7 @@ function MetricTile({ title, info, value, fmt, unit, f, color, better }: { title
       </div>
       {showDeltas && (
         <p className="mb-1 text-xs" style={{ color: good == null ? colors.label : good ? colors.recGreen : colors.recRed }}>
-          {delta == null ? 'kein Vergleich' : flat ? '± 0 vs. Ø 30 T.' : `${delta > 0 ? '+' : '−'}${String(Math.abs(Math.round(delta * 10) / 10)).replace('.', ',')} vs. Ø 30 T.`}
+          {delta == null ? 'kein Vergleich' : flat ? 'wie der 30-Tage-Schnitt' : `${delta > 0 ? '+' : '−'}${String(Math.abs(Math.round(delta * 10) / 10)).replace('.', ',')} zum 30-Tage-Schnitt`}
         </p>
       )}
       <Sparkline values={series} color={color} />
@@ -530,5 +532,17 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   sabbath: { title: 'Ruhetag', desc: 'Segen statt Zahlen am Ruhetag', sizes: ['full'], Comp: SabbathCard },
   review: { title: 'Jahresrückblick', desc: 'erscheint vom 20.12. bis 7.1.', sizes: ['full'], Comp: () => <YearReviewButton banner /> },
   challenges: { title: 'Herausforderungen', desc: 'laufende Challenges', sizes: ['full'], Comp: ChallengesHome },
+  phase: { title: 'Phase', desc: 'krank, verletzt, Urlaub … mit Lumo', sizes: ['full'], Comp: PhaseCard },
+  commute: { title: 'Pendeln zu Fuß', desc: 'Woche, Jahr, Monate, Motivation', sizes: ['full'], Comp: CommuteCard },
+  gear: { title: 'Ausrüstung', desc: 'Kilometer und Restlebensdauer', sizes: ['full'], Comp: GearCard },
+  feel: { title: 'Befinden', desc: 'Stress, Stimmung, Muskelkater 14 Tage', sizes: ['full'], Comp: FeelCard },
+  field1: { title: 'Datenfeld 1', desc: 'frei wählbarer Wert', sizes: ['half', 'full'], Comp: () => <FieldTile slot="field1" /> },
+  field2: { title: 'Datenfeld 2', desc: 'frei wählbarer Wert', sizes: ['half', 'full'], Comp: () => <FieldTile slot="field2" /> },
+  field3: { title: 'Datenfeld 3', desc: 'frei wählbarer Wert', sizes: ['half', 'full'], Comp: () => <FieldTile slot="field3" /> },
+  field4: { title: 'Datenfeld 4', desc: 'frei wählbarer Wert', sizes: ['half', 'full'], Comp: () => <FieldTile slot="field4" /> },
+  acwr: { title: 'Belastungsampel', desc: 'Verletzungsrisiko (akut:chronisch)', sizes: ['half', 'full'], Comp: AcwrTile },
+  caffeine: { title: 'Koffein-Uhr', desc: 'ein Tipp pro Kaffee, Rest zur Bettzeit', sizes: ['full', 'half'], Comp: CaffeineTile },
+  durability: { title: 'Durchhaltevermögen', desc: 'Puls-Drift langer Einheiten', sizes: ['full'], Comp: DurabilityCard },
+  changes: { title: 'Was hat sich geändert', desc: 'letzte 4 Wochen gegen die 4 davor', sizes: ['full'], Comp: ChangesCard },
   activities: { title: 'Aktivitäten', desc: 'Einheiten des Tages', sizes: ['full', 'half'], Comp: Activities },
 }

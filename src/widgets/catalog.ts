@@ -23,6 +23,7 @@ export interface WLeague {
 
 export interface WidgetData {
   date: string
+  acwr: { ratio: number; zone: 'low' | 'sweet' | 'high' | 'danger' } | null
   hour: number
   m: DayMetrics | null
   readiness: Readiness | null
@@ -78,7 +79,29 @@ export interface Kind {
   build: (d: WidgetData, size: WSize) => Spec
 }
 
+const ACWR_C = { low: '#8E9AB3', sweet: '#4CC38A', high: '#E3B05F', danger: '#E5484D' }
+const ACWR_T = { low: 'unterfordert', sweet: 'optimal', high: 'erhöht', danger: 'Verletzungsgefahr' }
+
 export const KINDS: Kind[] = [
+  {
+    id: 'acwr', title: 'Belastungsampel', group: 'Training', sizes: ['small', 'medium'],
+    build: (d) => ({ accent: d.acwr ? ACWR_C[d.acwr.zone] : '#9AA2AE', label: 'Belastungsampel', big: d.acwr ? d1(d.acwr.ratio) : '–', sub: d.acwr ? ACWR_T[d.acwr.zone] : '28 Tage nötig', sub2: 'akut : chronisch', bar: d.acwr ? { p: Math.min(1, d.acwr.ratio / 2), color: ACWR_C[d.acwr.zone] } : undefined }),
+  },
+  {
+    id: 'face', title: 'Ziffernblatt · alles auf einen Blick', group: 'Kombi', sizes: ['medium', 'large'],
+    build: (d) => ({
+      accent: recCol(d.m?.recovery ?? null), label: 'Auf einen Blick', bg: 'glow',
+      rows: [
+        ['Erholung', d.m?.recovery != null ? `${Math.round(d.m.recovery)} %` : '–'],
+        ['HRV · Ruhepuls', `${r0(d.m?.hrv)} ms · ${r0(d.m?.restingHR)}`],
+        ['Schlaf', d.m?.sleepSecs != null ? `${Math.floor(d.m.sleepSecs / 3600)}:${String(Math.round((d.m.sleepSecs % 3600) / 60)).padStart(2, '0')} h` : '–'],
+        ['Strain', d.m ? d1(d.m.strain) : '–'],
+        ['Ampel', d.acwr ? `${d1(d.acwr.ratio)} · ${ACWR_T[d.acwr.zone]}` : '–'],
+        ['Ins Bett', d.bed?.bed ?? '–'],
+        ['Rang', d.leagues.fitness?.name ?? '–'],
+      ],
+    }),
+  },
   {
     id: 'rings', title: 'Drei Ringe', group: 'Kombi', sizes: ['medium', 'large', 'small'],
     build: (d) => ({
@@ -259,6 +282,11 @@ export const SLOTS = [
   { id: 's2', size: 'small', name: 'Klein 2' },
   { id: 'm1', size: 'medium', name: 'Mittel 1' },
   { id: 'm2', size: 'medium', name: 'Mittel 2' },
-  { id: 'l1', size: 'large', name: 'Groß' },
+  { id: 's3', size: 'small', name: 'Klein 3' },
+  { id: 'm3', size: 'medium', name: 'Mittel 3' },
+  { id: 'w1', size: 'medium', name: 'Breit (Sperrbildschirm)' },
+  { id: 'l1', size: 'large', name: 'Groß 1' },
+  { id: 'l2', size: 'large', name: 'Groß 2' },
+  { id: 't1', size: 'large', name: 'Hoch' },
 ] as const
-export const DEFAULT_KINDS: Record<string, string> = { s1: 'recovery', s2: 'sleepPlan', m1: 'rings', m2: 'verse', l1: 'overview' }
+export const DEFAULT_KINDS: Record<string, string> = { s1: 'recovery', s2: 'sleepPlan', s3: 'acwr', m1: 'rings', m2: 'verse', m3: 'face', w1: 'face', l1: 'overview', l2: 'leagues', t1: 'face' }

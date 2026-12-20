@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow'
 import { WidgetSettings } from '../widgets/WidgetSettings'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Download, RefreshCw, Trash2, Upload, User, Target, Link2, Palette, Smartphone, Hand, Database, Sparkles, Info as InfoI, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, RefreshCw, Trash2, Upload, User, Target, Link2, Palette, Smartphone, Hand, Database, Sparkles, Gauge, Moon, Bell, ShieldCheck, Info as InfoI, type LucideIcon } from 'lucide-react'
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { queryClient, useProfile } from '../api/queries'
 import { tick } from '../lib/haptics'
@@ -13,6 +13,10 @@ import { useJournal, type JournalEntry } from '../store/journalStore'
 import { useSettings } from '../store/settingsStore'
 import { useExtras } from '../store/extrasStore'
 import { PlaceSearch, RestDayPicker, Wardrobe } from './extras/ExtrasSettings'
+import { HealthConnectRow, LockRow, NotifySettings } from './extras/NativeSettings'
+import { WakeSettings } from './SleepPlan'
+import { openUi } from '../native/bus'
+import { useBackup } from '../store/securityStore'
 import { useUi } from '../store/uiStore'
 import { colors, easeOutExpo } from '../theme/tokens'
 
@@ -23,11 +27,15 @@ type Manual = ReturnType<typeof useSettings.getState>['manual']
 const SEC: Record<string, [LucideIcon, string]> = {
   Profil: [User, '#4E9FE0'],
   Ziele: [Target, '#4CC38A'],
+  Leistung: [Gauge, '#4E9FE0'],
+  Schlaf: [Moon, '#9BB5DA'],
+  Mitteilungen: [Bell, '#E3B05F'],
   Verbindung: [Link2, '#6BC3D3'],
   Darstellung: [Palette, '#A98BE8'],
   Widgets: [Smartphone, '#E86FA8'],
   Extras: [Sparkles, '#E3B05F'],
   Bedienung: [Hand, '#E3B05F'],
+  Sicherheit: [ShieldCheck, '#4CC38A'],
   Daten: [Database, '#8A94A6'],
   App: [InfoI, '#8A94A6'],
 }
@@ -98,6 +106,8 @@ export function SettingsPage() {
   const [widgetsOpen, setWidgetsOpen] = useState(true)
   const [sec, setSec] = useState('Profil')
   const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()
+  const backupOn = useBackup((s) => s.on)
+  const setBackupOn = useBackup((s) => s.setOn)
   const brief = useExtras((s) => s.brief)
   const setBrief = useExtras((s) => s.setBrief)
   const { data: prof } = useProfile()
@@ -121,8 +131,20 @@ export function SettingsPage() {
     notify('Backup exportiert')
   }
   const importJson = async (f: File) => {
+    const txt = await f.text()
+    if (txt.includes('"ct"') && txt.includes('"salt"')) {
+      try {
+        const { restore } = await import('../native/backup')
+        await restore(txt, apiKey)
+        notify('Verschlüsseltes Backup wiederhergestellt – lade neu …')
+        setTimeout(() => location.reload(), 1200)
+      } catch {
+        notify('Backup passt nicht zu diesem API-Key')
+      }
+      return
+    }
     try {
-      const d = JSON.parse(await f.text()) as { app?: string; journal?: Record<string, JournalEntry>; profile?: Manual; home?: { widgets?: WidgetItem[]; prefs?: Partial<HomePrefs> } }
+      const d = JSON.parse(txt) as { app?: string; journal?: Record<string, JournalEntry>; profile?: Manual; home?: { widgets?: WidgetItem[]; prefs?: Partial<HomePrefs> } }
       if (d.app !== 'fitness-hub' || typeof d.journal !== 'object' || !d.journal) throw new Error()
       useJournal.getState().replaceAll({ ...useJournal.getState().entries, ...d.journal })
       if (d.profile) setManual({ ...manual, ...d.profile })
@@ -226,19 +248,78 @@ export function SettingsPage() {
               <Row label="Körperfett (%)" hint="für die fettfreie Masse im Fitness-Alter">
                 <NumField k="bodyFat" placeholder="z. B. 18" manual={manual} setManual={setManual} />
               </Row>
+              <Row label="Radgewicht (kg)" hint="für Fahrzeiten und W/kg am Berg">
+                <NumField k="bikeKg" placeholder="9" manual={manual} setManual={setManual} />
+              </Row>
+              <Row label="Chronotyp" hint="Lerche, Mischtyp oder Eule – passt Bettzeit-Tipps an">
+                <div className="flex rounded-md border border-line p-0.5">
+                  {(['early', 'mid', 'late'] as const).map((c) => (
+                    <button key={c} type="button" aria-pressed={manual.chronotype === c} onClick={() => (tick(), setManual({ ...manual, chronotype: c }))} className={`min-h-9 rounded px-2 text-xs font-semibold ${manual.chronotype === c ? 'bg-text text-bg' : 'text-label'}`}>
+                      {c === 'early' ? 'Lerche' : c === 'mid' ? 'Mittel' : 'Eule'}
+                    </button>
+                  ))}
+                </div>
+              </Row>
+              <Row label="Schichtarbeit / Nachtdienste" hint="Schlafplan berücksichtigt Tagschlaf">
+                <Toggle on={!!manual.shiftWork} onChange={(v) => setManual({ ...manual, shiftWork: v })} label="Schichtarbeit" />
+              </Row>
+            </Section>
+
+            <Section title="Leistung">
+              <Row label="Max. Herzfrequenz" hint="leer = aus Intervals bzw. geschätzt">
+                <NumField k="maxHr" placeholder="190" manual={manual} setManual={setManual} step="numeric" />
+              </Row>
+              <Row label="Laktatschwelle HF" hint="für Zonen und Intensitätsverteilung">
+                <NumField k="lthr" placeholder="170" manual={manual} setManual={setManual} step="numeric" />
+              </Row>
+              <Row label="FTP (W)" hint="leer = eFTP aus Intervals">
+                <NumField k="ftp" placeholder="eFTP" manual={manual} setManual={setManual} step="numeric" />
+              </Row>
+              <Row label="VO₂max Labor" hint="nur gemessen, z. B. Leistungsdiagnostik">
+                <NumField k="vo2maxLab" placeholder="–" manual={manual} setManual={setManual} />
+              </Row>
+              <Row label="Pendelweg (km)" hint="einfache Strecke zur Arbeit – für die Pendel-Bilanz">
+                <NumField k="commuteKm" placeholder="2,5" manual={manual} setManual={setManual} />
+              </Row>
+            </Section>
+
+            <Section title="Schlaf">
+              <WakeSettings />
+              <Row label="Schlafziel (h)" hint="leer = Bedarf wird berechnet">
+                <NumField k="sleepGoalH" placeholder="8" manual={manual} setManual={setManual} />
+              </Row>
+              <Row label="Kein Koffein nach" hint="Koffein-Uhr: Halbwertszeit ~5 h">
+                <input type="time" defaultValue={manual.caffeineCut ?? '14:00'} onBlur={(e) => setManual({ ...manual, caffeineCut: e.target.value || undefined })} className="num min-h-10 rounded-lg border border-line bg-bg px-2 text-sm" aria-label="Kein Koffein nach" />
+              </Row>
+            </Section>
+
+            <Section title="Mitteilungen">
+              <NotifySettings />
+            </Section>
+
+            <Section title="Sicherheit">
+              <LockRow />
+              <Row label="Automatisches Backup" hint="täglich verschlüsselt auf dem Gerät (Labor, Impfungen, Journal, Einstellungen)">
+                <Toggle on={backupOn} onChange={setBackupOn} label="Backup" />
+              </Row>
             </Section>
 
             <Section title="Ziele">
               <Row label="Schritte pro Tag">
                 <NumField k="stepGoal" placeholder="10000" manual={manual} setManual={setManual} step="numeric" />
               </Row>
-              <Row label="Schlafziel (h)">
-                <NumField k="sleepGoalH" placeholder="8" manual={manual} setManual={setManual} />
+              <Row label="Trinkmenge (l/Tag)">
+                <NumField k="waterGoalL" placeholder="2,5" manual={manual} setManual={setManual} />
               </Row>
+              <Row label="Eiweiß (g/Tag)" hint="Ausdauersport: 1,2–1,6 g/kg">
+                <NumField k="proteinGoalG" placeholder="120" manual={manual} setManual={setManual} step="numeric" />
+              </Row>
+              <Row label="Rennen, Ultra, Kilometer, Zielgewicht" hint="Fitness → Ziele" onClick={() => (setSettingsOpen(false), setTimeout(() => openUi('goals'), 300))} />
             </Section>
 
 
             <Section title="Verbindung">
+              <HealthConnectRow />
               <Row label="Intervals.icu" hint={apiKey ? `API-Key …${apiKey.slice(-4)}` : 'nicht verbunden'} onClick={() => setKeyEdit((v) => !v)} />
               {keyEdit && (
                 <form
@@ -336,7 +417,7 @@ export function SettingsPage() {
               <Row label="Backup exportieren" hint="Journal, Profil, Startseite (ohne API-Key)" onClick={exportJson}>
                 <Download size={18} className="text-label" />
               </Row>
-              <Row label="Backup importieren" onClick={() => file.current?.click()}>
+              <Row label="Backup importieren" hint="auch automatische Backups (Dokumente/FitnessHub)" onClick={() => file.current?.click()}>
                 <Upload size={18} className="text-label" />
               </Row>
               <Row

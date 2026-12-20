@@ -17,11 +17,15 @@ export function BlessingTile() {
   const on = useSettings((s) => s.verses)
   const [open, setOpen] = useState(false)
   const [h] = useState(() => new Date().getHours())
+  const date = isoDay(useUi((s) => s.date))
+  const { thanks, addThanks } = useFaith()
+  const [note, setNote] = useState('')
   if (!on) return null
   const evening = h >= 17 || h < 4
   const txt = evening ? EVENING : MORNING
   return (
-    <button type="button" onClick={() => (tick(), setOpen(!open))} className="card relative h-full w-full overflow-hidden p-3.5 text-left">
+    <div className="card relative h-full w-full overflow-hidden p-3.5 text-left">
+      <button type="button" onClick={() => (tick(), setOpen(!open))} className="absolute inset-0" aria-label={open ? 'Segen einklappen' : 'Segen ganz lesen'} />
       <svg className="pointer-events-none absolute -right-3 -top-3 opacity-60" width="90" height="90" viewBox="0 0 90 90" aria-hidden>
         {evening ? (
           <>
@@ -42,7 +46,29 @@ export function BlessingTile() {
       <p className="label">{evening ? 'Abendsegen' : 'Morgensegen'}</p>
       <p className={`relative mt-1 font-serif text-[13px] leading-snug italic ${open ? '' : 'line-clamp-3'}`}>{txt}</p>
       <p className="mt-1 text-[11px] text-label">Martin Luther</p>
-    </button>
+      {evening && (() => {
+        const today = thanks.filter((x) => x.date === date)
+        return (
+          <div className="relative mt-2 border-t border-line pt-2">
+            {today.map((x, i) => (
+              <p key={i} className="text-[12.5px]">Dankbar für: {x.t}</p>
+            ))}
+            {open && (
+              <form
+                className="mt-1 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (note.trim()) (tick(), addThanks(date, note.trim()), setNote(''))
+                }}
+              >
+                <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Dank oder Gebet für heute (freiwillig)" className="min-h-9 min-w-0 flex-1 rounded-md border border-line bg-transparent px-2 text-[13px]" aria-label="Dank oder Gebet" />
+                <button type="submit" className="min-h-9 rounded-md bg-text px-3 text-xs font-semibold text-bg">+</button>
+              </form>
+            )}
+          </div>
+        )
+      })()}
+    </div>
   )
 }
 
@@ -213,8 +239,14 @@ export function VerseLine({ t, r }: { t: string; r: string }) {
   const on = useSettings((s) => s.verses)
   if (!on) return null
   return (
-    <p className="px-3 pt-1 text-center font-serif text-xs italic text-label">
-      „{t}“ <span className="not-italic">– {r}</span>
-    </p>
+    <figure className="mx-auto max-w-md px-4 pt-3 pb-1 text-center">
+      <div className="mx-auto mb-2 flex items-center gap-2 text-label/60" aria-hidden>
+        <span className="h-px flex-1 bg-line" />
+        <span className="text-[11px]">✝</span>
+        <span className="h-px flex-1 bg-line" />
+      </div>
+      <blockquote className="font-serif text-[13px] leading-relaxed italic text-label">„{t}“</blockquote>
+      <figcaption className="mt-0.5 text-[11px] text-label/80">{r}</figcaption>
+    </figure>
   )
 }

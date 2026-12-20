@@ -75,6 +75,25 @@ export function toWellness(r: Raw): WellnessDay | null {
     readiness: n(r.readiness),
     rampRate: n(r.rampRate),
     eftp: rideEftp(r.sportInfo),
+    stress: n(r.stress),
+    fatigue: n(r.fatigue),
+    soreness: n(r.soreness),
+    mood: n(r.mood),
+    motivation: n(r.motivation),
+    injury: n(r.injury),
+    hydration: n(r.hydration),
+    hydrationVolume: n(r.hydrationVolume),
+    kcalConsumed: n(r.kcalConsumed),
+    carbohydrates: n(r.carbohydrates),
+    protein: n(r.protein),
+    fatTotal: n(r.fatTotal),
+    systolic: n(r.systolic),
+    diastolic: n(r.diastolic),
+    bloodGlucose: n(r.bloodGlucose),
+    lactate: n(r.lactate),
+    baevskySI: n(r.baevskySI),
+    abdomen: n(r.abdomen),
+    comments: typeof r.comments === 'string' ? r.comments : null,
   }
 }
 
@@ -125,6 +144,10 @@ export function toActivity(r: Raw): Activity | null {
     trimp: n(r.trimp),
     vi: n(r.icu_variability_index),
     rpe: n(r.icu_rpe),
+    commute: r.commute === true,
+    gearId: r.gear && typeof r.gear === 'object' ? String((r.gear as { id?: unknown }).id ?? '') || null : null,
+    feel: n(r.feel),
+    avgTemp: n(r.average_temp),
   }
 }
 
@@ -258,7 +281,7 @@ export async function fetchProfile(key: string, athleteId: string, signal?: Abor
 }
 
 /** Wellness-Felder eines Tages in Intervals.icu schreiben (z. B. Gewicht) */
-export async function putWellness(key: string, athleteId: string, date: string, body: Record<string, number | null>): Promise<void> {
+export async function putWellness(key: string, athleteId: string, date: string, body: Record<string, number | string | null>): Promise<void> {
   if (!key) throw new IntervalsError('nokey')
   const r = await fetch(`${API}athlete/${athleteId || '0'}/wellness/${date}`, {
     method: 'PUT',
@@ -359,4 +382,33 @@ export async function postWorkout(key: string, athleteId: string, ev: { date: st
   })
   if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
   if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
+}
+
+/** Ausrüstung (Schuhe, Räder …) aus Intervals – defensiv gelesen */
+export interface Gear {
+  id: string
+  name: string
+  type: string
+  km: number
+  hours: number | null
+  retired: boolean
+  /** Erinnerungs-Grenze in km aus Intervals (falls gesetzt) */
+  limitKm: number | null
+}
+
+export async function fetchGear(key: string, athleteId: string, signal?: AbortSignal): Promise<Gear[]> {
+  const raw = await get<Raw[]>(key, `athlete/${athleteId}/gear`, signal)
+  return (Array.isArray(raw) ? raw : []).map((g) => {
+    const rem = Array.isArray(g.reminders) ? (g.reminders as Raw[]) : []
+    const lim = rem.map((x) => n(x.distance)).find((x): x is number => x != null && x > 0) ?? null
+    return {
+      id: String(g.id ?? ''),
+      name: s(g.name) || s(g.type) || 'Ausrüstung',
+      type: s(g.type),
+      km: (n(g.distance) ?? 0) / 1000,
+      hours: n(g.time) != null ? (n(g.time) as number) / 3600 : null,
+      retired: g.retired === true || !!g.retired,
+      limitKm: lim != null ? lim / 1000 : null,
+    }
+  }).filter((g) => g.id)
 }

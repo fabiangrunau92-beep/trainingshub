@@ -31,10 +31,10 @@ export function BodyAnalysis() {
   const hEasy = after(false)
   const items: { k: string; n: string; u: string; sub?: string; good: boolean | null }[] = []
   if (cv != null) items.push({ k: 'HRV-Stabilität (CV 7 T.)', n: f1(cv), u: '%', sub: cvPrev != null ? `vorher ${f1(cvPrev)} %` : undefined, good: cvPrev != null ? cv <= cvPrev : null })
-  if (hrvS != null) items.push({ k: 'HRV-Trend 4 Wo.', n: `${sign(hrvS)}${f1(Math.abs(hrvS))}`, u: 'ms/Wo.', good: hrvS >= 0 })
-  if (rhrS != null) items.push({ k: 'Ruhepuls-Trend 4 Wo.', n: `${sign(rhrS)}${f1(Math.abs(rhrS))}`, u: 'bpm/Wo.', good: rhrS <= 0 })
-  if (wS != null) items.push({ k: 'Gewicht 4 Wo.', n: `${sign(wS)}${f1(Math.abs(wS))}`, u: 'kg/Wo.', good: null })
-  if (hHard != null && hEasy != null) items.push({ k: 'HRV nach harten Tagen', n: `${sign(hHard - hEasy)}${Math.round(Math.abs(hHard - hEasy))}`, u: 'ms', sub: 'vs. lockere Tage', good: hHard >= hEasy * 0.95 })
+  if (hrvS != null) items.push({ k: 'HRV-Trend 4 Wochen', n: `${sign(hrvS)}${f1(Math.abs(hrvS))}`, u: 'ms/Wo.', good: hrvS >= 0 })
+  if (rhrS != null) items.push({ k: 'Ruhepuls-Trend 4 Wochen', n: `${sign(rhrS)}${f1(Math.abs(rhrS))}`, u: 'bpm/Wo.', good: rhrS <= 0 })
+  if (wS != null) items.push({ k: 'Gewicht 4 Wochen', n: `${sign(wS)}${f1(Math.abs(wS))}`, u: 'kg/Wo.', good: null })
+  if (hHard != null && hEasy != null) items.push({ k: 'HRV nach harten Tagen', n: `${sign(hHard - hEasy)}${Math.round(Math.abs(hHard - hEasy))}`, u: 'ms', sub: 'gegenüber lockeren Tagen', good: hHard >= hEasy * 0.95 })
   if (!items.length) return null
   return (
     <Card title="Körperanalyse">

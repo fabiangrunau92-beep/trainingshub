@@ -9,6 +9,9 @@ import { Cloud, CloudFog, CloudLightning, CloudRain, Snowflake, Sun } from 'luci
 import { SKY_LABEL, type Sky } from '../utils/weather'
 import { useNowWeather } from './extras/hooks'
 import { season, type Ambient } from '../lib/lumoOutfit'
+import { ENTER, LumoCarrier, SceneBack, Traveller, lumoSpot, useHeroState, useReducedMotion } from './lumo/HeroScene'
+import { Ampel, ACWR_TEXT } from './extras/Smart'
+import { BadgeRow } from './extras/Badges'
 
 export type HeroId = 'sleep' | 'recovery' | 'strain' | 'age'
 
@@ -37,7 +40,7 @@ function Props({ id }: { id: HeroId }) {
       <g>
         <path d="M0 140 Q90 132 180 138 T360 136 V160 H0Z" fill="#6BC3D3" opacity="0.25" />
         <motion.path d="M40 146 q8 -3 16 0 M90 150 q8 -3 16 0 M200 148 q8 -3 16 0" stroke="#CFE8EE" strokeWidth="1.5" fill="none" opacity="0.6" animate={{ x: [0, 10, 0] }} transition={{ duration: 6, repeat: Infinity }} />
-        <path d="M300 128 l0 -26 M300 104 q-10 4 -14 14 M300 108 q10 2 14 12 M300 114 q-8 4 -10 12" stroke="#4CC38A" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <path d="M232 128 l0 -26 M232 104 q-10 4 -14 14 M232 108 q10 2 14 12 M232 114 q-8 4 -10 12" stroke="#4CC38A" strokeWidth="3" fill="none" strokeLinecap="round" />
       </g>
     )
   if (id === 'strain')
@@ -75,16 +78,41 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
   const sea = season(day)
   const wet = w && (w.sky === 'rain' || w.sky === 'storm')
   const ambient: Ambient = w ? (wet ? (w.sky === 'storm' ? 'storm' : 'rain') : w.sky === 'snow' ? 'snow' : sea.ambient === 'snow' && w.temp > 3 ? 'none' : sea.ambient) : sea.ambient
-  const lumoPos = id === 'age' ? 'right-[11%] bottom-[34%]' : id === 'sleep' ? 'right-[12%] bottom-[22%]' : 'right-[18%] bottom-[8%]'
+  const hs = useHeroState(id)
+  const reduce = !!useReducedMotion()
+  const lumoPos = lumoSpot(hs.scene, id === 'age' ? 'right-[11%] bottom-[34%]' : id === 'sleep' ? 'right-[12%] bottom-[22%]' : 'right-[18%] bottom-[8%]')
+  const [hr] = useState(() => new Date().getHours())
+  const night = id === 'sleep' || hr >= 20 || hr < 6
+  const mood = hs.mood ?? (hs.scene === 'bed' ? 'sleepy' : c.mood2)
+  const face = <LumoFace mood={mood} size={hs.scene === 'bike' ? 50 : hs.scene === 'peek' ? 76 : 64} outfit={hs.scene === 'bike' ? 'helmet' : look.outfit} extra={wet && !sea.festive ? 'umbrella' : hs.scene === 'beach' ? 'sunglasses' : look.extra} ambient={ambient} />
+  const e = ENTER[hs.enter]
+  const showAmpel = hs.zone === 'danger' || hs.zone === 'high'
   return (
+    <>
     <div className="relative mb-3 h-36 overflow-hidden rounded-[var(--radius-card)] border border-line md:h-44">
       <Landscape mood={c.mood} />
       <svg viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
-        <Props id={id} />
+        {hs.scene === 'default' || hs.scene === 'peek' ? <Props id={id} /> : <SceneBack scene={hs.scene} night={night} />}
       </svg>
-      <motion.div className={`absolute ${lumoPos}`} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 12, delay: 0.15 }}>
-        <LumoFace mood={c.mood2} size={64} outfit={look.outfit} extra={wet && !sea.festive ? 'umbrella' : look.extra} ambient={ambient} />
-      </motion.div>
+      {hs.scene === 'track' || hs.scene === 'city' ? (
+        <Traveller scene={hs.scene} reduce={reduce}>{face}</Traveller>
+      ) : (
+        <motion.div className={`absolute ${lumoPos}`} initial={reduce ? false : e.initial} animate={e.animate} transition={{ type: 'spring', stiffness: 110, damping: 13, delay: 0.15 }}>
+          <LumoCarrier scene={hs.scene} reduce={reduce}>{face}</LumoCarrier>
+        </motion.div>
+      )}
+      {showAmpel && (
+        <div className="absolute top-2 right-2 flex items-start gap-1.5">
+          <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }} title={hs.zone ? ACWR_TEXT[hs.zone] : ''}>
+            <Ampel zone={hs.zone} size={9} />
+          </motion.div>
+        </div>
+      )}
+      {hs.bubble && (
+        <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className={`absolute ${showAmpel ? 'right-9' : 'right-2'} top-2 max-w-[48%] rounded-md bg-white/92 px-2 py-1 text-[11.5px] leading-snug font-semibold text-[#1C2030] shadow`}>
+          {hs.bubble}
+        </motion.p>
+      )}
       {(w || sea.name) && (
         <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-md bg-black/35 px-2 py-1 text-[11.5px] text-white backdrop-blur-sm">
           {w && (
@@ -99,8 +127,10 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
       )}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-4 pt-8 pb-3">
         <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">{title}</h1>
-        <p className="max-w-[62%] text-[13px] leading-snug text-white/85">{sub}</p>
+        <p className="max-w-[56%] text-[13px] leading-snug text-white/85">{sub}</p>
       </div>
     </div>
+    <BadgeRow id={id} />
+    </>
   )
 }

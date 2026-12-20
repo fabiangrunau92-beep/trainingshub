@@ -2,7 +2,7 @@ import type { LumoContext } from './lumo'
 import { easter } from './faith'
 
 export type Outfit = 'headband' | 'helmet' | 'nightcap' | 'towel' | 'medal' | 'cap'
-export type Extra = 'none' | 'sunglasses' | 'party' | 'bowtie' | 'headphones' | 'flower' | 'scarf' | 'balloon' | 'bottle' | 'santa' | 'egg' | 'leaf' | 'umbrella'
+export type Extra = 'none' | 'sunglasses' | 'party' | 'bowtie' | 'headphones' | 'flower' | 'scarf' | 'balloon' | 'bottle' | 'santa' | 'egg' | 'leaf' | 'umbrella' | 'thermo' | 'bandage' | 'halo' | 'suitcase'
 /** Umgebung: Jahreszeit-Effekt um Lumo */
 export type Ambient = 'none' | 'snow' | 'petals' | 'leaves' | 'sun' | 'stars' | 'rain' | 'storm'
 
@@ -20,9 +20,9 @@ const HEAD: Outfit[] = ['helmet', 'nightcap', 'cap']
 export const EXTRAS: Extra[] = ['sunglasses', 'party', 'bowtie', 'headphones', 'flower', 'scarf', 'balloon', 'bottle']
 /** Garderobe: alles Wählbare (Feste-Teile erscheinen zusätzlich automatisch) */
 export const WARDROBE: Extra[] = [...EXTRAS, 'leaf', 'umbrella', 'santa']
-export const EXTRA_LABEL: Record<Extra, string> = { none: 'Täglich neu', santa: 'Weihnachtsmütze', egg: 'Osterei', leaf: 'Herbstblatt', umbrella: 'Schirm', sunglasses: 'Sonnenbrille', party: 'Partyhut', bowtie: 'Fliege', headphones: 'Kopfhörer', flower: 'Blume', scarf: 'Schal', balloon: 'Ballon', bottle: 'Trinkflasche' }
+export const EXTRA_LABEL: Record<Extra, string> = { none: 'Täglich neu', santa: 'Weihnachtsmütze', thermo: 'Fieberthermometer', bandage: 'Pflaster', halo: 'Heiligenschein', suitcase: 'Koffer', egg: 'Osterei', leaf: 'Herbstblatt', umbrella: 'Schirm', sunglasses: 'Sonnenbrille', party: 'Partyhut', bowtie: 'Fliege', headphones: 'Kopfhörer', flower: 'Blume', scarf: 'Schal', balloon: 'Ballon', bottle: 'Trinkflasche' }
 /** Garderobe: Accessoire wird ab dieser Stufe (0–11, beste Liga aller Bereiche) freigeschaltet */
-export const EXTRA_TIER: Record<Extra, number> = { santa: 0, egg: 0, leaf: 4, umbrella: 7, none: 0, bottle: 0, headphones: 1, sunglasses: 2, scarf: 3, flower: 5, bowtie: 6, balloon: 8, party: 10 }
+export const EXTRA_TIER: Record<Extra, number> = { thermo: 99, bandage: 99, halo: 99, suitcase: 99, santa: 0, egg: 0, leaf: 4, umbrella: 7, none: 0, bottle: 0, headphones: 1, sunglasses: 2, scarf: 3, flower: 5, bowtie: 6, balloon: 8, party: 10 }
 
 const hash = (s: string) => {
   let h = 7

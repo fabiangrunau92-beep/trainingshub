@@ -1,3 +1,4 @@
+import { LabsCard, VaccineCard } from '../components/extras/Health'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
@@ -104,7 +105,7 @@ function MetricRow({ meta, value, value30, contribution }: { meta: Meta; value: 
           <span className="block text-sm font-semibold">{meta.name}</span>
           <span className="num text-xs text-label">
             {value != null ? `${meta.fmt(value)} ${meta.unit}` : 'keine Daten'}
-            {value30 != null && value != null && <span className="font-normal"> · 30 T.: {meta.fmt(value30)}</span>}
+            {value30 != null && value != null && <span className="font-normal"> · 30 Tage: {meta.fmt(value30)}</span>}
           </span>
         </span>
         <span className="num text-sm" style={{ color: contribution == null ? colors.label : c < -0.05 ? colors.recGreen : c > 0.05 ? colors.recRed : colors.label }}>
@@ -157,12 +158,16 @@ export function FitnessAge() {
 
   if (!h)
     return (
+      <div className="space-y-3">
       <Card className="text-center">
         <AgeBadge size={96} className="mx-auto mb-3" />
         <p className="mb-1 font-semibold">Fitness-Alter braucht dein Geburtsjahr</p>
         <p className="mb-4 text-sm text-label">Intervals.icu liefert keins, oder es sind noch keine Daten geladen.</p>
         <button type="button" onClick={() => setSettingsOpen(true)} className="min-h-12 rounded-xl bg-text px-5 font-semibold text-bg">Profil öffnen</button>
       </Card>
+      <LabsCard />
+      <VaccineCard />
+      </div>
     )
 
   const list = metas(h.age, h.sex)
@@ -177,7 +182,6 @@ export function FitnessAge() {
 
   return (
     <div className="space-y-3">
-      <VerseLine t="Wisset ihr nicht, daß euer Leib ein Tempel des heiligen Geistes ist?" r="1. Korinther 6,19" />
       <div className="card relative overflow-hidden p-5 text-center">
         <Aurora color={col} />
         <div className="relative">
@@ -237,7 +241,9 @@ export function FitnessAge() {
           </ul>
         </Card>
       ))}
-
+      <LabsCard />
+      <VaccineCard />
+      <VerseLine t="Wisset ihr nicht, daß euer Leib ein Tempel des heiligen Geistes ist?" r="1. Korinther 6,19" />
     </div>
   )
 }

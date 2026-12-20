@@ -24,7 +24,7 @@ export function LumoCard({ ctx }: { ctx: LumoContext; compact?: boolean }) {
       <div className="min-w-0 flex-1 border-l border-line pl-2.5">
         {faith && (
           <p className="font-serif text-[14px] leading-snug italic">
-            „{l.wisdom.t}“{l.wisdom.ref && <span className="ml-1 text-[10.5px] not-italic text-label">{l.wisdom.ref}</span>}
+            „{l.wisdom.t}“{l.wisdom.ref && <span className="ml-1 text-[10.5px] not-italic text-label">frei nach {l.wisdom.ref}</span>}
           </p>
         )}
         <p className={`text-[13px] leading-snug ${faith ? 'mt-1 text-label' : ''}`}>

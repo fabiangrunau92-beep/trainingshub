@@ -1,3 +1,5 @@
+import { PageAdvice } from '../components/extras/Advice'
+import { ChartBox } from '../components/ChartBox'
 import { Sections } from '../components/Sections'
 import { LeagueCard } from '../components/League'
 import { LumoCard } from '../components/lumo/LumoCard'
@@ -97,6 +99,8 @@ function SleepDay() {
         page="sleep"
         title="Schlaf"
         items={[
+          { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="sleep" compact /> },
+          { id: 'advice', title: 'Verbessern', node: <PageAdvice id="sleep" /> },
           { id: 'ring', title: 'Schlafleistung', node: (
       <Card className="overflow-hidden" onClick={() => openInfo('sleep')} >
         <Aurora color={colors.sleep} />
@@ -122,7 +126,6 @@ function SleepDay() {
         </div>
       </Card>
           ) },
-          { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="sleep" compact /> },
           bank && bank.measured > 0 && { id: 'bank', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
           { id: 'plan', title: 'Heute Nacht', node: <SleepPlanCard /> },
           { id: 'league', title: 'Rang Schlaf', node: <LeagueCard d="sleep" /> },
@@ -154,7 +157,7 @@ function SleepDay() {
           <h2 className="label">Verlauf · Ø {avgH != null ? hm(avgH * 3600) : '–'} h</h2>
           <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }]} />
         </div>
-        <div style={{ height: 170 }} role="img" aria-label="Schlafdauer je Nacht mit Bedarfslinie">
+        <ChartBox h={170} label="Schlafdauer je Nacht mit Bedarfslinie">
           <ResponsiveContainer>
             <BarChart data={bars} margin={{ top: 6, right: 6, bottom: 0, left: -24 }}>
               <XAxis dataKey="label" tick={{ fill: colors.label, fontSize: 10 }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={14} />
@@ -171,7 +174,7 @@ function SleepDay() {
               </Bar>
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </ChartBox>
       </Card>
           ) },
           versesOn && { id: 'verse', title: 'Nachtvers', node: (

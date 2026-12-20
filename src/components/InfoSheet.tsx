@@ -107,7 +107,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         unit: 'ms',
         color: colors.recGreen,
         facts: [
-          ['Dein Normal (30 T.)', m?.hrvBase ? `${f0(m.hrvBase.mean)} ± ${f0(m.hrvBase.sd)} ms` : '–'],
+          ['Dein Normal (30 Tage)', m?.hrvBase ? `${f0(m.hrvBase.mean)} ± ${f0(m.hrvBase.sd)} ms` : '–'],
           ['Abweichung', zTxt(m?.hrvZ ?? null)],
           ['Messmethode', m?.hrvMethod === 'sdnn' ? 'SDNN (nicht mit rMSSD vergleichbar)' : m?.hrvMethod === 'rmssd' ? 'rMSSD' : '–'],
           ['7-Tage-Schnitt', m?.hrvTrend ? `${f0(m.hrvTrend.avg7)} ms (${m.hrvTrend.status === 'below' ? 'unter' : m.hrvTrend.status === 'above' ? 'über' : 'im'} Normalbereich ${f0(m.hrvTrend.low)}–${f0(m.hrvTrend.high)})` : 'braucht mehr Messtage'],
@@ -128,7 +128,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         unit: 'bpm',
         color: colors.recRed,
         facts: [
-          ['Dein Normal (30 T.)', m?.rhrBase ? `${f0(m.rhrBase.mean)} ± ${f0(m.rhrBase.sd)} bpm` : '–'],
+          ['Dein Normal (30 Tage)', m?.rhrBase ? `${f0(m.rhrBase.mean)} ± ${f0(m.rhrBase.sd)} bpm` : '–'],
           ['Abweichung', zTxt(m?.rhrZ ?? null)],
         ],
         text: [
@@ -255,7 +255,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
               ['Seit gestern', `${b.points.day != null && b.points.day >= 0 ? '+' : ''}${b.points.day != null ? de1(b.points.day) : '–'}`],
               ['Seit 7 Tagen', `${b.points.week != null && b.points.week >= 0 ? '+' : ''}${b.points.week ?? '–'}`],
               ['In 7 Tagen ohne Training', String(b.points.restIn7)],
-              ['Hoch (42 T.)', String(b.points.peak)],
+              ['Hoch (42 Tage)', String(b.points.peak)],
               ['Ermüdung (ATL)', f0(b.atl)],
               ['Form (CTL − ATL)', b.ctl != null && b.atl != null ? String(Math.round(b.ctl) - Math.round(b.atl)) : '–'],
               ['Ramp Rate', b.rampRate != null ? `${de1(b.rampRate)} / Woche` : '–'],

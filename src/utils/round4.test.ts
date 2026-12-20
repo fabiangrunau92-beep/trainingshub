@@ -95,7 +95,7 @@ describe('Schlafplan', () => {
   })
   it('freier Tag: ausschlafen nach Schuld, max +2 h', () => {
     expect(usualWake(wake)).toBe(360)
-    expect(toClock(bedtime(wake, 6, 8, 5).wakeMin)).toBe('08:00')
-    expect(toClock(bedtime(wake, 0, 8, 0.5).wakeMin)).toBe('07:00')
+    expect(toClock(bedtime(wake, 6, 8, 5).wakeMin)).toBe('07:00')
+    expect(toClock(bedtime(wake, 0, 8, 0.5).wakeMin)).toBe('06:30')
   })
 })

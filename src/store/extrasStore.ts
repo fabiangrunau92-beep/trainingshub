@@ -17,6 +17,13 @@ export interface Goal {
 export type EventKind = '5k' | '10k' | 'hm' | 'm' | 'ultra' | 'ride100' | 'ride160' | 'rideUltra' | 'fitness'
 export type GoalKind = EventKind | 'kmRun' | 'kmRide' | 'weight'
 
+export type PhaseKind = 'normal' | 'sick' | 'injured' | 'vacation' | 'rest' | 'stress' | 'travel' | 'build' | 'taper'
+export interface Phase {
+  kind: PhaseKind
+  since: string
+  note?: string
+}
+
 export interface ActiveChallenge {
   id: string
   start: string
@@ -31,6 +38,9 @@ interface ExtrasState {
   challenges: ActiveChallenge[]
   startChallenge: (id: string, start: string) => void
   stopChallenge: (id: string) => void
+  /** aktuelle Lebensphase (krank, Urlaub …) */
+  phase: Phase | null
+  setPhase: (p: Phase | null) => void
   /** Ruhetag 0 = So … 6 = Sa, null = aus */
   restDay: number | null
   setRestDay: (d: number | null) => void
@@ -59,6 +69,8 @@ export const useExtras = create<ExtrasState>()(
       challenges: [],
       startChallenge: (id, start) => set((s) => ({ challenges: [...s.challenges.filter((c) => c.id !== id), { id, start }] })),
       stopChallenge: (id) => set((s) => ({ challenges: s.challenges.filter((c) => c.id !== id) })),
+      phase: null,
+      setPhase: (phase) => set({ phase }),
       restDay: null,
       setRestDay: (restDay) => set({ restDay }),
       wardrobe: null,
