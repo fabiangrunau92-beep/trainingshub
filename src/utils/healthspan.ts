@@ -10,6 +10,7 @@
  * Eigene Umsetzung auf Basis öffentlicher Epidemiologie, keine proprietären Daten.
  */
 
+import type { Quality } from './quality'
 export const GOMPERTZ_C = Math.log(1.1)
 
 export type Sex = 'M' | 'F'
@@ -282,4 +283,15 @@ export function consistencyProxy(sleepH: number | null, prev4: (number | null)[]
   const m = mean(prev4)
   if (sleepH == null || m == null || prev4.filter((x) => x != null).length < 2) return null
   return clamp(Math.round(100 - (Math.abs(sleepH - m) / m) * 200), 0, 100)
+}
+
+/**
+ * Unsicherheit des Fitness-Alters (keine Scheingenauigkeit):
+ * Grundspanne ±1 Jahr, +4 Jahre bei wenig Daten (skaliert mit 1 − confidence),
+ * +1,5 Jahre wenn VO2max nur geschätzt ist (Schätzfehler der Formeln ca. ±10 %).
+ */
+export function healthspanUncertainty(h: Pick<HealthspanResult, 'confidence' | 'validDays180' | 'status'>, vo2Measured: boolean): { spread: number; quality: Quality } {
+  const spread = Math.round((1 + 4 * (1 - h.confidence) + (vo2Measured ? 0 : 1.5)) * 10) / 10
+  const quality: Quality = h.status === 'INSUFFICIENT_DATA' ? 'insufficient' : h.validDays180 >= 90 ? (vo2Measured ? 'high' : 'medium') : h.validDays180 >= 45 ? 'medium' : 'limited'
+  return { spread, quality }
 }

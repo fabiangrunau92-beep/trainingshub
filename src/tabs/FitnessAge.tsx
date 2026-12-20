@@ -1,7 +1,9 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
-import { useHealthspan } from '../api/queries'
+import { useBody, useHealthspan } from '../api/queries'
+import { healthspanUncertainty } from '../utils/healthspan'
+import { QUALITY_LABEL } from '../utils/quality'
 import { Card } from '../components/Card'
 import { CountUp } from '../components/CountUp'
 import { AgeBadge, Aurora } from '../components/Illustrations'
@@ -151,6 +153,7 @@ export function FitnessAge() {
   const date = useUi((s) => s.date)
   const setSettingsOpen = useUi((s) => s.setSettingsOpen)
   const h = useHealthspan(date)
+  const body = useBody(date)
 
   if (!h)
     return (
@@ -167,6 +170,8 @@ export function FitnessAge() {
   const younger = h.ageDelta <= 0
   const col = younger ? colors.recGreen : colors.recRed
   const bars = list.map((m) => ({ m, c: h.contributions[m.key] })).filter((b) => b.c != null) as { m: Meta; c: number }[]
+  const vo2Measured = !!body?.vo2.list.some((e) => e.key === 'watch')
+  const unc = healthspanUncertainty(h, vo2Measured)
   const maxAbs = Math.max(0.5, ...bars.map((b) => Math.abs(b.c)))
   const val = (k: MetricKey, i: HealthspanInputs) => i[k]
 
@@ -181,6 +186,9 @@ export function FitnessAge() {
           </p>
           <p className="mt-2 text-sm">
             {de1(Math.abs(h.ageDelta))} Jahre {younger ? 'jünger' : 'älter'} als dein Alter ({h.age})
+          </p>
+          <p className="mt-1 text-xs text-label">
+            Spanne ± {de1(unc.spread)} Jahre · VO2max {vo2Measured ? 'gemessen' : 'geschätzt'} · Datenqualität {QUALITY_LABEL[unc.quality].toLowerCase()}
           </p>
           <div className="mt-4 flex items-center justify-center gap-3">
             <PaceGauge pace={h.paceOfAging} />

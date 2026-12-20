@@ -1,7 +1,7 @@
 import { addDays, isToday, startOfDay } from 'date-fns'
 import { create } from 'zustand'
 
-export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' | 'sleepDur' | 'energy' | 'weight' | 'fitAge' | 'points' | 'spo2'
+export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' | 'sleepDur' | 'energy' | 'weight' | 'fitAge' | 'points' | 'spo2' | 'readiness'
 
 export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age'
 export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age']

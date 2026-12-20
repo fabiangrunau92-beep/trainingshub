@@ -6,6 +6,7 @@ import { isoDay } from '../api/intervals'
 import { useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, useSeries, useWellnessDay } from '../api/queries'
 import { ActivityList } from '../components/ActivityList'
 import { Card, Skeleton } from '../components/Card'
+import { InsightsCard, ReadinessCard } from '../components/Readiness'
 import { CountUp } from '../components/CountUp'
 import { AgeBadge, Aurora, BatteryScene, FlameScene, HeartScene, MoonScene, SummitScene } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
@@ -409,6 +410,8 @@ export interface WidgetDef {
 
 export const WIDGETS: Record<WidgetId, WidgetDef> = {
   hero: { title: 'Ringe', desc: 'Schlaf, Erholung, Belastung', sizes: ['full'], Comp: Hero },
+  readiness: { title: 'Trainingsbereitschaft', desc: 'intensiv, normal, reduziert oder Pause', sizes: ['full'], Comp: ReadinessCard },
+  insights: { title: 'Hinweise', desc: 'Zusammenhänge aus HRV, Schlaf, Last', sizes: ['full'], Comp: () => <InsightsCard empty /> },
   tip: { title: 'Tagestipp', desc: 'Empfehlung aus Erholung und Schlaf', sizes: ['full'], Comp: Tip },
   week: { title: 'Wochenbilanz', desc: 'Ø Erholung, Σ Strain, Schlaf', sizes: ['full'], Comp: Week },
   energy: { title: 'Energie-Akku', desc: 'geschätzte Energie über den Tag', sizes: ['half', 'full'], Comp: Energy },

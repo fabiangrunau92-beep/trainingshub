@@ -13,6 +13,8 @@ export interface Vo2Input {
   maxHr: number | null
   restingHR: number | null
   measured: number | null // vo2max aus Uhr/Intervals
+  /** Bezeichnung der Leistungsgrundlage, z. B. 'eFTP' */
+  ftpLabel?: string
 }
 
 export interface Vo2Estimate {
@@ -27,7 +29,7 @@ export function vo2Estimates(p: Vo2Input): { list: Vo2Estimate[]; best: number |
   if (isNum(p.measured) && p.measured > 10) list.push({ key: 'watch', name: 'Von der Uhr', value: p.measured, formula: 'Messwert aus Intervals.icu' })
   if (isNum(p.ftp) && isNum(p.weight) && p.weight > 30) {
     const pMax = p.ftp / 0.78
-    list.push({ key: 'ftp', name: 'Aus der Radleistung', value: (10.8 * pMax) / p.weight + 7, formula: `10,8 × (FTP ${Math.round(p.ftp)} W ÷ 0,78) ÷ ${p.weight.toFixed(1).replace('.', ',')} kg + 7` })
+    list.push({ key: 'ftp', name: 'Aus der Radleistung', value: (10.8 * pMax) / p.weight + 7, formula: `10,8 × (${p.ftpLabel ?? 'FTP'} ${Math.round(p.ftp)} W ÷ 0,78) ÷ ${p.weight.toFixed(1).replace('.', ',')} kg + 7` })
   }
   if (isNum(p.maxHr) && isNum(p.restingHR) && p.restingHR > 25)
     list.push({ key: 'uth', name: 'Aus dem Puls (Uth)', value: (15.3 * p.maxHr) / p.restingHR, formula: `15,3 × HFmax ${Math.round(p.maxHr)} ÷ Ruhepuls ${Math.round(p.restingHR)}` })
@@ -99,6 +101,20 @@ export function energy(recovery: number | null, strain: number, awakeH: number):
   if (!isNum(recovery)) return null
   const v = recovery - ENERGY_DRAIN_PER_STRAIN * strain - ENERGY_DRAIN_PER_AWAKE_H * clamp(awakeH, 0, 18)
   return Math.round(clamp(v, 5, 100))
+}
+
+export interface EnergyParts {
+  start: number
+  strain: number
+  awake: number
+  value: number
+}
+
+/** Zerlegung des Energie-Akkus in Startwert und Abzüge (für die Anzeige der Faktoren) */
+export function energyParts(recovery: number | null, strain: number, awakeH: number): EnergyParts | null {
+  const value = energy(recovery, strain, awakeH)
+  if (value == null || !isNum(recovery)) return null
+  return { start: recovery, strain: -ENERGY_DRAIN_PER_STRAIN * strain, awake: -ENERGY_DRAIN_PER_AWAKE_H * clamp(awakeH, 0, 18), value }
 }
 
 /* ---------------------------- Fitnesspunkte ---------------------------- */

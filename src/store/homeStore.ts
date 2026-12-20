@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware'
 
 export type WidgetId =
   | 'hero'
+  | 'readiness'
+  | 'insights'
   | 'tip'
   | 'week'
   | 'energy'
@@ -48,6 +50,8 @@ export interface HomePrefs {
 
 export const DEFAULT_WIDGETS: WidgetItem[] = [
   { id: 'hero', size: 'full' },
+  { id: 'readiness', size: 'full' },
+  { id: 'insights', size: 'full' },
   { id: 'tip', size: 'full' },
   { id: 'energy', size: 'half' },
   { id: 'points', size: 'half' },
@@ -106,7 +110,18 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 1,
+      version: 2,
+      // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
+      migrate: (p, v) => {
+        const st = p as { widgets?: WidgetItem[] }
+        if (v < 2 && st?.widgets) {
+          const w = st.widgets.filter((x) => x.id !== 'readiness' && x.id !== 'insights')
+          const at = Math.max(0, w.findIndex((x) => x.id === 'hero') + 1)
+          w.splice(at, 0, { id: 'readiness', size: 'full' }, { id: 'insights', size: 'full' })
+          st.widgets = w
+        }
+        return st as never
+      },
       merge: (p, c) => ({ ...c, ...(p as object), prefs: { ...DEFAULT_PREFS, ...((p as { prefs?: object })?.prefs ?? {}) } }),
     },
   ),

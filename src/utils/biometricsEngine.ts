@@ -3,6 +3,9 @@
  * Alle Eingaben dürfen null/undefined sein – fehlende Werte werden übersprungen.
  */
 
+import { dropOutliers, hrvMethod, hrvTrend, hrvValue, type HrvMethod, type HrvTrend } from './hrv'
+import { baselineQuality, qualityInfo, type Quality, type QualityInfo } from './quality'
+
 export type Maybe<T> = T | null | undefined
 
 /** Normalisierter Wellness-Tag (Datum = YYYY-MM-DD) */
@@ -21,6 +24,14 @@ export interface WellnessDay {
   vo2max: number | null
   steps: number | null
   bodyFat: number | null
+  /** Intervals: 1 sehr gut … 4 schlecht */
+  sleepQuality?: number | null
+  avgSleepingHR?: number | null
+  /** Intervals-eigene Readiness (falls die Uhr sie liefert) */
+  readiness?: number | null
+  rampRate?: number | null
+  /** eFTP Rad aus Intervals (sportInfo) */
+  eftp?: number | null
 }
 
 /** Normalisierte Aktivität */
@@ -41,6 +52,12 @@ export interface Activity {
   avgHr: number | null
   maxHr: number | null
   kcal: number | null
+  np?: number | null // Normalized Power (icu_weighted_avg_watts)
+  avgWatts?: number | null
+  intensity?: number | null // IF in %
+  ef?: number | null // Efficiency Factor
+  elevationM?: number | null
+  avgSpeed?: number | null // m/s
 }
 
 export const BASELINE_DAYS = 30
@@ -79,9 +96,8 @@ export function stats(values: Maybe<number>[]): Baseline | null {
   return { mean, sd, n, building: n < BASELINE_STABLE_N }
 }
 
-/** HRV-Wert eines Tages: rMSSD, sonst SDNN */
-export const hrvOf = (w: Maybe<WellnessDay>): number | null =>
-  w ? (isNum(w.hrv) && w.hrv > 0 ? w.hrv : isNum(w.hrvSDNN) && w.hrvSDNN > 0 ? w.hrvSDNN : null) : null
+/** HRV-Wert eines Tages in der Methode des Fensters (rMSSD bevorzugt, nie gemischt) */
+export const hrvOf = (w: Maybe<WellnessDay>, method: HrvMethod | null = 'rmssd'): number | null => hrvValue(w, method)
 
 const rhrOf = (w: Maybe<WellnessDay>): number | null => (w && isNum(w.restingHR) && w.restingHR > 0 ? w.restingHR : null)
 
@@ -94,13 +110,12 @@ function window30(days: WellnessDay[], date: string): WellnessDay[] {
 /** HRV-Baseline: nutzt dieselbe Quelle (rMSSD bzw. SDNN) wie der Tageswert */
 export function hrvBaseline(days: WellnessDay[], date: string): Baseline | null {
   const win = window30(days, date)
-  const today = days.find((d) => d.date === date)
-  const useSdnn = today ? !(isNum(today.hrv) && today.hrv > 0) && isNum(today.hrvSDNN) : false
-  return stats(win.map((d) => (useSdnn ? d.hrvSDNN : isNum(d.hrv) && d.hrv > 0 ? d.hrv : null)))
+  const method = hrvMethod([...win, ...days.filter((d) => d.date === date)])
+  return stats(dropOutliers(win.map((d) => hrvValue(d, method)).filter(isNum)))
 }
 
 export function rhrBaseline(days: WellnessDay[], date: string): Baseline | null {
-  return stats(window30(days, date).map(rhrOf))
+  return stats(dropOutliers(window30(days, date).map(rhrOf).filter(isNum)))
 }
 
 export const hrvZ = (hrv: number, b: Baseline) => (hrv - b.mean) / Math.max(b.sd, 1)
@@ -219,13 +234,28 @@ export interface DayMetrics {
   target: [number, number] | null
   respiration: number | null
   spO2: number | null
+  hrvMethod: HrvMethod | null
+  hrvTrend: HrvTrend | null
+  /** Beitrag je Faktor zur Erholung (gewichteter z-Wert, Summe = Gesamt-z) */
+  factors: RecoveryFactor[]
+  quality: { recovery: QualityInfo; sleep: QualityInfo; strain: QualityInfo }
+}
+
+export interface RecoveryFactor {
+  key: 'hrv' | 'rhr' | 'sleep'
+  label: string
+  weight: number
+  z: number
+  /** w·z / Σw */
+  contribution: number
 }
 
 const Z_CLAMP = 3
 
 export function computeDay(days: WellnessDay[], acts: Activity[], date: string): DayMetrics {
   const w = days.find((d) => d.date === date)
-  const hrv = hrvOf(w)
+  const method = hrvMethod([...window30(days, date), ...(w ? [w] : [])])
+  const hrv = hrvOf(w, method)
   const rhr = rhrOf(w)
   const hrvBase = hrvBaseline(days, date)
   const rhrBase = rhrBaseline(days, date)
@@ -237,27 +267,49 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
   const sleepPct = sleepSecs != null ? sleepPerformance(sleepSecs, need.totalH) : null
 
   let recovery: number | null = null
+  let factors: RecoveryFactor[] = []
   let status: RecoveryStatus
   if (hrv == null && rhr == null) status = 'nodata'
   else if (hz == null && rz == null) status = 'baseline'
   else {
     // fehlende Komponenten → Gewichte renormieren (Basis 50/35/15, ohne Schlaf 60/40)
-    const parts: [number, number][] = []
+    const parts: [RecoveryFactor['key'], string, number, number][] = []
     if (sleepPct != null) {
-      if (hz != null) parts.push([0.5, hz])
-      if (rz != null) parts.push([0.35, rz])
-      parts.push([0.15, sleepZ(sleepPct)])
+      if (hz != null) parts.push(['hrv', 'HRV', 0.5, hz])
+      if (rz != null) parts.push(['rhr', 'Ruhepuls', 0.35, rz])
+      parts.push(['sleep', 'Schlaf', 0.15, sleepZ(sleepPct)])
     } else {
-      if (hz != null) parts.push([0.6, hz])
-      if (rz != null) parts.push([0.4, rz])
+      if (hz != null) parts.push(['hrv', 'HRV', 0.6, hz])
+      if (rz != null) parts.push(['rhr', 'Ruhepuls', 0.4, rz])
     }
-    const wSum = parts.reduce((s, [wt]) => s + wt, 0)
-    const z = parts.reduce((s, [wt, v]) => s + wt * v, 0) / wSum
+    const wSum = parts.reduce((s, p) => s + p[2], 0)
+    factors = parts.map(([key, label, weight, z]) => ({ key, label, weight: weight / wSum, z, contribution: (weight * z) / wSum }))
+    const z = factors.reduce((s, f) => s + f.contribution, 0)
     recovery = recoveryFromZ(z)
     const used = [hz != null ? hrvBase : null, rz != null ? rhrBase : null].filter((b): b is Baseline => b != null)
     status = used.some((b) => b.building) ? 'building' : 'ok'
   }
   const zone = recovery != null ? recoveryZone(recovery) : null
+  const dayActs = acts.filter((a) => a.date === date)
+  const methodNote = method === 'sdnn' ? 'HRV nur als SDNN vorhanden (nicht mit rMSSD vergleichbar)' : null
+  const recQ: [Quality, string | null][] =
+    recovery == null
+      ? [['insufficient', hrv == null && rhr == null ? 'Heute keine HRV und kein Ruhepuls' : 'Noch keine persönliche Baseline (mind. 3 Vortage)']]
+      : [
+          [hz == null ? 'limited' : baselineQuality(hrvBase?.n), hz == null ? 'Keine HRV heute: nur Ruhepuls und Schlaf' : `HRV-Baseline aus ${hrvBase?.n ?? 0} Tagen`],
+          [rz == null ? 'medium' : baselineQuality(rhrBase?.n), rz == null ? 'Kein Ruhepuls heute' : `Ruhepuls-Baseline aus ${rhrBase?.n ?? 0} Tagen`],
+          [sleepPct == null ? 'medium' : 'high', sleepPct == null ? 'Keine Schlafdaten: Schlaf fließt nicht ein' : null],
+          [methodNote ? 'medium' : 'high', methodNote],
+        ]
+  const sleepQ: [Quality, string | null][] = sleepSecs == null
+    ? [['insufficient', 'Keine Schlafdauer für diese Nacht']]
+    : [
+        ['medium', 'Ohne Bett- und Aufstehzeit: keine Schlafeffizienz, keine Schlafphasen'],
+        [days.filter((d) => d.date < date && d.date >= addDaysIso(date, -3) && isNum(d.sleepSecs)).length < 3 ? 'limited' : 'high', 'Schlafschuld: nicht alle 3 Vornächte gemessen'],
+      ]
+  const strainQ: [Quality, string | null][] = dayActs.length === 0
+    ? [['high', null]]
+    : [[dayActs.every((a) => isNum(a.load) || (a.hrZoneSecs?.length ?? 0) > 0) ? 'high' : 'limited', 'Einheit ohne Load und ohne Pulszonen: zählt nicht']]
 
   return {
     date,
@@ -277,5 +329,9 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
     target: zone ? TARGET_STRAIN[zone] : null,
     respiration: w && isNum(w.respiration) ? w.respiration : null,
     spO2: w && isNum(w.spO2) ? w.spO2 : null,
+    hrvMethod: method,
+    hrvTrend: hrvTrend(days, date),
+    factors,
+    quality: { recovery: qualityInfo(recQ), sleep: qualityInfo(sleepQ), strain: qualityInfo(strainQ) },
   }
 }

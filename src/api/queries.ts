@@ -4,7 +4,9 @@ import { isToday } from 'date-fns'
 import { useMemo } from 'react'
 import { useSettings } from '../store/settingsStore'
 import { addDaysIso, computeDay, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
-import { energy, fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type FitnessAge, type FitnessPoints } from '../utils/fitness'
+import { energy, energyParts, fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type EnergyParts, type FitnessAge, type FitnessPoints } from '../utils/fitness'
+import { readiness, type Readiness } from '../utils/readiness'
+import { insights, type Insight } from '../utils/insights'
 import { computeHealthspan, consistencyProxy, MAX_WINDOW, type HealthDay, type HealthspanResult } from '../utils/healthspan'
 import { fetchIntervals, fetchProfile, IntervalsError, isoDay, type SportZones } from './intervals'
 
@@ -97,6 +99,14 @@ export interface BodyMetrics {
   fitAge: FitnessAge | null
   energy: number | null
   points: FitnessPoints | null
+  energyParts: EnergyParts | null
+  eftp: number | null
+  ftp: number | null
+  rampRate: number | null
+  ctl: number | null
+  atl: number | null
+  readinessIcu: number | null
+  sleepQuality: number | null
   /** fehlende Angaben fürs Fitness-Alter */
   missing: string[]
 }
@@ -119,10 +129,29 @@ export function useBody(date: Date): BodyMetrics | null {
     const rhr = rhrs.length ? rhrs.reduce((a, b) => a + b, 0) / rhrs.length : null
     const measured = [...data.wellness].reverse().find((w) => w.date <= day && w.vo2max != null)?.vo2max ?? null
     const maxHr = prof?.maxHr ?? (Math.max(0, ...data.activities.map((a) => a.maxHr ?? 0)) || null)
-    const vo2 = vo2Estimates({ sex, weight, ftp: prof?.ftp ?? null, maxHr, restingHR: rhr, measured })
+    const eftp = [...data.wellness].reverse().find((w) => w.date <= day && w.eftp != null)?.eftp ?? null
+    const vo2 = vo2Estimates({ sex, weight, ftp: eftp ?? prof?.ftp ?? null, ftpLabel: eftp != null ? 'eFTP' : 'FTP', maxHr, restingHR: rhr, measured })
     const missing = [!age && 'Geburtsjahr', vo2.best == null && 'VO2max-Grundlage (FTP + Gewicht oder HFmax)'].filter(Boolean) as string[]
     const awake = isToday(date) ? hoursSinceWake() : 16
-    return { weight, age, sex, vo2, fitAge: fitnessAge(vo2.best, age, sex), energy: energy(m.recovery, m.strain, awake), points: fitnessPoints(data.wellness, day), missing }
+    const w = data.wellness.find((x) => x.date === day)
+    return {
+      weight,
+      age,
+      sex,
+      vo2,
+      fitAge: fitnessAge(vo2.best, age, sex),
+      energy: energy(m.recovery, m.strain, awake),
+      energyParts: energyParts(m.recovery, m.strain, awake),
+      points: fitnessPoints(data.wellness, day),
+      eftp,
+      ftp: prof?.ftp ?? null,
+      rampRate: w?.rampRate ?? null,
+      ctl: w?.ctl ?? null,
+      atl: w?.atl ?? null,
+      readinessIcu: w?.readiness ?? null,
+      sleepQuality: w?.sleepQuality ?? null,
+      missing,
+    }
   }, [data, prof, manual, m, day, date])
 }
 
@@ -182,4 +211,33 @@ export function useSportZones(type: string | null | undefined): SportZones | nul
     const t = type ?? ''
     return list.find((s) => s.types.includes(t)) ?? list.find((s) => s.types.some((x) => t.includes(x) || x.includes(t))) ?? list.find((s) => s.hrZones) ?? list[0]
   }, [data, type])
+}
+
+/** Trainingsbereitschaft (eigenes Modell) */
+export function useReadiness(date: Date): Readiness | null {
+  const { data } = useIntervals()
+  const m = useDayMetrics(date)
+  const day = isoDay(date)
+  return useMemo(() => {
+    if (!data || !m) return null
+    const w = data.wellness.find((x) => x.date === day)
+    const from = addDaysIso(day, -3)
+    const load3 = data.activities.filter((a) => a.date >= from && a.date < day).reduce((s, a) => s + (a.load ?? 0), 0)
+    return readiness({
+      recovery: m.recovery,
+      recoveryQuality: m.quality.recovery.level,
+      hrvStatus: m.hrvTrend?.status ?? null,
+      ctl: w?.ctl ?? null,
+      atl: w?.atl ?? null,
+      load3,
+      sleepDebtH: m.need.debtH,
+    })
+  }, [data, m, day])
+}
+
+/** Hinweise aus Zusammenhängen der letzten 14 Tage */
+export function useInsights(date: Date): Insight[] {
+  const { data } = useIntervals()
+  const series = useSeries(date, 14)
+  return useMemo(() => (data ? insights(series, data.wellness) : []), [data, series])
 }

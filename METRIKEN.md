@@ -1,0 +1,51 @@
+# Fitness Hub – Metriken
+
+Herkunft: **I** = direkt aus Intervals.icu · **B** = aus Messwerten berechnet · **S** = eigenes Modell (Schätzung) · **NA** = nicht verfügbar.
+Datenqualität: Hoch · Mittel · Eingeschränkt · Zu wenig Daten (`src/utils/quality.ts`). Jede Anzeige im Info-Blatt nennt Quelle, Qualität und Gründe.
+
+Grundregeln: Intervals-Werte werden übernommen, nicht neu berechnet (CTL, ATL, Load, Zonen, eFTP, Ramp Rate). Fehlende Werte bleiben `null` und werden nie als Normalwert behandelt. Keine Schlafphasen, kein SpO₂ und keine Atemfrequenz, wenn die Uhr sie nicht liefert.
+
+## Intervals.icu-Felder (src/api/intervals.ts)
+
+| Bereich | Felder |
+|---|---|
+| Wellness `athlete/0/wellness` | hrv (rMSSD), hrvSDNN, restingHR, sleepSecs, sleepScore, sleepQuality (1–4), avgSleepingHR, respiration, spO2, ctl, atl, rampRate, weight, vo2max, steps, bodyFat, readiness, sportInfo[].eftp |
+| Aktivitäten `athlete/0/activities` | type, moving_time, distance, icu_training_load, icu_hr_zone_times, icu_hr_zones, icu_zone_times, icu_power_zones, icu_ftp, average_heartrate, max_heartrate, calories, icu_weighted_avg_watts (NP), icu_average_watts, icu_intensity (IF %), icu_efficiency_factor, total_elevation_gain, average_speed |
+| Profil `athlete/0`, `sport-settings` | Geburtsdatum, Geschlecht, Gewicht, Größe, FTP, LTHR, HFmax, hr_zones/names, power_zones/names |
+
+Abfrage: einmal 185 Tage, Cache 7 Tage im Gerät (react-query Persister). Keine weiteren Abfragen für neue Metriken.
+
+## Metriken
+
+| Metrik | Herkunft | Formel / Definition | Eingaben | Einheit | Literatur / Grundlage | Grenzen | Tests |
+|---|---|---|---|---|---|---|---|
+| CTL (Fitness, Fitnesspunkte) | I | Intervals: exp. Mittel der Load, τ = 42 T. | ctl | Punkte | Banister 1975; Coggan PMC | Load-Modell der Quelle | fitness.test |
+| ATL (Ermüdung) | I | τ = 7 T. | atl | Punkte | wie oben | – | – |
+| TSB (Form) | I | round(CTL) − round(ATL), wie Intervals | ctl, atl | Punkte | wie oben | – | – |
+| Ramp Rate | I | CTL-Änderung pro Woche | rampRate | /Woche | Intervals | – | Hinweis-Test |
+| eFTP | I | Intervals-Schätzung aus Leistungskurve | sportInfo.eftp | W | Intervals | nur Rad | – |
+| Load je Einheit | I | icu_training_load (Power-, HR- oder Pace-TSS je nach Daten) | – | – | Coggan; Intervals | Sportart-abhängig | – |
+| NP, Ø W, IF, EF | I | Intervals | – | W, –, – | Coggan | nur mit Leistungsmesser | – |
+| Zeit in Zonen | I | Intervals, Grenzen aus Sport-Einstellungen | – | s | – | – | – |
+| Strain (0–21) | B | 6,2 · ln(1 + Load/22), max 21; ohne Load aus HF-Zonen (Gewichte 1/2/3,5/5,5/8) | Load, Zonen | – | eigene logarithmische Skala | keine physiol. Validierung | biometricsEngine.test |
+| HRV-Tageswert | I | rMSSD; SDNN nur, wenn im Fenster nie rMSSD vorkommt; nie gemischt | hrv, hrvSDNN | ms | Task Force 1996; Plews 2013 | Messzeit/Gerät | metrics.test |
+| HRV-Baseline | B | 30 Vortage, Ausreißer > 3·MAD·1,4826 entfernt, μ ± σ, ab 3 Tagen, stabil ab 14 | hrv | ms | Plews 2012 | wenig Tage | metrics.test |
+| HRV-Trend | B | Mittel ln(rMSSD) 7 Tage (≥ 4 Werte) vs. 30 Tage davor (≥ 7); Normalbereich μ ± 0,5 σ | hrv | ms | Plews 2012/2013, Buchheit 2014 (SWC) | – | metrics.test |
+| Ruhepuls-Baseline | B | wie HRV, z umgekehrt (niedriger = besser) | restingHR | bpm | Buchheit 2014 | – | biometricsEngine.test |
+| Recovery (1–99 %) | S | z = Σ wᵢ·zᵢ / Σ w; HRV 0,5, Ruhepuls 0,35, Schlaf 0,15 (ohne Schlaf 0,6/0,4); z je ±3 begrenzt; Sigmoid: z 0 → 65 %, +1,5 → 90 %, −1,5 → 30 % | HRV-, RHR-z, Schlafleistung | % | HRV als stärkster Einzelmarker (Plews 2013), RHR ergänzend (Buchheit 2014), Schlaf als Modulator (Fullagar 2015) | Gewichte Expertenschätzung, nicht validiert | biometricsEngine.test, metrics.test |
+| Recovery-Faktoren | B | Beitrag = wᵢ·zᵢ/Σw, Summe = Gesamt-z | – | σ | – | – | metrics.test |
+| Schlafbedarf | S | 8 h + 0,05 h je Strain-Punkt Vortag + ⅓ Schuld, max. 10 h | Strain, Schlaf | h | Hirshkowitz 2015 (7–9 h) | individuelle Unterschiede | biometricsEngine.test |
+| Schlafschuld | B | Σ max(0, Bedarf − Schlaf) der letzten 3 Nächte | sleepSecs | h | Van Dongen 2003 | nur 3 Nächte | biometricsEngine.test |
+| Schlafleistung | B | Schlaf / Bedarf, max 100 % | sleepSecs | % | – | – | biometricsEngine.test |
+| Schlafeffizienz, Schlafphasen | NA | braucht Bettzeit bzw. Phasen; Intervals liefert sie nicht | – | – | – | – | – |
+| Schlafregelmäßigkeit | S | Näherung: Abweichung der Dauer zu 4 Vornächten | sleepSecs | % | Phillips 2017 (SRI, hier nur Näherung) | ohne Uhrzeiten | healthspan.test |
+| Trainingsbereitschaft (0–100) | S | Σ Teilwert·Gewicht: Erholung 0,45, Form 0,2, HRV-Trend 0,15 (unter 25 / normal 60 / über 80), Last 3 T. 0,1, Schlafschuld 0,1; Form = 60 + 2·TSB% (CTL ≥ 15, sonst 60 + 3·TSB); Last = 100 − 40·(Ø3T/CTL − 1); Stufen ≥ 75 / 55 / 35; rote Erholung oder HRV-Trend unter Normal ohne grüne Erholung → höchstens „reduziert“ | s. links | – | Kombination nach Kiviniemi 2007 (HRV-gesteuertes Training), Gabbett 2016 (akute Last) | Gewichte nicht validiert | metrics.test |
+| Energie-Akku (5–100 %) | S | Erholung − 2,5 · Strain − 1,2 · Wachstunden (max 18) | Recovery, Strain, Uhrzeit | % | eigenes Modell | keine Messung | fitness.test, metrics.test |
+| VO₂max | I/S | Uhr, sonst 10,8 · (eFTP/0,78)/kg + 7 (ACSM) bzw. 15,3 · HFmax/HFruhe (Uth 2004) | vo2max, eFTP/FTP, Gewicht, HF | ml/kg/min | ACSM; Uth 2004 | Schätzfehler ca. ±10 % | fitness.test |
+| Fitness-Alter | S | Gompertz-Modell, 9 Marker, κ = 0,71 (Referenz 30 J. = 28,4); Spanne ± (1 + 4·(1 − Sicherheit) + 1,5 bei geschätzter VO₂max) | s. healthspan.ts | Jahre | Gompertz; Kodama 2009; Mandsager 2018 | Kalibrierung eigen | healthspan.test, metrics.test |
+| Hinweise | S | Regeln: HRV-Trend unter Normal (+ ATL ↑ ≥ 3 in 3 T.), 3 Nächte < 85 %, Ruhepuls-z ≤ −1 an 3 Tagen, Ramp Rate > 7, CTL ↑ bei normaler HRV | – | – | Plews 2013; Gabbett 2016 | keine Diagnose | metrics.test |
+| Atemfrequenz, SpO₂ | I/NA | nur Anzeige, wenn geliefert | respiration, spO2 | /min, % | – | – | – |
+
+## Validierung
+
+`npm test`: feste Testdatensätze mit erwarteten Ergebnissen für jede Formel, Grenzfälle (keine Daten, nur SDNN, Ausreißer, wenig Tage, rote Erholung bei guter Form). Tage werden als lokales Datum (YYYY-MM-DD) verarbeitet; Berechnungen sind reine Funktionen und für jedes historische Datum reproduzierbar. Ändert Intervals nachträglich Daten, rechnet die App beim nächsten Abruf alles neu.

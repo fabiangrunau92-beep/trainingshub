@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useDayMetrics, useSeries } from '../api/queries'
 import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
+import { InsightsCard, ReadinessCard, RecoveryFactors } from '../components/Readiness'
 import { Aurora, HeartScene } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { Segmented } from '../components/Segmented'
@@ -22,6 +23,8 @@ export function Recovery() {
   const series = useSeries(date, range)
   const pts = (f: (d: DayMetrics) => number | null, b: (d: DayMetrics) => Baseline | null): TrendPoint[] =>
     series.map((d) => ({ label: short(d.date), value: f(d), band: band(b(d)) }))
+  const hasResp = series.some((d) => d.respiration != null)
+  const hasSpo2 = series.some((d) => d.spO2 != null)
   const col = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
   const statusTxt =
     m?.status === 'building' ? `Baseline im Aufbau (${Math.max(m.hrvBase?.n ?? 0, m.rhrBase?.n ?? 0)}/14 Tage), Wert ist vorläufig.` : m?.status === 'baseline' ? 'Noch zu wenig Vortage für einen Erholungswert.' : m?.status === 'nodata' ? 'Keine Morgenwerte für diesen Tag.' : null
@@ -42,17 +45,31 @@ export function Recovery() {
         <p className="mt-2 text-[11px] text-label">Gewichtung: HRV 50 %, Ruhepuls 35 %, Schlaf 15 % (ohne Schlaf 60/40). σ = Abweichung vom 30-Tage-Normal, Fläche = Normal ± 1 σ.</p>
       </Card>
 
+      <RecoveryFactors />
+      <ReadinessCard />
+      <InsightsCard />
+
       <div className="flex justify-end">
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }]} />
       </div>
 
       <Card title="HRV mit Normalbereich" onClick={() => openInfo('hrv')} action={<Info size={13} className="text-label" aria-hidden />}>
+        {m?.hrvTrend && (
+          <p className="mb-2 text-xs text-label">
+            7-Tage-Schnitt <span className="num text-text">{Math.round(m.hrvTrend.avg7)} ms</span> ·{' '}
+            <span style={{ color: m.hrvTrend.status === 'below' ? colors.recRed : m.hrvTrend.status === 'above' ? colors.recGreen : colors.text }}>
+              {m.hrvTrend.status === 'below' ? 'unter' : m.hrvTrend.status === 'above' ? 'über' : 'im'} Normalbereich
+            </span>{' '}
+            ({Math.round(m.hrvTrend.low)}–{Math.round(m.hrvTrend.high)} ms){m.hrvMethod === 'sdnn' ? ' · SDNN' : ' · rMSSD'}
+          </p>
+        )}
         <TrendChart data={pts((d) => d.hrv, (d) => d.hrvBase)} color={colors.recGreen} unit="ms" />
       </Card>
       <Card title="Ruhepuls mit Normalbereich" onClick={() => openInfo('rhr')} action={<Info size={13} className="text-label" aria-hidden />}>
         <TrendChart data={pts((d) => d.restingHR, (d) => d.rhrBase)} color={colors.recRed} unit="bpm" />
       </Card>
-      <div className="grid grid-cols-2 gap-3">
+      {!hasResp && !hasSpo2 && <p className="px-1 text-xs text-label">Atemfrequenz und SpO2: nicht verfügbar, deine Uhr überträgt sie nicht an Intervals.icu.</p>}
+      <div className={`grid grid-cols-2 gap-3 ${hasResp || hasSpo2 ? '' : 'hidden'}`}>
         <Card title="Atemfrequenz" onClick={() => openInfo('resp')} action={<Info size={13} className="text-label" aria-hidden />}>
           <p className="num text-2xl">{m?.respiration != null ? m.respiration.toFixed(1).replace('.', ',') : '–'}<span className="ml-1 text-xs font-normal text-label">/min</span></p>
           <TrendChart data={pts((d) => d.respiration, () => null)} color={colors.strain2} unit="/min" height={90} />

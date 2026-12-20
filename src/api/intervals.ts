@@ -44,6 +44,14 @@ type Raw = Record<string, unknown>
 const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const s = (v: unknown): string => (typeof v === 'string' ? v : '')
 
+/** sportInfo: [{ type: 'Ride', eftp, … }] → eFTP fürs Rad (sonst erster Eintrag mit eFTP) */
+function rideEftp(v: unknown): number | null {
+  if (!Array.isArray(v)) return null
+  const rows = v as { type?: unknown; eftp?: unknown }[]
+  const ride = rows.find((x) => x?.type === 'Ride' && n(x.eftp) != null) ?? rows.find((x) => n(x?.eftp) != null)
+  return ride ? n(ride.eftp) : null
+}
+
 export function toWellness(r: Raw): WellnessDay | null {
   const date = s(r.id).slice(0, 10)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null
@@ -62,6 +70,11 @@ export function toWellness(r: Raw): WellnessDay | null {
     vo2max: n(r.vo2max),
     steps: n(r.steps),
     bodyFat: n(r.bodyFat),
+    sleepQuality: n(r.sleepQuality),
+    avgSleepingHR: n(r.avgSleepingHR),
+    readiness: n(r.readiness),
+    rampRate: n(r.rampRate),
+    eftp: rideEftp(r.sportInfo),
   }
 }
 
@@ -100,6 +113,12 @@ export function toActivity(r: Raw): Activity | null {
     avgHr: n(r.average_heartrate),
     maxHr: n(r.max_heartrate),
     kcal: n(r.calories),
+    np: n(r.icu_weighted_avg_watts),
+    avgWatts: n(r.icu_average_watts) ?? n(r.average_watts),
+    intensity: n(r.icu_intensity),
+    ef: n(r.icu_efficiency_factor),
+    elevationM: n(r.total_elevation_gain),
+    avgSpeed: n(r.average_speed),
   }
 }
 

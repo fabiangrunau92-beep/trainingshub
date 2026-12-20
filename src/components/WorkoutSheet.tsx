@@ -7,6 +7,12 @@ import { activityLoad, strainFromLoad } from '../utils/biometricsEngine'
 import { ZoneBars } from './ZoneBars'
 import { Sheet } from './Sheet'
 
+const de2 = (v: number) => v.toFixed(2).replace('.', ',')
+const pace = (mps: number) => {
+  const sec = Math.round(1000 / mps)
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+}
+
 export function WorkoutSheet() {
   const { workoutId, openWorkout } = useUi()
   const { data } = useIntervals()
@@ -26,6 +32,14 @@ export function WorkoutSheet() {
         ['Max Puls', a.maxHr ? `${Math.round(a.maxHr)} bpm` : '–'],
         ['Kalorien', a.kcal ? `${Math.round(a.kcal)} kcal` : '–'],
         ['Start', a.start.slice(11, 16)],
+        ...(([
+          a.avgSpeed ? (['Tempo', /Run|Walk|Hike/.test(a.type) ? `${pace(a.avgSpeed)} /km` : `${de1(a.avgSpeed * 3.6)} km/h`] as [string, string]) : null,
+          a.elevationM ? (['Höhenmeter', `${Math.round(a.elevationM)} m`] as [string, string]) : null,
+          a.avgWatts ? (['Ø Leistung', `${Math.round(a.avgWatts)} W`] as [string, string]) : null,
+          a.np ? (['Normalized Power', `${Math.round(a.np)} W`] as [string, string]) : null,
+          a.intensity ? (['Intensität (IF)', de2(a.intensity / 100)] as [string, string]) : null,
+          a.ef ? (['Efficiency Factor', de2(a.ef)] as [string, string]) : null,
+        ] as ([string, string] | null)[]).filter((x): x is [string, string] => x != null)),
       ]
     : []
   return (

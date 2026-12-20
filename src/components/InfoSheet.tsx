@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
-import { useBody, useDayMetrics } from '../api/queries'
+import { useBody, useDayMetrics, useReadiness } from '../api/queries'
+import { LEVEL_LABEL, type Readiness } from '../utils/readiness'
+import { QUALITY_LABEL, SOURCE_LABEL, type QualityInfo, type Source } from '../utils/quality'
 import { de1, hm, hoursDe } from '../lib/format'
 import { useUi, type InfoKey, type TabId } from '../store/uiStore'
 import { colors, recoveryColor } from '../theme/tokens'
@@ -17,16 +19,20 @@ interface Info {
   facts: [string, string][]
   text: string[]
   tab?: TabId
+  source: Source
+  quality?: QualityInfo
 }
 
 const f0 = (v: number | null | undefined, u = '') => (v == null ? '–' : `${Math.round(v)}${u}`)
 const zTxt = (z: number | null) => (z == null ? '–' : `${z >= 0 ? '+' : '−'}${de1(Math.abs(z))} σ`)
 
-function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
+function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readiness | null): Info {
   const rc = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
   switch (k) {
     case 'recovery':
       return {
+        source: 'S',
+        quality: m?.quality.recovery,
         title: 'Erholung',
         art: <HeartScene color={rc} />,
         value: f0(m?.recovery),
@@ -47,6 +53,8 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
       }
     case 'sleep':
       return {
+        source: 'B',
+        quality: m?.quality.sleep,
         title: 'Schlafleistung',
         art: <MoonScene />,
         value: f0(m?.sleepPct),
@@ -57,6 +65,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
           ['Bedarf', m ? hoursDe(m.need.totalH) : '–'],
           ['davon Belastung gestern', m ? hoursDe(m.need.strainH) : '–'],
           ['davon Schlafschuld', m ? hoursDe(m.need.debtH) : '–'],
+          ['Schlafqualität (Uhr)', b?.sleepQuality != null ? ['', 'sehr gut', 'gut', 'mäßig', 'schlecht'][b.sleepQuality] ?? '–' : 'nicht geliefert'],
         ],
         text: [
           'Schlafleistung = geschlafene Zeit geteilt durch deinen Bedarf, höchstens 100 %.',
@@ -67,6 +76,8 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
       }
     case 'strain':
       return {
+        source: 'B',
+        quality: m?.quality.strain,
         title: 'Belastung (Strain)',
         art: <FlameScene />,
         value: m ? de1(m.strain) : '–',
@@ -85,6 +96,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
       }
     case 'hrv':
       return {
+        source: m?.hrv != null ? 'I' : 'NA',
         title: 'Herzfrequenzvariabilität',
         art: <HeartScene color={colors.recGreen} />,
         value: f0(m?.hrv),
@@ -93,15 +105,19 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
         facts: [
           ['Dein Normal (30 T.)', m?.hrvBase ? `${f0(m.hrvBase.mean)} ± ${f0(m.hrvBase.sd)} ms` : '–'],
           ['Abweichung', zTxt(m?.hrvZ ?? null)],
+          ['Messmethode', m?.hrvMethod === 'sdnn' ? 'SDNN (nicht mit rMSSD vergleichbar)' : m?.hrvMethod === 'rmssd' ? 'rMSSD' : '–'],
+          ['7-Tage-Schnitt', m?.hrvTrend ? `${f0(m.hrvTrend.avg7)} ms (${m.hrvTrend.status === 'below' ? 'unter' : m.hrvTrend.status === 'above' ? 'über' : 'im'} Normalbereich ${f0(m.hrvTrend.low)}–${f0(m.hrvTrend.high)})` : 'braucht mehr Messtage'],
         ],
         text: [
           'Die HRV misst die Schwankung zwischen zwei Herzschlägen in Ruhe (rMSSD, im Schlaf gemessen). Ein ausgeruhtes Nervensystem schwankt mehr.',
           'Wichtig ist nicht der absolute Wert, sondern der Vergleich mit deinem eigenen Normal. Deutlich unter Normal deutet auf Stress, Krankheit, Alkohol oder zu wenig Erholung hin.',
+          'Der 7-Tage-Schnitt (aus ln rMSSD) ist aussagekräftiger als ein einzelner Tag. Der Normalbereich ist dein 30-Tage-Mittel ± 0,5 Standardabweichungen; Ausreißer werden vorher entfernt.',
         ],
         tab: 'recovery',
       }
     case 'rhr':
       return {
+        source: 'I',
         title: 'Ruhepuls',
         art: <HeartScene color={colors.recRed} />,
         value: f0(m?.restingHR),
@@ -119,6 +135,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
       }
     case 'resp':
       return {
+        source: m?.respiration != null ? 'I' : 'NA',
         title: 'Atemfrequenz',
         art: <MoonScene />,
         value: m?.respiration != null ? de1(m.respiration) : '–',
@@ -130,6 +147,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
       }
     case 'spo2':
       return {
+        source: m?.spO2 != null ? 'I' : 'NA',
         title: 'Sauerstoffsättigung',
         art: <HeartScene color={colors.sleep} />,
         value: f0(m?.spO2),
@@ -141,6 +159,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
       }
     case 'sleepDur':
       return {
+        source: 'I',
         title: 'Schlafdauer',
         art: <MoonScene />,
         value: hm(m?.sleepSecs),
@@ -152,32 +171,37 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
       }
     case 'energy':
       return {
+        source: 'S',
+        quality: m?.quality.recovery,
         title: 'Energie-Akku',
         art: <BatteryScene level={b?.energy ?? null} size={120} />,
         value: f0(b?.energy),
         unit: '%',
         color: colors.recGreen,
         facts: [
-          ['Start am Morgen', f0(m?.recovery, ' %')],
-          ['Abzug Belastung', m ? `− ${Math.round(2.5 * m.strain)} %` : '–'],
+          ['Start am Morgen (Erholung)', f0(b?.energyParts?.start, ' %')],
+          ['Abzug Belastung', b?.energyParts ? `− ${Math.round(-b.energyParts.strain)} %` : '–'],
+          ['Abzug wache Stunden', b?.energyParts ? `− ${Math.round(-b.energyParts.awake)} %` : '–'],
         ],
         text: [
-          'Eigene Schätzung, kein Messwert der Uhr. Intervals.icu überträgt keine Body Battery von Garmin, deshalb berechnet die App einen ähnlichen Wert.',
+          'Modellbasierte Schätzung, keine Messung deiner Energiereserven. Intervals.icu liefert dafür keinen Wert, deshalb rechnet die App selbst. Ohne Erholungswert (HRV/Ruhepuls) gibt es keinen Akku.',
           'Der Akku startet morgens mit deiner Erholung. Jeder Strain-Punkt zieht 2,5 % ab, jede wache Stunde 1,2 %. Für vergangene Tage siehst du den Stand am Abend.',
         ],
       }
     case 'weight':
       return {
+        source: b?.weight != null ? 'I' : 'NA',
         title: 'Gewicht',
         art: <SummitScene size={110} progress={0.5} />,
         value: b?.weight != null ? de1(b.weight) : '–',
         unit: 'kg',
         color: colors.text,
         facts: [['Quelle', 'letzte Messung in Intervals.icu, sonst Profil oder eigene Angabe']],
-        text: ['Das Gewicht geht in die VO2max-Schätzung aus der Radleistung und damit ins Fitness-Alter ein. Fehlt es, kannst du es im Coach-Tab unter Einstellungen eintragen.'],
+        text: ['Das Gewicht geht in die VO2max-Schätzung aus der Radleistung und damit ins Fitness-Alter ein. Fehlt es, kannst du es in den Einstellungen unter Profil eintragen.'],
       }
     case 'fitAge':
       return {
+        source: b?.fitAge ? 'S' : 'NA',
         title: 'Fitness-Alter',
         art: <AgeBadge size={110} />,
         value: b?.fitAge ? String(b.fitAge.fitnessAge) : '–',
@@ -186,7 +210,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
         facts: b?.fitAge
           ? [
               ['Echtes Alter', `${b.fitAge.age} Jahre`],
-              ['VO2max', `${de1(b.vo2.best ?? 0)} ml/kg/min`],
+              ['VO2max', `${de1(b.vo2.best ?? 0)} ml/kg/min (${b.vo2.list.some((e) => e.key === 'watch') ? 'gemessen' : 'geschätzt'})`],
               ['Schnitt für dein Alter', `${de1(b.fitAge.norm)} ml/kg/min`],
               ['Perzentil', `${b.fitAge.percentile}.`],
               ...b.vo2.list.map((e) => [e.name, `${de1(e.value)} · ${e.formula}`] as [string, string]),
@@ -197,8 +221,27 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
           'Die VO2max kommt von der Uhr, sonst aus FTP und Gewicht oder aus maximalem Puls und Ruhepuls. Am meisten bewegen es Ausdauertraining, Ruhepuls und Körpergewicht.',
         ],
       }
+    case 'readiness':
+      return {
+        title: 'Trainingsbereitschaft',
+        source: r ? 'S' : 'NA',
+        quality: r?.quality,
+        art: <FlameScene />,
+        value: f0(r?.score),
+        unit: '/ 100',
+        color: r ? (r.level === 'high' ? colors.recGreen : r.level === 'normal' ? colors.strain : r.level === 'reduced' ? colors.recYellow : colors.recRed) : colors.label,
+        facts: r ? [['Einschätzung', LEVEL_LABEL[r.level]], ...r.parts.map((p) => [`${p.label} (${Math.round(p.weight * 100)} %)`, `${p.score} / 100`] as [string, string])] : [['Es fehlt', 'Erholungswert (HRV oder Ruhepuls)']],
+        text: [
+          'Schätzt, ob heute eher eine intensive, normale oder lockere Einheit passt. Eigene Berechnung, keine Diagnose.',
+          'Gewichtung: Erholung 45 %, Form aus Intervals (CTL − ATL) 20 %, HRV-Trend 15 %, Last der letzten 3 Tage 10 %, Schlafschuld 10 %. Fehlt ein Teil, werden die anderen hochgerechnet.',
+          'Bei roter Erholung, oder wenn der HRV-Trend unter deinem Normalbereich liegt und die Erholung nicht grün ist, zeigt die App nie „intensiv“ oder „normal“, auch wenn die Form gut ist.',
+          'Stufen: ab 75 intensiv möglich, 55–74 normal, 35–54 reduziert, darunter Regeneration.',
+        ],
+        tab: 'recovery',
+      }
     case 'points':
       return {
+        source: 'I',
         title: 'Fitnesspunkte',
         art: <SummitScene size={120} progress={b?.points ? b.points.points / Math.max(1, b.points.peak) : 0.5} />,
         value: f0(b?.points?.points),
@@ -210,6 +253,11 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
               ['Seit 7 Tagen', `${b.points.week != null && b.points.week >= 0 ? '+' : ''}${b.points.week ?? '–'}`],
               ['In 7 Tagen ohne Training', String(b.points.restIn7)],
               ['Hoch (42 T.)', String(b.points.peak)],
+              ['Ermüdung (ATL)', f0(b.atl)],
+              ['Form (CTL − ATL)', b.ctl != null && b.atl != null ? String(Math.round(b.ctl) - Math.round(b.atl)) : '–'],
+              ['Ramp Rate', b.rampRate != null ? `${de1(b.rampRate)} / Woche` : '–'],
+              ['eFTP (Rad)', b.eftp != null ? `${Math.round(b.eftp)} W` : '–'],
+              ['FTP (Einstellung)', b.ftp != null ? `${Math.round(b.ftp)} W` : '–'],
             ]
           : [],
         text: [
@@ -225,7 +273,8 @@ export function InfoSheet() {
   const { info, openInfo, date, setTab } = useUi()
   const m = useDayMetrics(date)
   const b = useBody(date)
-  const i = info ? build(info, m, b) : null
+  const r = useReadiness(date)
+  const i = info ? build(info, m, b, r) : null
   return (
     <Sheet open={!!i} onClose={() => openInfo(null)} title={i?.title ?? ''}>
       {i && (
@@ -237,6 +286,17 @@ export function InfoSheet() {
               {i.unit && <span className="ml-1.5 text-base font-medium text-label">{i.unit}</span>}
             </p>
           </div>
+          <div className="mb-3 flex flex-wrap gap-1.5 text-xs">
+            <span className="rounded-full border border-line px-2.5 py-1 text-label">Quelle: {SOURCE_LABEL[i.source]}</span>
+            {i.quality && <span className="rounded-full border border-line px-2.5 py-1 text-label">Datenqualität: {QUALITY_LABEL[i.quality.level]}</span>}
+          </div>
+          {i.quality && i.quality.reasons.length > 0 && (
+            <ul className="mb-3 list-disc space-y-0.5 pl-5 text-xs text-label">
+              {i.quality.reasons.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          )}
           {i.facts.length > 0 && (
             <dl className="mb-4 divide-y divide-line rounded-xl border border-line">
               {i.facts.map(([k, v]) => (
