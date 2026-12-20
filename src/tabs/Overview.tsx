@@ -33,7 +33,7 @@ function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
       style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 10 : undefined }}
       className={`relative ${size === 'full' ? 'col-span-2' : 'col-span-1'}`}
     >
-      <div className={edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}>
+      <div className={`h-full [&>*]:h-full ${edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}`}>
         <def.Comp />
       </div>
       {edit && (
@@ -119,7 +119,7 @@ export function Overview() {
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
         <SortableContext items={widgets.map((w) => w.id)} strategy={rectSortingStrategy}>
-          <div className={`grid grid-flow-row-dense grid-cols-2 ${gap}`}>
+          <div className={`grid grid-flow-row-dense grid-cols-2 md:grid-cols-4 ${gap}`}>
             {widgets.map((w) => (
               <Tile key={w.id} w={w} edit={edit} />
             ))}

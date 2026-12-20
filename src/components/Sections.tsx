@@ -42,10 +42,12 @@ export function Sections({ page, title, items }: { page: string; title: string; 
   const hidden = layout?.hidden ?? []
   return (
     <>
-      {ids.filter((id) => !hidden.includes(id)).map((id) => (
-        <div key={id}>{byId[id].node}</div>
-      ))}
-      <button type="button" onClick={() => (tick(), setOpen(true))} className="mx-auto flex min-h-10 items-center gap-1.5 rounded-md border border-line px-4 text-xs text-label">
+      <div className="space-y-3 md:block md:columns-2 md:gap-4 md:space-y-0 [&>div]:md:mb-4 [&>div]:md:break-inside-avoid">
+        {ids.filter((id) => !hidden.includes(id)).map((id) => (
+          <div key={id}>{byId[id].node}</div>
+        ))}
+      </div>
+      <button type="button" onClick={() => (tick(), setOpen(true))} className="mx-auto mt-3 flex min-h-10 items-center gap-1.5 rounded-md border border-line px-4 text-xs text-label">
         <SlidersHorizontal size={13} aria-hidden /> Seite anpassen
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={`${title} anpassen`}>

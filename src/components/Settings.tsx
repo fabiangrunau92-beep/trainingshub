@@ -37,7 +37,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   if (active !== title) return null
   return (
     <section className="mb-4">
-      <h2 className="mb-1.5 flex items-center gap-2 px-1 text-[11px] font-semibold tracking-wide text-label uppercase">
+      <h2 className="mb-1.5 flex items-center gap-2 px-1 text-xs font-semibold tracking-wide text-label uppercase">
         <span className="grid h-5 w-5 place-items-center rounded-md" style={{ background: c + '26', color: c }}>
           <I size={12} aria-hidden />
         </span>
@@ -54,7 +54,7 @@ function Row({ label, hint, children, onClick }: { label: string; hint?: string;
     <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`flex min-h-12 w-full items-center gap-3 px-3.5 py-2 text-left ${onClick ? 'active:bg-line/60' : ''}`}>
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-medium">{label}</span>
-        {hint && <span className="block text-[10.5px] leading-snug text-label">{hint}</span>}
+        {hint && <span className="block text-[11.5px] leading-snug text-label">{hint}</span>}
       </span>
       {children}
       {onClick && !children && <ChevronRight size={18} className="text-label" />}
@@ -94,7 +94,7 @@ export function SettingsPage() {
   const { settingsOpen, setSettingsOpen, setHomeEditOpen, notify } = useUi()
   const [widgetsOpen, setWidgetsOpen] = useState(true)
   const [sec, setSec] = useState('Profil')
-  const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag } = useSettings()
+  const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()
   const { data: prof } = useProfile()
   const file = useRef<HTMLInputElement>(null)
   const [keyEdit, setKeyEdit] = useState(false)
@@ -145,7 +145,7 @@ export function SettingsPage() {
           data-noswipe
         >
           <header className="pt-safe sticky top-0 z-10 border-b border-line bg-bg/90 backdrop-blur-md">
-            <div className="mx-auto flex h-14 max-w-xl items-center px-2">
+            <div className="mx-auto flex h-14 max-w-xl md:max-w-4xl items-center px-2">
               <button type="button" onClick={() => setSettingsOpen(false)} className="grid h-11 w-11 place-items-center rounded-full active:bg-line" aria-label="Zurück">
                 <ChevronLeft size={22} />
               </button>
@@ -154,7 +154,7 @@ export function SettingsPage() {
             </div>
           </header>
 
-          <div className="pb-safe mx-auto flex max-w-xl gap-3 px-2 py-3">
+          <div className="pb-safe mx-auto flex max-w-xl gap-3 md:max-w-4xl md:gap-6 px-2 py-3">
             <nav className="sticky top-16 w-[122px] shrink-0 self-start" aria-label="Einstellungsbereiche">
               {Object.entries(SEC).map(([k, [I, c]]) => (
                 <button
@@ -162,7 +162,7 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => (tick(), setSec(k))}
                   aria-current={sec === k ? 'page' : undefined}
-                  className={`mb-0.5 flex min-h-10 w-full items-center gap-1.5 rounded-md px-1.5 text-left text-[11.5px] ${sec === k ? 'bg-card font-semibold text-text' : 'text-label'}`}
+                  className={`mb-0.5 flex min-h-10 w-full items-center gap-1.5 rounded-md px-1.5 text-left text-xs ${sec === k ? 'bg-card font-semibold text-text' : 'text-label'}`}
                 >
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded" style={{ background: c + (sec === k ? '40' : '1f'), color: c }}>
                     <I size={13} aria-hidden />
@@ -185,7 +185,7 @@ export function SettingsPage() {
               </motion.div>
               <div className="min-w-0">
               <p className="text-base font-semibold">{name || 'Dein Profil'}</p>
-              <p className="text-[11px] leading-snug text-label">{[age && `${age} Jahre`, sex === 'F' ? 'weiblich' : 'männlich', apiKey ? 'mit Intervals.icu verbunden' : 'nicht verbunden'].filter(Boolean).join(' · ')}</p>
+              <p className="text-xs leading-snug text-label">{[age && `${age} Jahre`, sex === 'F' ? 'weiblich' : 'männlich', apiKey ? 'mit Intervals.icu verbunden' : 'nicht verbunden'].filter(Boolean).join(' · ')}</p>
               </div>
             </div>
             )}
@@ -267,6 +267,35 @@ export function SettingsPage() {
               <Row label="Glaube" hint="Verse, Lumos Gedanken, Segen, Stille, Dankbarkeit">
                 <Toggle on={verses} onChange={(v) => setFlag('verses', v)} label="Glaube" />
               </Row>
+              <Row label="Schriftgröße">
+                <Segmented label="Schriftgröße" value={textScale} onChange={(v) => setPref('textScale', v)} options={[{ v: 1, t: 'A' }, { v: 1.08, t: 'A+' }, { v: 1.16, t: 'A++' }]} />
+              </Row>
+              <Row label="Bild-Kopfzeilen" hint="Illustration mit Maskottchen oben auf jeder Seite">
+                <Toggle on={heroes} onChange={(v) => setFlag('heroes', v)} label="Bild-Kopfzeilen" />
+              </Row>
+              <Row label="Maskottchen" hint="Tagesgedanke und Analyse">
+                <Toggle on={lumo} onChange={(v) => setFlag('lumo', v)} label="Maskottchen" />
+              </Row>
+              {lumo && (
+                <Row label="Name des Maskottchens">
+                  <input
+                    defaultValue={lumoName}
+                    maxLength={14}
+                    aria-label="Name des Maskottchens"
+                    onBlur={(e) => setPref('lumoName', e.target.value.trim() || 'Lumo')}
+                    className="min-h-10 w-28 rounded-md border border-line bg-bg px-2 text-right text-sm outline-none focus:border-text"
+                  />
+                </Row>
+              )}
+              <Row label="Start-Reiter" hint="welche Seite beim Öffnen kommt">
+                <select value={startTab} onChange={(e) => setPref('startTab', e.target.value as typeof startTab)} className="min-h-10 rounded-md border border-line bg-bg px-2 text-sm" aria-label="Start-Reiter">
+                  <option value="overview">Heute</option>
+                  <option value="sleep">Schlaf</option>
+                  <option value="recovery">Erholung</option>
+                  <option value="strain">Training</option>
+                  <option value="age">Fitness</option>
+                </select>
+              </Row>
             </Section>
 
             <Section title="Widgets">
@@ -321,12 +350,12 @@ export function SettingsPage() {
               <a href={APK_URL} target="_blank" rel="noreferrer" className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2 active:bg-line/60">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-medium">App-Datei (APK) herunterladen</span>
-                  <span className="block text-[10.5px] leading-snug text-label">immer die neueste Version · nur bei neuen Widgets/nativen Teilen nötig</span>
+                  <span className="block text-[11.5px] leading-snug text-label">immer die neueste Version · nur bei neuen Widgets/nativen Teilen nötig</span>
                 </span>
                 <Download size={18} className="text-label" />
               </a>
             </Section>
-            <p className="px-2 pb-6 text-center text-[11px] text-label">Fitness Hub · eigene Berechnungen, keine medizinische Beratung.</p>
+            <p className="px-2 pb-6 text-center text-xs text-label">Fitness Hub · eigene Berechnungen, keine medizinische Beratung.</p>
             </div>
             </ActiveSec.Provider>
           </div>

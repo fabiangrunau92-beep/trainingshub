@@ -288,7 +288,7 @@ export function InfoSheet() {
               {i.unit && <span className="ml-1.5 text-base font-medium text-label">{i.unit}</span>}
             </p>
           </div>
-          <p className="mb-3 text-center text-[11px] text-label">
+          <p className="mb-3 text-center text-xs text-label">
             {SOURCE_LABEL[i.source]}
             {i.quality && i.quality.level !== 'high' ? ` · Daten ${QUALITY_LABEL[i.quality.level].toLowerCase()}` : ''}
           </p>
@@ -305,7 +305,7 @@ export function InfoSheet() {
                         {sc ? (
                           <>
                             {sc[1]}
-                            <span className="text-[10px] font-medium text-label">/100</span>
+                            <span className="text-[11px] font-medium text-label">/100</span>
                           </>
                         ) : (
                           v

@@ -7,14 +7,14 @@ const SKY: Record<SceneMood, [string, string, string]> = {
   dawn: ['#2b3a55', '#c98b6b', '#e8c39e'],
   day: ['#3c6e91', '#7fa9c4', '#cfe0ea'],
   dusk: ['#2a2540', '#7a4e6b', '#d58a6a'],
-  night: ['#05070d', '#0f1a2e', '#1d2b45'],
+  night: ['#101a38', '#1f2f5c', '#3a4f86'],
   rest: ['#1b2a2a', '#4d6b62', '#a9c2b0'],
 }
 const HILLS: Record<SceneMood, [string, string, string]> = {
   dawn: ['#3d4a5c', '#2a3443', '#1a212c'],
   day: ['#4f6f5e', '#3c5849', '#2a4034'],
   dusk: ['#3d3148', '#2b2335', '#1b1622'],
-  night: ['#141c2b', '#0d1320', '#080c15'],
+  night: ['#26365e', '#1a2748', '#121c36'],
   rest: ['#3f5a50', '#2e443c', '#1f302a'],
 }
 

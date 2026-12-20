@@ -44,7 +44,7 @@ function Row({ k, v, date, top }: { k: string; v: string; date?: string; top?: b
     <li className="grid grid-cols-[1fr_auto_4.2rem] items-baseline gap-2 text-sm">
       <span className="text-label">{k}</span>
       <span className="num" style={top ? { color: '#E3B05F' } : undefined}>{v}</span>
-      <span className="text-right text-[10px] text-label">{date ? dmy(date) : ''}</span>
+      <span className="text-right text-[11px] text-label">{date ? dmy(date) : ''}</span>
     </li>
   )
 }
@@ -77,14 +77,14 @@ export function Records() {
           <div className="flex items-center gap-3">
             <Trophy size={40} style={{ color: '#E3B05F' }} aria-hidden />
             <div className="flex-1">
-              <p className="text-[10px] font-bold tracking-[0.2em]" style={{ color: '#E3B05F' }}>HÖCHSTE FITNESSFORM</p>
+              <p className="text-[11px] font-bold tracking-[0.2em]" style={{ color: '#E3B05F' }}>HÖCHSTE FITNESSFORM</p>
               <p className="num text-2xl">{peak.v.toFixed(1).replace('.', ',')} <span className="text-xs text-label">Punkte · {dmy(peak.date)}</span></p>
               {rec.form.now != null && (
                 <>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
                     <div className="h-full rounded-full" style={{ width: `${Math.min(100, (rec.form.now / peak.v) * 100)}%`, background: '#E3B05F' }} />
                   </div>
-                  <p className="mt-0.5 text-[11px] text-label">Jetzt {Math.round((rec.form.now / peak.v) * 100)} % davon</p>
+                  <p className="mt-0.5 text-xs text-label">Jetzt {Math.round((rec.form.now / peak.v) * 100)} % davon</p>
                 </>
               )}
             </div>
@@ -99,11 +99,11 @@ export function Records() {
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl border border-line p-2">
             <p className="num text-lg">{v}</p>
-            <p className="text-[10px] text-label">{k}</p>
+            <p className="text-[11px] text-label">{k}</p>
           </div>
         ))}
       </div>
-      {rec.totals.since && <p className="-mt-1 text-center text-[10px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
+      {rec.totals.since && <p className="-mt-1 text-center text-[11px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
       {powRows.length > 0 && (
         <Card title="Rad · Leistung" action={<Medal size={14} style={{ color: colors.strain }} aria-hidden />}>
           <ul className="space-y-1.5">

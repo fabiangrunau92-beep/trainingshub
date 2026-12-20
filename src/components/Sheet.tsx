@@ -19,7 +19,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="card pb-safe mx-auto max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-b-none"
+            className="card pb-safe mx-auto max-h-[88vh] w-full max-w-xl overflow-y-auto md:max-w-2xl rounded-b-none"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}

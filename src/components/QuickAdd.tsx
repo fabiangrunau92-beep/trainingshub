@@ -38,7 +38,7 @@ export function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void
             <button key={t} type="button" onClick={() => (tick(), go())} className="flex min-h-20 flex-col items-start gap-1 rounded-xl border border-line p-3 text-left active:bg-line">
               <Icon size={18} className="text-label" />
               <span className="text-sm font-semibold">{t}</span>
-              <span className="text-[11px] text-label">{d}</span>
+              <span className="text-xs text-label">{d}</span>
             </button>
           ))}
         </div>
@@ -46,7 +46,7 @@ export function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void
       {mode === 'weight' && (
         <div className="flex flex-col items-center gap-2 py-4">
           <WeightField big />
-          <p className="text-[11px] text-label">Intervals</p>
+          <p className="text-xs text-label">Intervals</p>
         </div>
       )}
       {mode === 'feel' && <Feel onDone={close} />}

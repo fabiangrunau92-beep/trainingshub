@@ -42,7 +42,7 @@ export function BottomNav() {
   const { tab, setTab } = useUi()
   return (
     <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-bg/90 backdrop-blur-xl" aria-label="Hauptnavigation">
-      <div role="tablist" className="mx-auto grid h-[3.75rem] max-w-xl grid-cols-5 px-1">
+      <div role="tablist" className="mx-auto grid h-[3.75rem] max-w-xl md:max-w-3xl grid-cols-5 px-1">
         {TABS.map(({ id, label, color }) => {
           const active = tab === id
           return (
@@ -65,7 +65,7 @@ export function BottomNav() {
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke={active ? color : colors.label} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className="relative mt-1.5" aria-hidden>
                 {G[id]}
               </svg>
-              <span className="relative text-[10px] font-medium" style={{ color: active ? colors.text : colors.label }}>
+              <span className="relative text-[11px] font-medium" style={{ color: active ? colors.text : colors.label }}>
                 {label}
               </span>
             </button>

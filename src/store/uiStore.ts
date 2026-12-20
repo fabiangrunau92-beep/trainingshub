@@ -38,8 +38,18 @@ interface UiState {
   resetDate: () => void
 }
 
+/** Start-Reiter aus den Einstellungen (persistiert in fh-settings) */
+function startTab(): TabId {
+  try {
+    const t = JSON.parse(localStorage.getItem('fh-settings') ?? '{}')?.state?.startTab
+    return ['overview', 'sleep', 'recovery', 'strain', 'age'].includes(t) ? t : 'overview'
+  } catch {
+    return 'overview'
+  }
+}
+
 export const useUi = create<UiState>((set) => ({
-  tab: 'overview',
+  tab: startTab(),
   tabDir: 0,
   date: startOfDay(new Date()),
   notice: null,

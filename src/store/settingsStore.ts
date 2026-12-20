@@ -11,7 +11,18 @@ interface SettingsState {
   haptics: boolean
   reduceMotion: boolean
   verses: boolean
-  setFlag: (k: 'haptics' | 'reduceMotion' | 'verses', v: boolean) => void
+  /** illustrierte Seitenköpfe */
+  heroes: boolean
+  /** Maskottchen anzeigen */
+  lumo: boolean
+  setFlag: (k: 'haptics' | 'reduceMotion' | 'verses' | 'heroes' | 'lumo', v: boolean) => void
+  /** Name des Maskottchens */
+  lumoName: string
+  /** Schriftgröße der ganzen App */
+  textScale: 1 | 1.08 | 1.16
+  /** Reiter beim Start */
+  startTab: 'overview' | 'sleep' | 'recovery' | 'strain' | 'age'
+  setPref: <K extends 'lumoName' | 'textScale' | 'startTab'>(k: K, v: SettingsState[K]) => void
   theme: 'dark' | 'light' | 'system'
   setTheme: (t: 'dark' | 'light' | 'system') => void
   /** Weckzeit je Wochentag (0 = So … 6 = Sa), 'HH:MM'; leer = frei/ausschlafen */
@@ -44,6 +55,12 @@ export const useSettings = create<SettingsState>()(
       haptics: true,
       reduceMotion: false,
       verses: true,
+      heroes: true,
+      lumo: true,
+      lumoName: 'Lumo',
+      textScale: 1,
+      startTab: 'overview',
+      setPref: (k, v) => set({ [k]: v } as Partial<SettingsState>),
       theme: 'dark',
       wake: ['', '06:00', '06:00', '06:00', '06:00', '06:00', ''],
       widgetKinds: {},

@@ -19,13 +19,13 @@ function Item({ w }: { w: WidgetItem }) {
       </button>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{def.title}</span>
-        <span className="block truncate text-[11px] text-label">{def.desc}</span>
+        <span className="block truncate text-xs text-label">{def.desc}</span>
       </span>
       <button
         type="button"
         disabled={!canResize}
         onClick={() => (tick(), resize(w.id))}
-        className="min-h-9 rounded-lg border border-line px-2 text-[11px] font-semibold disabled:opacity-30"
+        className="min-h-9 rounded-lg border border-line px-2 text-xs font-semibold disabled:opacity-30"
         aria-label={`Größe von ${def.title}: ${w.size === 'half' ? 'halbe Breite' : 'volle Breite'}`}
       >
         {(def.sizes.includes(w.size) ? w.size : def.sizes[0]) === 'half' ? '½' : '1/1'}
@@ -95,7 +95,7 @@ export function HomeEditor() {
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-semibold">{WIDGETS[id].title}</span>
-                    <span className="block truncate text-[10px] text-label">{WIDGETS[id].desc}</span>
+                    <span className="block truncate text-[11px] text-label">{WIDGETS[id].desc}</span>
                   </span>
                 </button>
               ))}
@@ -120,7 +120,7 @@ export function HomeEditor() {
               <button key={s.k} type="button" role="switch" aria-checked={on} onClick={() => (tick(), setPref(s.k, !on as never))} className="flex min-h-14 w-full items-center gap-3 px-3 text-left">
                 <span className="flex-1">
                   <span className="block text-sm">{s.t}</span>
-                  <span className="block text-[11px] text-label">{s.d}</span>
+                  <span className="block text-xs text-label">{s.d}</span>
                 </span>
                 <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-rec-green' : 'bg-line'}`}>
                   <span className="absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all" style={{ left: on ? 22 : 2 }} />

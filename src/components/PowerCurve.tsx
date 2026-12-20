@@ -54,7 +54,7 @@ export function PowerCurveCard({ weight }: { weight: number | null }) {
             </LineChart>
           </ResponsiveContainer>
         </div>
-        <p className="mt-1 flex gap-3 text-[10px] text-label">
+        <p className="mt-1 flex gap-3 text-[11px] text-label">
           <span style={{ color: colors.strain }}>━ 42 T.</span>
           <span style={{ color: colors.strain2 }}>━ 1 Jahr</span>
           <span>━ Gesamt</span>
@@ -76,9 +76,9 @@ export function PowerCurveCard({ weight }: { weight: number | null }) {
                 <span className="text-label">{l}</span>
                 <span className="num">
                   {b ? `${Math.round(b.w)} W` : '–'}
-                  {b && weight ? <span className="ml-1 text-[10px] text-label">{(b.w / weight).toFixed(1).replace('.', ',')} W/kg</span> : null}
+                  {b && weight ? <span className="ml-1 text-[11px] text-label">{(b.w / weight).toFixed(1).replace('.', ',')} W/kg</span> : null}
                 </span>
-                <span className="text-right text-[10px] text-label">
+                <span className="text-right text-[11px] text-label">
                   {a ? `${a.date.slice(8, 10)}.${a.date.slice(5, 7)}.${a.date.slice(2, 4)}` : ''}
                   {b && now ? ` · jetzt ${Math.round((now.w / b.w) * 100)} %` : ''}
                 </span>
@@ -86,7 +86,7 @@ export function PowerCurveCard({ weight }: { weight: number | null }) {
             )
           })}
         </ul>
-        <p className="mt-2 text-[10px] text-label">Intervals</p>
+        <p className="mt-2 text-[11px] text-label">Intervals</p>
       </Card>
     </>
   )

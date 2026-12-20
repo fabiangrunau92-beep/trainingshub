@@ -52,10 +52,10 @@ function SleepBankCard({ b }: { b: SleepBank }) {
           const ok = n.deltaH != null && n.deltaH >= -0.25
           return (
             <div key={n.date} className="flex flex-col items-center gap-1">
-              <div className="grid h-8 w-8 place-items-center rounded-full text-[10px] font-semibold" style={{ background: n.deltaH == null ? 'var(--color-line)' : ok ? colors.recGreen + '33' : PINK + '33', color: n.deltaH == null ? undefined : ok ? colors.recGreen : PINK }}>
+              <div className="grid h-8 w-8 place-items-center rounded-full text-[11px] font-semibold" style={{ background: n.deltaH == null ? 'var(--color-line)' : ok ? colors.recGreen + '33' : PINK + '33', color: n.deltaH == null ? undefined : ok ? colors.recGreen : PINK }}>
                 {n.sleepH != null ? hm(n.sleepH * 3600) : '–'}
               </div>
-              <span className="text-[9px] text-label">{WDS[new Date(n.date + 'T12:00:00Z').getUTCDay()]}</span>
+              <span className="text-[10px] text-label">{WDS[new Date(n.date + 'T12:00:00Z').getUTCDay()]}</span>
             </div>
           )
         })}

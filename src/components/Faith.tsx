@@ -41,7 +41,7 @@ export function BlessingTile() {
       </svg>
       <p className="label">{evening ? 'Abendsegen' : 'Morgensegen'}</p>
       <p className={`relative mt-1 font-serif text-[13px] leading-snug italic ${open ? '' : 'line-clamp-3'}`}>{txt}</p>
-      <p className="mt-1 text-[10px] text-label">Martin Luther</p>
+      <p className="mt-1 text-[11px] text-label">Martin Luther</p>
     </button>
   )
 }
@@ -66,14 +66,14 @@ export function PsalmTile() {
     <button type="button" onClick={() => (tick(), setOpen(!open))} className="card h-full w-full p-3.5 text-left">
       <div className="flex items-baseline justify-between">
         <p className="label">Psalm der Woche</p>
-        <p className="text-[11px] text-label">Psalm {n}</p>
+        <p className="text-xs text-label">Psalm {n}</p>
       </div>
       <div className="mt-1 space-y-1 font-serif text-[13px] leading-snug italic">
         {lines.map((l, i) => (
           <p key={i}>{l}</p>
         ))}
       </div>
-      <p className="mt-1 text-[10px] text-label">{open ? (ps.n > ps.v.length ? `… ${ps.n} Verse – weiterlesen in der Bibel` : '') : 'antippen zum Weiterlesen'}</p>
+      <p className="mt-1 text-[11px] text-label">{open ? (ps.n > ps.v.length ? `… ${ps.n} Verse – weiterlesen in der Bibel` : '') : 'antippen zum Weiterlesen'}</p>
     </button>
   )
 }
@@ -91,7 +91,7 @@ export function GratitudeTile() {
     <div className="card h-full p-3.5">
       <div className="flex items-baseline justify-between">
         <p className="label">Dankbar für …</p>
-        {n > 0 && <p className="text-[11px] text-label">{n} Tage in Folge</p>}
+        {n > 0 && <p className="text-xs text-label">{n} Tage in Folge</p>}
       </div>
       {today.map((x, i) => (
         <p key={i} className="mt-1 text-sm">• {x.t}</p>
@@ -110,7 +110,7 @@ export function GratitudeTile() {
         <input value={t} onChange={(e) => setT(e.target.value)} placeholder="heute …" className="min-h-9 min-w-0 flex-1 rounded-lg border border-line bg-transparent px-2 text-sm" aria-label="Wofür bist du dankbar?" />
         <button type="submit" className="min-h-9 rounded-lg bg-text px-3 text-xs font-semibold text-bg">+</button>
       </form>
-      <p className="mt-1 text-[10px] text-label">„Seid dankbar in allen Dingen.“ 1. Thess. 5,18</p>
+      <p className="mt-1 text-[11px] text-label">„Seid dankbar in allen Dingen.“ 1. Thess. 5,18</p>
     </div>
   )
 }
@@ -160,7 +160,7 @@ export function StilleSheet({ open, onClose }: { open: boolean; onClose: () => v
           />
           <div className="relative px-6 text-center">
             <p className="font-serif text-base italic">{!run ? p.inn + ' ' + p.out : phase === 'in' ? p.inn : p.out}</p>
-            <p className="mt-1 text-[11px] text-label">{run ? (phase === 'in' ? 'einatmen' : 'ausatmen') + ` · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : p.src}</p>
+            <p className="mt-1 text-xs text-label">{run ? (phase === 'in' ? 'einatmen' : 'ausatmen') + ` · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : p.src}</p>
           </div>
         </div>
         {!run && (
@@ -176,7 +176,7 @@ export function StilleSheet({ open, onClose }: { open: boolean; onClose: () => v
               <button type="button" onClick={() => setPi((pi + 1) % BREATH_PRAYERS.length)} className="min-h-10 rounded-xl border border-line px-4 text-sm">anderes Gebet</button>
               <button type="button" onClick={() => (tick(), setRun(true))} className="min-h-10 rounded-xl bg-text px-6 text-sm font-semibold text-bg">Beginnen</button>
             </div>
-            <p className="px-4 text-center text-[11px] text-label">Langsames Atmen (≈ 6/min) beruhigt das Nervensystem und hebt die HRV.</p>
+            <p className="px-4 text-center text-xs text-label">Langsames Atmen (≈ 6/min) beruhigt das Nervensystem und hebt die HRV.</p>
           </>
         )}
       </div>
@@ -201,7 +201,7 @@ export function StilleTile() {
         </svg>
         <p className="label">Stille-Minute</p>
         <p className="mt-1 text-sm">Atemgebet</p>
-        <p className="text-[11px] text-label">{week ? `${week} min diese Woche` : 'Seid stille und erkennet …'}</p>
+        <p className="text-xs text-label">{week ? `${week} min diese Woche` : 'Seid stille und erkennet …'}</p>
       </button>
       <StilleSheet open={open} onClose={() => setOpen(false)} />
     </>

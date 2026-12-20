@@ -24,6 +24,7 @@ import { Fitness } from './tabs/Fitness'
 import { Recovery } from './tabs/Recovery'
 import { Sleep } from './tabs/Sleep'
 import { Strain } from './tabs/Strain'
+import { PageHero, type HeroId } from './components/PageHero'
 import { easeOutExpo } from './theme/tokens'
 
 const SCREENS: Record<TabId, () => React.JSX.Element> = {
@@ -50,7 +51,12 @@ export default function App() {
   const tabDir = useUi((s) => s.tabDir)
   const showWeek = useHome((s) => s.prefs.weekStrip)
   const reduceMotion = useSettings((s) => s.reduceMotion)
+  const heroes = useSettings((s) => s.heroes)
+  const textScale = useSettings((s) => s.textScale)
   const theme = useSettings((s) => s.theme)
+  useEffect(() => {
+    ;(document.getElementById('root') as HTMLElement & { style: { zoom: string } }).style.zoom = String(textScale)
+  }, [textScale])
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: light)')
     const apply = () => document.documentElement.classList.toggle('light', theme === 'light' || (theme === 'system' && mq.matches))
@@ -105,7 +111,7 @@ export default function App() {
       <Header syncing={syncing} lastSync={lastSync} onRefresh={refresh} />
       <main className="h-full pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(env(safe-area-inset-bottom)+4rem)]">
         <PullToRefresh onRefresh={refresh}>
-          <div className="mx-auto max-w-xl px-3 py-3">
+          <div className="mx-auto max-w-xl px-3 py-3 md:max-w-6xl md:px-6">
             {(!hasKey || errCode === 'badkey') && <ApiKeyCard hint={errCode === 'badkey' ? errorText.badkey : undefined} />}
             {showWeek && <WeekStrip />}
             <AnimatePresence mode="wait" initial={false}>
@@ -118,10 +124,11 @@ export default function App() {
                 exit={{ opacity: 0, x: tabDir * -40 }}
                 transition={{ duration: 0.28, ease: easeOutExpo }}
               >
-                {INTRO[tab] && (
+                {INTRO[tab] && heroes && <PageHero id={tab as HeroId} title={INTRO[tab]![0]} sub={INTRO[tab]![1]} />}
+                {INTRO[tab] && !heroes && (
                   <div className="mb-3 px-1">
-                    <h1 className="text-xl font-bold tracking-tight">{INTRO[tab]![0]}</h1>
-                    <p className="text-[11px] leading-snug text-label">{INTRO[tab]![1]}</p>
+                    <h1 className="text-2xl font-bold tracking-tight">{INTRO[tab]![0]}</h1>
+                    <p className="text-[13px] leading-snug text-label">{INTRO[tab]![1]}</p>
                   </div>
                 )}
                 <Screen />

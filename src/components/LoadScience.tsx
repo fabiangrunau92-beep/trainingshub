@@ -27,22 +27,22 @@ export function LoadScience({ len }: { len: number }) {
     <Card title="Trainingssteuerung">
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-xl border border-line px-1 py-2">
-          <p className="text-[10px] text-label">Akut : Chronisch</p>
+          <p className="text-[11px] text-label">Akut : Chronisch</p>
           <p className="num text-lg" style={{ color: a ? ACWR_COL[a.zone] : colors.label }}>{a ? d2(a.ratio) : '–'}</p>
-          <p className="text-[10px] text-label">{a ? ACWR_TXT[a.zone] : '28 T. nötig'}</p>
+          <p className="text-[11px] text-label">{a ? ACWR_TXT[a.zone] : '28 T. nötig'}</p>
         </div>
         <div className="rounded-xl border border-line px-1 py-2">
-          <p className="text-[10px] text-label">Monotonie</p>
+          <p className="text-[11px] text-label">Monotonie</p>
           <p className="num text-lg" style={{ color: m && m.monotony > 2 ? colors.recYellow : colors.text }}>{m ? d2(Math.min(m.monotony, 9.99)) : '–'}</p>
-          <p className="text-[10px] text-label">{m ? (m.monotony > 2 ? 'zu gleichförmig' : 'abwechslungsreich') : 'kein Training'}</p>
+          <p className="text-[11px] text-label">{m ? (m.monotony > 2 ? 'zu gleichförmig' : 'abwechslungsreich') : 'kein Training'}</p>
         </div>
         <div className="rounded-xl border border-line px-1 py-2">
-          <p className="text-[10px] text-label">Wochen-Strain</p>
+          <p className="text-[11px] text-label">Wochen-Strain</p>
           <p className="num text-lg">{m ? m.strain : '–'}</p>
-          <p className="text-[10px] text-label">Last × Monotonie</p>
+          <p className="text-[11px] text-label">Last × Monotonie</p>
         </div>
       </div>
-      <p className="mt-3 mb-1 text-[11px] text-label">
+      <p className="mt-3 mb-1 text-xs text-label">
         Intensität ({d.totalH.toFixed(1).replace('.', ',')} h){d.model !== 'zu wenig Daten' ? ` · ${d.model}` : ''}
       </p>
       {d.model !== 'zu wenig Daten' ? (
@@ -52,12 +52,12 @@ export function LoadScience({ len }: { len: number }) {
             <div style={{ width: `${d.mid * 100}%`, background: colors.recYellow }} />
             <div style={{ width: `${d.high * 100}%`, background: colors.recRed }} />
           </div>
-          <p className="mt-1 text-[11px] text-label">
+          <p className="mt-1 text-xs text-label">
             locker {Math.round(d.low * 100)} % · mittel {Math.round(d.mid * 100)} % · hart {Math.round(d.high * 100)} %{d.pi != null ? ` · PI ${d2(d.pi)}` : ''}
           </p>
         </>
       ) : (
-        <p className="text-[11px] text-label">–</p>
+        <p className="text-xs text-label">–</p>
       )}
     </Card>
   )

@@ -60,7 +60,7 @@ export function WorkoutSheet() {
           <dl className="mb-4 grid grid-cols-3 gap-1.5">
             {stats.filter(([, v]) => v !== '–').map(([k, v]) => (
               <div key={k} className="rounded-lg border border-line px-2 py-1.5">
-                <dt className="truncate text-[10px] text-label">{k}</dt>
+                <dt className="truncate text-[11px] text-label">{k}</dt>
                 <dd className="num text-sm">{v}</dd>
               </div>
             ))}
@@ -69,7 +69,7 @@ export function WorkoutSheet() {
             <div className="mb-4 rounded-lg border border-line p-3">
               <div className="mb-2 flex items-baseline justify-between">
                 <h3 className="label">Vergleich</h3>
-                <span className="text-[10px] text-label">mit Ø der letzten {cmp.n} {typeDe(a.type)}-Einheiten</span>
+                <span className="text-[11px] text-label">mit Ø der letzten {cmp.n} {typeDe(a.type)}-Einheiten</span>
               </div>
               {cmp.headline && <p className="mb-2 text-[13px] font-semibold">{cmp.headline}</p>}
               <ul className="space-y-1.5">
@@ -77,7 +77,7 @@ export function WorkoutSheet() {
                   const c = i.good === true ? colors.recGreen : i.good === false ? colors.recRed : colors.strain
                   const w = Math.min(50, Math.abs(i.rel) * 100)
                   return (
-                    <li key={i.k} className="grid grid-cols-[76px_1fr_52px] items-center gap-2 text-[11px]">
+                    <li key={i.k} className="grid grid-cols-[76px_1fr_52px] items-center gap-2 text-xs">
                       <span className="text-label">{i.label}</span>
                       <span className="relative h-1.5 rounded-sm bg-line">
                         <span className="absolute top-[-2px] left-1/2 h-[10px] w-px bg-label/70" />
@@ -107,7 +107,7 @@ export function WorkoutSheet() {
               Pulsdaten lückenhaft – Watt-Zonen nutzen.
             </p>
           )}
-          <p className="mt-2 text-[10px] text-label">Intervals</p>
+          <p className="mt-2 text-[11px] text-label">Intervals</p>
         </>
       )}
     </Sheet>

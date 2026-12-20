@@ -49,7 +49,7 @@ export function RunAnalysis() {
             <p className="text-xs text-label">
               VDOT <span className="num text-lg text-text">{f1(r.best.v)}</span>
             </p>
-            <p className="text-[10px] text-label">
+            <p className="text-[11px] text-label">
               aus {f1((r.best.act.distanceM ?? 0) / 1000)} km in {clockS(r.best.act.durationSec ?? 0)} · {dm(r.best.act.date)}
             </p>
           </div>
@@ -66,12 +66,12 @@ export function RunAnalysis() {
             })}
           </div>
           {tandaM && (
-            <p className="mt-2 text-[11px] leading-snug text-label">
+            <p className="mt-2 text-xs leading-snug text-label">
               Marathon nach Umfang (Tanda): <span className="num text-text">{clockS(tandaM)}</span> bei Ø {f1(r.km8)} km/Woche.
               {r.longest < 25 && ` Längster Lauf zuletzt ${f1(r.longest)} km – für den Marathon zählt vor allem der lange Lauf.`}
             </p>
           )}
-          <p className="mt-1 text-[10px] text-label">Daniels/Gilbert-Äquivalenz · Quelle: Intervals</p>
+          <p className="mt-1 text-[11px] text-label">Daniels/Gilbert-Äquivalenz · Quelle: Intervals</p>
         </Card>
       )}
       {avgSpm != null && avgM != null && (
@@ -79,22 +79,22 @@ export function RunAnalysis() {
           <div className="grid grid-cols-3 gap-2 text-center">
             <div>
               <p className="num text-xl">{Math.round(avgSpm)}</p>
-              <p className="text-[10px] text-label">Schritte/min</p>
+              <p className="text-[11px] text-label">Schritte/min</p>
             </div>
             <div>
               <p className="num text-xl">{f2(avgM)}</p>
-              <p className="text-[10px] text-label">m Schrittlänge</p>
+              <p className="text-[11px] text-label">m Schrittlänge</p>
             </div>
             <div>
               <p className="num text-xl">{paceS(last8.reduce((s, x) => s + x.pace, 0) / last8.length)}</p>
-              <p className="text-[10px] text-label">Ø Pace /km</p>
+              <p className="text-[11px] text-label">Ø Pace /km</p>
             </div>
           </div>
           <div className="mt-2">
             <Sparkline values={r.strides.map((x) => x.m)} color={colors.strain} height={32} />
-            <p className="text-[10px] text-label">Schrittlänge der letzten {r.strides.length} Läufe</p>
+            <p className="text-[11px] text-label">Schrittlänge der letzten {r.strides.length} Läufe</p>
           </div>
-          <p className="mt-2 text-[11px] leading-snug text-label">
+          <p className="mt-2 text-xs leading-snug text-label">
             {avgSpm < 160
               ? 'Kadenz eher niedrig. +5 % Schrittfrequenz senkt die Stoßbelastung an Knie und Hüfte (Heiderscheit 2011).'
               : avgSpm > 185
@@ -123,7 +123,7 @@ export function RideAnalysis() {
   }
   return (
     <Card title="Fahrzeiten">
-      <p className="mb-2 text-[11px] text-label">
+      <p className="mb-2 text-xs text-label">
         <span className="num text-text">{ftp} W</span> eFTP · <span className="num text-text">{f1(kg)} kg</span> ·{' '}
         <span className="num text-text">{f2(ftp / kg)} W/kg</span>
       </p>
@@ -140,12 +140,12 @@ export function RideAnalysis() {
           )
         })}
       </div>
-      <label className="mt-2 flex items-center gap-2 text-[11px] text-label">
+      <label className="mt-2 flex items-center gap-2 text-xs text-label">
         Rad
         <input type="range" min={6} max={14} step={0.5} value={bike} onChange={(e) => setBike(Number(e.target.value))} className="flex-1 accent-current" aria-label="Radgewicht" />
         <span className="num w-10 text-right text-text">{f1(bike)} kg</span>
       </label>
-      <p className="mt-1 text-[10px] leading-snug text-label">Energiebilanz (Roll-, Luftwiderstand, Höhe), Leistung je Dauer 0,95 − 0,13·ln(h) × eFTP, ohne Wind und Pausen.</p>
+      <p className="mt-1 text-[11px] leading-snug text-label">Energiebilanz (Roll-, Luftwiderstand, Höhe), Leistung je Dauer 0,95 − 0,13·ln(h) × eFTP, ohne Wind und Pausen.</p>
     </Card>
   )
 }

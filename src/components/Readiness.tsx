@@ -60,7 +60,7 @@ export function RecoveryFactors() {
           )
         })}
       </ul>
-      {m.quality.recovery.reasons.length > 0 && <p className="mt-3 text-[11px] text-label">{m.quality.recovery.reasons.join(' · ')}</p>}
+      {m.quality.recovery.reasons.length > 0 && <p className="mt-3 text-xs text-label">{m.quality.recovery.reasons.join(' · ')}</p>}
     </Card>
   )
 }

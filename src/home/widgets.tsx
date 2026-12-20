@@ -73,7 +73,7 @@ function MetricTile({ title, info, value, fmt, unit, f, color, better }: { title
         {value != null && unit && <span className="text-xs text-label">{unit}</span>}
       </div>
       {showDeltas && (
-        <p className="mb-1 text-[11px]" style={{ color: good == null ? colors.label : good ? colors.recGreen : colors.recRed }}>
+        <p className="mb-1 text-xs" style={{ color: good == null ? colors.label : good ? colors.recGreen : colors.recRed }}>
           {delta == null ? 'kein Vergleich' : flat ? '± 0 vs. Ø 30 T.' : `${delta > 0 ? '+' : '−'}${String(Math.abs(Math.round(delta * 10) / 10)).replace('.', ',')} vs. Ø 30 T.`}
         </p>
       )}
@@ -183,7 +183,7 @@ function VerseTile() {
       <Landscape mood={mood} />
       <div className="relative flex h-full flex-col justify-end p-3.5 pt-8">
         <p className="font-serif text-[13px] leading-snug italic text-white drop-shadow">„{v.t}“</p>
-        <p className="mt-1 text-[11px] text-white/70">{v.ref}{v.kind === 'sabbath' ? ' · Ruhetag' : ''}</p>
+        <p className="mt-1 text-xs text-white/70">{v.ref}{v.kind === 'sabbath' ? ' · Ruhetag' : ''}</p>
       </div>
     </div>
   )
@@ -208,7 +208,7 @@ function Week() {
         {items.map(([k, v, c]) => (
           <div key={k}>
             <p className="num text-base" style={{ color: c }}>{v}</p>
-            <p className="text-[10px] leading-tight text-label">{k}</p>
+            <p className="text-[11px] leading-tight text-label">{k}</p>
           </div>
         ))}
       </div>
@@ -226,7 +226,7 @@ function Energy() {
         <span className="num text-2xl">{b?.energy != null ? <CountUp value={b.energy} format={pct} /> : '–'}</span>
         <BatteryScene level={b?.energy ?? null} size={56} />
       </div>
-      <p className="mt-1 text-[11px] text-label">{isTodaySelected(date) ? 'jetzt' : 'am Abend'}</p>
+      <p className="mt-1 text-xs text-label">{isTodaySelected(date) ? 'jetzt' : 'am Abend'}</p>
     </Card>
   )
 }
@@ -243,7 +243,7 @@ function Points() {
         <span className="num text-2xl">{b?.points ? <CountUp value={b.points.points} format={de1} /> : '–'}</span>
         <SummitScene size={60} progress={b?.points ? b.points.points / Math.max(1, b.points.peak) : 0.5} />
       </div>
-      <p className="mt-1 text-[11px]" style={{ color: b?.points && b.points.earned7 > 0 ? colors.recGreen : colors.label }}>
+      <p className="mt-1 text-xs" style={{ color: b?.points && b.points.earned7 > 0 ? colors.recGreen : colors.label }}>
         {b?.points ? `+${de1(b.points.earned7)} gesammelt · ${b.points.week == null ? '' : `${b.points.week >= 0 ? '+' : '−'}${de1(Math.abs(b.points.week))} netto`}` : '–'}
       </p>
       <Sparkline values={ctl} color={colors.strain2} height={22} />
@@ -262,7 +262,7 @@ function FitAge() {
         <span className="num text-2xl">{h ? <CountUp value={h.fitnessAge} format={de1} /> : '–'}</span>
         <AgeBadge size={48} />
       </div>
-      <p className="mt-1 text-[11px]" style={{ color: !h ? colors.label : younger ? colors.recGreen : colors.recRed }}>
+      <p className="mt-1 text-xs" style={{ color: !h ? colors.label : younger ? colors.recGreen : colors.recRed }}>
         {h ? `${de1(Math.abs(h.ageDelta))} J. ${younger ? 'jünger' : 'älter'} · Tempo ${de1(h.paceOfAging)}x${h.status === 'INSUFFICIENT_DATA' ? ' · vorläufig' : ''}` : 'Geburtsjahr fehlt'}
       </p>
     </Card>
@@ -296,7 +296,7 @@ function Steps() {
         <Ring progress={v != null ? Math.min(1, v / goal) : null} color={colors.recGreen} value={v != null ? `${Math.round((v / goal) * 100)}%` : '–'} label="" size={64} stroke={6} />
         <div>
           <p className="num text-xl">{v != null ? <CountUp value={v} format={(x) => Math.round(x).toLocaleString('de-DE')} /> : '–'}</p>
-          <p className="text-[11px] text-label">Ziel {goal.toLocaleString('de-DE')}</p>
+          <p className="text-xs text-label">Ziel {goal.toLocaleString('de-DE')}</p>
         </div>
       </div>
     </Card>
@@ -313,7 +313,7 @@ function SleepNeed() {
         <MoonScene size={70} />
         <div>
           <p className="num text-xl">{m ? hoursDe(m.need.totalH) : '–'}</p>
-          <p className="text-[11px] text-label">{m ? `+${hoursDe(m.need.strainH)} Belastung · +${hoursDe(m.need.debtH)} Schuld` : ''}{goal ? ` · dein Ziel ${de1(goal)} h` : ''}</p>
+          <p className="text-xs text-label">{m ? `+${hoursDe(m.need.strainH)} Belastung · +${hoursDe(m.need.debtH)} Schuld` : ''}{goal ? ` · dein Ziel ${de1(goal)} h` : ''}</p>
         </div>
       </div>
     </Card>
@@ -329,7 +329,7 @@ function Form() {
   return (
     <Card title="Form (TSB)" className="h-full">
       <p className="num text-2xl" style={{ color: c }}>{tsb != null ? Math.round(tsb) : '–'}</p>
-      <p className="text-[11px] text-label">{label} · Fitness {w?.ctl != null ? Math.round(w.ctl) : '–'} / Ermüdung {w?.atl != null ? Math.round(w.atl) : '–'}</p>
+      <p className="text-xs text-label">{label} · Fitness {w?.ctl != null ? Math.round(w.ctl) : '–'} / Ermüdung {w?.atl != null ? Math.round(w.atl) : '–'}</p>
     </Card>
   )
 }
@@ -347,11 +347,11 @@ function StrainChart() {
               <motion.div className="w-3/5 rounded-t" style={{ background: colors.strain }} initial={{ height: 0 }} animate={{ height: `${(d.strain / max) * 100}%` }} transition={{ delay: i * 0.05 }} />
               {d.recovery != null && <span className="absolute h-2 w-2 rounded-full" style={{ bottom: `${d.recovery * 0.8}%`, background: recoveryColor(d.recovery) }} />}
             </div>
-            <span className="text-[9px] text-label">{d.date.slice(8, 10)}.</span>
+            <span className="text-[10px] text-label">{d.date.slice(8, 10)}.</span>
           </div>
         ))}
       </div>
-      <p className="mt-1 text-[10px] text-label">Balken = Strain · Punkt = Erholung</p>
+      <p className="mt-1 text-[11px] text-label">Balken = Strain · Punkt = Erholung</p>
     </Card>
   )
 }
@@ -366,7 +366,7 @@ function Journal() {
       {e ? (
         <>
           <p className="text-sm">{e.feeling ? ['Erschöpft', 'Müde', 'Okay', 'Gut', 'Top'][e.feeling - 1] : 'kein Check-in'}{e.stress ? ` · Stress ${e.stress}/5` : ''}</p>
-          <p className="text-[11px] text-label">{tags.length ? tags.join(', ') : 'keine Gewohnheiten markiert'}</p>
+          <p className="text-xs text-label">{tags.length ? tags.join(', ') : 'keine Gewohnheiten markiert'}</p>
           {e.note && <p className="mt-1 line-clamp-2 text-xs text-text/80">{e.note}</p>}
         </>
       ) : (
@@ -453,7 +453,7 @@ function LeagueTile() {
       <div className="min-w-0">
         <p className="label">Liga · Gesamtfitness</p>
         <p className="text-sm leading-tight font-bold">{now.name}</p>
-        <p className="num text-[11px] text-label">{Math.round(now.score)} / 100</p>
+        <p className="num text-xs text-label">{Math.round(now.score)} / 100</p>
       </div>
     </button>
   )
@@ -472,7 +472,7 @@ function PeakTile() {
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full" style={{ width: `${Math.min(100, (now / peak.v) * 100)}%`, background: '#E3B05F' }} />
       </div>
-      <p className="mt-0.5 text-[10px] text-label">jetzt {Math.round((now / peak.v) * 100)} % · {peak.date.slice(8, 10)}.{peak.date.slice(5, 7)}.{peak.date.slice(2, 4)}</p>
+      <p className="mt-0.5 text-[11px] text-label">jetzt {Math.round((now / peak.v) * 100)} % · {peak.date.slice(8, 10)}.{peak.date.slice(5, 7)}.{peak.date.slice(2, 4)}</p>
     </div>
   )
 }

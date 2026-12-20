@@ -85,7 +85,7 @@ function PositionBar({ meta, value, value30 }: { meta: Meta; value: number | nul
           />
         )}
       </div>
-      <div className="mt-1 flex justify-between text-[10px] text-label">
+      <div className="mt-1 flex justify-between text-[11px] text-label">
         <span>{meta.zones[0].label}</span>
         {zone && <span className="font-semibold" style={{ color: TONE[zone.tone] }}>{zone.label}</span>}
         <span>{meta.zones[meta.zones.length - 1].label}</span>
@@ -196,7 +196,7 @@ export function FitnessAge() {
             <div className="text-left">
               <p className="label">Alterungstempo</p>
               <p className="num text-2xl">{de1(h.paceOfAging)}x</p>
-              <p className="max-w-36 text-[11px] text-label">
+              <p className="max-w-36 text-xs text-label">
                 {h.paceOfAging < 0 ? 'Du wirst biologisch jünger.' : h.paceOfAging < 1 ? 'Langsamer als die Zeit.' : h.paceOfAging <= 1.05 ? 'Im Takt der Zeit.' : 'Schneller als die Zeit.'}
               </p>
             </div>

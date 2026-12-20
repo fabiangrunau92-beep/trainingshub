@@ -26,7 +26,7 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
 
   return (
     <header className="pt-safe fixed inset-x-0 top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md">
-      <div className="mx-auto grid h-14 max-w-xl grid-cols-[1fr_auto_1fr] items-center px-2">
+      <div className="mx-auto grid h-14 max-w-xl md:max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-2">
         {/* Links: Status-Badge */}
         <button
           type="button"
@@ -42,8 +42,8 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
             {syncing && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rec-green" />}
           </span>
           <span className="flex flex-col items-start leading-none">
-            <span className="label text-[10px] whitespace-nowrap text-text">Fitness Hub</span>
-            <span className="num mt-0.5 text-[10px] font-medium text-label">
+            <span className="label text-[11px] whitespace-nowrap text-text">Fitness Hub</span>
+            <span className="num mt-0.5 text-[11px] font-medium text-label">
               {syncing ? 'Sync …' : lastSync ? format(lastSync, 'HH:mm') : 'offline'}
             </span>
           </span>

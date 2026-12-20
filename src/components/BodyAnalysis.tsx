@@ -45,17 +45,17 @@ export function BodyAnalysis() {
             <li key={i.k} className="grid grid-cols-[1fr_auto_52px] items-baseline gap-x-1.5 py-1.5">
               <span className="text-[13px] text-label">
                 {i.k}
-                {i.sub && <span className="block text-[10px]">{i.sub}</span>}
+                {i.sub && <span className="block text-[11px]">{i.sub}</span>}
               </span>
               <span className="num text-right text-sm" style={{ color: c }}>
                 {i.n}
               </span>
-              <span className="text-[10px] text-label">{i.u}</span>
+              <span className="text-[11px] text-label">{i.u}</span>
             </li>
           )
         })}
       </ul>
-      <p className="mt-2 text-[10px] text-label">Berechnet aus Intervals</p>
+      <p className="mt-2 text-[11px] text-label">Berechnet aus Intervals</p>
     </Card>
   )
 }

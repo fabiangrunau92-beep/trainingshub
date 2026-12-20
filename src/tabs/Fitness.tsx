@@ -45,13 +45,13 @@ function Kpi({ k, v, prev, unit = '' }: { k: string; v: number | null; prev?: nu
   const delta = v != null && prev != null && prev > 0 ? (v - prev) / prev : null
   return (
     <div className="rounded-xl border border-line px-2 py-2">
-      <p className="text-[10px] text-label">{k}</p>
+      <p className="text-[11px] text-label">{k}</p>
       <p className="num text-base">
         {v != null ? d1(v) : '–'}
-        <span className="ml-0.5 text-[10px] text-label">{unit}</span>
+        <span className="ml-0.5 text-[11px] text-label">{unit}</span>
       </p>
       {delta != null && Math.abs(delta) >= 0.01 && (
-        <p className="text-[10px]" style={{ color: delta > 0 ? colors.recGreen : colors.recRed }}>
+        <p className="text-[11px]" style={{ color: delta > 0 ? colors.recGreen : colors.recRed }}>
           {delta > 0 ? '+' : '−'}
           {Math.round(Math.abs(delta) * 100)} %
         </p>
@@ -106,7 +106,7 @@ export function SportView({ sport }: { sport: SportId }) {
             <div style={{ width: `${s.dist.mid * 100}%`, background: colors.recYellow }} />
             <div style={{ width: `${s.dist.high * 100}%`, background: colors.recRed }} />
           </div>
-          <p className="mt-1 text-[11px] text-label">
+          <p className="mt-1 text-xs text-label">
             locker {Math.round(s.dist.low * 100)} % · mittel {Math.round(s.dist.mid * 100)} % · hart {Math.round(s.dist.high * 100)} %
           </p>
         </Card>
@@ -147,7 +147,7 @@ function StepsView() {
           {wd.map((v, i) => (
             <div key={WD[i]} className="flex flex-1 flex-col items-center gap-1">
               <div className="w-full rounded-sm" style={{ height: `${v ? Math.max(6, (v / Math.max(...wd.map((x) => x ?? 0), 1)) * 56) : 4}px`, background: i === weakest ? colors.recYellow : colors.strain2 }} />
-              <span className="text-[9px] text-label">{WD[i]}</span>
+              <span className="text-[10px] text-label">{WD[i]}</span>
             </div>
           ))}
         </div>

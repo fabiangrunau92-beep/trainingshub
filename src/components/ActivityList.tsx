@@ -33,7 +33,7 @@ export function ActivityList({ acts }: { acts: Activity[] }) {
                         {typeDe(a.type)} · {a.start.slice(11, 16)} · {hm(a.durationSec)} h{a.avgHr ? ` · Ø ${Math.round(a.avgHr)} bpm` : ''}
                       </span>
                       {cmp.headline && (
-                        <span className="mt-0.5 flex items-center gap-1 text-[11px]" style={{ color: tone }}>
+                        <span className="mt-0.5 flex items-center gap-1 text-xs" style={{ color: tone }}>
                           <span className="h-1.5 w-1.5 shrink-0 rounded-sm" style={{ background: tone }} />
                           {cmp.headline}
                         </span>

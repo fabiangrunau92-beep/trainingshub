@@ -111,7 +111,7 @@ export function Trends() {
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-        <p className="mt-1 text-[11px] text-label">Werte direkt aus Intervals.icu. TSB = CTL − ATL.</p>
+        <p className="mt-1 text-xs text-label">Werte direkt aus Intervals.icu. TSB = CTL − ATL.</p>
       </Card>
 
       <Card title="Journal-Analyse (90 T.)">
@@ -129,7 +129,7 @@ export function Trends() {
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-[11px] text-label">Ø Erholung am Morgen danach, mit vs. ohne. Zusammenhang, keine Ursache.</p>
+        <p className="mt-2 text-xs text-label">Ø Erholung am Morgen danach, mit vs. ohne. Zusammenhang, keine Ursache.</p>
       </Card>
 
     </div>

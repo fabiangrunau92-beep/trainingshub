@@ -53,8 +53,8 @@ function StatTile({ id, len }: { id: MetricId; len: number }) {
     <button type="button" onClick={() => open(id)} className="card p-3 text-left active:scale-[0.98] transition-transform">
       <span className="label block truncate">{def.label}{def.agg === 'sum' ? ' Σ' : ' Ø'}</span>
       <span className="num text-xl">{st.value != null ? def.fmt(st.value) : '–'}</span>
-      {def.unit && <span className="ml-1 text-[11px] text-label">{def.unit}</span>}
-      <span className="block text-[11px]" style={{ color: good == null ? colors.label : good ? colors.recGreen : colors.recRed }}>
+      {def.unit && <span className="ml-1 text-xs text-label">{def.unit}</span>}
+      <span className="block text-xs" style={{ color: good == null ? colors.label : good ? colors.recGreen : colors.recRed }}>
         {delta == null ? '–' : `${delta >= 0 ? '+' : '−'}${def.fmt(Math.abs(delta))} vs. vorher`}
       </span>
       <Bars values={rows.slice(-len).map(def.get)} color={def.color} rel={def.agg === 'avg' && def.id !== 'strain'} />
@@ -111,7 +111,7 @@ function RangeBar({ a, f, color }: { a: NonNullable<ReturnType<typeof analyse>>;
         <div className="absolute inset-y-0 rounded" style={{ left: pos(Math.max(a.min, a.mean - a.sd)), right: `calc(100% - ${pos(Math.min(a.max, a.mean + a.sd))})`, background: color, opacity: 0.45 }} />
         <div className="absolute -top-1 h-4 w-0.5 bg-text" style={{ left: pos(a.mean) }} />
       </div>
-      <div className="flex justify-between text-[10px] text-label">
+      <div className="flex justify-between text-[11px] text-label">
         <span className="num">{f(a.min)}</span>
         <span>Normalbereich ± 1 SD</span>
         <span className="num">{f(a.max)}</span>
@@ -119,18 +119,18 @@ function RangeBar({ a, f, color }: { a: NonNullable<ReturnType<typeof analyse>>;
       <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line pt-2 text-center">
         <div>
           <p className="num text-sm">±{f(a.sd)}</p>
-          <p className="text-[10px] text-label">Streuung</p>
+          <p className="text-[11px] text-label">Streuung</p>
         </div>
         <div>
           <p className="num text-sm">
             {a.slopeWeek >= 0 ? '+' : '−'}
             {f(Math.abs(a.slopeWeek))}
           </p>
-          <p className="text-[10px] text-label">Trend / Woche</p>
+          <p className="text-[11px] text-label">Trend / Woche</p>
         </div>
         <div>
           <p className="num text-sm">{a.n}</p>
-          <p className="text-[10px] text-label">Tage mit Wert</p>
+          <p className="text-[11px] text-label">Tage mit Wert</p>
         </div>
       </div>
     </Card>
@@ -162,7 +162,7 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
               <span className="num whitespace-nowrap">
                 {def.fmt(x.prev!)} → {def.fmt(x.now!)}
               </span>
-              <span className="num rounded px-1.5 py-0.5 text-center text-[11px] whitespace-nowrap" style={{ background: c + '22', color: c }}>
+              <span className="num rounded px-1.5 py-0.5 text-center text-xs whitespace-nowrap" style={{ background: c + '22', color: c }}>
                 {d >= 0 ? '+' : '−'}
                 {Math.abs(rel * 100).toFixed(0)} %
               </span>
@@ -172,7 +172,7 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
       </ul>
       {pct != null && (
         <div className="mt-3 border-t border-line pt-2">
-          <div className="flex justify-between text-[11px]">
+          <div className="flex justify-between text-xs">
             <span className="text-label">Letzter Wert im Zeitraum</span>
             <span className="num">{def.better === 'down' ? 100 - pct : pct}. Perzentil</span>
           </div>
@@ -215,14 +215,14 @@ function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
                 <div className="absolute top-0 left-1/2 h-full w-px bg-label/60" />
                 <div className="absolute inset-y-0 rounded" style={{ background: c, width: `${w}%`, left: d.diff >= 0 ? '50%' : `${50 - w}%` }} />
               </div>
-              <p className="mt-0.5 text-[10px] text-label">
+              <p className="mt-0.5 text-[11px] text-label">
                 {d.hiLabel} vs. ruhige Tage · Zusammenhang {Math.abs(d.r) >= 0.5 ? 'stark' : Math.abs(d.r) >= 0.3 ? 'mittel' : 'schwach'} (r = {d.r.toFixed(2).replace('.', ',')}, n = {d.n})
               </p>
             </li>
           )
         })}
       </ul>
-      <p className="mt-2 text-[10px] text-label">Oberes vs. unteres Drittel des Faktors · Zusammenhang, keine Ursache</p>
+      <p className="mt-2 text-[11px] text-label">Oberes vs. unteres Drittel des Faktors · Zusammenhang, keine Ursache</p>
     </Card>
   )
 }
@@ -241,7 +241,7 @@ function AnalysisBody({ id }: { id: MetricId }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="rounded border border-line px-2 py-0.5 text-[11px] text-label">{def.src}</span>
+        <span className="rounded border border-line px-2 py-0.5 text-xs text-label">{def.src}</span>
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }]} />
       </div>
       <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r) }))} color={def.color} unit={def.unit} height={150} />
