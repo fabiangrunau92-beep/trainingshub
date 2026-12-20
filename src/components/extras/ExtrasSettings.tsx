@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Lock, MapPin, Search } from 'lucide-react'
+import { LocateFixed, Lock, MapPin, Search } from 'lucide-react'
 import { useStandings } from '../../api/queries'
 import { tick } from '../../lib/haptics'
 import { EXTRA_LABEL, EXTRA_TIER, WARDROBE, type Extra } from '../../lib/lumoOutfit'
@@ -52,6 +52,23 @@ export function PlaceSearch() {
           <Search size={18} />
         </button>
       </form>
+      <button
+        type="button"
+        onClick={async () => {
+          setBusy(true)
+          try {
+            const { Geolocation } = await import('@capacitor/geolocation')
+            const p = await Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 10000, maximumAge: 3600000 })
+            setPlace({ name: 'Mein Standort', lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) })
+          } catch {
+            setRes([])
+          }
+          setBusy(false)
+        }}
+        className="flex min-h-10 items-center gap-1.5 rounded-md border border-line px-3 text-sm"
+      >
+        <LocateFixed size={15} /> Aktuellen Standort nutzen <span className="text-[11px] text-label">(auf ~1 km gerundet)</span>
+      </button>
       {busy && <p className="text-xs text-label">Suche …</p>}
       {res && !busy && (
         <div className="space-y-1">

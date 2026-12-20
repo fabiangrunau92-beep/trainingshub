@@ -5,6 +5,10 @@ import type { LumoContext } from '../lib/lumo'
 import { useLumoLook } from './lumo/useLook'
 import { Landscape, type SceneMood } from './Landscape'
 import { LumoFace } from './lumo/LumoFace'
+import { Cloud, CloudFog, CloudLightning, CloudRain, Snowflake, Sun } from 'lucide-react'
+import { SKY_LABEL, type Sky } from '../utils/weather'
+import { useNowWeather } from './extras/hooks'
+import { season, type Ambient } from '../lib/lumoOutfit'
 
 export type HeroId = 'sleep' | 'recovery' | 'strain' | 'age'
 
@@ -57,11 +61,20 @@ function Props({ id }: { id: HeroId }) {
   )
 }
 
+function SkyIcon({ s }: { s: Sky }) {
+  const I = s === 'clear' ? Sun : s === 'rain' ? CloudRain : s === 'snow' ? Snowflake : s === 'storm' ? CloudLightning : s === 'fog' ? CloudFog : Cloud
+  return <I size={13} aria-label={SKY_LABEL[s]} />
+}
+
 /** Illustrierter Seitenkopf mit Titel und Lumo (passend zum Bereich) */
 export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: string }) {
   const c = CFG[id]
   const [day] = useState(() => isoDay(new Date()))
   const look = useLumoLook(c.ctx, day)
+  const w = useNowWeather()
+  const sea = season(day)
+  const wet = w && (w.sky === 'rain' || w.sky === 'storm')
+  const ambient: Ambient = w ? (wet ? (w.sky === 'storm' ? 'storm' : 'rain') : w.sky === 'snow' ? 'snow' : sea.ambient === 'snow' && w.temp > 3 ? 'none' : sea.ambient) : sea.ambient
   const lumoPos = id === 'age' ? 'right-[11%] bottom-[34%]' : id === 'sleep' ? 'right-[12%] bottom-[22%]' : 'right-[18%] bottom-[8%]'
   return (
     <div className="relative mb-3 h-36 overflow-hidden rounded-[var(--radius-card)] border border-line md:h-44">
@@ -70,8 +83,20 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
         <Props id={id} />
       </svg>
       <motion.div className={`absolute ${lumoPos}`} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 12, delay: 0.15 }}>
-        <LumoFace mood={c.mood2} size={64} outfit={look.outfit} extra={look.extra} />
+        <LumoFace mood={c.mood2} size={64} outfit={look.outfit} extra={wet && !sea.festive ? 'umbrella' : look.extra} ambient={ambient} />
       </motion.div>
+      {(w || sea.name) && (
+        <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-md bg-black/35 px-2 py-1 text-[11.5px] text-white backdrop-blur-sm">
+          {w && (
+            <>
+              <SkyIcon s={w.sky} />
+              <span className="num">{Math.round(w.temp)} °C</span>
+              {w.rain >= 30 && <span className="text-white/75">· {Math.round(w.rain)} % Regen</span>}
+            </>
+          )}
+          {sea.name && <span className={w ? 'border-l border-white/30 pl-1.5' : ''}>{sea.name}</span>}
+        </div>
+      )}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-4 pt-8 pb-3">
         <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">{title}</h1>
         <p className="max-w-[62%] text-[13px] leading-snug text-white/85">{sub}</p>

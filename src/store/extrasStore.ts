@@ -3,11 +3,19 @@ import { persist } from 'zustand/middleware'
 import type { Extra } from '../lib/lumoOutfit'
 
 export interface Goal {
+  id?: string
   name: string
   date: string
   kind: GoalKind
+  /** Distanz (Ultra) oder Kilometer-Ziel (Umfang) */
+  km?: number
+  /** Zielgewicht */
+  kg?: number
+  /** Beginn (Umfangsziele) */
+  start?: string
 }
-export type GoalKind = '5k' | '10k' | 'hm' | 'm' | 'ride100' | 'ride160' | 'fitness'
+export type EventKind = '5k' | '10k' | 'hm' | 'm' | 'ultra' | 'ride100' | 'ride160' | 'rideUltra' | 'fitness'
+export type GoalKind = EventKind | 'kmRun' | 'kmRide' | 'weight'
 
 export interface ActiveChallenge {
   id: string
@@ -17,6 +25,9 @@ export interface ActiveChallenge {
 interface ExtrasState {
   goal: Goal | null
   setGoal: (g: Goal | null) => void
+  goals: Goal[]
+  addGoal: (g: Goal) => void
+  removeGoal: (id: string) => void
   challenges: ActiveChallenge[]
   startChallenge: (id: string, start: string) => void
   stopChallenge: (id: string) => void
@@ -42,6 +53,9 @@ export const useExtras = create<ExtrasState>()(
     (set) => ({
       goal: null,
       setGoal: (goal) => set({ goal }),
+      goals: [],
+      addGoal: (g) => set((s) => ({ goals: [...s.goals, { ...g, id: g.id ?? Math.random().toString(36).slice(2, 9) }].sort((a, b) => a.date.localeCompare(b.date)) })),
+      removeGoal: (id) => set((s) => ({ goals: s.goals.filter((g) => g.id !== id) })),
       challenges: [],
       startChallenge: (id, start) => set((s) => ({ challenges: [...s.challenges.filter((c) => c.id !== id), { id, start }] })),
       stopChallenge: (id) => set((s) => ({ challenges: s.challenges.filter((c) => c.id !== id) })),
@@ -56,6 +70,14 @@ export const useExtras = create<ExtrasState>()(
       setBrief: (brief) => set({ brief }),
       setBriefSeen: (briefSeen) => set({ briefSeen }),
     }),
-    { name: 'fh-extras', version: 1 },
+    {
+      name: 'fh-extras',
+      version: 2,
+      migrate: (p, v) => {
+        const st = p as { goal?: Goal | null; goals?: Goal[] }
+        if (v < 2) st.goals = st.goal ? [{ ...st.goal, id: 'g1' }] : []
+        return st as never
+      },
+    },
   ),
 )

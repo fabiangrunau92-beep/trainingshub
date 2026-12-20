@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { useBody, useIntervals } from '../api/queries'
+import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
 import { bestVdot } from '../utils/leagues'
@@ -107,11 +108,19 @@ export function RunAnalysis() {
   )
 }
 
-/** Radfahren: Fahrzeiten für typische Strecken aus eFTP und Gewicht */
+const PROFILE: Record<string, string> = {
+  tt40: 'M2 18 H38',
+  f100: 'M2 18 Q10 16 18 18 T38 17',
+  h100: 'M2 18 L10 12 L16 15 L24 7 L30 12 L38 10',
+  pass: 'M2 19 L38 4',
+  l180: 'M2 18 L8 13 L13 16 L20 9 L26 14 L31 6 L38 12',
+}
+
+/** Radfahren: Fahrzeiten für typische Strecken aus eFTP und Gewicht – als Kacheln mit Profil */
 export function RideAnalysis() {
   const date = useUi((s) => s.date)
   const b = useBody(date)
-  const [bike, setBike] = useState(9)
+  const bike = useSettings((s) => s.manual.bikeKg) ?? 9
   const ftp = b?.eftp ?? null
   const kg = b?.weight ?? null
   if (!ftp || !kg) {
@@ -121,31 +130,58 @@ export function RideAnalysis() {
       </Card>
     )
   }
+  const base = rideTime(100000, 1000, { ftp, riderKg: kg, bikeKg: bike })
+  const lighter = rideTime(100000, 1000, { ftp, riderKg: kg - 1, bikeKg: bike })
+  const stronger = rideTime(100000, 1000, { ftp: ftp + 10, riderKg: kg, bikeKg: bike })
   return (
     <Card title="Fahrzeiten">
-      <p className="mb-2 text-xs text-label">
-        <span className="num text-text">{ftp} W</span> eFTP · <span className="num text-text">{f1(kg)} kg</span> ·{' '}
-        <span className="num text-text">{f2(ftp / kg)} W/kg</span>
-      </p>
-      <div className="divide-y divide-line">
+      <div className="mb-3 grid grid-cols-3 gap-2 text-center">
+        {[
+          ['eFTP', `${ftp}`, 'W'],
+          ['Gewicht', f1(kg + bike), 'kg ges.'],
+          ['W/kg', f2(ftp / kg), ''],
+        ].map(([l, v, u]) => (
+          <div key={l} className="rounded-md bg-line/50 py-1.5">
+            <p className="text-[11px] text-label">{l}</p>
+            <p className="num text-lg leading-tight">
+              {v} <span className="text-[11px] text-label">{u}</span>
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {RIDES.map((x) => {
           const r = rideTime(x.d, x.h, { ftp, riderKg: kg, bikeKg: bike, cda: 'cda' in x ? x.cda : undefined })
+          const pct = Math.round((r.watts / ftp) * 100)
           return (
-            <div key={x.k} className="flex items-center py-1.5 text-sm">
-              <span className="min-w-0 flex-1 truncate">{x.label}</span>
-              <span className="num w-[72px] text-right">{clockS(r.sec)}</span>
-              <span className="num w-16 text-right text-xs text-label">{f1(r.kmh)} km/h</span>
-              <span className="num w-12 text-right text-xs text-label">{Math.round(r.watts)} W</span>
+            <div key={x.k} className="rounded-md border border-line p-2.5">
+              <div className="flex items-start justify-between gap-1">
+                <span className="text-[12px] leading-tight font-medium">{x.label}</span>
+                <svg viewBox="0 0 40 22" className="h-5 w-9 shrink-0" aria-hidden>
+                  <path d={PROFILE[x.k]} fill="none" stroke={colors.strain} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <p className="num mt-1 text-xl leading-none">{clockS(r.sec)}</p>
+              <p className="mt-1 text-[11px] text-label">
+                <span className="num text-text">{f1(r.kmh)}</span> km/h · <span className="num text-text">{Math.round(r.watts)}</span> W
+              </p>
+              <div className="mt-1.5 h-1 rounded-sm bg-line" title={`${pct} % der eFTP`}>
+                <div className="h-full rounded-sm" style={{ width: `${Math.min(100, pct)}%`, background: colors.strain }} />
+              </div>
+              <p className="mt-0.5 text-[10.5px] text-label">{pct} % eFTP</p>
             </div>
           )
         })}
       </div>
-      <label className="mt-2 flex items-center gap-2 text-xs text-label">
-        Rad
-        <input type="range" min={6} max={14} step={0.5} value={bike} onChange={(e) => setBike(Number(e.target.value))} className="flex-1 accent-current" aria-label="Radgewicht" />
-        <span className="num w-10 text-right text-text">{f1(bike)} kg</span>
-      </label>
-      <p className="mt-1 text-[11px] leading-snug text-label">Energiebilanz (Roll-, Luftwiderstand, Höhe), Leistung je Dauer 0,95 − 0,13·ln(h) × eFTP, ohne Wind und Pausen.</p>
+      <div className="mt-3 rounded-md bg-line/40 p-2.5 text-[12.5px] leading-snug">
+        <p className="label mb-1">Was bringt mehr? · 100 km mit 1.000 Hm</p>
+        <p>
+          −1 kg Körpergewicht: <b className="num">{Math.round(base.sec - lighter.sec)} s</b> schneller · +10 W FTP: <b className="num">{Math.round(base.sec - stronger.sec)} s</b> schneller
+        </p>
+      </div>
+      <p className="mt-2 text-[11px] leading-snug text-label">
+        Radgewicht {f1(bike)} kg (Einstellungen → Profil). Energiebilanz aus Roll-, Luftwiderstand und Höhe; Leistung je Dauer 0,95 − 0,13·ln(h) × eFTP; ohne Wind und Pausen.
+      </p>
     </Card>
   )
 }

@@ -4,6 +4,8 @@ export interface Hour {
   temp: number
   rain: number
   wind: number
+  /** WMO-Wettercode */
+  code?: number
 }
 
 export async function geocode(q: string, signal?: AbortSignal): Promise<{ name: string; lat: number; lon: number }[]> {
@@ -14,11 +16,11 @@ export async function geocode(q: string, signal?: AbortSignal): Promise<{ name: 
 }
 
 export async function forecast(lat: number, lon: number, signal?: AbortSignal): Promise<Hour[]> {
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,precipitation_probability,wind_speed_10m&forecast_days=2&timezone=auto`
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,precipitation_probability,wind_speed_10m,weather_code&forecast_days=2&timezone=auto`
   const r = await fetch(u, { signal })
   if (!r.ok) throw new Error('Wetter nicht erreichbar')
-  const j = (await r.json()) as { hourly: { time: string[]; temperature_2m: number[]; precipitation_probability: (number | null)[]; wind_speed_10m: number[] } }
-  return j.hourly.time.map((t, i) => ({ t, temp: j.hourly.temperature_2m[i], rain: j.hourly.precipitation_probability[i] ?? 0, wind: j.hourly.wind_speed_10m[i] }))
+  const j = (await r.json()) as { hourly: { time: string[]; temperature_2m: number[]; precipitation_probability: (number | null)[]; wind_speed_10m: number[]; weather_code?: number[] } }
+  return j.hourly.time.map((t, i) => ({ t, temp: j.hourly.temperature_2m[i], rain: j.hourly.precipitation_probability[i] ?? 0, wind: j.hourly.wind_speed_10m[i], code: j.hourly.weather_code?.[i] }))
 }
 
 /** Güte einer Stunde 0–1: trocken, 8–18 °C ideal, wenig Wind */
@@ -41,3 +43,16 @@ export function bestWindow(hours: Hour[], fromIso: string, len = 2): { start: Ho
   }
   return best
 }
+
+export type Sky = 'clear' | 'cloud' | 'rain' | 'snow' | 'storm' | 'fog'
+/** WMO-Code → einfache Wetterlage */
+export function sky(code: number | undefined, rain: number): Sky {
+  if (code == null) return rain >= 60 ? 'rain' : 'clear'
+  if (code >= 95) return 'storm'
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow'
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain'
+  if (code === 45 || code === 48) return 'fog'
+  if (code >= 2) return 'cloud'
+  return 'clear'
+}
+export const SKY_LABEL: Record<Sky, string> = { clear: 'klar', cloud: 'bewölkt', rain: 'Regen', snow: 'Schnee', storm: 'Gewitter', fog: 'Nebel' }

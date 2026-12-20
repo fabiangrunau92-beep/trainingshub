@@ -4,7 +4,7 @@ import { easter } from './faith'
 export type Outfit = 'headband' | 'helmet' | 'nightcap' | 'towel' | 'medal' | 'cap'
 export type Extra = 'none' | 'sunglasses' | 'party' | 'bowtie' | 'headphones' | 'flower' | 'scarf' | 'balloon' | 'bottle' | 'santa' | 'egg' | 'leaf' | 'umbrella'
 /** Umgebung: Jahreszeit-Effekt um Lumo */
-export type Ambient = 'none' | 'snow' | 'petals' | 'leaves' | 'sun' | 'stars'
+export type Ambient = 'none' | 'snow' | 'petals' | 'leaves' | 'sun' | 'stars' | 'rain' | 'storm'
 
 const BY_CTX: Record<LumoContext, Outfit> = {
   home: 'headband',

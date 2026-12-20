@@ -1,10 +1,12 @@
 /**
  * Schlafplan: Zubettgehzeit = Weckzeit − Schlafbedarf − Einschlafzeit (15 min).
- * Ausschlafen an freien Tagen: Schuld abbauen, aber max. +2 h über der üblichen Weckzeit,
- * damit der Rhythmus nicht kippt („sozialer Jetlag“, Wittmann 2006).
+ * Schlafschuld: abends früher ins Bett (höchstens 60 min extra pro Nacht, Schuld über ~3 Nächte verteilt).
+ * Ausschlafen an freien Tagen: höchstens +60 min über der üblichen Aufstehzeit,
+ * damit der Rhythmus nicht kippt („sozialer Jetlag“, Wittmann 2006; Roenneberg 2012).
  */
 export const LATENCY_MIN = 15
-const MAX_SLEEP_IN_MIN = 120
+const MAX_SLEEP_IN_MIN = 60
+const MAX_PAYBACK_MIN = 60
 
 export const toMin = (t: string) => {
   const [h, m] = t.split(':').map(Number)
@@ -24,18 +26,29 @@ export function usualWake(wake: string[]): number {
 export interface Bedtime {
   wakeMin: number
   free: boolean
+  /** ideale Bettzeit inkl. Schuldabbau */
   bedMin: number
+  /** spätestens, um den Bedarf (ohne Schuldabbau) zu decken */
+  latestMin: number
   needMin: number
+  /** zusätzlicher Schlaf zum Abbau der Schuld (min) */
+  paybackMin: number
+  /** Ausschlafen über die übliche Aufstehzeit hinaus (min) */
+  sleepInMin: number
 }
 
 /** Zubettgehzeit für die Nacht vor `wakeDay` (0 = So … 6 = Sa) */
 export function bedtime(wake: string[], wakeDay: number, needH: number, debtH: number): Bedtime {
   const base = usualWake(wake)
   const free = !wake[wakeDay]
-  const sleepIn = free ? Math.min(MAX_SLEEP_IN_MIN, Math.max(60, Math.round(debtH * 60))) : 0
+  const debtMin = Math.max(0, debtH * 60)
+  const sleepIn = free ? Math.min(MAX_SLEEP_IN_MIN, Math.round(debtMin / 15) * 15) : 0
   const wakeMin = free ? base + sleepIn : toMin(wake[wakeDay])
   const needMin = Math.round(needH * 60)
-  return { wakeMin, free, bedMin: wakeMin - needMin - LATENCY_MIN, needMin }
+  // Schuld über ~3 Nächte verteilen; was das Ausschlafen schon abdeckt, zählt mit
+  const payback = Math.max(0, Math.min(MAX_PAYBACK_MIN, Math.round(debtMin / 3 / 15) * 15) - sleepIn)
+  const latestMin = wakeMin - needMin - LATENCY_MIN
+  return { wakeMin, free, bedMin: latestMin - payback, latestMin, needMin, paybackMin: payback, sleepInMin: sleepIn }
 }
 
 /** Schlaf (min) bei Zubettgehen um `bed` (min seit 0 Uhr) */

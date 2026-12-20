@@ -2,141 +2,135 @@ import { useState } from 'react'
 import { BedDouble } from 'lucide-react'
 import { hm } from '../lib/format'
 import { tick } from '../lib/haptics'
-import { PINK, useTonight } from '../lib/useTonight'
+import { useTonight } from '../lib/useTonight'
 import { useSettings } from '../store/settingsStore'
 import { colors } from '../theme/tokens'
-import { bedtime, LATENCY_MIN, toClock } from '../utils/sleepPlan'
+import { toClock } from '../utils/sleepPlan'
+import { useHealth } from '../store/healthStore'
 import { Card } from './Card'
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const norm = (m: number) => (m < 12 * 60 ? m + 1440 : m)
 
 /**
- * Zeitleiste: Ziel-Bettzeit → Schlafziel → Weckzeit.
- * Grün = Schlaf, der das Ziel erfüllt; rot = was durch späteres Zubettgehen fehlt.
+ * Zeitleiste mit echter Uhrzeit (19–11 Uhr): ideale Bettzeit, spätestens, Aufstehen.
+ * Optional die letzte gemessene Nacht (Health Connect) als dünner Balken darüber.
  */
 export function SleepTimeline({ compact = false }: { compact?: boolean }) {
   const t = useTonight()
+  const last = useHealth((s) => s.lastSleep)
   const [nowMin] = useState(() => {
     const n = new Date()
     return n.getHours() * 60 + n.getMinutes()
   })
-  const [pick, setPick] = useState<number | null>(null)
   if (!t) return null
-  const target = norm(t.b.bedMin)
+  const from = 19 * 60
+  const to = 35 * 60
+  const ideal = norm(t.b.bedMin)
+  const latest = norm(t.b.latestMin)
   const wake = t.b.wakeMin + 1440
   const now = norm(nowMin)
-  const bed = pick ?? (now > target && now < wake - 120 ? now : target)
-  const from = Math.min(target, bed) - 45
-  const to = wake + 15
-  const pos = (m: number) => `${((m - from) / (to - from)) * 100}%`
-  const lostMin = Math.max(0, bed - target)
-  const sleepMin = wake - bed - LATENCY_MIN
-  const hours = Array.from({ length: 30 }, (_, i) => Math.ceil(from / 60) * 60 + i * 60).filter((m) => m <= to)
+  const pos = (m: number) => `${Math.max(0, Math.min(100, ((m - from) / (to - from)) * 100))}%`
+  const ticks = [20, 22, 24, 26, 28, 30, 32, 34].map((h) => h * 60)
+  const lastFrom = last ? norm(last.startMin) : null
+  const lastTo = last ? norm(last.endMin) + (norm(last.endMin) < (lastFrom ?? 0) ? 1440 : 0) : null
   return (
     <div>
-      <div className="relative h-8 rounded-full bg-line">
-        <div className="absolute inset-y-0 rounded-full" style={{ left: pos(Math.max(bed, target) + LATENCY_MIN), right: `calc(100% - ${pos(wake)})`, background: `linear-gradient(90deg, ${colors.sleep}, ${colors.recGreen})` }} />
-        {lostMin > 0 && <div className="absolute inset-y-0 rounded-l-full" style={{ left: pos(target), width: `calc(${pos(bed)} - ${pos(target)})`, background: PINK }} />}
-        <div className="absolute -inset-y-1 w-1 rounded bg-white shadow" style={{ left: pos(bed) }} />
+      {last && lastFrom != null && lastTo != null && !compact && (
+        <div className="relative mb-1 h-1.5">
+          <div className="absolute inset-y-0 rounded-sm bg-label/60" style={{ left: pos(lastFrom), width: `calc(${pos(lastTo)} - ${pos(lastFrom)})` }} title="letzte Nacht (gemessen)" />
+        </div>
+      )}
+      <div className="relative h-9 overflow-hidden rounded-md bg-line/70">
+        {t.b.paybackMin > 0 && <div className="absolute inset-y-0" style={{ left: pos(ideal), width: `calc(${pos(latest)} - ${pos(ideal)})`, background: `${colors.recGreen}55` }} title="Schuldabbau" />}
+        <div className="absolute inset-y-0" style={{ left: pos(latest), width: `calc(${pos(wake)} - ${pos(latest)})`, background: `linear-gradient(90deg, ${colors.sleep}, ${colors.recGreen})` }} />
+        {now > from && now < wake && <div className="absolute -inset-y-0 w-0.5 bg-white" style={{ left: pos(now) }} title="jetzt" />}
+        <span className="absolute top-1/2 -translate-y-1/2 pl-1.5 text-[11px] font-semibold text-bg" style={{ left: pos(latest) }}>
+          {hm(t.b.needMin * 60)} h
+        </span>
       </div>
-      <div className="relative mt-1 h-3 text-[10px] text-label">
-        {hours.map((m) => (
-          <span key={m} className="absolute -translate-x-1/2" style={{ left: pos(m) }}>
-            {(m / 60) % 24}
+      <div className="relative mt-1 h-3.5 text-[10.5px] text-label">
+        {ticks.map((m) => (
+          <span key={m} className="num absolute -translate-x-1/2" style={{ left: pos(m) }}>
+            {String((m / 60) % 24).padStart(2, '0')}
           </span>
         ))}
       </div>
       {!compact && (
-        <>
-          <input
-            type="range"
-            min={target - 60}
-            max={target + 180}
-            step={15}
-            value={bed}
-            onChange={(e) => setPick(Number(e.target.value))}
-            className="mt-2 w-full accent-[#9BB5DA]"
-            aria-label="Zubettgehzeit ausprobieren"
-          />
-          <p className="text-center text-xs">
-            Um <b className="num">{toClock(bed)}</b> ins Bett → <b className="num">{hm(sleepMin * 60)} h</b> Schlaf
-            {lostMin > 0 ? (
-              <span style={{ color: PINK }}> · {hm(lostMin * 60)} h unter Ziel</span>
-            ) : (
-              <span style={{ color: colors.recGreen }}> · Ziel erreicht</span>
-            )}
-          </p>
-        </>
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-label">
+          <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: `${colors.recGreen}55` }} /> Schuldabbau</span>
+          <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: colors.sleep }} /> Bedarf</span>
+          {last && <span className="flex items-center gap-1"><i className="inline-block h-1.5 w-3 rounded-sm bg-label/60" /> letzte Nacht</span>}
+          {now > from && now < wake && <span className="flex items-center gap-1"><i className="inline-block h-2 w-0.5 bg-white" /> jetzt</span>}
+        </div>
       )}
     </div>
   )
 }
 
-/** Karte: Zubettgehzeit heute, Weckzeit, Ziel */
+/** Karte: ideale Bettzeit (mit Schuldabbau), spätestens, Aufstehen/Ausschlafen */
 export function SleepPlanCard() {
   const t = useTonight()
   if (!t) return null
   const { b, wd } = t
+  const debt = Math.max(0, -t.bank.balanceH)
   return (
     <Card title="Heute Nacht" action={<BedDouble size={14} className="text-label" aria-hidden />}>
-      <div className="mb-3 grid grid-cols-3 text-center">
-        <div>
-          <p className="text-[11px] text-label">Ins Bett</p>
-          <p className="num text-2xl">{toClock(b.bedMin)}</p>
+      <div className="mb-3 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-md bg-rec-green/10 py-1.5">
+          <p className="text-[11px] text-label">Ideal ins Bett</p>
+          <p className="num text-2xl text-rec-green">{toClock(b.bedMin)}</p>
         </div>
-        <div>
-          <p className="text-[11px] text-label">{t.goalSet ? 'Schlafziel' : 'Bedarf'}</p>
-          <p className="num text-2xl">{hm(t.targetH * 3600)}</p>
+        <div className="rounded-md bg-line/50 py-1.5">
+          <p className="text-[11px] text-label">Spätestens</p>
+          <p className="num text-2xl">{toClock(b.latestMin)}</p>
         </div>
-        <div>
-          <p className="text-[11px] text-label">{b.free ? `${WD[wd]} frei bis` : `Wecker ${WD[wd]}`}</p>
+        <div className="rounded-md bg-line/50 py-1.5">
+          <p className="text-[11px] text-label">{b.free ? `${WD[wd]} frei bis` : `Aufstehen ${WD[wd]}`}</p>
           <p className="num text-2xl">{toClock(b.wakeMin)}</p>
         </div>
       </div>
       <SleepTimeline />
+      <p className="mt-3 border-l-2 border-rec-green/60 pl-2.5 text-[13px] leading-snug">
+        {debt >= 0.25 ? (
+          <>
+            Schlafschuld <b className="num">{hm(debt * 3600)} h</b>
+            {b.paybackMin > 0 && <> → heute <b>{b.paybackMin} min früher</b> als nötig ins Bett</>}
+            {b.free && b.sleepInMin > 0 && <>, morgen bis zu <b>{b.sleepInMin} min</b> länger schlafen</>}
+            . Mehr als 1 h Ausschlafen verschiebt deine innere Uhr – lieber über mehrere Nächte abbauen.
+          </>
+        ) : (
+          <>Kein Defizit – halte die Zeiten möglichst gleich, auch am Wochenende. Regelmäßigkeit verbessert die Schlafqualität messbar.</>
+        )}
+      </p>
     </Card>
   )
 }
 
-/** Woche: Weckzeiten einstellen, freie Tage */
-export function SleepWeek() {
+/** Einstellungen: übliche Aufstehzeit und freie Tage (ersetzt Weckzeiten je Tag) */
+export function WakeSettings() {
   const wake = useSettings((s) => s.wake)
-  const setWake = useSettings((s) => s.setWake)
-  const t = useTonight()
-  if (!t) return null
-  const order = [1, 2, 3, 4, 5, 6, 0]
+  const setAll = useSettings((s) => s.setWakeAll)
+  const work = wake.find(Boolean) || '06:00'
+  const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !wake[d])
+  const apply = (time: string, freeDays: number[]) => setAll([0, 1, 2, 3, 4, 5, 6].map((d) => (freeDays.includes(d) ? '' : time)))
   return (
-    <Card title="Weckzeiten">
-      <div className="grid grid-cols-7 gap-1 text-center">
-        {order.map((d) => {
-          const b = bedtime(wake, d, t.targetH, Math.max(0, -t.bank.balanceH))
-          return (
-            <div key={d} className="flex flex-col items-center gap-1">
-              <span className="text-[11px] text-label">{WD[d]}</span>
-              <button
-                type="button"
-                onClick={() => (tick(), setWake(d, wake[d] ? '' : '06:00'))}
-                className={`h-6 w-full rounded-md text-[11px] font-semibold ${wake[d] ? 'bg-line' : 'border border-dashed border-line text-label'}`}
-                aria-label={`${WD[d]} ${wake[d] ? 'als frei markieren' : 'Wecker setzen'}`}
-              >
-                {wake[d] ? 'Wecker' : 'frei'}
-              </button>
-              {wake[d] ? (
-                <label className="relative block w-full">
-                  <span className="num block rounded-md border border-line py-0.5 text-center text-xs">{wake[d]}</span>
-                  <input type="time" value={wake[d]} onChange={(e) => setWake(d, e.target.value)} className="absolute inset-0 h-full w-full opacity-0" aria-label={`Weckzeit ${WD[d]}`} />
-                </label>
-              ) : (
-                <span className="num text-xs text-label">{toClock(b.wakeMin)}</span>
-              )}
-              <span className="num text-[10px] text-label">↓ {toClock(b.bedMin)}</span>
-            </div>
-          )
-        })}
+    <div className="space-y-2 px-3.5 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <span>
+          <span className="block text-[13px] font-medium">Normale Aufstehzeit</span>
+          <span className="block text-[11.5px] text-label">an Arbeitstagen</span>
+        </span>
+        <input type="time" value={work} onChange={(e) => apply(e.target.value || '06:00', free)} className="num min-h-10 rounded-md border border-line bg-bg px-2 text-sm" aria-label="Normale Aufstehzeit" />
       </div>
-      <p className="mt-2 text-[11px] text-label">Freie Tage: Ausschlafen nach Schlafschuld, höchstens 2 h länger.</p>
-    </Card>
+      <p className="text-[13px] font-medium">Freie Tage <span className="text-[11.5px] font-normal text-label">· hier schlägt die App die Ausschlafzeit vor</span></p>
+      <div className="flex flex-wrap gap-1">
+        {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+          <button key={d} type="button" onClick={() => (tick(), apply(work, free.includes(d) ? free.filter((x) => x !== d) : [...free, d]))} className={`min-h-9 min-w-10 rounded-md border px-2 text-xs font-semibold ${free.includes(d) ? 'border-text bg-text text-bg' : 'border-line text-label'}`} aria-pressed={free.includes(d)}>
+            {WD[d]}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
-

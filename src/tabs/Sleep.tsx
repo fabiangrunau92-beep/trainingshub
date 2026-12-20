@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react'
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useDayMetrics, useIntervals, useSeries, useWellnessDay } from '../api/queries'
 import { sleepBank, type SleepBank } from '../utils/sleepBank'
-import { SleepPlanCard, SleepWeek } from '../components/SleepPlan'
+import { SleepPlanCard } from '../components/SleepPlan'
 import { PINK } from '../lib/useTonight'
 import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
@@ -126,7 +126,6 @@ function SleepDay() {
           bank && bank.measured > 0 && { id: 'bank', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
           { id: 'plan', title: 'Heute Nacht', node: <SleepPlanCard /> },
           { id: 'league', title: 'Rang Schlaf', node: <LeagueCard d="sleep" /> },
-          { id: 'week', title: 'Weckzeiten', node: <SleepWeek /> },
           { id: 'need', title: 'Bedarf letzte Nacht', node: (
       <Card title="Bedarf letzte Nacht" onClick={() => openInfo('sleep')} action={<Info size={13} className="text-label" aria-hidden />}>
         {m ? (

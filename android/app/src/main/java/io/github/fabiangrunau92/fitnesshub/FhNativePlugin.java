@@ -3,6 +3,7 @@ package io.github.fabiangrunau92.fitnesshub;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
@@ -136,6 +137,25 @@ public class FhNativePlugin extends Plugin {
         } catch (Exception e) {
             call.reject(e.getMessage());
         }
+    }
+
+    /** Hintergrund-Regeln setzen (JSON, siehe FhWorker) und Abruf an/aus */
+    @PluginMethod
+    public void setBackground(PluginCall call) {
+        boolean on = call.getBoolean("on", false);
+        String cfg = call.getString("cfg");
+        SharedPreferences sp = getContext().getSharedPreferences(FhWorker.PREFS, Context.MODE_PRIVATE);
+        if (cfg != null) sp.edit().putString("bg_cfg", cfg).apply();
+        if (!on) sp.edit().remove("bg_cfg").apply();
+        FhWorker.schedule(getContext(), on);
+        call.resolve();
+    }
+
+    /** Sofort-Benachrichtigung aus der Web-Schicht (z. B. Rang-Aufstieg) */
+    @PluginMethod
+    public void notifyNow(PluginCall call) {
+        FhWorker.notify(getContext(), call.getInt("id", 990), call.getString("channel", "fh-info"), call.getString("title", "Fitness Hub"), call.getString("body", ""), call.getString("url", "fitnesshub://open/home"));
+        call.resolve();
     }
 
     /** Einfache Gerätedaten für Layout/Performance-Entscheidungen */

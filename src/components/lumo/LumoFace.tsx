@@ -159,13 +159,15 @@ function ExtraArt({ e }: { e: Extra }) {
   }
 }
 
-const AMB: Record<Ambient, { c: string; n: number; shape: 'dot' | 'petal' | 'leaf' | 'star' | 'ray' }> = {
+const AMB: Record<Ambient, { c: string; n: number; shape: 'dot' | 'petal' | 'leaf' | 'star' | 'ray' | 'drop' }> = {
   none: { c: '', n: 0, shape: 'dot' },
   snow: { c: '#FFFFFF', n: 7, shape: 'dot' },
   petals: { c: '#F2A7C8', n: 5, shape: 'petal' },
   leaves: { c: '#E08A3C', n: 4, shape: 'leaf' },
   sun: { c: '#E3B05F', n: 6, shape: 'ray' },
   stars: { c: '#E3B05F', n: 6, shape: 'star' },
+  rain: { c: '#8FC3F0', n: 9, shape: 'drop' },
+  storm: { c: '#8FC3F0', n: 11, shape: 'drop' },
 }
 
 /** Jahreszeit-Effekt: Schnee, Blüten, Laub, Sonne, Sterne */
@@ -187,8 +189,9 @@ function AmbientArt({ a }: { a: Ambient }) {
         const x = 6 + ((i * 37) % 92)
         const dur = 3.2 + (i % 3) * 0.9
         return (
-          <motion.g key={i} initial={{ y: -8, opacity: 0 }} animate={{ y: [-8, 104], x: [0, i % 2 ? 6 : -6, 0], opacity: [0, 1, 1, 0], rotate: cfg.shape === 'dot' ? 0 : [0, 180] }} transition={{ duration: dur, repeat: Infinity, delay: i * 0.55, ease: 'linear' }}>
+          <motion.g key={i} initial={{ y: -8, opacity: 0 }} animate={{ y: [-8, 104], x: [0, i % 2 ? 6 : -6, 0], opacity: [0, 1, 1, 0], rotate: cfg.shape === 'dot' || cfg.shape === 'drop' ? 0 : [0, 180] }} transition={{ duration: cfg.shape === 'drop' ? dur / 3 : dur, repeat: Infinity, delay: i * 0.55, ease: 'linear' }}>
             {cfg.shape === 'dot' && <circle cx={x} cy={0} r={1.6 + (i % 2)} fill={cfg.c} opacity={0.85} />}
+            {cfg.shape === 'drop' && <path d={`M${x} 0 l-1.5 5`} stroke={cfg.c} strokeWidth={1.4} strokeLinecap="round" />}
             {cfg.shape === 'petal' && <ellipse cx={x} cy={0} rx={2} ry={3.2} fill={cfg.c} />}
             {cfg.shape === 'leaf' && <path d={`M${x} 0 q4 -4 0 -8 q-4 4 0 8z`} fill={cfg.c} />}
             {cfg.shape === 'star' && <path d={`M${x} -3 l1 2 2 1 -2 1 -1 2 -1 -2 -2 -1 2 -1z`} fill={cfg.c} />}

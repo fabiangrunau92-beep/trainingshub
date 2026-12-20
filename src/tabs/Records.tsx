@@ -39,22 +39,44 @@ function powBest(c: PowerCurve | undefined, s: number) {
   return i >= 0 && c.watts[i] > 0 ? { w: c.watts[i], act: c.activityId[i] } : null
 }
 
-function Row({ k, v, date, top }: { k: string; v: string; date?: string; top?: boolean }) {
+/** Rekord-Kachel: Bezeichnung, großer Wert, Datum, optional Anteil „jetzt“ */
+function Tile({ k, v, unit, date, sub, color, now }: { k: string; v: string; unit?: string; date?: string; sub?: string; color: string; now?: number | null }) {
   return (
-    <li className="grid grid-cols-[1fr_auto_4.2rem] items-baseline gap-2 text-sm">
-      <span className="text-label">{k}</span>
-      <span className="num" style={top ? { color: '#E3B05F' } : undefined}>{v}</span>
-      <span className="text-right text-[11px] text-label">{date ? dmy(date) : ''}</span>
+    <li className="relative overflow-hidden rounded-md border border-line bg-bg/30 p-2.5">
+      <span className="absolute inset-x-0 top-0 h-0.5" style={{ background: color }} />
+      <p className="text-[11.5px] leading-tight text-label">{k}</p>
+      <p className="num mt-0.5 text-xl leading-tight">
+        {v}
+        {unit && <span className="ml-1 text-xs text-label">{unit}</span>}
+      </p>
+      {sub && <p className="num text-[11px]" style={{ color }}>{sub}</p>}
+      {now != null && (
+        <div className="mt-1.5">
+          <div className="h-1 rounded-sm bg-line">
+            <div className="h-full rounded-sm" style={{ width: `${Math.min(100, now)}%`, background: color }} />
+          </div>
+          <p className="mt-0.5 text-[10.5px] text-label">jetzt {now} %</p>
+        </div>
+      )}
+      {date && <p className="mt-1 text-[10.5px] text-label">{dmy(date)}</p>}
     </li>
   )
 }
 
-const RecList = ({ l }: { l: Rec[] }) => (
-  <ul className="space-y-1.5">
-    {l.map((r) => (
-      <Row key={r.k} k={r.k} v={fmt(r.v, r.unit)} date={r.date} />
-    ))}
-  </ul>
+const Grid = ({ children }: { children: React.ReactNode }) => <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">{children}</ul>
+
+const split = (s: string): [string, string] => {
+  const m = s.match(/^(.*?)\s([a-zA-Z/%]+)$/)
+  return m ? [m[1], m[2]] : [s, '']
+}
+
+const RecList = ({ l, color }: { l: Rec[]; color: string }) => (
+  <Grid>
+    {l.map((r) => {
+      const [v, u] = split(fmt(r.v, r.unit))
+      return <Tile key={r.k} k={r.k} v={v} unit={u} date={r.date} color={color} />
+    })}
+  </Grid>
 )
 
 /** Bestleistungen über die gesamte Historie (Intervals) */
@@ -66,6 +88,8 @@ export function Records() {
   const byId = useMemo(() => new Map((data?.activities ?? []).map((a) => [a.id, a.date])), [data])
   if (!rec) return null
   const pAll = allOf(pow)
+  const pNow = pow?.find((c) => /42/.test(c.id) || /42/.test(c.label)) ?? pow?.[0]
+  const kg = data?.wellness.filter((w) => w.weight).at(-1)?.weight ?? null
   const rAll = allOf(pace)
   const runRows = RUN.map(([m, l]) => ({ l, b: runBest(rAll, m) })).filter((x) => x.b)
   const powRows = POW.map(([s, l]) => ({ l, b: powBest(pAll, s) })).filter((x) => x.b)
@@ -106,36 +130,40 @@ export function Records() {
       {rec.totals.since && <p className="-mt-1 text-center text-[11px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
       {powRows.length > 0 && (
         <Card title="Rad · Leistung" action={<Medal size={14} style={{ color: colors.strain }} aria-hidden />}>
-          <ul className="space-y-1.5">
-            {powRows.map(({ l, b }) => (
-              <Row key={l} k={l} v={`${Math.round(b!.w)} W`} date={b!.act ? byId.get(b!.act) : undefined} />
-            ))}
-          </ul>
+          <Grid>
+            {powRows.map(({ l, b }) => {
+              const s = POW.find((x) => x[1] === l)![0]
+              const cur = powBest(pNow, s)
+              return <Tile key={l} k={l} v={`${Math.round(b!.w)}`} unit="W" sub={kg ? `${(b!.w / kg).toFixed(1).replace('.', ',')} W/kg` : undefined} now={cur && pNow !== pAll ? Math.round((cur.w / b!.w) * 100) : null} date={b!.act ? byId.get(b!.act) : undefined} color={colors.strain} />
+            })}
+          </Grid>
         </Card>
       )}
       {runRows.length > 0 && (
         <Card title="Lauf · Bestzeiten" action={<Medal size={14} style={{ color: colors.recGreen }} aria-hidden />}>
-          <ul className="space-y-1.5">
-            {runRows.map(({ l, b }) => (
-              <Row key={l} k={l} v={clock(b!.t)} date={b!.act ? byId.get(b!.act) : undefined} />
-            ))}
-          </ul>
+          <Grid>
+            {runRows.map(({ l, b }) => {
+              const m = RUN.find((x) => x[1] === l)![0]
+              const sp = b!.t / (m / 1000)
+              return <Tile key={l} k={l} v={clock(b!.t)} sub={`${Math.floor(sp / 60)}:${String(Math.round(sp % 60)).padStart(2, '0')} /km`} date={b!.act ? byId.get(b!.act) : undefined} color={colors.recGreen} />
+            })}
+          </Grid>
         </Card>
       )}
       {rec.ride.length > 0 && (
         <Card title="Rad · Rekorde" action={<Mountain size={14} className="text-label" aria-hidden />}>
-          <RecList l={rec.ride} />
+          <RecList l={rec.ride} color={colors.strain} />
         </Card>
       )}
       {rec.run.length > 0 && (
         <Card title="Lauf · Rekorde">
-          <RecList l={rec.run} />
+          <RecList l={rec.run} color={colors.recGreen} />
         </Card>
       )}
       <VerseLine t="Lasset uns laufen durch Geduld in dem Kampf, der uns verordnet ist." r="Hebräer 12,1" />
       {rec.all.length > 0 && (
         <Card title="Allgemein">
-          <RecList l={rec.all} />
+          <RecList l={rec.all} color="#E3B05F" />
         </Card>
       )}
     </div>

@@ -2,10 +2,69 @@
  * Zielplaner: Ziel-Fitness (CTL) je Event, benötigte Rampe bis 1 Woche vor dem Termin (Tapering),
  * sichere Rampe ≤ 7 CTL/Woche (Coggan/Allen), Vergleich mit der Rampe der letzten 2 Wochen.
  */
-import type { GoalKind } from '../store/extrasStore'
+import type { EventKind, GoalKind } from '../store/extrasStore'
 
-export const GOAL_LABEL: Record<GoalKind, string> = { '5k': '5 km', '10k': '10 km', hm: 'Halbmarathon', m: 'Marathon', ride100: 'Radtour 100 km', ride160: 'Radmarathon 160 km', fitness: 'Fitness +10' }
-const TARGET: Record<Exclude<GoalKind, 'fitness'>, number> = { '5k': 30, '10k': 38, hm: 48, m: 60, ride100: 50, ride160: 65 }
+export const GOAL_LABEL: Record<GoalKind, string> = {
+  '5k': '5 km',
+  '10k': '10 km',
+  hm: 'Halbmarathon',
+  m: 'Marathon',
+  ultra: 'Ultralauf',
+  ride100: 'Radtour 100 km',
+  ride160: 'Radmarathon 160 km',
+  rideUltra: 'Rad-Ultra (> 200 km)',
+  fitness: 'Fitness +10',
+  kmRun: 'Lauf-Kilometer bis …',
+  kmRide: 'Rad-Kilometer bis …',
+  weight: 'Zielgewicht',
+}
+export const GOAL_GROUPS: [string, GoalKind[]][] = [
+  ['Lauf-Event', ['5k', '10k', 'hm', 'm', 'ultra']],
+  ['Rad-Event', ['ride100', 'ride160', 'rideUltra']],
+  ['Umfang & Körper', ['kmRun', 'kmRide', 'weight', 'fitness']],
+]
+export const isEvent = (k: GoalKind): k is EventKind => k !== 'kmRun' && k !== 'kmRide' && k !== 'weight'
+const TARGET: Record<Exclude<EventKind, 'fitness' | 'ultra' | 'rideUltra'>, number> = { '5k': 30, '10k': 38, hm: 48, m: 60, ride100: 50, ride160: 65 }
+
+/** Ziel-Fitness (CTL) je Event; Ultra skaliert mit der Distanz (Erfahrungswerte, gedeckelt) */
+export function targetCtl(kind: EventKind, ctl: number, km?: number): number {
+  if (kind === 'fitness') return Math.round(ctl + 10)
+  if (kind === 'ultra') return Math.round(Math.min(90, 60 + Math.max(0, (km ?? 50) - 42) * 0.25))
+  if (kind === 'rideUltra') return Math.round(Math.min(90, 65 + Math.max(0, (km ?? 200) - 160) * 0.08))
+  return TARGET[kind]
+}
+
+export interface VolumePlan {
+  done: number
+  target: number
+  weeks: number
+  needWeek: number
+  recentWeek: number
+  status: 'done' | 'ok' | 'behind' | 'far'
+  text: string
+}
+
+/** Umfangsziel: Kilometer seit Start bis Datum */
+export function planVolume(target: number, date: string, today: string, done: number, last28: number): VolumePlan {
+  const weeks = Math.max(0.14, (Date.parse(date) - Date.parse(today)) / DAY / 7)
+  const needWeek = Math.max(0, (target - done) / weeks)
+  const recentWeek = last28 / 4
+  const f0 = (v: number) => Math.round(v).toLocaleString('de-DE')
+  if (done >= target) return { done, target, weeks, needWeek: 0, recentWeek, status: 'done', text: 'Geschafft!' }
+  const status = recentWeek >= needWeek * 0.95 ? 'ok' : recentWeek >= needWeek * 0.7 ? 'behind' : 'far'
+  const text = status === 'ok' ? `Im Plan: ${f0(recentWeek)} km/Woche, nötig ${f0(needWeek)}.` : `Nötig ${f0(needWeek)} km/Woche, zuletzt ${f0(recentWeek)}.`
+  return { done, target, weeks, needWeek, recentWeek, status, text }
+}
+
+/** Zielgewicht: nötige Rate je Woche; sicher ≤ 0,7 % Körpergewicht/Woche (ACSM ~0,5–1 %) */
+export function planWeight(now: number, target: number, date: string, today: string): { weeks: number; rate: number; safe: boolean; text: string } {
+  const weeks = Math.max(0.14, (Date.parse(date) - Date.parse(today)) / DAY / 7)
+  const rate = (target - now) / weeks
+  const safe = Math.abs(rate) <= now * 0.007
+  const f1 = (v: number) => Math.abs(v).toFixed(2).replace('.', ',')
+  const text = Math.abs(target - now) < 0.3 ? 'Zielgewicht erreicht.' : `${rate < 0 ? '−' : '+'}${f1(rate)} kg pro Woche nötig${safe ? ' – gut machbar.' : ' – zu schnell, Termin strecken.'}`
+  return { weeks, rate, safe, text }
+}
 
 export interface GoalPlan {
   target: number
@@ -19,8 +78,8 @@ export interface GoalPlan {
 
 const DAY = 86400000
 
-export function planGoal(kind: GoalKind, date: string, today: string, ctl: number, ctl14: number | null): GoalPlan {
-  const target = kind === 'fitness' ? Math.round(ctl + 10) : TARGET[kind]
+export function planGoal(kind: EventKind, date: string, today: string, ctl: number, ctl14: number | null, km?: number): GoalPlan {
+  const target = targetCtl(kind, ctl, km)
   const weeks = Math.max(0, (Date.parse(date) - Date.parse(today)) / DAY / 7)
   const build = Math.max(0.5, weeks - 1)
   const need = Math.max(0, (target - ctl) / build)

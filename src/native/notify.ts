@@ -1,0 +1,106 @@
+/**
+ * Lokale Benachrichtigungen: werden bei jedem App-Start für die nächsten 7 Tage neu geplant
+ * (persönliche Texte mit Bettzeit, Schuld, Zielen). Der Hintergrund-Läufer ergänzt den Morgen-Hinweis,
+ * wenn die App länger nicht geöffnet wurde.
+ */
+import { isNative, route } from './native'
+
+export const CH = { morning: 'fh-morning', sleep: 'fh-sleep', train: 'fh-train', info: 'fh-info' } as const
+
+export interface Planned {
+  id: number
+  at: Date
+  title: string
+  body: string
+  channel: (typeof CH)[keyof typeof CH]
+  url?: string
+  action?: 'snooze'
+}
+
+let ready = false
+export async function initNotifications() {
+  if (!isNative() || ready) return
+  ready = true
+  const { LocalNotifications } = await import('@capacitor/local-notifications')
+  try {
+    await LocalNotifications.createChannel({ id: CH.morning, name: 'Morgen-Check', importance: 3, description: 'Bereitschaft und Vorschlag am Morgen' })
+    await LocalNotifications.createChannel({ id: CH.sleep, name: 'Schlaf', importance: 4, description: 'Erinnerung an die Bettzeit' })
+    await LocalNotifications.createChannel({ id: CH.train, name: 'Training & Ziele', importance: 3 })
+    await LocalNotifications.createChannel({ id: CH.info, name: 'Rückblicke & Hinweise', importance: 2 })
+    await LocalNotifications.registerActionTypes({
+      types: [{ id: 'snooze', actions: [{ id: 'snooze', title: 'In 15 min erinnern' }, { id: 'open', title: 'Öffnen' }] }],
+    })
+    LocalNotifications.addListener('localNotificationActionPerformed', async (e) => {
+      const n = e.notification
+      if (e.actionId === 'snooze') {
+        await LocalNotifications.schedule({ notifications: [{ id: n.id + 50000, title: n.title, body: n.body ?? '', channelId: CH.sleep, schedule: { at: new Date(Date.now() + 15 * 60000), allowWhileIdle: true }, smallIcon: 'ic_stat_fh', extra: n.extra }] })
+        return
+      }
+      const url = (n.extra as { url?: string } | undefined)?.url
+      if (url) route(url)
+    })
+  } catch {
+    /* Web oder alte APK */
+  }
+}
+
+export async function permission(ask: boolean): Promise<boolean> {
+  if (!isNative()) {
+    if (!('Notification' in window)) return false
+    if (Notification.permission === 'granted') return true
+    return ask ? (await Notification.requestPermission()) === 'granted' : false
+  }
+  const { LocalNotifications } = await import('@capacitor/local-notifications')
+  const p = await LocalNotifications.checkPermissions()
+  if (p.display === 'granted') return true
+  if (!ask) return false
+  return (await LocalNotifications.requestPermissions()).display === 'granted'
+}
+
+/** Alle geplanten Hinweise ersetzen (IDs 100–999 gehören der App) */
+export async function replaceAll(list: Planned[], exact: boolean) {
+  if (!isNative()) return
+  const { LocalNotifications } = await import('@capacitor/local-notifications')
+  const pend = await LocalNotifications.getPending()
+  const ours = pend.notifications.filter((n) => n.id >= 100 && n.id < 1000)
+  if (ours.length) await LocalNotifications.cancel({ notifications: ours.map((n) => ({ id: n.id })) })
+  const now = Date.now()
+  const future = list.filter((n) => n.at.getTime() > now + 60000)
+  if (!future.length) return
+  await LocalNotifications.schedule({
+    notifications: future.map((n) => ({
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      largeBody: n.body,
+      channelId: n.channel,
+      smallIcon: 'ic_stat_fh',
+      iconColor: '#4CC38A',
+      schedule: { at: n.at, allowWhileIdle: true },
+      isExactNotification: exact,
+      actionTypeId: n.action,
+      autoCancel: true,
+      extra: { url: n.url },
+    })),
+  })
+}
+
+export async function testNotification() {
+  if (!isNative()) {
+    if (await permission(true)) new Notification('Fitness Hub', { body: 'So sehen Hinweise aus.' })
+    return
+  }
+  const { LocalNotifications } = await import('@capacitor/local-notifications')
+  await LocalNotifications.schedule({ notifications: [{ id: 999, title: 'Fitness Hub', body: 'So sehen deine Hinweise aus. 🐑', channelId: CH.info, smallIcon: 'ic_stat_fh', schedule: { at: new Date(Date.now() + 2000) }, isExactNotification: false }] })
+}
+
+/** Hintergrund-Abruf (nativer WorkManager) mit Regeln versorgen – Regeln sind live änderbar */
+export async function configureBackground(on: boolean, key: string, athlete: string, rules: object[]) {
+  if (!isNative()) return
+  const { FhNative } = await import('./native')
+  try {
+    await FhNative.setBackground({ on, cfg: on ? JSON.stringify({ auth: btoa('API_KEY:' + key), athlete: athlete || '0', rules }) : undefined })
+  } catch {
+    /* alte APK */
+  }
+}

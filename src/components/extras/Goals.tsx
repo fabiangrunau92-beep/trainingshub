@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Bike, Flame, Footprints, HeartPulse, Moon, Target, Trash2, Trophy } from 'lucide-react'
+import { Bike, Flame, Footprints, HeartPulse, Moon, Trash2, Trophy } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
-import { useDaily, useIntervals } from '../../api/queries'
+import { useBody, useDaily, useIntervals } from '../../api/queries'
 import { tick } from '../../lib/haptics'
-import { useExtras, type GoalKind } from '../../store/extrasStore'
+import { useExtras, type Goal, type GoalKind } from '../../store/extrasStore'
 import { useSettings } from '../../store/settingsStore'
 import { useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
 import { CHALLENGES, evalChallenge, type ChallengeDef } from '../../utils/challenges'
-import { GOAL_LABEL, planGoal } from '../../utils/goal'
+import { GOAL_GROUPS, GOAL_LABEL, isEvent, planGoal, planVolume, planWeight } from '../../utils/goal'
+import { SPORT_RE } from '../../utils/sport'
 import { Card } from '../Card'
 import { useCtl } from './hooks'
 import { YearReviewButton } from './YearReview'
@@ -17,67 +18,158 @@ import { YearReviewButton } from './YearReview'
 const f1 = (v: number) => v.toFixed(1).replace('.', ',')
 const ST: Record<string, string> = { done: colors.recGreen, ok: colors.recGreen, behind: colors.recYellow, far: colors.recRed, steep: colors.recRed }
 
-function GoalCard() {
+function GoalForm({ onDone }: { onDone: () => void }) {
   const date = useUi((s) => s.date)
-  const goal = useExtras((s) => s.goal)
-  const setGoal = useExtras((s) => s.setGoal)
-  const { ctl, ctl14 } = useCtl(date)
-  const [kind, setKind] = useState<GoalKind>('hm')
+  const add = useExtras((s) => s.addGoal)
+  const [kind, setKind] = useState<GoalKind>('m')
   const [when, setWhen] = useState('')
   const [title, setTitle] = useState('')
+  const [km, setKm] = useState('')
+  const [kg, setKg] = useState('')
   const today = isoDay(date)
-  if (!goal)
-    return (
-      <Card title="Saisonziel">
-        <p className="mb-3 text-[13px] text-label">Lege ein Ziel fest – die App rechnet rückwärts, wie sich deine Fitness bis dahin entwickeln muss.</p>
-        <div className="space-y-2">
-          <select value={kind} onChange={(e) => setKind(e.target.value as GoalKind)} className="min-h-11 w-full rounded-md border border-line bg-bg px-3 text-sm" aria-label="Zielart">
-            {(Object.keys(GOAL_LABEL) as GoalKind[]).map((k) => (
-              <option key={k} value={k}>
-                {GOAL_LABEL[k]}
-              </option>
-            ))}
-          </select>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Name, z. B. Stadtlauf" maxLength={40} className="min-h-11 w-full rounded-md border border-line bg-bg px-3 text-sm" aria-label="Name des Ziels" />
-          <input type="date" value={when} min={today} onChange={(e) => setWhen(e.target.value)} className="min-h-11 w-full rounded-md border border-line bg-bg px-3 text-sm" aria-label="Datum" />
-          <button type="button" disabled={!when} onClick={() => (tick(), setGoal({ kind, date: when, name: title.trim() || GOAL_LABEL[kind] }))} className="min-h-11 w-full rounded-md bg-text text-sm font-semibold text-bg disabled:opacity-40">
-            Ziel festlegen
-          </button>
-        </div>
-      </Card>
-    )
-  if (ctl == null) return null
-  const p = planGoal(goal.kind, goal.date, today, ctl, ctl14)
-  const c = ST[p.status]
-  const pct = Math.min(1, ctl / p.target)
-  const proj = Math.min(1, p.projected / p.target)
+  const needKm = kind === 'ultra' || kind === 'rideUltra' || kind === 'kmRun' || kind === 'kmRide'
+  const ok = !!when && (!needKm || +km > 0) && (kind !== 'weight' || +kg.replace(',', '.') > 30)
   return (
-    <Card title="Saisonziel" action={<button type="button" onClick={() => setGoal(null)} className="grid h-9 w-9 place-items-center text-label" aria-label="Ziel löschen"><Trash2 size={15} /></button>}>
-      <div className="flex items-center gap-3">
-        <Target size={32} style={{ color: c }} aria-hidden />
-        <div className="min-w-0">
-          <p className="truncate text-lg leading-tight font-bold">{goal.name}</p>
-          <p className="text-[13px] text-label">
-            {goal.date.split('-').reverse().join('.')} · noch {Math.ceil(p.weeks)} Wochen
+    <div className="space-y-2">
+      <div className="space-y-1.5">
+        {GOAL_GROUPS.map(([g, ks]) => (
+          <div key={g}>
+            <p className="label mb-1">{g}</p>
+            <div className="flex flex-wrap gap-1">
+              {ks.map((k) => (
+                <button key={k} type="button" onClick={() => (tick(), setKind(k))} className={`min-h-9 rounded-md border px-2.5 text-xs font-semibold ${kind === k ? 'border-text bg-text text-bg' : 'border-line text-label'}`}>
+                  {GOAL_LABEL[k]}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      {needKm && (
+        <input inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value.replace(/[^0-9]/g, ''))} placeholder={kind === 'ultra' ? 'Distanz in km, z. B. 100' : kind === 'rideUltra' ? 'Distanz in km, z. B. 300' : 'Kilometer, z. B. 5000'} className="min-h-11 w-full rounded-md border border-line bg-bg px-3 text-sm" aria-label="Kilometer" />
+      )}
+      {kind === 'weight' && <input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="Zielgewicht in kg" className="min-h-11 w-full rounded-md border border-line bg-bg px-3 text-sm" aria-label="Zielgewicht" />}
+      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Name, z. B. Rennsteiglauf" maxLength={40} className="min-h-11 w-full rounded-md border border-line bg-bg px-3 text-sm" aria-label="Name des Ziels" />
+      <label className="block text-xs text-label">
+        {isEvent(kind) ? 'Datum des Events' : 'bis wann'}
+        <input type="date" value={when} min={today} onChange={(e) => setWhen(e.target.value)} className="mt-1 min-h-11 w-full rounded-md border border-line bg-bg px-3 text-sm text-text" aria-label="Datum" />
+      </label>
+      <button
+        type="button"
+        disabled={!ok}
+        onClick={() => {
+          tick()
+          add({ kind, date: when, name: title.trim() || (needKm ? `${GOAL_LABEL[kind].replace(' bis …', '')} ${km} km` : GOAL_LABEL[kind]), km: needKm ? +km : undefined, kg: kind === 'weight' ? +kg.replace(',', '.') : undefined, start: today })
+          onDone()
+        }}
+        className="min-h-11 w-full rounded-md bg-text text-sm font-semibold text-bg disabled:opacity-40"
+      >
+        Ziel hinzufügen
+      </button>
+    </div>
+  )
+}
+
+function Progress({ pct, proj, c }: { pct: number; proj?: number; c: string }) {
+  return (
+    <div className="relative mt-2 h-2.5 rounded-sm bg-line">
+      {proj != null && <div className="absolute inset-y-0 left-0 rounded-sm opacity-35" style={{ width: `${Math.min(1, proj) * 100}%`, background: c }} />}
+      <motion.div className="absolute inset-y-0 left-0 rounded-sm" style={{ background: c }} initial={{ width: 0 }} animate={{ width: `${Math.min(1, pct) * 100}%` }} transition={{ duration: 0.8 }} />
+    </div>
+  )
+}
+
+function GoalItem({ g }: { g: Goal }) {
+  const date = useUi((s) => s.date)
+  const remove = useExtras((s) => s.removeGoal)
+  const { ctl, ctl14 } = useCtl(date)
+  const { data } = useIntervals()
+  const b = useBody(date)
+  const today = isoDay(date)
+  const days = Math.max(0, Math.ceil((Date.parse(g.date) - Date.parse(today)) / 86400000))
+  let body: React.ReactNode = null
+  let c: string = colors.recGreen
+  if (isEvent(g.kind) && ctl != null) {
+    const p = planGoal(g.kind, g.date, today, ctl, ctl14, g.km)
+    c = ST[p.status]
+    body = (
+      <>
+        <Progress pct={ctl / p.target} proj={p.projected / p.target} c={c} />
+        <div className="mt-1 flex justify-between text-xs text-label">
+          <span>Fitness <span className="num text-text">{Math.round(ctl)}</span></span>
+          <span>Prognose <span className="num text-text">{Math.round(p.projected)}</span> · Ziel <span className="num text-text">{p.target}</span></span>
+        </div>
+        <p className="mt-1.5 text-[13px] font-semibold" style={{ color: c }}>{p.text}</p>
+      </>
+    )
+  } else if ((g.kind === 'kmRun' || g.kind === 'kmRide') && data && g.km) {
+    const re = g.kind === 'kmRun' ? SPORT_RE.run : SPORT_RE.ride
+    const start = g.start ?? today
+    const acts = data.activities.filter((a) => re.test(a.type))
+    const done = acts.filter((a) => a.date >= start && a.date <= today).reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000
+    const from28 = new Date(Date.parse(today) - 27 * 86400000).toISOString().slice(0, 10)
+    const last28 = acts.filter((a) => a.date >= from28 && a.date <= today).reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000
+    const p = planVolume(g.km, g.date, today, done, last28)
+    c = ST[p.status]
+    body = (
+      <>
+        <Progress pct={done / g.km} c={c} />
+        <div className="mt-1 flex justify-between text-xs text-label">
+          <span><span className="num text-text">{Math.round(done).toLocaleString('de-DE')}</span> / {g.km.toLocaleString('de-DE')} km</span>
+          <span>seit {start.split('-').reverse().join('.')}</span>
+        </div>
+        <p className="mt-1.5 text-[13px] font-semibold" style={{ color: c }}>{p.text}</p>
+      </>
+    )
+  } else if (g.kind === 'weight' && g.kg && b?.weight) {
+    const p = planWeight(b.weight, g.kg, g.date, today)
+    c = p.safe ? colors.recGreen : colors.recYellow
+    body = (
+      <>
+        <div className="mt-2 flex items-baseline gap-2">
+          <span className="num text-xl">{f1(b.weight)}</span>
+          <span className="text-xs text-label">→ {f1(g.kg)} kg</span>
+        </div>
+        <p className="mt-1 text-[13px] font-semibold" style={{ color: c }}>{p.text}</p>
+      </>
+    )
+  }
+  return (
+    <li className="rounded-md border border-line p-3">
+      <div className="flex items-start gap-2.5">
+        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-md" style={{ background: c + '22', color: c }}>
+          <span className="num text-base leading-none">{days}</span>
+          <span className="text-[9px] leading-none">Tage</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] leading-tight font-bold">{g.name}</p>
+          <p className="text-xs text-label">
+            {GOAL_LABEL[g.kind].replace(' bis …', '')} · {g.date.split('-').reverse().join('.')}
           </p>
         </div>
+        <button type="button" onClick={() => g.id && remove(g.id)} className="grid h-9 w-9 place-items-center text-label" aria-label="Ziel löschen">
+          <Trash2 size={15} />
+        </button>
       </div>
-      <div className="relative mt-4 h-3 rounded-sm bg-line">
-        <div className="absolute inset-y-0 left-0 rounded-sm opacity-35" style={{ width: `${proj * 100}%`, background: c }} />
-        <motion.div className="absolute inset-y-0 left-0 rounded-sm" style={{ background: c }} initial={{ width: 0 }} animate={{ width: `${pct * 100}%` }} transition={{ duration: 0.8 }} />
-      </div>
-      <div className="mt-1 flex justify-between text-xs text-label">
-        <span>
-          Fitness jetzt <span className="num text-text">{Math.round(ctl)}</span>
-        </span>
-        <span>
-          Prognose <span className="num text-text">{Math.round(p.projected)}</span> · Ziel <span className="num text-text">{p.target}</span>
-        </span>
-      </div>
-      <p className="mt-3 text-sm font-semibold" style={{ color: c }}>
-        {p.text}
-      </p>
-      {p.status !== 'done' && p.status !== 'steep' && <p className="mt-1 text-xs text-label">Faustregel: +1 Fitnesspunkt pro Woche ≈ +7 Trainingslast pro Tag über deinem Schnitt. Aktuell +{f1(p.recent)}/Woche.</p>}
+      {body}
+    </li>
+  )
+}
+
+function GoalCard() {
+  const goals = useExtras((s) => s.goals)
+  const [adding, setAdding] = useState(false)
+  return (
+    <Card title="Ziele" action={!adding && goals.length > 0 ? <button type="button" onClick={() => setAdding(true)} className="text-xs font-semibold text-strain">+ Ziel</button> : undefined}>
+      {goals.length === 0 && !adding && <p className="mb-3 text-[13px] text-label">Marathon, Ultra, Rad-Kilometer oder Zielgewicht – die App rechnet rückwärts, was bis dahin nötig ist.</p>}
+      {goals.length > 0 && (
+        <ul className="mb-3 space-y-2">
+          {goals.map((g) => (
+            <GoalItem key={g.id ?? g.name} g={g} />
+          ))}
+        </ul>
+      )}
+      {adding || goals.length === 0 ? <GoalForm onDone={() => setAdding(false)} /> : null}
     </Card>
   )
 }

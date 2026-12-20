@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { isoDay } from '../../api/intervals'
 import { useBody, useDaily, useIntervals, useReadiness } from '../../api/queries'
 import { useExtras } from '../../store/extrasStore'
 import { SPORT_RE } from '../../utils/sport'
 import { suggest, type Suggestion } from '../../utils/suggest'
-import { bestWindow, forecast } from '../../utils/weather'
+import { bestWindow, forecast, sky, type Sky } from '../../utils/weather'
 
 /** Trainingsvorschlag für ein Datum */
 export function useSuggestion(date: Date): Suggestion | null {
@@ -53,6 +53,26 @@ export function useWeather() {
     const w = today && today.start.t.slice(0, 10) === isoDay(now) && today.score >= (tomorrow?.score ?? 0) - 0.05 ? today : tomorrow
     return w ? { ...w, day: w.start.t.slice(0, 10) === isoDay(now) ? 'Heute' : 'Morgen', place: place!.name } : null
   }, [q.data, place])
+}
+
+/** Wetter jetzt (aktuelle Stunde) */
+export function useNowWeather(): { temp: number; rain: number; wind: number; sky: Sky; place: string } | null {
+  const place = useExtras((s) => s.place)
+  const q = useQuery({
+    queryKey: ['weather', place?.lat, place?.lon],
+    queryFn: ({ signal }) => forecast(place!.lat, place!.lon, signal),
+    enabled: !!place,
+    staleTime: 3600000,
+    retry: 1,
+  })
+  const [hourIso] = useState(() => {
+    const n = new Date()
+    return `${isoDay(n)}T${String(n.getHours()).padStart(2, '0')}:00`
+  })
+  return useMemo(() => {
+    const h = q.data?.find((x) => x.t === hourIso)
+    return h && place ? { temp: h.temp, rain: h.rain, wind: h.wind, sky: sky(h.code, h.rain), place: place.name } : null
+  }, [q.data, hourIso, place])
 }
 
 /** Fitness-Werte für den Zielplaner */
