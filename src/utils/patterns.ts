@@ -1,0 +1,72 @@
+/**
+ * Muster-Detektor: robuste, verständliche Zusammenhänge aus bis zu 1 Jahr Daten.
+ * Jedes Muster braucht ≥ 8 Fälle je Gruppe; gezeigt wird nur, was den Schwellenwert überschreitet.
+ */
+import type { DailyRow } from '../api/queries'
+import type { Activity } from './biometricsEngine'
+
+export interface Pattern {
+  key: string
+  text: string
+  tone: 'good' | 'warn' | 'info'
+  n: number
+}
+
+const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
+const WD = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+const hm = (h: number) => `${Math.round(Math.abs(h) * 60)} min`
+
+export function patterns(rows: DailyRow[], acts: Activity[]): Pattern[] {
+  const out: Pattern[] = []
+  const by = new Map(rows.map((r, i) => [r.date, i]))
+  // 1) spätes Training → Schlaf der Nacht danach (Schlaf wird am Folgetag gebucht)
+  const late = new Set(acts.filter((a) => +a.start.slice(11, 13) >= 19).map((a) => a.date))
+  const early = new Set(acts.filter((a) => +a.start.slice(11, 13) < 17).map((a) => a.date))
+  const nextSleep = (dates: Set<string>) =>
+    [...dates]
+      .map((d) => by.get(d))
+      .filter((i): i is number => i != null && i + 1 < rows.length)
+      .map((i) => rows[i + 1].sleepH)
+      .filter((x): x is number => x != null)
+  const sl = nextSleep(late)
+  const se = nextSleep(new Set([...early].filter((d) => !late.has(d))))
+  if (sl.length >= 8 && se.length >= 8) {
+    const d = mean(sl) - mean(se)
+    if (Math.abs(d) >= 0.2) out.push({ key: 'late', n: sl.length, tone: d < 0 ? 'warn' : 'info', text: d < 0 ? `Training ab 19 Uhr kostet dich im Schnitt ${hm(d)} Schlaf.` : `Abendtraining stört deinen Schlaf nicht (+${hm(d)}).` })
+  }
+  // 2) kurze Nacht → Erholung am Tag
+  const shortN = rows.filter((r) => r.sleepH != null && r.sleepH < 6.5 && r.recovery != null).map((r) => r.recovery!)
+  const longN = rows.filter((r) => r.sleepH != null && r.sleepH >= 7.5 && r.recovery != null).map((r) => r.recovery!)
+  if (shortN.length >= 8 && longN.length >= 8) {
+    const d = mean(longN) - mean(shortN)
+    if (d >= 5) out.push({ key: 'sleep', n: shortN.length, tone: 'info', text: `Nach Nächten ab 7,5 h ist deine Erholung im Schnitt ${Math.round(d)} Punkte höher als unter 6,5 h.` })
+  }
+  // 3) harte Tage → HRV 1 und 2 Tage später
+  const loads = rows.map((r) => r.load).filter((l) => l > 0).sort((a, b) => a - b)
+  if (loads.length >= 20) {
+    const hard = loads[Math.floor(loads.length * 0.75)]
+    const hrvBase = mean(rows.map((r) => r.hrv).filter((x): x is number => x != null))
+    for (const lag of [1, 2]) {
+      const v = rows.flatMap((r, i) => (r.load >= hard && i + lag < rows.length && rows[i + lag].hrv != null ? [rows[i + lag].hrv!] : []))
+      if (v.length >= 8 && hrvBase) {
+        const p = ((mean(v) - hrvBase) / hrvBase) * 100
+        if (p <= -4) out.push({ key: 'hard' + lag, n: v.length, tone: 'warn', text: `${lag === 1 ? 'Am Tag' : '2 Tage'} nach harten Einheiten liegt deine HRV ${Math.round(-p)} % unter dem Schnitt.` })
+      }
+    }
+  }
+  // 4) Wochentag mit der schlechtesten Erholung
+  const wd: number[][] = Array.from({ length: 7 }, () => [])
+  for (const r of rows) if (r.recovery != null) wd[(new Date(r.date + 'T12:00:00Z').getUTCDay() + 6) % 7].push(r.recovery)
+  const avgAll = mean(wd.flat().length ? wd.flat() : [0])
+  const wdm = wd.map((l) => (l.length >= 6 ? mean(l) : null))
+  const worst = wdm.reduce<number | null>((m, v, i) => (v != null && (m == null || v < wdm[m]!) ? i : m), null)
+  if (worst != null && avgAll - wdm[worst]! >= 6) out.push({ key: 'wd', n: wd[worst].length, tone: 'info', text: `${WD[worst]}s ist deine Erholung am niedrigsten (${Math.round(wdm[worst]!)} % statt Ø ${Math.round(avgAll)} %).` })
+  // 5) Wochenende vs. Werktag Schlaf
+  const we = rows.filter((r) => [6, 0].includes(new Date(r.date + 'T12:00:00Z').getUTCDay()) && r.sleepH != null).map((r) => r.sleepH!)
+  const wk = rows.filter((r) => ![6, 0].includes(new Date(r.date + 'T12:00:00Z').getUTCDay()) && r.sleepH != null).map((r) => r.sleepH!)
+  if (we.length >= 8 && wk.length >= 20) {
+    const d = mean(we) - mean(wk)
+    if (d >= 0.75) out.push({ key: 'we', n: we.length, tone: 'warn', text: `Am Wochenende schläfst du ${hm(d)} länger – Zeichen für Schlafschuld unter der Woche.` })
+  }
+  return out
+}

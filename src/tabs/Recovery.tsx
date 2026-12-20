@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { useDayMetrics, useSeries } from '../api/queries'
 import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
+import { PatternsCard } from '../components/extras/PatternsCard'
 import { InsightsCard, ReadinessCard, RecoveryFactors } from '../components/Readiness'
 import { Aurora, HeartScene } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
@@ -54,6 +55,7 @@ function RecoveryDay() {
           { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="recovery" compact /> },
           { id: 'factors', title: 'Einflussfaktoren', node: <RecoveryFactors /> },
           { id: 'readiness', title: 'Bereitschaft', node: <ReadinessCard /> },
+          { id: 'patterns', title: 'Muster', node: <PatternsCard /> },
           { id: 'league', title: 'Liga Erholung', node: <LeagueCard d="recovery" /> },
           { id: 'trends', title: 'HRV & Ruhepuls', node: (
             <div className="space-y-3">

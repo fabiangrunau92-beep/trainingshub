@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow'
 import { WidgetSettings } from '../widgets/WidgetSettings'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Download, LayoutGrid, RefreshCw, Trash2, Upload, User, Target, Home, Link2, Palette, Smartphone, Hand, Database, Info as InfoI, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, LayoutGrid, RefreshCw, Trash2, Upload, User, Target, Home, Link2, Palette, Smartphone, Hand, Database, Sparkles, Info as InfoI, type LucideIcon } from 'lucide-react'
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { queryClient, useProfile } from '../api/queries'
 import { tick } from '../lib/haptics'
@@ -11,6 +11,8 @@ import { BUILD, initUpdater } from '../lib/updater'
 import { useHome, type HomePrefs, type WidgetItem } from '../store/homeStore'
 import { useJournal, type JournalEntry } from '../store/journalStore'
 import { useSettings } from '../store/settingsStore'
+import { useExtras } from '../store/extrasStore'
+import { PlaceSearch, RestDayPicker, Wardrobe } from './extras/ExtrasSettings'
 import { useUi } from '../store/uiStore'
 import { colors, easeOutExpo } from '../theme/tokens'
 
@@ -25,6 +27,7 @@ const SEC: Record<string, [LucideIcon, string]> = {
   Verbindung: [Link2, '#6BC3D3'],
   Darstellung: [Palette, '#A98BE8'],
   Widgets: [Smartphone, '#E86FA8'],
+  Extras: [Sparkles, '#E3B05F'],
   Bedienung: [Hand, '#E3B05F'],
   Daten: [Database, '#8A94A6'],
   App: [InfoI, '#8A94A6'],
@@ -96,6 +99,8 @@ export function SettingsPage() {
   const [widgetsOpen, setWidgetsOpen] = useState(true)
   const [sec, setSec] = useState('Profil')
   const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()
+  const brief = useExtras((s) => s.brief)
+  const setBrief = useExtras((s) => s.setBrief)
   const { data: prof } = useProfile()
   const file = useRef<HTMLInputElement>(null)
   const [keyEdit, setKeyEdit] = useState(false)
@@ -308,6 +313,20 @@ export function SettingsPage() {
                   <WidgetSettings />
                 </div>
               )}
+            </Section>
+
+            <Section title="Extras">
+              <Row label="Morgen-Check" hint="beim ersten Öffnen bis 14 Uhr: Bereitschaft, Schlaf, Vorschlag">
+                <Toggle on={brief} onChange={setBrief} label="Morgen-Check" />
+              </Row>
+              <div className="px-3.5 py-3">
+                <p className="text-[13px] font-medium">Ruhetag</p>
+                <p className="mb-2 text-[11.5px] text-label">An diesem Tag Segen statt Zahlen, kein Trainingsvorschlag</p>
+                <RestDayPicker />
+              </div>
+              <PlaceSearch />
+              <div className="px-3.5 pt-3 text-[13px] font-medium">Lumo-Garderobe</div>
+              <Wardrobe />
             </Section>
 
             <Section title="Bedienung">

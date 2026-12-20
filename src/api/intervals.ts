@@ -348,3 +348,15 @@ export async function fetchPaceCurves(key: string, athleteId: string, signal?: A
     activityId: Array.isArray(c.activity_id) ? (c.activity_id as unknown[]).map(String) : [],
   }))
 }
+
+/** Geplante Einheit in den Intervals-Kalender legen (nur auf ausdrücklichen Tipp) */
+export async function postWorkout(key: string, athleteId: string, ev: { date: string; name: string; type: string; description: string; movingSec: number }): Promise<void> {
+  if (!key) throw new IntervalsError('nokey')
+  const r = await fetch(`${API}athlete/${athleteId || '0'}/events`, {
+    method: 'POST',
+    headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ category: 'WORKOUT', start_date_local: `${ev.date}T00:00:00`, name: ev.name, type: ev.type, description: ev.description, moving_time: ev.movingSec }),
+  })
+  if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
+  if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
+}

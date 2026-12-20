@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { useState } from 'react'
 import { isoDay } from '../api/intervals'
 import type { LumoContext } from '../lib/lumo'
-import { lumoLook } from '../lib/lumoOutfit'
+import { useLumoLook } from './lumo/useLook'
 import { Landscape, type SceneMood } from './Landscape'
 import { LumoFace } from './lumo/LumoFace'
 
@@ -61,7 +61,7 @@ function Props({ id }: { id: HeroId }) {
 export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: string }) {
   const c = CFG[id]
   const [day] = useState(() => isoDay(new Date()))
-  const look = lumoLook(c.ctx, day)
+  const look = useLumoLook(c.ctx, day)
   const lumoPos = id === 'age' ? 'right-[11%] bottom-[34%]' : id === 'sleep' ? 'right-[12%] bottom-[22%]' : 'right-[18%] bottom-[8%]'
   return (
     <div className="relative mb-3 h-36 overflow-hidden rounded-[var(--radius-card)] border border-line md:h-44">

@@ -13,6 +13,7 @@ import { LoadScience } from '../components/LoadScience'
 import { useDayActivities, useDayMetrics, useSportZones } from '../api/queries'
 import { ActivityList } from '../components/ActivityList'
 import { Card } from '../components/Card'
+import { SuggestionCard } from '../components/extras/SuggestionCard'
 import { Aurora, FlameScene } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { ZoneBars } from '../components/ZoneBars'
@@ -85,6 +86,7 @@ export function Strain() {
           page="training"
           title="Training"
           items={[
+            { id: 'suggest', title: 'Vorschlag für heute', node: <SuggestionCard /> },
             { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },
             { id: 'main', title: 'Belastung', node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
             { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="training" compact /> },

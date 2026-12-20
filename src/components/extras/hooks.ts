@@ -1,0 +1,63 @@
+import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
+import { isoDay } from '../../api/intervals'
+import { useBody, useDaily, useIntervals, useReadiness } from '../../api/queries'
+import { useExtras } from '../../store/extrasStore'
+import { SPORT_RE } from '../../utils/sport'
+import { suggest, type Suggestion } from '../../utils/suggest'
+import { bestWindow, forecast } from '../../utils/weather'
+
+/** Trainingsvorschlag für ein Datum */
+export function useSuggestion(date: Date): Suggestion | null {
+  const rd = useReadiness(date)
+  const rows = useDaily(date, 28)
+  const { data } = useIntervals()
+  const restDay = useExtras((s) => s.restDay)
+  const day = isoDay(date)
+  return useMemo(() => {
+    if (!data) return null
+    const last = rows.at(-1)
+    const acts = data.activities.filter((a) => a.date > rows[0]?.date && a.date <= day)
+    const runs = acts.filter((a) => SPORT_RE.run.test(a.type)).length
+    const rides = acts.filter((a) => SPORT_RE.ride.test(a.type)).length
+    const loads = rows.map((r) => r.load).filter((l) => l > 0).sort((a, b) => a - b)
+    const hard = loads.length ? loads[Math.floor(loads.length * 0.75)] : Infinity
+    let hardDaysAgo: number | null = null
+    for (let i = rows.length - 2; i >= 0; i--)
+      if (rows[i].load >= hard) {
+        hardDaysAgo = rows.length - 1 - i
+        break
+      }
+    if (restDay != null && new Date(day + 'T12:00:00').getDay() === restDay) return { kind: 'rest', sport: null, title: 'Ruhetag', minutes: 0, intensity: 'Ruhe', why: 'Dein fester Ruhetag – Erholung für Leib und Seele.', steps: '' }
+    return suggest({ level: rd?.level ?? null, score: rd?.score ?? null, tsb: last?.tsb ?? null, ctl: last?.ctl ?? null, sport: runs + rides === 0 ? null : rides > runs ? 'ride' : 'run', hardDaysAgo })
+  }, [data, rows, rd, day, restDay])
+}
+
+/** Wetter + bestes Fenster heute/morgen */
+export function useWeather() {
+  const place = useExtras((s) => s.place)
+  const q = useQuery({
+    queryKey: ['weather', place?.lat, place?.lon],
+    queryFn: ({ signal }) => forecast(place!.lat, place!.lon, signal),
+    enabled: !!place,
+    staleTime: 3600000,
+    retry: 1,
+  })
+  return useMemo(() => {
+    if (!q.data) return null
+    const now = new Date()
+    const nowIso = `${isoDay(now)}T${String(now.getHours() + 1).padStart(2, '0')}:00`
+    const today = bestWindow(q.data, nowIso)
+    const tomorrowIso = `${isoDay(new Date(now.getTime() + 86400000))}T00:00`
+    const tomorrow = bestWindow(q.data, tomorrowIso)
+    const w = today && today.start.t.slice(0, 10) === isoDay(now) && today.score >= (tomorrow?.score ?? 0) - 0.05 ? today : tomorrow
+    return w ? { ...w, day: w.start.t.slice(0, 10) === isoDay(now) ? 'Heute' : 'Morgen', place: place!.name } : null
+  }, [q.data, place])
+}
+
+/** Fitness-Werte für den Zielplaner */
+export function useCtl(date: Date): { ctl: number | null; ctl14: number | null } {
+  const rows = useDaily(date, 15)
+  const b = useBody(date)
+  return { ctl: rows.at(-1)?.ctl ?? b?.ctl ?? null, ctl14: rows[0]?.ctl ?? null }
+}

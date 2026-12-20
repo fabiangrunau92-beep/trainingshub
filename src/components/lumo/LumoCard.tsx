@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { isoDay } from '../../api/intervals'
 import type { LumoContext } from '../../lib/lumo'
-import { lumoLook } from '../../lib/lumoOutfit'
+import { useLumoLook } from './useLook'
 import { useSettings } from '../../store/settingsStore'
 import { useUi } from '../../store/uiStore'
 import { LumoFace } from './LumoFace'
@@ -14,8 +14,8 @@ export function LumoCard({ ctx }: { ctx: LumoContext; compact?: boolean }) {
   const on = useSettings((s) => s.lumo)
   const name = useSettings((s) => s.lumoName) || 'Lumo'
   const day = isoDay(useUi((s) => s.date))
+  const look = useLumoLook(ctx, day)
   if (!l || !on) return null
-  const look = lumoLook(ctx, day)
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="card flex items-center gap-2.5 px-2.5 py-2">
       <div className="shrink-0">

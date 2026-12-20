@@ -32,7 +32,7 @@ function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 10 : undefined }}
-      className={`relative ${size === 'full' ? 'col-span-2' : 'col-span-1'}`}
+      className={`relative ${size === 'full' ? 'col-span-2' : 'col-span-1'} ${edit ? '' : 'has-[>div:empty]:hidden'}`}
     >
       <div className={`h-full [&>*]:h-full ${edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}`}>
         <def.Comp />

@@ -1,0 +1,113 @@
+import { useMemo, useState } from 'react'
+import { Lock, MapPin, Search } from 'lucide-react'
+import { useStandings } from '../../api/queries'
+import { tick } from '../../lib/haptics'
+import { EXTRA_LABEL, EXTRA_TIER, EXTRAS, type Extra } from '../../lib/lumoOutfit'
+import { useExtras } from '../../store/extrasStore'
+import { geocode } from '../../utils/weather'
+import { LumoFace } from '../lumo/LumoFace'
+
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
+
+/** Fester Ruhetag (Sabbat-Modus) */
+export function RestDayPicker() {
+  const v = useExtras((s) => s.restDay)
+  const set = useExtras((s) => s.setRestDay)
+  return (
+    <div className="flex flex-wrap gap-1">
+      {[null, 1, 2, 3, 4, 5, 6, 0].map((d) => (
+        <button key={String(d)} type="button" onClick={() => (tick(), set(d))} className={`min-h-9 min-w-9 rounded-md border px-2 text-xs font-semibold ${v === d ? 'border-text bg-text text-bg' : 'border-line text-label'}`}>
+          {d == null ? 'Aus' : WD[d]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Ort für den Wetter-Hinweis (Open-Meteo, ohne Konto; es wird nur der Ortsname gesendet) */
+export function PlaceSearch() {
+  const place = useExtras((s) => s.place)
+  const setPlace = useExtras((s) => s.setPlace)
+  const [q, setQ] = useState('')
+  const [res, setRes] = useState<{ name: string; lat: number; lon: number }[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    if (q.trim().length < 2) return
+    setBusy(true)
+    try {
+      setRes(await geocode(q.trim()))
+    } catch {
+      setRes([])
+    }
+    setBusy(false)
+  }
+  return (
+    <div className="space-y-2 px-3.5 py-3">
+      <p className="flex items-center gap-1.5 text-[13px] font-medium">
+        <MapPin size={15} className="text-label" aria-hidden /> Wetter-Ort: <span className="text-label">{place?.name ?? 'keiner'}</span>
+      </p>
+      <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), run())}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Stadt suchen" aria-label="Stadt suchen" className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-bg px-3 text-sm outline-none focus:border-text" />
+        <button type="submit" aria-label="Suchen" className="grid min-h-11 w-11 place-items-center rounded-md bg-text text-bg">
+          <Search size={18} />
+        </button>
+      </form>
+      {busy && <p className="text-xs text-label">Suche …</p>}
+      {res && !busy && (
+        <div className="space-y-1">
+          {res.length === 0 && <p className="text-xs text-label">Nichts gefunden.</p>}
+          {res.map((r) => (
+            <button key={`${r.lat},${r.lon}`} type="button" onClick={() => (tick(), setPlace(r), setRes(null), setQ(''))} className="block min-h-10 w-full rounded-md border border-line px-3 text-left text-sm">
+              {r.name}
+            </button>
+          ))}
+        </div>
+      )}
+      {place && (
+        <button type="button" onClick={() => setPlace(null)} className="text-xs text-label underline">
+          Ort entfernen
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Lumo-Garderobe: Accessoires werden mit der besten Liga freigeschaltet */
+export function Wardrobe() {
+  const [now] = useState(() => new Date())
+  const st = useStandings(now)
+  const w = useExtras((s) => s.wardrobe)
+  const set = useExtras((s) => s.setWardrobe)
+  const top = useMemo(() => (st ? Math.max(0, ...Object.values(st).map((x) => x.now?.league ?? 0)) : 0), [st])
+  const items: (Extra | null)[] = [null, ...[...EXTRAS].sort((a, b) => EXTRA_TIER[a] - EXTRA_TIER[b])]
+  return (
+    <div className="px-3.5 py-3">
+      <p className="mb-2 text-[11.5px] text-label">Neue Teile mit jeder höheren Stufe in einem Bereich. Deine beste Stufe: {top + 1} von 12.</p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        {items.map((e) => {
+          const need = e ? EXTRA_TIER[e] : 0
+          const open = top >= need
+          const on = w === e
+          return (
+            <button
+              key={e ?? 'auto'}
+              type="button"
+              disabled={!open}
+              onClick={() => (tick(), set(e))}
+              className={`relative flex flex-col items-center rounded-md border p-1.5 ${on ? 'border-text bg-line' : 'border-line'} ${open ? '' : 'opacity-45'}`}
+              aria-pressed={on}
+            >
+              <LumoFace size={48} outfit="headband" extra={e ?? 'none'} />
+              <span className="mt-0.5 w-full truncate text-center text-[11px] leading-tight">{EXTRA_LABEL[e ?? 'none']}</span>
+              {!open && (
+                <span className="absolute top-1 right-1 flex items-center gap-0.5 text-[10px] text-label">
+                  <Lock size={10} /> {need + 1}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

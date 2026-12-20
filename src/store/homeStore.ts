@@ -34,6 +34,11 @@ export type WidgetId =
   | 'journal'
   | 'habits'
   | 'goal'
+  | 'suggest'
+  | 'weather'
+  | 'sabbath'
+  | 'review'
+  | 'challenges'
 
 export type WidgetSize = 'half' | 'full'
 
@@ -62,6 +67,9 @@ export const DEFAULT_WIDGETS: WidgetItem[] = [
   { id: 'hero', size: 'full' },
   { id: 'lumo', size: 'full' },
   { id: 'readiness', size: 'full' },
+  { id: 'review', size: 'full' },
+  { id: 'sabbath', size: 'full' },
+  { id: 'suggest', size: 'full' },
   { id: 'insights', size: 'full' },
   { id: 'verse', size: 'full' },
   { id: 'tip', size: 'full' },
@@ -122,7 +130,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 6,
+      version: 7,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         const st = p as { widgets?: WidgetItem[] }
@@ -144,6 +152,11 @@ export const useHome = create<HomeState>()(
         if (v < 6 && st?.widgets && !st.widgets.some((x) => x.id === 'lumo')) {
           const at = Math.max(0, st.widgets.findIndex((x) => x.id === 'hero') + 1)
           st.widgets.splice(at, 0, { id: 'lumo', size: 'full' })
+        }
+        if (v < 7 && st?.widgets) {
+          const at = Math.max(0, st.widgets.findIndex((x) => x.id === 'readiness') + 1)
+          const add = (['review', 'sabbath', 'suggest'] as WidgetId[]).filter((id) => !st.widgets!.some((x) => x.id === id))
+          st.widgets.splice(at, 0, ...add.reverse().map((id) => ({ id, size: 'full' as WidgetSize })))
         }
         return st as never
       },

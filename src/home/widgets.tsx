@@ -10,6 +10,10 @@ import { SleepTimeline } from '../components/SleepPlan'
 import { useTonight } from '../lib/useTonight'
 import { LeagueTable, TierBadge } from '../components/League'
 import { LumoCard } from '../components/lumo/LumoCard'
+import { SuggestionCard } from '../components/extras/SuggestionCard'
+import { SabbathCard, WeatherLine } from '../components/extras/MorningBrief'
+import { YearReviewButton } from '../components/extras/YearReview'
+import { ChallengesHome } from '../components/extras/Goals'
 import { records } from '../utils/records'
 import { toClock } from '../utils/sleepPlan'
 import { ActivityList } from '../components/ActivityList'
@@ -521,5 +525,10 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   lumo: { title: 'Lumo', desc: 'Gedanke und Analyse des Tages', sizes: ['full'], Comp: () => <LumoCard ctx="home" /> },
   leagues: { title: 'Alle Ligen', desc: 'Laufen, Rad, Training, Erholung, Schlaf', sizes: ['full'], Comp: LeagueTable },
   records: { title: 'Höchste Form', desc: 'Allzeit-Bestwert', sizes: ['half', 'full'], Comp: PeakTile },
+  suggest: { title: 'Trainingsvorschlag', desc: 'passend zur Erholung, auf Tipp in Intervals', sizes: ['full'], Comp: () => <SuggestionCard /> },
+  weather: { title: 'Wetter-Fenster', desc: 'beste Trainingszeit heute/morgen', sizes: ['full', 'half'], Comp: WeatherLine },
+  sabbath: { title: 'Ruhetag', desc: 'Segen statt Zahlen am Ruhetag', sizes: ['full'], Comp: SabbathCard },
+  review: { title: 'Jahresrückblick', desc: 'erscheint vom 20.12. bis 7.1.', sizes: ['full'], Comp: () => <YearReviewButton banner /> },
+  challenges: { title: 'Herausforderungen', desc: 'laufende Challenges', sizes: ['full'], Comp: ChallengesHome },
   activities: { title: 'Aktivitäten', desc: 'Einheiten des Tages', sizes: ['full', 'half'], Comp: Activities },
 }

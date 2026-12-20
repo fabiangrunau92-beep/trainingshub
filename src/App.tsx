@@ -11,6 +11,7 @@ import { HomeEditor } from './components/HomeEditor'
 import { AnalysisSheet } from './components/Period'
 import { InfoSheet } from './components/InfoSheet'
 import { SettingsPage } from './components/Settings'
+import { MorningBrief } from './components/extras/MorningBrief'
 import { useHome } from './store/homeStore'
 import { JournalSheet } from './components/JournalSheet'
 import { WeekStrip } from './components/WeekStrip'
@@ -162,6 +163,7 @@ export default function App() {
       <AnalysisSheet />
       <HomeEditor />
       <SettingsPage />
+      {hasKey && <MorningBrief />}
       <AnimatePresence>
         {notice && (
           <motion.div

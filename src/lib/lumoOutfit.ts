@@ -14,7 +14,10 @@ const BY_CTX: Record<LumoContext, Outfit> = {
   fitness: 'medal',
 }
 const HEAD: Outfit[] = ['helmet', 'nightcap', 'cap']
-const EXTRAS: Extra[] = ['sunglasses', 'party', 'bowtie', 'headphones', 'flower', 'scarf', 'balloon', 'bottle']
+export const EXTRAS: Extra[] = ['sunglasses', 'party', 'bowtie', 'headphones', 'flower', 'scarf', 'balloon', 'bottle']
+export const EXTRA_LABEL: Record<Extra, string> = { none: 'Täglich neu', sunglasses: 'Sonnenbrille', party: 'Partyhut', bowtie: 'Fliege', headphones: 'Kopfhörer', flower: 'Blume', scarf: 'Schal', balloon: 'Ballon', bottle: 'Trinkflasche' }
+/** Garderobe: Accessoire wird ab dieser Stufe (0–11, beste Liga aller Bereiche) freigeschaltet */
+export const EXTRA_TIER: Record<Extra, number> = { none: 0, bottle: 0, headphones: 1, sunglasses: 2, scarf: 3, flower: 5, bowtie: 6, balloon: 8, party: 10 }
 
 const hash = (s: string) => {
   let h = 7
