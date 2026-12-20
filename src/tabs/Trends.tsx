@@ -7,7 +7,6 @@ import { SummitScene } from '../components/Illustrations'
 import { CountUp } from '../components/CountUp'
 import { Card } from '../components/Card'
 import { Segmented } from '../components/Segmented'
-import { Settings } from '../components/Settings'
 import { useJournal } from '../store/journalStore'
 import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
@@ -17,7 +16,8 @@ const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
 const tip = { contentStyle: { background: colors.card, border: `1px solid ${colors.line}`, borderRadius: 12, fontSize: 12 }, labelStyle: { color: colors.label } }
 const axis = { tick: { fill: colors.label, fontSize: 10 }, tickLine: false, axisLine: false } as const
 
-export function Coach() {
+/** Verläufe: Fitnesspunkte, Strain vs. Erholung, CTL/ATL/TSB, Journal-Analyse (im Tab Belastung) */
+export function Trends() {
   const date = useUi((s) => s.date)
   const [range, setRange] = useState(30)
   const series = useSeries(date, range)
@@ -131,7 +131,6 @@ export function Coach() {
         <p className="mt-2 text-[11px] text-label">Ø Erholung am Morgen danach, mit vs. ohne. Zusammenhang, keine Ursache.</p>
       </Card>
 
-      <Settings />
     </div>
   )
 }

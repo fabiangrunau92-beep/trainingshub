@@ -30,6 +30,7 @@ const w = (date: string, p: Partial<WellnessDay> = {}): WellnessDay => ({
   weight: null,
   vo2max: null,
   steps: null,
+  bodyFat: null,
   ...p,
 })
 const act = (date: string, p: Partial<Activity> = {}): Activity => ({

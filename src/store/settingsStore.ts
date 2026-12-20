@@ -6,8 +6,11 @@ interface SettingsState {
   athleteId: string
   setApiKey: (k: string) => void
   /** eigene Angaben, falls Intervals.icu sie nicht liefert */
-  manual: { birthYear?: number; heightCm?: number; sex?: 'M' | 'F'; weight?: number }
+  manual: { name?: string; birthYear?: number; heightCm?: number; sex?: 'M' | 'F'; weight?: number; bodyFat?: number; stepGoal?: number; sleepGoalH?: number }
   setManual: (m: SettingsState['manual']) => void
+  haptics: boolean
+  reduceMotion: boolean
+  setFlag: (k: 'haptics' | 'reduceMotion', v: boolean) => void
 }
 
 /** Key aus alter v2-App übernehmen (localStorage 'th2-key', JSON-String) */
@@ -29,6 +32,9 @@ export const useSettings = create<SettingsState>()(
       setApiKey: (apiKey) => set({ apiKey: apiKey.trim() }),
       manual: {},
       setManual: (manual) => set({ manual }),
+      haptics: true,
+      reduceMotion: false,
+      setFlag: (k, v) => set({ [k]: v }),
     }),
     { name: 'fh-settings', version: 1 },
   ),

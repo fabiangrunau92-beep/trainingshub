@@ -1,25 +1,84 @@
-import { Download, Upload } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ChevronLeft, ChevronRight, Download, LayoutGrid, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
 import { queryClient, useProfile } from '../api/queries'
+import { tick } from '../lib/haptics'
 import { BUILD, initUpdater } from '../lib/updater'
+import { useHome, type HomePrefs, type WidgetItem } from '../store/homeStore'
 import { useJournal, type JournalEntry } from '../store/journalStore'
 import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
-import { Card } from './Card'
+import { colors, easeOutExpo } from '../theme/tokens'
 
-const btn = 'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold active:bg-line'
+type Manual = ReturnType<typeof useSettings.getState>['manual']
 
-/** API-Key ändern, Journal-Backup (ohne API-Key) */
-export function Settings() {
-  const { apiKey, setApiKey, manual, setManual } = useSettings()
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mb-5">
+      <h2 className="label mb-2 px-1">{title}</h2>
+      <div className="card divide-y divide-line overflow-hidden">{children}</div>
+    </section>
+  )
+}
+
+function Row({ label, hint, children, onClick }: { label: string; hint?: string; children?: ReactNode; onClick?: () => void }) {
+  const Tag = onClick ? 'button' : 'div'
+  return (
+    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left ${onClick ? 'active:bg-line/60' : ''}`}>
+      <span className="flex-1">
+        <span className="block text-sm">{label}</span>
+        {hint && <span className="block text-[11px] text-label">{hint}</span>}
+      </span>
+      {children}
+      {onClick && !children && <ChevronRight size={18} className="text-label" />}
+    </Tag>
+  )
+}
+
+function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => (tick(), onChange(!on))} className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-rec-green' : 'bg-line'}`}>
+      <motion.span layout className="absolute top-0.5 h-6 w-6 rounded-full bg-white shadow" style={{ left: on ? 22 : 2 }} />
+    </button>
+  )
+}
+
+function NumField({ k, placeholder, manual, setManual, step = 'decimal' }: { k: keyof Manual; placeholder: string; manual: Manual; setManual: (m: Manual) => void; step?: 'decimal' | 'numeric' }) {
+  return (
+    <input
+      inputMode={step}
+      aria-label={String(k)}
+      defaultValue={manual[k] != null ? String(manual[k]).replace('.', ',') : ''}
+      placeholder={placeholder}
+      onBlur={(e) => {
+        const v = Number(e.target.value.replace(',', '.'))
+        setManual({ ...manual, [k]: e.target.value.trim() && Number.isFinite(v) && v > 0 ? v : undefined })
+      }}
+      className="num min-h-10 w-24 rounded-lg border border-line bg-bg px-2 text-right text-sm outline-none focus:border-text"
+    />
+  )
+}
+
+const currentYear = () => new Date().getFullYear()
+const avatarHue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 200)
+
+/** Einstellungen als eigene Seite (schiebt von rechts herein) */
+export function SettingsPage() {
+  const { settingsOpen, setSettingsOpen, setHomeEditOpen, notify } = useUi()
+  const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, setFlag } = useSettings()
   const { data: prof } = useProfile()
-  const notify = useUi((s) => s.notify)
   const file = useRef<HTMLInputElement>(null)
-  const [edit, setEdit] = useState(false)
+  const [keyEdit, setKeyEdit] = useState(false)
   const [val, setVal] = useState('')
+  const name = manual.name ?? ''
+  const birth = manual.birthYear ?? prof?.birthYear ?? null
+  const age = birth ? currentYear() - birth : null
+  const sex = manual.sex ?? prof?.sex ?? 'M'
+  const hue = avatarHue(name || 'Fitness')
 
   const exportJson = () => {
-    const data = { app: 'fitness-hub', version: 1, exportedAt: new Date().toISOString(), journal: useJournal.getState().entries }
+    const h = useHome.getState()
+    const data = { app: 'fitness-hub', version: 2, exportedAt: new Date().toISOString(), journal: useJournal.getState().entries, profile: manual, home: { widgets: h.widgets, prefs: h.prefs } }
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     a.download = `fitness-hub-backup-${new Date().toISOString().slice(0, 10)}.json`
@@ -29,9 +88,13 @@ export function Settings() {
   }
   const importJson = async (f: File) => {
     try {
-      const d = JSON.parse(await f.text()) as { app?: string; journal?: Record<string, JournalEntry> }
+      const d = JSON.parse(await f.text()) as { app?: string; journal?: Record<string, JournalEntry>; profile?: Manual; home?: { widgets?: WidgetItem[]; prefs?: Partial<HomePrefs> } }
       if (d.app !== 'fitness-hub' || typeof d.journal !== 'object' || !d.journal) throw new Error()
       useJournal.getState().replaceAll({ ...useJournal.getState().entries, ...d.journal })
+      if (d.profile) setManual({ ...manual, ...d.profile })
+      if (d.home?.widgets) useHome.getState().setWidgets(d.home.widgets)
+      const hp = d.home?.prefs
+      if (hp) useHome.setState((s) => ({ prefs: { ...s.prefs, ...hp } }))
       notify(`${Object.keys(d.journal).length} Journal-Einträge importiert`)
     } catch {
       notify('Datei ist kein Fitness-Hub-Backup')
@@ -39,76 +102,156 @@ export function Settings() {
   }
 
   return (
-    <Card title="Einstellungen">
-      <p className="mb-2 text-sm">
-        Intervals.icu: {apiKey ? <span className="num">verbunden (…{apiKey.slice(-4)})</span> : <span className="text-rec-red">nicht verbunden</span>}
-      </p>
-      {edit ? (
-        <form
-          className="mb-3 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!val.trim()) return
-            setApiKey(val)
-            queryClient.invalidateQueries()
-            setEdit(false)
-            setVal('')
-            notify('API-Key gespeichert')
-          }}
+    <AnimatePresence>
+      {settingsOpen && (
+        <motion.div
+          className="fixed inset-0 z-50 overflow-y-auto bg-bg"
+          initial={{ x: '100%' }}
+          animate={{ x: 0 }}
+          exit={{ x: '100%' }}
+          transition={{ duration: 0.35, ease: easeOutExpo }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Einstellungen"
+          data-noswipe
         >
-          <label className="sr-only" htmlFor="newkey">Neuer API-Key</label>
-          <input id="newkey" type="password" autoComplete="off" value={val} onChange={(e) => setVal(e.target.value)} placeholder="Neuer API-Key" className="min-h-11 flex-1 rounded-xl border border-line bg-bg px-3 text-sm outline-none focus:border-text" />
-          <button type="submit" className="min-h-11 rounded-xl bg-text px-4 text-sm font-semibold text-bg">OK</button>
-        </form>
-      ) : (
-        <button type="button" className={`${btn} mb-3 w-full`} onClick={() => setEdit(true)}>API-Key ändern</button>
+          <header className="pt-safe sticky top-0 z-10 border-b border-line bg-bg/90 backdrop-blur-md">
+            <div className="mx-auto flex h-14 max-w-xl items-center px-2">
+              <button type="button" onClick={() => setSettingsOpen(false)} className="grid h-11 w-11 place-items-center rounded-full active:bg-line" aria-label="Zurück">
+                <ChevronLeft size={22} />
+              </button>
+              <h1 className="flex-1 text-center text-base font-semibold">Einstellungen</h1>
+              <span className="w-11" />
+            </div>
+          </header>
+
+          <div className="pb-safe mx-auto max-w-xl px-3 py-4">
+            <div className="mb-6 flex flex-col items-center">
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="mb-2 grid h-20 w-20 place-items-center rounded-full text-2xl font-bold"
+                style={{ background: `conic-gradient(from 200deg, hsl(${hue} 80% 55%), ${colors.recGreen}, hsl(${hue} 80% 55%))` }}
+              >
+                <span className="grid h-[72px] w-[72px] place-items-center rounded-full bg-bg">{(name || 'FH').slice(0, 2).toUpperCase()}</span>
+              </motion.div>
+              <p className="text-lg font-semibold">{name || 'Dein Profil'}</p>
+              <p className="text-xs text-label">{[age && `${age} Jahre`, sex === 'F' ? 'weiblich' : 'männlich', apiKey ? 'mit Intervals.icu verbunden' : 'nicht verbunden'].filter(Boolean).join(' · ')}</p>
+            </div>
+
+            <Section title="Profil">
+              <Row label="Name" hint="für die Begrüßung">
+                <input
+                  defaultValue={name}
+                  placeholder="Vorname"
+                  aria-label="Name"
+                  onBlur={(e) => setManual({ ...manual, name: e.target.value.trim() || undefined })}
+                  className="min-h-10 w-36 rounded-lg border border-line bg-bg px-2 text-right text-sm outline-none focus:border-text"
+                />
+              </Row>
+              <Row label="Geburtsjahr" hint={prof?.birthYear ? `Intervals.icu: ${prof.birthYear}` : 'nicht in Intervals.icu'}>
+                <NumField k="birthYear" placeholder={prof?.birthYear ? String(prof.birthYear) : '1990'} manual={manual} setManual={setManual} step="numeric" />
+              </Row>
+              <Row label="Geschlecht" hint="für Normwerte">
+                <div className="flex rounded-full border border-line p-0.5">
+                  {(['M', 'F'] as const).map((s) => (
+                    <button key={s} type="button" aria-pressed={sex === s} onClick={() => (tick(), setManual({ ...manual, sex: s }))} className={`min-h-9 rounded-full px-3 text-xs font-semibold ${sex === s ? 'bg-text text-bg' : 'text-label'}`}>
+                      {s === 'M' ? 'Mann' : 'Frau'}
+                    </button>
+                  ))}
+                </div>
+              </Row>
+              <Row label="Größe (cm)">
+                <NumField k="heightCm" placeholder={prof?.heightCm ? String(prof.heightCm) : '180'} manual={manual} setManual={setManual} step="numeric" />
+              </Row>
+              <Row label="Gewicht (kg)" hint="leer = letzte Messung">
+                <NumField k="weight" placeholder={prof?.weight ? String(prof.weight).replace('.', ',') : 'auto'} manual={manual} setManual={setManual} />
+              </Row>
+              <Row label="Körperfett (%)" hint="für die fettfreie Masse im Fitness-Alter">
+                <NumField k="bodyFat" placeholder="z. B. 18" manual={manual} setManual={setManual} />
+              </Row>
+            </Section>
+
+            <Section title="Ziele">
+              <Row label="Schritte pro Tag">
+                <NumField k="stepGoal" placeholder="10000" manual={manual} setManual={setManual} step="numeric" />
+              </Row>
+              <Row label="Schlafziel (h)">
+                <NumField k="sleepGoalH" placeholder="8" manual={manual} setManual={setManual} />
+              </Row>
+            </Section>
+
+            <Section title="Startseite">
+              <Row label="Startseite bearbeiten" hint="Kacheln hinzufügen, verschieben, Größe und Stil" onClick={() => (tick(), setHomeEditOpen(true))}>
+                <LayoutGrid size={18} className="text-label" />
+              </Row>
+            </Section>
+
+            <Section title="Verbindung">
+              <Row label="Intervals.icu" hint={apiKey ? `API-Key …${apiKey.slice(-4)}` : 'nicht verbunden'} onClick={() => setKeyEdit((v) => !v)} />
+              {keyEdit && (
+                <form
+                  className="flex gap-2 px-4 py-3"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (!val.trim()) return
+                    setApiKey(val)
+                    queryClient.invalidateQueries()
+                    setKeyEdit(false)
+                    setVal('')
+                    notify('API-Key gespeichert')
+                  }}
+                >
+                  <label className="sr-only" htmlFor="newkey">Neuer API-Key</label>
+                  <input id="newkey" type="password" autoComplete="off" value={val} onChange={(e) => setVal(e.target.value)} placeholder="Neuer API-Key" className="min-h-11 flex-1 rounded-xl border border-line bg-bg px-3 text-sm outline-none focus:border-text" />
+                  <button type="submit" className="min-h-11 rounded-xl bg-text px-4 text-sm font-semibold text-bg">OK</button>
+                </form>
+              )}
+            </Section>
+
+            <Section title="Bedienung">
+              <Row label="Haptisches Feedback" hint="leichtes Vibrieren bei Tipp und Wischen">
+                <Toggle on={haptics} onChange={(v) => setFlag('haptics', v)} label="Haptik" />
+              </Row>
+              <Row label="Animationen reduzieren" hint="ruhigere Darstellung">
+                <Toggle on={reduceMotion} onChange={(v) => setFlag('reduceMotion', v)} label="Animationen reduzieren" />
+              </Row>
+            </Section>
+
+            <Section title="Daten">
+              <Row label="Backup exportieren" hint="Journal, Profil, Startseite (ohne API-Key)" onClick={exportJson}>
+                <Download size={18} className="text-label" />
+              </Row>
+              <Row label="Backup importieren" onClick={() => file.current?.click()}>
+                <Upload size={18} className="text-label" />
+              </Row>
+              <Row
+                label="Daten neu laden"
+                hint="Zwischenspeicher leeren und von Intervals.icu holen"
+                onClick={() => {
+                  queryClient.clear()
+                  localStorage.removeItem('fh-query-cache')
+                  void queryClient.refetchQueries()
+                  notify('Daten werden neu geladen')
+                }}
+              >
+                <Trash2 size={18} className="text-label" />
+              </Row>
+              <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && void importJson(e.target.files[0])} />
+            </Section>
+
+            <Section title="App">
+              <Row label="Version" hint="lädt neue Versionen beim Start selbst nach">
+                <span className="num text-sm text-label">{BUILD}</span>
+              </Row>
+              <Row label="Nach Update suchen" onClick={() => void initUpdater(notify, true)}>
+                <RefreshCw size={18} className="text-label" />
+              </Row>
+            </Section>
+            <p className="px-2 pb-6 text-center text-[11px] text-label">Fitness Hub · eigene Berechnungen, keine medizinische Beratung.</p>
+          </div>
+        </motion.div>
       )}
-      <div className="flex gap-2">
-        <button type="button" className={btn} onClick={exportJson}><Download size={16} /> Backup</button>
-        <button type="button" className={btn} onClick={() => file.current?.click()}><Upload size={16} /> Import</button>
-        <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && void importJson(e.target.files[0])} />
-      </div>
-      <p className="mt-2 text-[11px] text-label">Backup enthält das Journal, nicht den API-Key. Import ergänzt vorhandene Einträge.</p>
-
-      <h3 className="label mt-5 mb-2">Profil fürs Fitness-Alter</h3>
-      <div className="grid grid-cols-3 gap-2">
-        {(
-          [
-            ['birthYear', 'Geburtsjahr', prof?.birthYear],
-            ['heightCm', 'Größe cm', prof?.heightCm],
-            ['weight', 'Gewicht kg', null],
-          ] as const
-        ).map(([k, l, fromIcu]) => (
-          <label key={k} className="text-[11px] text-label">
-            {l}
-            <input
-              inputMode="decimal"
-              defaultValue={manual[k] ?? ''}
-              placeholder={fromIcu ? String(fromIcu) : 'auto'}
-              onBlur={(e) => {
-                const v = Number(e.target.value.replace(',', '.'))
-                setManual({ ...manual, [k]: e.target.value && Number.isFinite(v) && v > 0 ? v : undefined })
-              }}
-              className="num mt-1 min-h-11 w-full rounded-xl border border-line bg-bg px-2 text-sm text-text outline-none focus:border-text"
-            />
-          </label>
-        ))}
-      </div>
-      <div className="mt-2 flex gap-2">
-        {(['M', 'F'] as const).map((sx) => (
-          <button key={sx} type="button" aria-pressed={(manual.sex ?? prof?.sex ?? 'M') === sx} onClick={() => setManual({ ...manual, sex: sx })} className={`${btn} ${(manual.sex ?? prof?.sex ?? 'M') === sx ? 'bg-text text-bg' : ''}`}>
-            {sx === 'M' ? 'Männlich' : 'Weiblich'}
-          </button>
-        ))}
-      </div>
-      <p className="mt-2 text-[11px] text-label">Leer = Wert aus Intervals.icu (Platzhalter). Eigene Werte haben Vorrang.</p>
-
-      <h3 className="label mt-5 mb-2">App</h3>
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span>Version <span className="num">{BUILD}</span></span>
-        <button type="button" className={`${btn} max-w-48`} onClick={() => void initUpdater(notify, true)}>Nach Update suchen</button>
-      </div>
-      <p className="mt-2 text-[11px] text-label">Die Android-App lädt neue Versionen beim Start selbst nach. Neu installieren musst du nur noch bei Änderungen am Android-Teil.</p>
-    </Card>
+    </AnimatePresence>
   )
 }

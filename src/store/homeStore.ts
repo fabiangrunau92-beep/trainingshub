@@ -1,0 +1,113 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+export type WidgetId =
+  | 'hero'
+  | 'tip'
+  | 'week'
+  | 'energy'
+  | 'points'
+  | 'fitAge'
+  | 'hrv'
+  | 'rhr'
+  | 'resp'
+  | 'sleepDur'
+  | 'sleepNeed'
+  | 'weight'
+  | 'steps'
+  | 'spo2'
+  | 'form'
+  | 'strainChart'
+  | 'activities'
+  | 'journal'
+  | 'habits'
+  | 'goal'
+
+export type WidgetSize = 'half' | 'full'
+
+export interface WidgetItem {
+  id: WidgetId
+  size: WidgetSize
+}
+
+export type HeroStyle = 'rings' | 'focus' | 'bars'
+export type Accent = 'zone' | 'blue' | 'green' | 'violet' | 'mono'
+export type TrendRange = 7 | 14 | 30
+
+export interface HomePrefs {
+  heroStyle: HeroStyle
+  accent: Accent
+  aurora: boolean
+  weekStrip: boolean
+  checkin: boolean
+  greeting: boolean
+  compact: boolean
+  trendRange: TrendRange
+  showDeltas: boolean
+}
+
+export const DEFAULT_WIDGETS: WidgetItem[] = [
+  { id: 'hero', size: 'full' },
+  { id: 'tip', size: 'full' },
+  { id: 'energy', size: 'half' },
+  { id: 'points', size: 'half' },
+  { id: 'week', size: 'full' },
+  { id: 'hrv', size: 'half' },
+  { id: 'rhr', size: 'half' },
+  { id: 'sleepDur', size: 'half' },
+  { id: 'fitAge', size: 'half' },
+  { id: 'activities', size: 'full' },
+]
+
+export const DEFAULT_PREFS: HomePrefs = {
+  heroStyle: 'rings',
+  accent: 'zone',
+  aurora: true,
+  weekStrip: true,
+  checkin: true,
+  greeting: true,
+  compact: false,
+  trendRange: 7,
+  showDeltas: true,
+}
+
+interface HomeState {
+  widgets: WidgetItem[]
+  prefs: HomePrefs
+  setWidgets: (w: WidgetItem[]) => void
+  add: (id: WidgetId, size: WidgetSize) => void
+  remove: (id: WidgetId) => void
+  resize: (id: WidgetId) => void
+  move: (id: WidgetId, dir: -1 | 1) => void
+  setPref: <K extends keyof HomePrefs>(k: K, v: HomePrefs[K]) => void
+  reset: () => void
+}
+
+export const useHome = create<HomeState>()(
+  persist(
+    (set) => ({
+      widgets: DEFAULT_WIDGETS,
+      prefs: DEFAULT_PREFS,
+      setWidgets: (widgets) => set({ widgets }),
+      add: (id, size) => set((s) => (s.widgets.some((w) => w.id === id) ? s : { widgets: [...s.widgets, { id, size }] })),
+      remove: (id) => set((s) => ({ widgets: s.widgets.filter((w) => w.id !== id) })),
+      resize: (id) => set((s) => ({ widgets: s.widgets.map((w) => (w.id === id ? { ...w, size: w.size === 'half' ? 'full' : 'half' } : w)) })),
+      move: (id, dir) =>
+        set((s) => {
+          const i = s.widgets.findIndex((w) => w.id === id)
+          const j = i + dir
+          if (i < 0 || j < 0 || j >= s.widgets.length) return s
+          const w = [...s.widgets]
+          ;[w[i], w[j]] = [w[j], w[i]]
+          return { widgets: w }
+        }),
+      setPref: (k, v) => set((s) => ({ prefs: { ...s.prefs, [k]: v } })),
+      reset: () => set({ widgets: DEFAULT_WIDGETS, prefs: DEFAULT_PREFS }),
+    }),
+    {
+      name: 'fh-home',
+      version: 1,
+      merge: (p, c) => ({ ...c, ...(p as object), prefs: { ...DEFAULT_PREFS, ...((p as { prefs?: object })?.prefs ?? {}) } }),
+    },
+  ),
+)

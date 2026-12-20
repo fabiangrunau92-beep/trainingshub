@@ -3,8 +3,8 @@ import { create } from 'zustand'
 
 export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' | 'sleepDur' | 'energy' | 'weight' | 'fitAge' | 'points' | 'spo2'
 
-export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'coach'
-export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'coach']
+export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age'
+export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age']
 
 export const todayStart = () => startOfDay(new Date())
 
@@ -17,6 +17,10 @@ interface UiState {
   journalOpen: boolean
   workoutId: string | null
   info: InfoKey | null
+  settingsOpen: boolean
+  homeEditOpen: boolean
+  setSettingsOpen: (o: boolean) => void
+  setHomeEditOpen: (o: boolean) => void
   openInfo: (k: InfoKey | null) => void
   setDate: (d: Date) => void
   setJournalOpen: (open: boolean) => void
@@ -35,6 +39,10 @@ export const useUi = create<UiState>((set) => ({
   journalOpen: false,
   workoutId: null,
   info: null,
+  settingsOpen: false,
+  homeEditOpen: false,
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  setHomeEditOpen: (homeEditOpen) => set({ homeEditOpen }),
   openInfo: (info) => set({ info }),
   setDate: (d) => set({ date: startOfDay(d) > startOfDay(new Date()) ? startOfDay(new Date()) : startOfDay(d) }),
   setJournalOpen: (journalOpen) => set({ journalOpen }),

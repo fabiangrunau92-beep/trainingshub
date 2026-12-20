@@ -1,11 +1,14 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { useCallback, useEffect, useRef } from 'react'
 import { errorText, IntervalsError } from './api/intervals'
 import { useIntervals } from './api/queries'
 import { ApiKeyCard } from './components/ApiKeyCard'
 import { BottomNav } from './components/BottomNav'
 import { Header } from './components/Header'
+import { HomeEditor } from './components/HomeEditor'
 import { InfoSheet } from './components/InfoSheet'
+import { SettingsPage } from './components/Settings'
+import { useHome } from './store/homeStore'
 import { JournalSheet } from './components/JournalSheet'
 import { WeekStrip } from './components/WeekStrip'
 import { tick } from './lib/haptics'
@@ -15,7 +18,7 @@ import { PullToRefresh } from './components/PullToRefresh'
 import { useSettings } from './store/settingsStore'
 import { TAB_ORDER, useUi, type TabId } from './store/uiStore'
 import { Overview } from './tabs/Overview'
-import { Coach } from './tabs/Coach'
+import { FitnessAge } from './tabs/FitnessAge'
 import { Recovery } from './tabs/Recovery'
 import { Sleep } from './tabs/Sleep'
 import { Strain } from './tabs/Strain'
@@ -26,7 +29,7 @@ const SCREENS: Record<TabId, () => React.JSX.Element> = {
   sleep: () => <Sleep />,
   recovery: () => <Recovery />,
   strain: () => <Strain />,
-  coach: () => <Coach />,
+  age: () => <FitnessAge />,
 }
 
 export default function App() {
@@ -35,6 +38,8 @@ export default function App() {
   // Wischgeste links/rechts = Tab wechseln (nicht in Wochenleiste, Diagrammen, Sheets)
   const touch = useRef<{ x: number; y: number; t: number } | null>(null)
   const tabDir = useUi((s) => s.tabDir)
+  const showWeek = useHome((s) => s.prefs.weekStrip)
+  const reduceMotion = useSettings((s) => s.reduceMotion)
   const onTouchStart = (e: React.TouchEvent) => {
     const el = e.target as HTMLElement
     touch.current = el.closest('[data-noswipe],.recharts-wrapper,input,textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }
@@ -77,13 +82,14 @@ export default function App() {
   const Screen = SCREENS[tab]
 
   return (
+    <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
     <div className="h-full">
       <Header syncing={syncing} lastSync={lastSync} onRefresh={refresh} />
       <main className="h-full pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(env(safe-area-inset-bottom)+4rem)]">
         <PullToRefresh onRefresh={refresh}>
           <div className="mx-auto max-w-xl px-3 py-3">
             {(!hasKey || errCode === 'badkey') && <ApiKeyCard hint={errCode === 'badkey' ? errorText.badkey : undefined} />}
-            <WeekStrip />
+            {showWeek && <WeekStrip />}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={tab}
@@ -104,6 +110,8 @@ export default function App() {
       <JournalSheet />
       <WorkoutSheet />
       <InfoSheet />
+      <HomeEditor />
+      <SettingsPage />
       <AnimatePresence>
         {notice && (
           <motion.div
@@ -118,5 +126,6 @@ export default function App() {
         )}
       </AnimatePresence>
     </div>
+    </MotionConfig>
   )
 }

@@ -20,6 +20,7 @@ export interface WellnessDay {
   weight: number | null
   vo2max: number | null
   steps: number | null
+  bodyFat: number | null
 }
 
 /** Normalisierte Aktivität */

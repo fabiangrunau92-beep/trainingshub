@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ChartLine, Flame, HeartPulse, House, Moon, type LucideIcon } from 'lucide-react'
+import { Flame, Hourglass, HeartPulse, House, Moon, type LucideIcon } from 'lucide-react'
 import { tick } from '../lib/haptics'
 import { type TabId, useUi } from '../store/uiStore'
 import { easeOutExpo } from '../theme/tokens'
@@ -9,7 +9,7 @@ const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: 'sleep', label: 'Schlaf', icon: Moon },
   { id: 'recovery', label: 'Erholung', icon: HeartPulse },
   { id: 'strain', label: 'Belastung', icon: Flame },
-  { id: 'coach', label: 'Coach', icon: ChartLine },
+  { id: 'age', label: 'Fitness', icon: Hourglass },
 ]
 
 export function BottomNav() {

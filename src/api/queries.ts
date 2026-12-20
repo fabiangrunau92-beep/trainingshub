@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import { useSettings } from '../store/settingsStore'
 import { addDaysIso, computeDay, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 import { energy, fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type FitnessAge, type FitnessPoints } from '../utils/fitness'
+import { computeHealthspan, consistencyProxy, MAX_WINDOW, type HealthDay, type HealthspanResult } from '../utils/healthspan'
 import { fetchIntervals, fetchProfile, IntervalsError, isoDay } from './intervals'
 
 const WEEK = 7 * 86400000
@@ -123,4 +124,51 @@ export function useBody(date: Date): BodyMetrics | null {
     const awake = isToday(date) ? hoursSinceWake() : 16
     return { weight, age, sex, vo2, fitAge: fitnessAge(vo2.best, age, sex), energy: energy(m.recovery, m.strain, awake), points: fitnessPoints(data.wellness, day), missing }
   }, [data, prof, manual, m, day, date])
+}
+
+const STRENGTH = /^(WeightTraining|Workout|Crossfit|Pilates)$/i
+
+/** Fitness-Alter nach Healthspan-Methode aus bis zu 180 Tagen */
+export function useHealthspan(date: Date): (HealthspanResult & { age: number; sex: 'M' | 'F' }) | null {
+  const { data } = useIntervals()
+  const body = useBody(date)
+  const manual = useSettings((s) => s.manual)
+  const end = isoDay(date)
+  return useMemo(() => {
+    if (!data || !body || body.age == null) return null
+    const wByDate = new Map(data.wellness.map((w) => [w.date, w]))
+    const days: HealthDay[] = []
+    for (let i = MAX_WINDOW - 1; i >= 0; i--) {
+      const d = addDaysIso(end, -i)
+      const w = wByDate.get(d)
+      const sleepH = w?.sleepSecs ? w.sleepSecs / 3600 : null
+      const prev = [1, 2, 3, 4].map((k) => {
+        const p = wByDate.get(addDaysIso(d, -k))
+        return p?.sleepSecs ? p.sleepSecs / 3600 : null
+      })
+      let z13 = 0
+      let z45 = 0
+      let str = 0
+      for (const a of data.activities) {
+        if (a.date !== d) continue
+        // HF-Zonen als Näherung für Herzfrequenzreserve: Z1–Z3 ≈ 40–80 %, ab Z4 ≈ 80–100 %
+        a.hrZoneSecs?.forEach((s, zi) => (zi < 3 ? (z13 += s / 60) : (z45 += s / 60)))
+        if (STRENGTH.test(a.type)) str += (a.durationSec ?? 0) / 60
+      }
+      days.push({
+        date: d,
+        sleepH,
+        consistency: consistencyProxy(sleepH, prev),
+        steps: w?.steps ?? null,
+        zone13Min: z13,
+        zone45Min: z45,
+        strengthMin: str,
+        vo2max: w?.vo2max ?? null,
+        rhr: w?.restingHR ?? null,
+        lbm: w?.bodyFat != null ? 100 - w.bodyFat : null,
+      })
+    }
+    const fallback = { vo2max: body.vo2.best, lbm: manual.bodyFat != null ? 100 - manual.bodyFat : null }
+    return { ...computeHealthspan(days, body.age, body.sex, fallback), age: body.age, sex: body.sex }
+  }, [data, body, manual.bodyFat, end])
 }

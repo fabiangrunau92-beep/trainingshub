@@ -216,7 +216,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null): Info {
           'Wie die Fitness bei Strava: Jedes Training bringt Punkte, abhängig von der Last. Ohne Training verlierst du sie langsam wieder.',
           'Technisch ist das die Fitness (CTL) aus Intervals.icu: ein gewichteter Schnitt deiner Trainingslast über etwa 6 Wochen. Eine Woche Pause kostet rund 15 %.',
         ],
-        tab: 'coach',
+        tab: 'strain',
       }
   }
 }

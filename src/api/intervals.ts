@@ -61,6 +61,7 @@ export function toWellness(r: Raw): WellnessDay | null {
     weight: n(r.weight),
     vo2max: n(r.vo2max),
     steps: n(r.steps),
+    bodyFat: n(r.bodyFat),
   }
 }
 
@@ -90,8 +91,8 @@ const isoDay = (d: Date) => {
   return z.toISOString().slice(0, 10)
 }
 
-// 90 T. Trends + 30 T. Baseline-Vorlauf
-export const SYNC_DAYS = 120
+// 180 T. Fitness-Alter (Healthspan), enthält 90 T. Trends + 30 T. Baseline
+export const SYNC_DAYS = 185
 
 export interface IntervalsData {
   wellness: WellnessDay[]

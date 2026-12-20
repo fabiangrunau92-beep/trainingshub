@@ -6,6 +6,7 @@ import { Ring } from '../components/Ring'
 import { ZoneBars } from '../components/ZoneBars'
 import { de1 } from '../lib/format'
 import { useUi } from '../store/uiStore'
+import { Trends } from './Trends'
 import { colors, recoveryColor } from '../theme/tokens'
 
 export function Strain() {
@@ -51,6 +52,8 @@ export function Strain() {
         <ZoneBars secs={zones.length ? zones : null} />
       </Card>
       <ActivityList acts={acts} />
+      <h2 className="label px-1 pt-3">Verlauf</h2>
+      <Trends />
     </div>
   )
 }
