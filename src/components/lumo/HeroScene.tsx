@@ -14,8 +14,12 @@ import { useUi } from '../../store/uiStore'
 import type { AcwrZone } from '../../utils/science'
 import { useAcwr } from '../extras/smartHooks'
 import { useNowWeather } from '../extras/hooks'
+import { season } from '../../lib/lumoOutfit'
+import { SCENES2, SCENE2_IDS, type Scene2, type Scene2Def } from './scenes2'
 
-export type Scene = 'default' | 'home' | 'bike' | 'track' | 'beach' | 'gym' | 'hammock' | 'city' | 'bed' | 'peek'
+export type Scene = 'default' | 'home' | 'bike' | 'track' | 'beach' | 'gym' | 'hammock' | 'city' | 'bed' | 'peek' | Scene2
+const S2 = SCENES2 as Record<Scene2, Scene2Def>
+const isS2 = (s: Scene): s is Scene2 => s in SCENES2
 export type HeroKey = 'sleep' | 'recovery' | 'strain' | 'age'
 
 const hash = (s: string) => {
@@ -65,16 +69,32 @@ export function useHeroState(id: HeroKey): HeroState {
     const rode = acts.some((x) => /Ride/.test(x.type))
     const ran = acts.some((x) => /Run/.test(x.type))
     const walked = acts.some((x) => /Walk/.test(x.type))
-    let scene: Scene = pick(POOL[id], seed)
+    // Bedingungen für die Zusatzszenen
+    const mo = Number(day.slice(5, 7))
+    const fest = season(day).festive
+    const cond = new Set<string>([mo === 12 || mo <= 2 ? 'winter' : mo <= 5 ? 'spring' : mo <= 8 ? 'summer' : 'autumn'])
+    if (date.getDay() === 0) cond.add('sunday')
+    if (w && (w.sky === 'rain' || w.sky === 'storm')) cond.add('rain')
+    if (fest === 'santa') cond.add('xmas')
+    if (fest === 'party') cond.add('newyear')
+    if (fest === 'egg') cond.add('easter')
+    if (phase === 'sick' || phase === 'injured') cond.add('sick')
+    if (phase === 'vacation') cond.add('travel')
+    const fits = (k: Scene2) => S2[k].pools.includes(id) && (!S2[k].when || cond.has(S2[k].when!))
+    const extra = SCENE2_IDS.filter(fits)
+    const special = extra.filter((k) => S2[k].when && S2[k].when !== 'summer' && S2[k].when !== 'winter' && S2[k].when !== 'spring' && S2[k].when !== 'autumn')
+    // Zufall je Tag/Seite/4-Stunden-Block: ~45 % klassisch, sonst neue Szenen (Feste/Sonntag/Regen bevorzugt)
+    const r = hash(seed + 'x') % 100
+    let scene: Scene = special.length && r < 55 ? pick(special, seed) : r < 45 || !extra.length ? pick(POOL[id], seed) : pick(extra, seed)
     if (id === 'strain' || id === 'age') {
-      if (rode) scene = 'bike'
-      else if (ran) scene = 'track'
-      else if (walked && hash(seed) % 2) scene = 'city'
+      if (rode) scene = pick<Scene>(['bike', 'bike', 'velodrome', 'pass', 'bridge'], seed)
+      else if (ran) scene = pick<Scene>(['track', 'track', 'finish', 'forest', 'bridge'], seed)
+      else if (walked && hash(seed) % 2) scene = pick<Scene>(['city', 'forest', cond.has('rain') ? 'rainwalk' : 'meadow'], seed)
     }
-    if (id === 'recovery' && zone === 'danger') scene = 'hammock'
-    if (hour >= 22 || hour < 5) scene = id === 'sleep' ? 'bed' : 'home'
-    if (phase === 'sick' || phase === 'injured') scene = id === 'sleep' ? 'bed' : 'home'
-    if (phase === 'vacation') scene = 'beach'
+    if (id === 'recovery' && zone === 'danger') scene = pick<Scene>(['hammock', 'hammock', 'yoga'], seed)
+    if (hour >= 22 || hour < 5) scene = id === 'sleep' ? pick<Scene>(['bed', 'bed', 'starhill', 'moon', 'lighthouse'], seed) : 'home'
+    if (phase === 'sick' || phase === 'injured') scene = id === 'sleep' ? 'bed' : pick<Scene>(['home', 'doctor'], seed)
+    if (phase === 'vacation') scene = pick<Scene>(['beach', 'beach', 'train', 'plane', 'camping'], seed)
     const force = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('scene') : null
     if (force) scene = force as Scene
     const enter = pick(['drop', 'left', 'right', 'up'] as const, seed + 'e')
@@ -88,11 +108,12 @@ export function useHeroState(id: HeroKey): HeroState {
     else if (w && w.temp <= -3 && id === 'strain') bubble = BUBBLE.cold[0]
     if (!mood && m?.recovery != null) mood = m.recovery >= 75 ? 'cheer' : m.recovery <= 33 ? 'tired' : null
     return { scene, mood, bubble, zone, enter }
-  }, [day, id, hour, a, acts, phase, w, m])
+  }, [day, date, id, hour, a, acts, phase, w, m])
 }
 
 /* --------------------------- Hintergrund-Requisiten (viewBox 360×160) --------------------------- */
 export function SceneBack({ scene, night }: { scene: Scene; night: boolean }) {
+  if (isS2(scene)) return <>{S2[scene].back(night)}</>
   if (scene === 'home' || scene === 'bed')
     return (
       <g>
@@ -191,6 +212,7 @@ function Bike({ spin }: { spin: boolean }) {
 }
 
 export function LumoCarrier({ scene, children, reduce }: { scene: Scene; children: ReactNode; reduce: boolean }) {
+  if (isS2(scene) && S2[scene].carrier) return <Carrier2 kind={S2[scene].carrier!} reduce={reduce}>{children}</Carrier2>
   if (scene === 'bike')
     return (
       <motion.div className="relative h-[100px] w-[110px]" animate={reduce ? undefined : { y: [0, -1.5, 0] }} transition={{ duration: 0.4, repeat: Infinity }}>
@@ -228,6 +250,48 @@ export function LumoCarrier({ scene, children, reduce }: { scene: Scene; childre
   return <>{children}</>
 }
 
+/** Träger der Zusatzszenen: Wasser, Podest, Ballonkorb, Schlitten, Matte */
+function Carrier2({ kind, children, reduce }: { kind: NonNullable<Scene2Def['carrier']>; children: ReactNode; reduce: boolean }) {
+  if (kind === 'water')
+    return (
+      <motion.div className="relative" animate={reduce ? undefined : { y: [0, 3, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}>
+        {children}
+        <div className="absolute inset-x-[-14px] bottom-[-4px] h-[40%] rounded-t-[40%]" style={{ background: 'rgba(79,166,216,0.85)', boxShadow: 'inset 0 3px 0 rgba(255,255,255,0.35)' }} />
+      </motion.div>
+    )
+  if (kind === 'podium')
+    return (
+      <div className="relative pb-[30px]">
+        {children}
+        <div className="absolute inset-x-[-8px] bottom-0 flex h-[30px] items-center justify-center rounded-t-[3px] text-sm font-extrabold text-[#1C2030]" style={{ background: '#E3B05F' }}>1</div>
+      </div>
+    )
+  if (kind === 'basket')
+    return (
+      <motion.div className="relative pb-[18px]" animate={reduce ? undefined : { y: [0, -6, 0] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}>
+        {children}
+        <div className="absolute inset-x-[-4px] bottom-0 h-[30px] rounded-b-[6px]" style={{ background: 'repeating-linear-gradient(90deg,#8B5E3C 0 6px,#A87A4E 6px 12px)' }} />
+      </motion.div>
+    )
+  if (kind === 'sled')
+    return (
+      <div className="relative pb-[10px]">
+        {children}
+        <svg viewBox="0 0 100 20" width="100" height="20" className="absolute -bottom-1 left-1/2 -translate-x-1/2" aria-hidden>
+          <rect x="10" y="2" width="76" height="7" rx="2" fill="#D9475E" />
+          <path d="M8 16 H84 q10 0 10 -8" stroke="#C9D1E3" strokeWidth="3" fill="none" />
+          <path d="M24 9 v7 M70 9 v7" stroke="#C9D1E3" strokeWidth="3" />
+        </svg>
+      </div>
+    )
+  return (
+    <div className="relative pb-[6px]">
+      {children}
+      <div className="absolute inset-x-[-18px] bottom-0 h-[7px] rounded-full" style={{ background: '#4CC38A' }} />
+    </div>
+  )
+}
+
 /** Position von Lumo im Kopf je Szene (Tailwind-Klassen) */
 export function lumoSpot(scene: Scene, fallback: string): string {
   switch (scene) {
@@ -240,7 +304,7 @@ export function lumoSpot(scene: Scene, fallback: string): string {
     case 'gym': return 'right-[18%] bottom-[16%]'
     case 'hammock': return 'right-[20%] bottom-[30%]'
     case 'peek': return 'right-[8%] -bottom-[18%]'
-    default: return fallback
+    default: return isS2(scene) ? S2[scene].spot : fallback
   }
 }
 
