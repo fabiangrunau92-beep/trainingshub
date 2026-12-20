@@ -40,12 +40,20 @@ const SEC: Record<string, [LucideIcon, string]> = {
   App: [InfoI, '#8A94A6'],
 }
 
-const ActiveSec = createContext('Profil')
+/** 4 flache Gruppen statt vieler Bereiche: ein Tipp zeigt alle zugehörigen Abschnitte untereinander */
+const GROUPS: { name: string; icon: LucideIcon; color: string; secs: string[] }[] = [
+  { name: 'Ich', icon: User, color: '#4E9FE0', secs: ['Profil', 'Leistung', 'Ziele', 'Schlaf'] },
+  { name: 'Aussehen', icon: Palette, color: '#A98BE8', secs: ['Darstellung', 'Widgets', 'Bedienung'] },
+  { name: 'Extras', icon: Sparkles, color: '#E3B05F', secs: ['Extras', 'Mitteilungen'] },
+  { name: 'System', icon: Link2, color: '#6BC3D3', secs: ['Verbindung', 'Sicherheit', 'Daten', 'App'] },
+]
+
+const ActiveSec = createContext('Ich')
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const active = useContext(ActiveSec)
   const [I, c] = SEC[title] ?? [InfoI, '#8A94A6']
-  if (active !== title) return null
+  if (!GROUPS.find((g) => g.name === active)?.secs.includes(title)) return null
   return (
     <section className="mb-4">
       <h2 className="mb-1.5 flex items-center gap-2 px-1 text-xs font-semibold tracking-wide text-label uppercase">
@@ -104,7 +112,7 @@ const avatarHue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(
 export function SettingsPage() {
   const { settingsOpen, setSettingsOpen, notify } = useUi(useShallow((s) => ({ settingsOpen: s.settingsOpen, setSettingsOpen: s.setSettingsOpen, notify: s.notify })))
   const [widgetsOpen, setWidgetsOpen] = useState(true)
-  const [sec, setSec] = useState('Profil')
+  const [sec, setSec] = useState('Ich')
   const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()
   const backupOn = useBackup((s) => s.on)
   const setBackupOn = useBackup((s) => s.setOn)
@@ -182,26 +190,26 @@ export function SettingsPage() {
           </header>
 
           <div className="pb-safe mx-auto flex max-w-xl flex-row gap-2.5 py-3 pr-3 pl-1.5 md:max-w-4xl md:gap-6 md:px-2">
-            <nav className="sticky top-[calc(env(safe-area-inset-top)+4rem)] z-[5] flex max-h-[calc(100dvh-5rem)] w-[58px] shrink-0 flex-col gap-1 self-start overflow-y-auto md:top-16 md:w-[150px]" aria-label="Einstellungsbereiche">
-              {Object.entries(SEC).map(([k, [I, c]]) => (
+            <nav className="sticky top-[calc(env(safe-area-inset-top)+4rem)] z-[5] flex max-h-[calc(100dvh-5rem)] w-[62px] shrink-0 flex-col gap-1.5 self-start overflow-y-auto md:top-16 md:w-[150px]" aria-label="Einstellungsbereiche">
+              {GROUPS.map(({ name: k, icon: I, color: c }) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => (tick(), setSec(k))}
                   aria-current={sec === k ? 'page' : undefined}
                   aria-label={k}
-                  className={`flex min-h-[52px] w-full shrink-0 flex-col items-center justify-center gap-0.5 rounded-md text-center md:min-h-10 md:flex-row md:justify-start md:gap-1.5 md:px-1.5 md:text-left ${sec === k ? 'bg-card font-semibold text-text' : 'text-label'}`}
+                  className={`flex min-h-[64px] w-full shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-center md:min-h-11 md:flex-row md:justify-start md:gap-2 md:px-2 md:text-left ${sec === k ? 'bg-card text-text shadow-[inset_0_0_0_1px_var(--color-line)]' : 'text-label'}`}
                 >
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md md:h-6 md:w-6" style={{ background: c + (sec === k ? '45' : '1f'), color: c }}>
-                    <I size={16} aria-hidden />
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full md:h-7 md:w-7" style={{ background: c + (sec === k ? '40' : '1a'), color: c }}>
+                    <I size={18} aria-hidden />
                   </span>
-                  <span className="w-full truncate text-[10px] leading-tight md:text-[13px]">{k}</span>
+                  <span className={`text-[11px] leading-tight md:text-[13px] ${sec === k ? 'font-semibold' : ''}`}>{k}</span>
                 </button>
               ))}
             </nav>
             <ActiveSec.Provider value={sec}>
             <div className="min-w-0 flex-1">
-            {sec === 'Profil' && (
+            {sec === 'Ich' && (
             <div className="mb-4 flex items-center gap-3 px-1">
               <motion.div
                 initial={{ scale: 0.8, opacity: 0 }}
