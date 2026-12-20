@@ -137,8 +137,8 @@ const isoDay = (d: Date) => {
 export const HISTORY_START = '2010-01-01'
 /** bei jedem Abruf erneut geladene Tage (spät synchronisierte Uhr-Daten, Nachbearbeitung) */
 export const REHISTORY_START = 14
-/** alle 30 Tage einmal komplett neu laden (Änderungen an alten Einheiten) */
-const FULL_EVERY_MS = 30 * 86400000
+/** täglich einmal komplett neu laden: findet nachträglich importierte alte Daten (z. B. Garmin-Historie) */
+const FULL_EVERY_MS = 20 * 3600000
 
 export interface IntervalsData {
   wellness: WellnessDay[]
@@ -182,7 +182,7 @@ export function dedupeActivities(list: Activity[]): Activity[] {
 
 /**
  * Komplette Historie laden. Mit `prev` (Cache) nur die letzten REHISTORY_START Tage holen und
- * einfügen; alle 30 Tage Komplettabruf.
+ * einfügen; einmal täglich Komplettabruf.
  */
 export async function fetchIntervals(key: string, athleteId: string, signal?: AbortSignal, prev?: IntervalsData | null): Promise<IntervalsData> {
   const newest = isoDay(new Date())
@@ -326,4 +326,25 @@ export async function fetchPowerCurves(key: string, athleteId: string, signal?: 
       ftp: n(pm.ftp),
     }
   })
+}
+
+export interface PaceCurve {
+  id: string
+  label: string
+  distance: number[]
+  secs: number[]
+  activityId: string[]
+}
+
+/** Pace-Kurven Lauf (1 Jahr, gesamt): beste Zeit je Distanz */
+export async function fetchPaceCurves(key: string, athleteId: string, signal?: AbortSignal): Promise<PaceCurve[]> {
+  const r = await get<Raw>(key, `athlete/${athleteId}/pace-curves.json?type=Run&curves=1y,all`, signal)
+  const list = Array.isArray(r?.list) ? (r.list as Raw[]) : []
+  return list.map((c) => ({
+    id: s(c.id),
+    label: s(c.label),
+    distance: nums(c.distance) ?? [],
+    secs: nums(c.values) ?? nums(c.secs) ?? [],
+    activityId: Array.isArray(c.activity_id) ? (c.activity_id as unknown[]).map(String) : [],
+  }))
 }

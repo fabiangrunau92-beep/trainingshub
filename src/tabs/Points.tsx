@@ -93,7 +93,7 @@ export function Points() {
         <div className="rounded-xl border border-line p-2 text-center">
           <Trophy size={16} className="mx-auto" style={{ color: TIER[p.bestRank.id] }} aria-hidden />
           <p className="num text-lg">{de1(p.best)}</p>
-          <p className="text-[10px] text-label">Saisonbestwert</p>
+          <p className="text-[10px] text-label">Höchste Form · {p.bestDate.slice(5, 7)}/{p.bestDate.slice(2, 4)}</p>
         </div>
       </div>
 
@@ -123,11 +123,11 @@ export function Points() {
       </Card>
 
       <Card title="Aufstiegsweg">
-        <div className="flex h-24 items-end gap-1">
+        <div className={`flex h-24 items-end ${p.path.length > 14 ? 'gap-px' : 'gap-1'}`}>
           {p.path.map((x) => (
             <div key={x.date} className="flex flex-1 flex-col items-center gap-1">
               <div className="w-full rounded-t" style={{ height: `${Math.max(4, (x.ctl / maxPath) * 72)}px`, background: TIER[RANKS.findLast((r) => x.ctl >= r.min)?.id ?? 0] }} />
-              <span className="text-[9px] text-label">{x.date.slice(5, 7)}</span>
+              <span className="text-[8px] text-label">{p.path.length > 14 ? (x.date.slice(5, 7) === '01' ? `'${x.date.slice(2, 4)}` : '') : x.date.slice(5, 7)}</span>
             </div>
           ))}
         </div>

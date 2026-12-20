@@ -13,10 +13,11 @@ import { colors } from '../theme/tokens'
 import { sportAdvice, sportStats, SPORT_RE, stepTarget, type Advice, type SportId } from '../utils/sport'
 import { FitnessAge } from './FitnessAge'
 import { Points } from './Points'
+import { Records } from './Records'
 import { PowerCurveCard } from '../components/PowerCurve'
 
-type Sub = 'age' | 'points' | SportId | 'steps'
-const LABEL: Record<Sub, string> = { points: 'Status', age: 'Fitness-Alter', ride: 'Radfahren', run: 'Laufen', steps: 'Schritte', strength: 'Kraft' }
+type Sub = 'age' | 'points' | 'records' | SportId | 'steps'
+const LABEL: Record<Sub, string> = { points: 'Status', records: 'Bestleistungen', age: 'Fitness-Alter', ride: 'Radfahren', run: 'Laufen', steps: 'Schritte', strength: 'Kraft' }
 const d1 = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('de-DE') : v.toFixed(1).replace('.', ','))
 const ICON = { good: CheckCircle2, tip: Lightbulb, warn: TriangleAlert }
 const ICOL = { good: colors.recGreen, tip: colors.strain2, warn: colors.recYellow }
@@ -160,7 +161,7 @@ export function Fitness() {
   const { data } = useIntervals()
   const [sub, setSub] = useState<Sub>('points')
   const has = (sp: SportId) => (data?.activities ?? []).some((a) => SPORT_RE[sp].test(a.type))
-  const subs: Sub[] = ['points', 'age', ...(['ride', 'run'] as SportId[]).filter(has), 'steps', ...(has('strength') ? (['strength'] as Sub[]) : [])]
+  const subs: Sub[] = ['points', 'records', 'age', ...(['ride', 'run'] as SportId[]).filter(has), 'steps', ...(has('strength') ? (['strength'] as Sub[]) : [])]
   return (
     <div className="space-y-3">
       <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5" data-noswipe role="tablist" aria-label="Bereich">
@@ -177,7 +178,7 @@ export function Fitness() {
           </button>
         ))}
       </div>
-      {sub === 'points' ? <Points /> : sub === 'age' ? <FitnessAge /> : sub === 'steps' ? <StepsView /> : <SportView sport={sub} />}
+      {sub === 'points' ? <Points /> : sub === 'records' ? <Records /> : sub === 'age' ? <FitnessAge /> : sub === 'steps' ? <StepsView /> : <SportView sport={sub} />}
     </div>
   )
 }

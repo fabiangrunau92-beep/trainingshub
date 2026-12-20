@@ -52,3 +52,18 @@ describe('HRV-Analyse', () => {
     expect(slopePerWeek([1, 2, 3, 4, 5, 6, 7])).toBeCloseTo(7)
   })
 })
+
+import { records, clock } from './records'
+describe('Bestleistungen', () => {
+  it('längste Fahrt, höchste Form, Summen', () => {
+    const a = (id: string, date: string, type: string, km: number) => ({ id, date, start: date + 'T08:00:00', type, name: '', durationSec: km * 120, distanceM: km * 1000, load: km, hrZoneSecs: null, hrZones: null, powerZoneSecs: null, powerZones: null, ftp: null, avgHr: null, maxHr: null, kcal: null })
+    const rec = records([a('1', '2024-05-01', 'Ride', 80), a('2', '2026-01-01', 'Ride', 40), a('3', '2025-01-01', 'Run', 12)], [wd('2024-05-02', { ctl: 55 } as never), wd('2026-01-02', { ctl: 40 } as never)])
+    expect(rec.ride[0]).toMatchObject({ k: 'Längste Fahrt', v: 80, date: '2024-05-01' })
+    expect(rec.run[0].v).toBe(12)
+    expect(rec.form.peak).toMatchObject({ v: 55, date: '2024-05-02' })
+    expect(rec.form.now).toBe(40)
+    expect(rec.totals.n).toBe(3)
+    expect(clock(1581)).toBe('26:21')
+    expect(clock(3725)).toBe('1:02:05')
+  })
+})

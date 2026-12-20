@@ -8,7 +8,7 @@ import { energy, energyParts, fitnessAge, fitnessPoints, lastWeight, vo2Estimate
 import { readiness, type Readiness } from '../utils/readiness'
 import { insights, type Insight } from '../utils/insights'
 import { computeHealthspan, consistencyProxy, MAX_WINDOW, type HealthDay, type HealthspanResult } from '../utils/healthspan'
-import { fetchIntervals, fetchPowerCurves, fetchProfile, fetchRoute, IntervalsError, isoDay, putWellness, type IntervalsData, type SportZones } from './intervals'
+import { fetchIntervals, fetchPaceCurves, fetchPowerCurves, fetchProfile, fetchRoute, IntervalsError, isoDay, putWellness, type IntervalsData, type SportZones } from './intervals'
 
 const WEEK = 7 * 86400000
 
@@ -39,6 +39,18 @@ export function useIntervals() {
     queryKey,
     queryFn: ({ signal }) => fetchIntervals(key, athleteId, signal, queryClient.getQueryData<IntervalsData>(queryKey)),
     enabled: !!key,
+  })
+}
+
+/** Pace-Kurven Lauf aus Intervals */
+export function usePaceCurves() {
+  const key = useSettings((s) => s.apiKey)
+  const athleteId = useSettings((s) => s.athleteId)
+  return useQuery({
+    queryKey: ['pacecurves', athleteId, key.slice(-4)],
+    queryFn: ({ signal }) => fetchPaceCurves(key, athleteId, signal),
+    enabled: !!key,
+    staleTime: 6 * 3600000,
   })
 }
 

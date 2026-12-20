@@ -35,13 +35,14 @@ export interface Progress {
   /** Wochenlast (TSS), um CTL zu halten bzw. +2 Punkte/Woche zu sammeln */
   holdLoad: number
   gainLoad: number
-  /** Saison-Bestwert (365 T.) */
+  /** Allzeit-Bestwert (höchste Fitnessform) und Datum */
   best: number
+  bestDate: string
   bestRank: Rank
   /** Trainingstage in Folge (heute oder gestern beginnend) und Wochen in Folge mit ≥ 3 Einheiten */
   dayStreak: number
   weekStreak: number
-  /** CTL je Monatsende für den Aufstiegsverlauf */
+  /** CTL je Monatsende für den Aufstiegsverlauf (gesamte Historie) */
   path: { date: string; ctl: number }[]
 }
 
@@ -64,8 +65,9 @@ export function progress(days: WellnessDay[], acts: Activity[], date: string): P
   const perWeek = ago != null ? (cur - ago) / 4 : null
   const toNext = next ? Math.round((next.min - cur) * 10) / 10 : null
   const etaWeeks = toNext != null && perWeek != null && perWeek > 0.1 ? Math.ceil(toNext / perWeek) : null
-  const yr = upto.filter((d) => d.date >= addDaysIso(date, -365))
-  const best = Math.max(...yr.map((d) => d.ctl as number))
+  const yr = upto
+  const peak = upto.reduce((m, d) => ((d.ctl as number) > (m.ctl as number) ? d : m), upto[0])
+  const best = peak.ctl as number
   const trainDays = new Set(acts.filter((a) => (a.durationSec ?? 0) >= 600).map((a) => a.date))
   let dayStreak = 0
   let d = trainDays.has(date) ? date : addDaysIso(date, -1)
@@ -90,6 +92,7 @@ export function progress(days: WellnessDay[], acts: Activity[], date: string): P
     holdLoad: weeklyLoadFor(cur, 0),
     gainLoad: weeklyLoadFor(cur, 2),
     best: Math.round(best * 10) / 10,
+    bestDate: peak.date,
     bestRank: rankOf(best),
     dayStreak,
     weekStreak,
