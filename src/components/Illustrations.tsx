@@ -164,10 +164,24 @@ export function SummitScene({ size = 96, progress = 0.7, className = '' }: P & {
   )
 }
 
-/** Sanduhr-Abzeichen: Fitness-Alter */
+/** Fitness-Alter: Doppelhelix (DNA) in einem Verlaufsring, Helix dreht sich langsam */
 export function AgeBadge({ size = 72, className = '' }: P) {
   const id = useId()
   const r = useReducedMotion()
+  // Stränge als Sinuskurven, Sprossen dazwischen
+  const pts = (phase: number) =>
+    Array.from({ length: 25 }, (_, i) => {
+      const y = 16 + i * (40 / 24)
+      const x = 36 + 11 * Math.sin((i / 24) * Math.PI * 2.2 + phase)
+      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`
+    }).join(' ')
+  const rungs = Array.from({ length: 8 }, (_, i) => {
+    const t = (i + 0.5) / 8
+    const y = 16 + t * 40
+    const x1 = 36 + 11 * Math.sin(t * Math.PI * 2.2)
+    const x2 = 36 + 11 * Math.sin(t * Math.PI * 2.2 + Math.PI)
+    return { y, x1, x2, i }
+  })
   return (
     <svg viewBox="0 0 72 72" width={size} height={size} className={className} aria-hidden>
       <defs>
@@ -175,10 +189,34 @@ export function AgeBadge({ size = 72, className = '' }: P) {
           <stop offset="0" stopColor={colors.recGreen} />
           <stop offset="1" stopColor={colors.strain} />
         </linearGradient>
+        <clipPath id={`c${id}`}>
+          <circle cx="36" cy="36" r="29" />
+        </clipPath>
       </defs>
-      <motion.circle cx="36" cy="36" r="33" fill="none" stroke={`url(#a${id})`} strokeWidth="3" strokeDasharray="6 5" animate={{ rotate: 360 }} transition={r ? { duration: 0 } : { repeat: Infinity, duration: 24, ease: 'linear' }} style={{ originX: '36px', originY: '36px' }} />
-      <path d="M24 16 H48 M24 56 H48 M26 16 C26 30 46 30 46 36 C46 42 26 42 26 56 M46 16 C46 30 26 30 26 36" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-      <motion.path d="M30 54 Q36 46 42 54Z" fill={colors.recGreen} animate={{ opacity: [0.6, 1, 0.6] }} transition={loop(r, { duration: 2 })} />
+      <circle cx="36" cy="36" r="33" fill="none" stroke={colors.line} strokeWidth="3" />
+      <motion.circle
+        cx="36"
+        cy="36"
+        r="33"
+        fill="none"
+        stroke={`url(#a${id})`}
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeDasharray={2 * Math.PI * 33}
+        initial={{ strokeDashoffset: 2 * Math.PI * 33 }}
+        animate={{ strokeDashoffset: 2 * Math.PI * 33 * 0.28 }}
+        transition={{ duration: r ? 0 : 1.4, ease: [0.22, 1, 0.36, 1] }}
+        style={{ rotate: -90, originX: '36px', originY: '36px' }}
+      />
+      <g clipPath={`url(#c${id})`}>
+        <motion.g animate={r ? undefined : { y: [0, -5.5, 0] }} transition={loop(r, { duration: 4 })}>
+          {rungs.map((g) => (
+            <motion.line key={g.i} x1={g.x1} y1={g.y} x2={g.x2} y2={g.y} stroke="#fff" strokeOpacity=".35" strokeWidth="1.6" strokeLinecap="round" animate={{ strokeOpacity: [0.2, 0.6, 0.2] }} transition={loop(r, { duration: 2.4, delay: g.i * 0.15 })} />
+          ))}
+          <path d={pts(0)} fill="none" stroke={colors.recGreen} strokeWidth="2.6" strokeLinecap="round" />
+          <path d={pts(Math.PI)} fill="none" stroke={colors.strain} strokeWidth="2.6" strokeLinecap="round" />
+        </motion.g>
+      </g>
     </svg>
   )
 }

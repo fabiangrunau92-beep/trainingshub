@@ -6,7 +6,7 @@ import { useSettings } from '../store/settingsStore'
 import { addDaysIso, computeDay, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 import { energy, fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type FitnessAge, type FitnessPoints } from '../utils/fitness'
 import { computeHealthspan, consistencyProxy, MAX_WINDOW, type HealthDay, type HealthspanResult } from '../utils/healthspan'
-import { fetchIntervals, fetchProfile, IntervalsError, isoDay } from './intervals'
+import { fetchIntervals, fetchProfile, IntervalsError, isoDay, type SportZones } from './intervals'
 
 const WEEK = 7 * 86400000
 
@@ -171,4 +171,15 @@ export function useHealthspan(date: Date): (HealthspanResult & { age: number; se
     const fallback = { vo2max: body.vo2.best, lbm: manual.bodyFat != null ? 100 - manual.bodyFat : null }
     return { ...computeHealthspan(days, body.age, body.sex, fallback), age: body.age, sex: body.sex }
   }, [data, body, manual.bodyFat, end])
+}
+
+/** Zonen-Einstellungen aus Intervals.icu für eine Sportart (Ride, Run, …) */
+export function useSportZones(type: string | null | undefined): SportZones | null {
+  const { data } = useProfile()
+  return useMemo(() => {
+    const list = data?.sports ?? []
+    if (!list.length) return null
+    const t = type ?? ''
+    return list.find((s) => s.types.includes(t)) ?? list.find((s) => s.types.some((x) => t.includes(x) || x.includes(t))) ?? list.find((s) => s.hrZones) ?? list[0]
+  }, [data, type])
 }

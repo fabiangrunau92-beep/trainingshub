@@ -1,4 +1,6 @@
-import { useIntervals } from '../api/queries'
+import { useState } from 'react'
+import { useIntervals, useSportZones } from '../api/queries'
+import { Segmented } from './Segmented'
 import { de1, hm, typeDe } from '../lib/format'
 import { useUi } from '../store/uiStore'
 import { activityLoad, strainFromLoad } from '../utils/biometricsEngine'
@@ -10,6 +12,10 @@ export function WorkoutSheet() {
   const { data } = useIntervals()
   const a = data?.activities.find((x) => x.id === workoutId) ?? null
   const load = a ? activityLoad(a) : null
+  const sz = useSportZones(a?.type)
+  const hasPower = !!a?.powerZoneSecs?.some((s) => s > 0)
+  const [mode, setMode] = useState<'hr' | 'pw'>('hr')
+  const showPw = hasPower && mode === 'pw'
   const stats: [string, string][] = a
     ? [
         ['Strain', load != null ? de1(strainFromLoad(load)) : '–'],
@@ -35,8 +41,16 @@ export function WorkoutSheet() {
               </div>
             ))}
           </dl>
-          <h3 className="label mb-2">Herzfrequenz-Zonen</h3>
-          <ZoneBars secs={a.hrZoneSecs} />
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="label">{showPw ? 'Leistungszonen' : 'Herzfrequenz-Zonen'}</h3>
+            {hasPower && <Segmented label="Zonenart" value={mode} onChange={setMode} options={[{ v: 'hr', t: 'Puls' }, { v: 'pw', t: 'Watt' }]} />}
+          </div>
+          {showPw ? (
+            <ZoneBars secs={a.powerZoneSecs} bounds={a.powerZones ?? sz?.powerZones} names={sz?.powerZoneNames} unit="%" ftp={a.ftp ?? sz?.ftp} />
+          ) : (
+            <ZoneBars secs={a.hrZoneSecs} bounds={a.hrZones ?? sz?.hrZones} names={sz?.hrZoneNames} unit="bpm" />
+          )}
+          <p className="mt-2 text-[11px] text-label">Zonen und Grenzen aus deinen Intervals.icu-Einstellungen{sz?.types.length ? ` (${sz.types.join(', ')})` : ''}.</p>
           {a.load == null && load != null && <p className="mt-2 text-[11px] text-label">Load aus HF-Zonen geschätzt (kein Intervals-Load).</p>}
         </>
       )}

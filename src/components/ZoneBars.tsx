@@ -1,24 +1,58 @@
+import { motion } from 'framer-motion'
 import { hm } from '../lib/format'
 
-const ZC = ['#8E929B', '#00A3FF', '#16E066', '#F5A623', '#FF3B30']
+/** Farbverlauf für beliebig viele Zonen (grau → blau → grün → gelb → orange → rot → violett) */
+const PALETTE = ['#8E929B', '#00A3FF', '#16E066', '#F5D323', '#F5A623', '#FF3B30', '#B44CFF']
+const zoneColor = (i: number, n: number) => PALETTE[Math.round((i / Math.max(1, n - 1)) * (Math.min(n, PALETTE.length) - 1))] ?? PALETTE[PALETTE.length - 1]
 
-/** HF-Zonen als Balken; Zonen über 5 werden zu Z5 addiert */
-export function ZoneBars({ secs }: { secs: number[] | null }) {
+interface Props {
+  secs: number[] | null
+  /** Obergrenzen je Zone (bpm oder % FTP) aus Intervals.icu */
+  bounds?: number[] | null
+  names?: string[] | null
+  unit?: 'bpm' | '%'
+  /** für Watt-Angaben bei Leistungszonen */
+  ftp?: number | null
+}
+
+function range(i: number, b: number[], unit: 'bpm' | '%', ftp?: number | null): string {
+  const lo = i === 0 ? 0 : b[i - 1] + (unit === 'bpm' ? 1 : 0)
+  const hi = b[i]
+  const last = i === b.length - 1 || hi >= 900
+  const f = (v: number) => (unit === '%' && ftp ? `${Math.round((v / 100) * ftp)} W` : unit === '%' ? `${v} %` : `${v}`)
+  if (i === 0) return `< ${f(hi)}${unit === 'bpm' ? ' bpm' : ''}`
+  if (last) return `> ${f(b[i - 1])}${unit === 'bpm' ? ' bpm' : ''}`
+  return `${f(lo)}–${f(hi)}${unit === 'bpm' ? ' bpm' : ''}`
+}
+
+/** Zeit je Trainingszone – Anzahl, Namen und Grenzen wie in Intervals.icu */
+export function ZoneBars({ secs, bounds, names, unit = 'bpm', ftp }: Props) {
   if (!secs?.some((s) => s > 0)) return <p className="text-sm text-label">Keine Zonendaten.</p>
-  const z = [0, 0, 0, 0, 0]
-  secs.forEach((s, i) => (z[Math.min(i, 4)] += s > 0 ? s : 0))
+  const n = Math.max(secs.length, bounds?.length ?? 0)
+  const z = Array.from({ length: n }, (_, i) => secs[i] ?? 0)
   const total = z.reduce((a, b) => a + b, 0)
   return (
-    <ul className="space-y-1.5">
-      {z.map((s, i) => (
-        <li key={i} className="grid grid-cols-[2rem_1fr_3.5rem] items-center gap-2 text-xs">
-          <span className="label">Z{i + 1}</span>
-          <span className="h-3 overflow-hidden rounded-full bg-line">
-            <span className="block h-full rounded-full" style={{ width: `${(s / total) * 100}%`, background: ZC[i] }} />
-          </span>
-          <span className="num text-right">{hm(s)}</span>
-        </li>
-      ))}
+    <ul className="space-y-2">
+      {z.map((s, i) => {
+        const p = total ? (s / total) * 100 : 0
+        return (
+          <li key={i} className="text-xs">
+            <div className="mb-0.5 flex items-baseline justify-between gap-2">
+              <span className="truncate">
+                <span className="num mr-1.5" style={{ color: zoneColor(i, n) }}>Z{i + 1}</span>
+                <span className="text-text/85">{names?.[i] ?? ''}</span>
+                {bounds?.length ? <span className="ml-1.5 text-[10px] text-label">{range(i, bounds, unit, ftp)}</span> : null}
+              </span>
+              <span className="num shrink-0">
+                {hm(s)} <span className="font-normal text-label">· {Math.round(p)} %</span>
+              </span>
+            </div>
+            <span className="block h-2.5 overflow-hidden rounded-full bg-line">
+              <motion.span className="block h-full rounded-full" style={{ background: zoneColor(i, n) }} initial={{ width: 0 }} animate={{ width: `${p}%` }} transition={{ duration: 0.8, delay: i * 0.04 }} />
+            </span>
+          </li>
+        )
+      })}
     </ul>
   )
 }

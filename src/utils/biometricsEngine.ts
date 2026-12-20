@@ -34,6 +34,10 @@ export interface Activity {
   distanceM: number | null
   load: number | null // icu_training_load
   hrZoneSecs: number[] | null // Sekunden je HF-Zone (Z1..Zn)
+  hrZones: number[] | null // Obergrenzen der HF-Zonen in bpm (aus Intervals zum Zeitpunkt der Aktivität)
+  powerZoneSecs: number[] | null // Sekunden je Leistungszone
+  powerZones: number[] | null // Obergrenzen in % FTP
+  ftp: number | null
   avgHr: number | null
   maxHr: number | null
   kcal: number | null

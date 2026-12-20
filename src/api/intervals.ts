@@ -65,6 +65,19 @@ export function toWellness(r: Raw): WellnessDay | null {
   }
 }
 
+const nums = (v: unknown): number[] | null => (Array.isArray(v) && v.length ? v.map((x) => n(x) ?? 0) : null)
+
+/** icu_zone_times: [{ id: 'Z1', secs }, …, { id: 'SS', … }] → Sekunden je Zone Z1..Zn */
+function powerSecs(v: unknown): number[] | null {
+  if (!Array.isArray(v)) return null
+  const out: number[] = []
+  for (const z of v as Raw[]) {
+    const m = /^Z(\d+)$/.exec(s(z?.id))
+    if (m) out[Number(m[1]) - 1] = n(z.secs) ?? 0
+  }
+  return out.length ? Array.from(out, (x) => x ?? 0) : null
+}
+
 export function toActivity(r: Raw): Activity | null {
   const start = s(r.start_date_local).slice(0, 19)
   const date = start.slice(0, 10)
@@ -80,6 +93,10 @@ export function toActivity(r: Raw): Activity | null {
     distanceM: n(r.distance),
     load: n(r.icu_training_load),
     hrZoneSecs: zones,
+    hrZones: nums(r.icu_hr_zones),
+    powerZoneSecs: powerSecs(r.icu_zone_times),
+    powerZones: nums(r.icu_power_zones),
+    ftp: n(r.icu_ftp),
     avgHr: n(r.average_heartrate),
     maxHr: n(r.max_heartrate),
     kcal: n(r.calories),
@@ -126,6 +143,19 @@ export interface Profile {
   weight: number | null
   ftp: number | null
   maxHr: number | null
+  sports: SportZones[]
+}
+
+/** Zonen je Sportart aus den Intervals-Einstellungen */
+export interface SportZones {
+  types: string[]
+  hrZones: number[] | null
+  hrZoneNames: string[] | null
+  powerZones: number[] | null
+  powerZoneNames: string[] | null
+  ftp: number | null
+  lthr: number | null
+  maxHr: number | null
 }
 
 export async function fetchProfile(key: string, athleteId: string, signal?: AbortSignal): Promise<Profile> {
@@ -134,9 +164,12 @@ export async function fetchProfile(key: string, athleteId: string, signal?: Abor
     get<Raw[]>(key, `athlete/${athleteId}/sport-settings`, signal).catch(() => [] as Raw[]),
   ])
   let ftp: number | null = null
+  const sports: SportZones[] = []
+  const strs = (v: unknown) => (Array.isArray(v) && v.length ? v.map((x) => s(x)) : null)
   let maxHr: number | null = null
   for (const s of Array.isArray(ss) ? ss : []) {
     const types = Array.isArray(s.types) ? (s.types as string[]).join(' ') : ''
+    sports.push({ types: Array.isArray(s.types) ? (s.types as string[]) : [], hrZones: nums(s.hr_zones), hrZoneNames: strs(s.hr_zone_names), powerZones: nums(s.power_zones), powerZoneNames: strs(s.power_zone_names), ftp: n(s.ftp), lthr: n(s.lthr), maxHr: n(s.max_hr) })
     if (/Ride/.test(types)) ftp = n(s.ftp) ?? ftp
     maxHr = Math.max(maxHr ?? 0, n(s.max_hr) ?? 0) || maxHr
   }
@@ -148,5 +181,6 @@ export async function fetchProfile(key: string, athleteId: string, signal?: Abor
     weight: n(a.icu_weight) ?? n(a.weight),
     ftp,
     maxHr,
+    sports,
   }
 }
