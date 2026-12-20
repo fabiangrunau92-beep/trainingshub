@@ -41,6 +41,8 @@ export interface Activity {
   start: string // ISO lokal
   type: string
   name: string
+  /** Herkunft in Intervals, z. B. GARMIN_CONNECT, UPLOAD, ZWIFT */
+  source?: string | null
   durationSec: number | null
   distanceM: number | null
   load: number | null // icu_training_load

@@ -102,6 +102,7 @@ export function toActivity(r: Raw): Activity | null {
     start,
     type: s(r.type),
     name: s(r.name),
+    source: s(r.source) || null,
     durationSec: n(r.moving_time) ?? n(r.elapsed_time),
     distanceM: n(r.distance),
     load: n(r.icu_training_load),
@@ -137,6 +138,34 @@ export interface IntervalsData {
 }
 
 /** SYNC_DAYS Tage Wellness + Aktivitäten parallel laden */
+const tSec = (iso: string) => Date.parse(iso + 'Z') / 1000
+/** Informationsgehalt einer Aufnahme (für die Wahl zwischen Duplikaten) */
+const richness = (a: Activity) => (a.load ?? 0) + (a.hrZoneSecs?.length ? 50 : 0) + (a.powerZoneSecs?.length ? 50 : 0) + (a.source === 'GARMIN_CONNECT' ? 5 : 0)
+
+/**
+ * Doppelte Aufnahmen derselben Einheit (z. B. Uhr-Upload + Garmin-Import) zusammenführen:
+ * überlappen sich zwei Einheiten zu mehr als 50 % der kürzeren, bleibt die mit mehr Daten.
+ * Leere Einträge (ohne Typ, z. B. von Strava gesperrte Details) und 0-Minuten-Einträge fallen weg.
+ */
+export function dedupeActivities(list: Activity[]): Activity[] {
+  const acts = list.filter((a) => a.type && (a.durationSec ?? 0) > 0).sort((x, y) => x.start.localeCompare(y.start))
+  const out: Activity[] = []
+  for (const a of acts) {
+    const a0 = tSec(a.start)
+    const a1 = a0 + (a.durationSec ?? 0)
+    const i = out.findIndex((b) => {
+      if (b.date !== a.date) return false
+      const b0 = tSec(b.start)
+      const b1 = b0 + (b.durationSec ?? 0)
+      const ov = Math.min(a1, b1) - Math.max(a0, b0)
+      return ov > 0.5 * Math.min(a1 - a0, b1 - b0)
+    })
+    if (i < 0) out.push(a)
+    else if (richness(a) > richness(out[i])) out[i] = a
+  }
+  return out
+}
+
 export async function fetchIntervals(key: string, athleteId: string, signal?: AbortSignal): Promise<IntervalsData> {
   const newest = isoDay(new Date())
   const oldest = isoDay(new Date(Date.now() - SYNC_DAYS * 86400000))
@@ -147,7 +176,7 @@ export async function fetchIntervals(key: string, athleteId: string, signal?: Ab
   ])
   return {
     wellness: (Array.isArray(w) ? w : []).map(toWellness).filter((x): x is WellnessDay => x != null).sort((x, y) => x.date.localeCompare(y.date)),
-    activities: (Array.isArray(a) ? a : []).map(toActivity).filter((x): x is Activity => x != null).sort((x, y) => x.start.localeCompare(y.start)),
+    activities: dedupeActivities((Array.isArray(a) ? a : []).map(toActivity).filter((x): x is Activity => x != null)),
     fetchedAt: Date.now(),
   }
 }

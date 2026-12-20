@@ -20,7 +20,7 @@ describe('fetchIntervals', () => {
     const f = vi.fn(async (url: string) =>
       url.includes('wellness')
         ? new Response(JSON.stringify([{ id: '2026-12-18' }, { id: '2026-12-17' }]))
-        : new Response(JSON.stringify([{ id: 1, start_date_local: '2026-12-18T08:00:00', icu_training_load: 40 }])),
+        : new Response(JSON.stringify([{ id: 1, start_date_local: '2026-12-18T08:00:00', icu_training_load: 40, type: 'Ride', moving_time: 3600 }])),
     )
     vi.stubGlobal('fetch', f)
     const d = await fetchIntervals('k', '0')

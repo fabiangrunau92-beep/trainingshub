@@ -79,3 +79,17 @@ describe('Perioden + Tiefenanalyse', () => {
     expect(a.weekday.filter((x) => x != null)).toHaveLength(7)
   })
 })
+
+describe('Duplikate', () => {
+  it('Uhr-Upload + Garmin-Import derselben Einheit → eine, die mit mehr Daten', async () => {
+    const { dedupeActivities } = await import('../api/intervals')
+    const up = act('2026-08-16', { start: '2026-08-16T11:05:13', durationSec: 2800, load: 20, source: 'UPLOAD', type: 'Walk' })
+    const gc = act('2026-08-16', { start: '2026-08-16T11:05:40', durationSec: 2820, load: 22, source: 'GARMIN_CONNECT', type: 'Walk', hrZoneSecs: [100, 200] })
+    const other = act('2026-08-16', { start: '2026-08-16T18:00:00', durationSec: 1800 })
+    const zero = act('2026-08-16', { start: '2026-08-16T09:00:00', durationSec: 0 })
+    const stub = act('2026-08-16', { start: '2026-08-16T07:00:00', type: '' })
+    const r = dedupeActivities([up, gc, other, zero, stub])
+    expect(r).toHaveLength(2)
+    expect(r[0].source).toBe('GARMIN_CONNECT')
+  })
+})
