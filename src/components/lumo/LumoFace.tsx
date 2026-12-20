@@ -335,62 +335,137 @@ const BASE: [number, number, number][] = [
 ]
 
 /**
- * Lumos Figur in 12 kleinen Schritten (wie die Ränge 1–12): vom runden Wollknäuel zum Champion.
- * Bleibt süß: gleiches Gesicht, nur Taille, Beine, Arme und Haltung ändern sich.
+ * Lumos Figur in 12 Schritten (wie die Ränge 1–12), jede Stufe mit eigenem Merkmal:
+ * 1 Wollknäuel (kugelrund, Stummelbeine) · 2 Kuschelschaf · 3 Spaziergänger (Turnschuhe) ·
+ * 4 Lämmchen in Form (Söckchen, kleinerer Bauch) · 5 Freizeitsportler (Arme, Trinkflasche) ·
+ * 6 Sportschaf (Trikot) · 7 Läufer (Startnummer, Shorts) · 8 Ausdauerschaf (Uhr, Pulsgurt) ·
+ * 9 Athlet (Bizeps, Waden) · 10 Kraftpaket (breite Schultern, ein Arm angespannt) ·
+ * 11 Wettkampfschaf (beide Arme angespannt, Medaille) · 12 Champion (Goldmedaille, Glanz).
+ * Gesicht bleibt immer gleich süß.
  */
 function LumoBody({ stage, sick }: { stage: number; sick: boolean }) {
   const t = Math.max(0, Math.min(11, stage))
   const k = t / 11
   const wool = sick ? '#E9EEE6' : WOOL
+  // Silhouette: unten von sehr breit (Bauch) zu schmal (Taille), Schultern werden breiter
   const puffs = BASE.map(([x, y, r]): [number, number, number] => {
     const low = y >= 60
     const shoulder = y <= 40
-    const fx = low ? 1 - 0.42 * k : shoulder ? 1 + 0.08 * k : 1 - 0.12 * k
-    const fr = low ? 1 - 0.36 * k : shoulder ? 1 : r === 24 ? 1 - 0.3 * k : 1 - 0.14 * k
-    return [50 + (x - 50) * fx, y - (low ? 3 * k : 0), r * fr]
+    const fx = low ? 1.12 - 0.5 * k : shoulder ? 1 + 0.12 * k : 1.06 - 0.16 * k
+    const fr = low ? 1.12 - 0.45 * k : shoulder ? 1 + 0.04 * k : r === 24 ? 1.05 - 0.35 * k : 1.06 - 0.18 * k
+    return [50 + (x - 50) * fx, y + (low ? 3 - 6 * k : 0), r * fr]
   })
-  // Bäuchlein in den ersten Rängen, wird schrittweise kleiner
+  // Bauch: in Stufe 1–4 als eigene Wolle sichtbar, wird jede Stufe kleiner
   if (t <= 3) {
-    const b = 14 - t * 2.5
-    puffs.push([40, 74, b], [60, 74, b], [50, 80, b - 1])
+    const b = 17 - t * 3.5
+    puffs.push([38, 78, b], [62, 78, b], [50, 84, b + 1])
   }
-  const legH = 14 + 7 * k
-  const legW = 7 - 1.2 * k
-  const legY = 80 - 5 * k
-  const lx = 39 + 2 * k
-  const rx = 61 - 2 * k - legW
+  const legH = [4, 6, 9, 11, 13, 15, 17, 18, 19, 20, 21, 22][t]
+  const legW = t <= 2 ? 9 : 7 - 1.2 * k
+  const bottom = t <= 3 ? 88 : 86 - 6 * k
+  const legY = bottom - 4
+  const lx = 50 - (t <= 2 ? 15 : 11 - 1.5 * k)
+  const rx = 100 - lx - legW
+  const shirt = t >= 5 ? (t >= 10 ? PINK : t >= 8 ? '#4E9FE0' : '#3FB5A0') : null
+  const armsDown = t >= 4 && t <= 8
+  const flexR = t >= 9
+  const flexL = t >= 10
+  const bicep = t >= 8 ? 2.2 + (t - 8) * 0.8 : 0
+  const curl = (x: number, y: number, r: number, i: number) => <path key={`c${i}`} d={`M${x - r * 0.45} ${y - r * 0.15} q${r * 0.2} ${-r * 0.35} ${r * 0.45} 0`} stroke={WOOL_EDGE} strokeWidth="1.1" fill="none" strokeLinecap="round" />
+  const arm = (d: 1 | -1, flex: boolean) =>
+    flex ? (
+      <g key={`a${d}`}>
+        <path d={`M${50 + d * 27} 55 l${d * 13} 2 l${d * 2} -14`} stroke={SKIN} strokeWidth="5.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <ellipse cx={50 + d * 35} cy="53.5" rx={3.5 + bicep * 0.5} ry={2.8 + bicep * 0.55} fill={SKIN} />
+        <circle cx={50 + d * 42} cy="42" r="4" fill={SKIN} />
+        {t >= 7 && d === -1 && <rect x={50 + d * 42 - 4} y="45" width="8" height="3.2" rx="1.6" fill={PINK} />}
+      </g>
+    ) : (
+      <g key={`a${d}`}>
+        <path d={`M${50 + d * 27} 57 q${d * 8} 6 ${d * 9} 15`} stroke={SKIN} strokeWidth="5" fill="none" strokeLinecap="round" />
+        {bicep > 0 && <ellipse cx={50 + d * 32.5} cy="61" rx={2.6 + bicep * 0.4} ry={3 + bicep * 0.5} fill={SKIN} />}
+        <circle cx={50 + d * 36} cy="72.5" r="3.6" fill={SKIN} />
+        {t >= 7 && d === -1 && <rect x={50 + d * 36 - 4} y="67" width="8" height="3.2" rx="1.6" fill={PINK} />}
+        {t >= 4 && t <= 6 && d === 1 && (
+          <g>
+            <rect x="85" y="63" width="6" height="12" rx="2" fill="#6BC3D3" />
+            <rect x="86.5" y="61" width="3" height="3" rx="1" fill="#E8EDF7" />
+          </g>
+        )}
+      </g>
+    )
   return (
     <g>
-      {t === 11 && <circle cx="50" cy="55" r="44" fill="none" stroke={GOLD} strokeWidth="2" opacity="0.35" />}
-      {[lx, rx].map((x) => (
+      {t === 11 && (
+        <motion.circle cx="50" cy="55" r="45" fill="none" stroke={GOLD} strokeWidth="2.5" animate={{ opacity: [0.25, 0.6, 0.25] }} transition={{ duration: 2.4, repeat: Infinity }} />
+      )}
+      {/* Beine */}
+      {[lx, rx].map((x, i) => (
         <g key={x}>
           <rect x={x} y={legY} width={legW} height={legH} rx={legW / 2} fill={LEG} />
-          {t >= 9 && <ellipse cx={x + legW / 2} cy={legY + legH * 0.55} rx={legW * 0.6} ry={legH * 0.17} fill={LEG} />}
-          {t >= 4 && <rect x={x - 1} y={legY + legH - 3} width={legW + 3} height="4" rx="2" fill={t >= 8 ? PINK : '#E8EDF7'} />}
+          {t >= 8 && <ellipse cx={x + legW / 2 + (i ? -0.6 : 0.6)} cy={legY + legH * 0.5} rx={legW * 0.66} ry={legH * 0.2} fill={LEG} />}
+          {t >= 3 && <rect x={x - 0.5} y={legY + legH - 6} width={legW + 1} height="3" fill="#F2F4F7" />}
+          {t === 1 && <ellipse cx={x + legW / 2} cy={legY + legH + 1} rx={legW * 0.85} ry="3.2" fill="#F5A3C7" stroke="#fff" strokeWidth="0.8" strokeDasharray="1 1" />}
+          {t >= 2 && <path d={`M${x - (i ? 0 : 3)} ${legY + legH - 3} h${legW + 3} a2 2 0 0 1 0 4 h-${legW + 3}z`} fill={t >= 9 ? PINK : t >= 6 ? '#4E9FE0' : '#E8EDF7'} />}
         </g>
       ))}
+      {/* Shorts ab Läufer */}
+      {t >= 6 && <path d={`M${lx - 2} ${legY - 2} h${rx + legW + 4 - lx} v6 h-${(rx + legW + 4 - lx) / 2 - 2} l-2 -3 l-2 3 h-${(rx + legW + 4 - lx) / 2 - 2}z`} fill="#2A3350" />}
+      {/* Arme hinter der Wolle (hängend) */}
+      {armsDown && [-1, 1].map((d) => arm(d as 1 | -1, false))}
+      {/* Wolle mit Löckchen */}
       {puffs.map(([x, y, r], i) => (
-        <circle key={i} cx={x} cy={y} r={r} fill={wool} stroke={WOOL_EDGE} strokeWidth="1" />
+        <g key={i}>
+          <circle cx={x} cy={y} r={r} fill={wool} stroke={WOOL_EDGE} strokeWidth="1" />
+          {curl(x, y, r, i)}
+        </g>
       ))}
-      {t >= 6 && t <= 9 &&
-        [-1, 1].map((d) => (
-          <g key={d}>
-            <path d={`M${50 + d * 27} 56 q${d * 9} 6 ${d * 10} 16`} stroke={SKIN} strokeWidth="5" fill="none" strokeLinecap="round" />
-            {t >= 8 && <ellipse cx={50 + d * 33} cy="62" rx="3.4" ry="4.2" fill={SKIN} />}
-            <circle cx={50 + d * 37} cy="72" r="3.4" fill={SKIN} />
-          </g>
-        ))}
-      {t >= 10 &&
-        [-1, 1].map((d) => (
-          <g key={d}>
-            <path d={`M${50 + d * 28} 54 l${d * 12} 2 l${d * 2} -13`} stroke={SKIN} strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            <ellipse cx={50 + d * 35} cy="52" rx="4.6" ry="3.8" fill={SKIN} />
-            <circle cx={50 + d * 42} cy="42" r="3.8" fill={SKIN} />
-          </g>
-        ))}
-      {t === 11 && <path d="M80 24 l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z" fill={GOLD} />}
+      {/* Trikot */}
+      {shirt && (
+        <g>
+          <path d={`M${50 - 19 + k * 2} 60 Q50 ${56 - k * 2} ${50 + 19 - k * 2} 60 L${50 + 15 - k * 3} ${bottom - 2} Q50 ${bottom + 2} ${50 - 15 + k * 3} ${bottom - 2}Z`} fill={shirt} />
+          <path d={`M${50 - 15 + k * 3} ${bottom - 5} Q50 ${bottom - 1} ${50 + 15 - k * 3} ${bottom - 5}`} stroke="#ffffff55" strokeWidth="1.5" fill="none" />
+        </g>
+      )}
+      {/* Pulsgurt-Andeutung */}
+      {t === 7 && <rect x="30" y="66" width="7" height="3" rx="1.5" fill="#1C2030" />}
+      {/* Arme vorne (angespannt) */}
+      {flexR && arm(1, true)}
+      {flexL ? arm(-1, true) : flexR ? arm(-1, false) : null}
+      {t === 11 &&
+        [
+          [14, 30],
+          [86, 24],
+        ].map(([x, y], i) => <path key={i} d={`M${x} ${y - 4} l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z`} fill={GOLD} />)}
     </g>
   )
+}
+
+/** Vordergrund über dem Gesicht: Startnummer und Medaille auf der Brust */
+function LumoFront({ stage }: { stage: number }) {
+  const t = Math.max(0, Math.min(11, stage))
+  if (t >= 10)
+    return (
+      <g>
+        <path d="M41 66 L50 77 L59 66" stroke={t === 11 ? '#D9475E' : '#4E9FE0'} strokeWidth="2.5" fill="none" />
+        <circle cx="50" cy="80" r="5" fill={t === 11 ? GOLD : '#C9D1E3'} stroke="#fff" strokeWidth="0.9" />
+        <text x="50" y="82" fontSize="5.5" fontWeight="800" textAnchor="middle" fill="#1C2030">
+          {t === 11 ? '1' : '2'}
+        </text>
+      </g>
+    )
+  if (t >= 6)
+    return (
+      <g>
+        <rect x="42" y="74" width="16" height="9" rx="1.2" fill="#fff" stroke="#C9D1E3" strokeWidth="0.6" />
+        <circle cx="43.6" cy="75.6" r="0.7" fill="#8E9AB3" />
+        <circle cx="56.4" cy="75.6" r="0.7" fill="#8E9AB3" />
+        <text x="50" y="81" fontSize="6" fontWeight="800" textAnchor="middle" fill="#1C2030">
+          {t + 1}
+        </text>
+      </g>
+    )
+  return null
 }
 
 /** Lumo: kleines Schaf (eigene Figur, SVG) mit Outfit je Bereich und täglichem Überraschungs-Accessoire */
@@ -442,6 +517,7 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
       <circle cx="38" cy="62" r="3" fill={PINK} opacity="0.45" />
       <circle cx="62" cy="62" r="3" fill={PINK} opacity="0.45" />
       {mood === 'cheer' ? <path d="M43 64 q7 8 14 0z" fill="#fff" /> : tired ? <path d="M45 67 q5 -3 10 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" /> : mood === 'think' ? <path d="M46 66 h8" stroke="#fff" strokeWidth="2" strokeLinecap="round" /> : <path d="M44 64 q6 5 12 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />}
+      <LumoFront stage={body} />
       {sick && (
         <g>
           <rect x="54" y="63" width="16" height="3" rx="1.5" fill="#E8EDF7" transform="rotate(18 54 64)" />
