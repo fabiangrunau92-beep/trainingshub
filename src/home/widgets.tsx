@@ -7,6 +7,8 @@ import { useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, 
 import { ActivityList } from '../components/ActivityList'
 import { Card, Skeleton } from '../components/Card'
 import { InsightsCard, ReadinessCard } from '../components/Readiness'
+import { moodFor, verseFor } from '../lib/verses'
+import { Landscape } from '../components/Landscape'
 import { CountUp } from '../components/CountUp'
 import { AgeBadge, Aurora, BatteryScene, FlameScene, HeartScene, MoonScene, SummitScene } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
@@ -149,14 +151,34 @@ function Tip() {
   const Art = m?.zone === 'red' ? MoonScene : m?.zone === 'green' ? FlameScene : HeartScene
   return (
     <Card title="Tagestipp">
-      <motion.div key={tip.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3">
+      <motion.div key={tip.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2.5">
         <div className="min-w-0 flex-1">
-          <p className="mb-1 font-semibold" style={{ color: recCol }}>{tip.title}</p>
-          <p className="text-sm leading-relaxed text-text/85">{tip.text}</p>
+          <p className="text-[13px] font-semibold" style={{ color: recCol }}>{tip.title}</p>
+          <p className="text-xs leading-snug text-text/75">{tip.text}</p>
         </div>
-        <Art size={84} />
+        <Art size={44} />
       </motion.div>
     </Card>
+  )
+}
+
+const currentHour = () => new Date().getHours()
+
+function VerseTile() {
+  const date = useUi((s) => s.date)
+  const m = useDayMetrics(date)
+  const on = useSettings((s) => s.verses)
+  if (!on) return null
+  const v = verseFor(isoDay(date), m?.recovery ?? null)
+  const mood = moodFor(isTodaySelected(date) ? currentHour() : 12, v.kind)
+  return (
+    <div className="card relative h-full min-h-28 overflow-hidden">
+      <Landscape mood={mood} />
+      <div className="relative flex h-full flex-col justify-end p-3.5 pt-8">
+        <p className="font-serif text-[13px] leading-snug italic text-white drop-shadow">„{v.t}“</p>
+        <p className="mt-1 text-[11px] text-white/70">{v.ref}{v.kind === 'sabbath' ? ' · Ruhetag' : ''}</p>
+      </div>
+    </div>
   )
 }
 
@@ -197,7 +219,7 @@ function Energy() {
         <span className="num text-2xl">{b?.energy != null ? <CountUp value={b.energy} format={pct} /> : '–'}</span>
         <BatteryScene level={b?.energy ?? null} size={56} />
       </div>
-      <p className="mt-1 text-[11px] text-label">{isTodaySelected(date) ? 'jetzt, geschätzt' : 'am Abend, geschätzt'}</p>
+      <p className="mt-1 text-[11px] text-label">{isTodaySelected(date) ? 'jetzt' : 'am Abend'}</p>
     </Card>
   )
 }
@@ -211,11 +233,11 @@ function Points() {
   return (
     <Card title="Fitnesspunkte" onClick={() => (tick(), openInfo('points'))} action={infoIcon} className="h-full">
       <div className="flex items-center justify-between">
-        <span className="num text-2xl">{b?.points ? <CountUp value={b.points.points} /> : '–'}</span>
+        <span className="num text-2xl">{b?.points ? <CountUp value={b.points.points} format={de1} /> : '–'}</span>
         <SummitScene size={60} progress={b?.points ? b.points.points / Math.max(1, b.points.peak) : 0.5} />
       </div>
-      <p className="mt-1 text-[11px]" style={{ color: b?.points?.week == null ? colors.label : b.points.week >= 0 ? colors.recGreen : colors.recRed }}>
-        {b?.points?.week == null ? 'kein Vergleich' : `${b.points.week >= 0 ? '+' : '−'}${Math.abs(b.points.week)} in 7 Tagen`}
+      <p className="mt-1 text-[11px]" style={{ color: b?.points && b.points.earned7 > 0 ? colors.recGreen : colors.label }}>
+        {b?.points ? `+${de1(b.points.earned7)} gesammelt · ${b.points.week == null ? '' : `${b.points.week >= 0 ? '+' : '−'}${de1(Math.abs(b.points.week))} netto`}` : '–'}
       </p>
       <Sparkline values={ctl} color={colors.strain2} height={22} />
     </Card>
@@ -410,10 +432,11 @@ export interface WidgetDef {
 
 export const WIDGETS: Record<WidgetId, WidgetDef> = {
   hero: { title: 'Ringe', desc: 'Schlaf, Erholung, Belastung', sizes: ['full'], Comp: Hero },
-  readiness: { title: 'Trainingsbereitschaft', desc: 'intensiv, normal, reduziert oder Pause', sizes: ['full'], Comp: ReadinessCard },
-  insights: { title: 'Hinweise', desc: 'Zusammenhänge aus HRV, Schlaf, Last', sizes: ['full'], Comp: () => <InsightsCard empty /> },
-  tip: { title: 'Tagestipp', desc: 'Empfehlung aus Erholung und Schlaf', sizes: ['full'], Comp: Tip },
-  week: { title: 'Wochenbilanz', desc: 'Ø Erholung, Σ Strain, Schlaf', sizes: ['full'], Comp: Week },
+  readiness: { title: 'Trainingsbereitschaft', desc: 'intensiv, normal, reduziert oder Pause', sizes: ['full', 'half'], Comp: ReadinessCard },
+  insights: { title: 'Hinweise', desc: 'Zusammenhänge aus HRV, Schlaf, Last', sizes: ['full', 'half'], Comp: () => <InsightsCard empty /> },
+  verse: { title: 'Tagesvers', desc: 'Bibelvers passend zum Tag', sizes: ['full', 'half'], Comp: VerseTile },
+  tip: { title: 'Tagestipp', desc: 'Empfehlung aus Erholung und Schlaf', sizes: ['full', 'half'], Comp: Tip },
+  week: { title: 'Wochenbilanz', desc: 'Ø Erholung, Σ Strain, Schlaf', sizes: ['full', 'half'], Comp: Week },
   energy: { title: 'Energie-Akku', desc: 'geschätzte Energie über den Tag', sizes: ['half', 'full'], Comp: Energy },
   points: { title: 'Fitnesspunkte', desc: 'sammeln und verlieren', sizes: ['half', 'full'], Comp: Points },
   fitAge: { title: 'Fitness-Alter', desc: 'biologisches Alter und Tempo', sizes: ['half', 'full'], Comp: FitAge },
@@ -430,5 +453,5 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   goal: { title: 'Tagesziel Belastung', desc: 'Fortschritt zum Ziel-Strain', sizes: ['full', 'half'], Comp: Goal },
   journal: { title: 'Journal', desc: 'heutiger Eintrag', sizes: ['half', 'full'], Comp: Journal },
   habits: { title: 'Einflüsse', desc: 'Journal-Analyse', sizes: ['full'], Comp: Habits },
-  activities: { title: 'Aktivitäten', desc: 'Einheiten des Tages', sizes: ['full'], Comp: Activities },
+  activities: { title: 'Aktivitäten', desc: 'Einheiten des Tages', sizes: ['full', 'half'], Comp: Activities },
 }

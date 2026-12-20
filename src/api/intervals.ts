@@ -128,7 +128,7 @@ const isoDay = (d: Date) => {
 }
 
 // 180 T. Fitness-Alter (Healthspan), enthält 90 T. Trends + 30 T. Baseline
-export const SYNC_DAYS = 185
+export const SYNC_DAYS = 365
 
 export interface IntervalsData {
   wellness: WellnessDay[]
@@ -202,4 +202,43 @@ export async function fetchProfile(key: string, athleteId: string, signal?: Abor
     maxHr,
     sports,
   }
+}
+
+/** Wellness-Felder eines Tages in Intervals.icu schreiben (z. B. Gewicht) */
+export async function putWellness(key: string, athleteId: string, date: string, body: Record<string, number | null>): Promise<void> {
+  if (!key) throw new IntervalsError('nokey')
+  const r = await fetch(`${API}athlete/${athleteId || '0'}/wellness/${date}`, {
+    method: 'PUT',
+    headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ id: date, ...body }),
+  })
+  if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
+  if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
+}
+
+export interface Route {
+  /** [lat, lng] */
+  pts: [number, number][]
+  alt: number[]
+}
+
+/** GPS-Strecke + Höhe einer Aktivität (null, wenn keine Positionsdaten) */
+export async function fetchRoute(key: string, id: string, signal?: AbortSignal): Promise<Route | null> {
+  const raw = await get<{ type: string; data?: unknown[]; data2?: unknown[] }[]>(key, `activity/${id}/streams.json?types=latlng,altitude`, signal)
+  const ll = raw.find((x) => x.type === 'latlng')
+  const altS = raw.find((x) => x.type === 'altitude')
+  if (!ll?.data?.length) return null
+  let pts: [number, number][]
+  if (Array.isArray(ll.data[0])) pts = (ll.data as [number, number][]).filter((p) => p && n(p[0]) != null && n(p[1]) != null)
+  else {
+    const lat = ll.data as (number | null)[]
+    const lng = (ll.data2 ?? []) as (number | null)[]
+    pts = lat.map((a, i) => [a, lng[i]] as [number | null, number | null]).filter((p): p is [number, number] => n(p[0]) != null && n(p[1]) != null)
+  }
+  if (pts.length < 2) return null
+  // auf max. 600 Punkte ausdünnen
+  const step = Math.max(1, Math.floor(pts.length / 600))
+  const alt = ((altS?.data ?? []) as (number | null)[]).filter((v): v is number => n(v) != null)
+  const astep = Math.max(1, Math.floor(alt.length / 200))
+  return { pts: pts.filter((_, i) => i % step === 0), alt: alt.filter((_, i) => i % astep === 0) }
 }

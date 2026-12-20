@@ -12,10 +12,10 @@ export interface QualityInfo {
 }
 
 export const SOURCE_LABEL: Record<Source, string> = {
-  I: 'Intervals.icu',
-  B: 'Berechnet aus Messwerten',
-  S: 'Eigenes Modell (Schätzung)',
-  NA: 'Nicht verfügbar',
+  I: 'Intervals',
+  B: 'Berechnet',
+  S: 'Schätzung',
+  NA: '–',
 }
 
 export const QUALITY_LABEL: Record<Quality, string> = {

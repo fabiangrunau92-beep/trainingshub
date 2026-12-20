@@ -1,0 +1,95 @@
+/**
+ * Auswertung je Sportart + regelbasierte Empfehlungen.
+ * Grundlagen: Seiler 2010 (80/20), Helgerud 2007 (4×4 min), WHO 2020 (Kraft 2×/Woche, 150–300 min),
+ * Paluch 2022 (Schritte: < 60 J. 8–10 Tsd., ≥ 60 J. 6–8 Tsd.), Coggan (EF = NP/HF).
+ */
+import { addDaysIso, type Activity } from './biometricsEngine'
+import { distribution, type Distribution } from './load'
+
+export type SportId = 'ride' | 'run' | 'strength'
+
+export const SPORT_RE: Record<SportId, RegExp> = {
+  ride: /Ride$/i,
+  run: /Run$/i,
+  strength: /^(WeightTraining|Workout|Crossfit|Pilates)$/i,
+}
+
+export interface WeekVol {
+  start: string
+  h: number
+  km: number
+  n: number
+}
+
+export interface SportStats {
+  weeks: WeekVol[]
+  /** Ø je Woche, letzte 4 Wochen vs. die 4 davor */
+  perWeek: { n: number; h: number; km: number }
+  prevWeek: { n: number; h: number; km: number }
+  /** Efficiency Factor (Rad: NP/HF, Lauf: m/min / HF), letzte 4 vs. 4 davor */
+  ef: number | null
+  efPrev: number | null
+  dist: Distribution
+  total: number
+}
+
+const mean = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null)
+
+/** Montag der Woche von iso */
+const monday = (iso: string) => {
+  const d = new Date(iso + 'T12:00:00Z')
+  return addDaysIso(iso, -((d.getUTCDay() + 6) % 7))
+}
+
+export function sportStats(all: Activity[], sport: SportId, end: string, nWeeks = 12): SportStats {
+  const acts = all.filter((a) => SPORT_RE[sport].test(a.type) && a.date <= end)
+  const m0 = monday(end)
+  const weeks: WeekVol[] = Array.from({ length: nWeeks }, (_, i) => {
+    const start = addDaysIso(m0, -7 * (nWeeks - 1 - i))
+    const until = addDaysIso(start, 7)
+    const w = acts.filter((a) => a.date >= start && a.date < until)
+    return { start, h: w.reduce((s, a) => s + (a.durationSec ?? 0), 0) / 3600, km: w.reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000, n: w.length }
+  })
+  const win = (from: number, to: number) => acts.filter((a) => a.date > addDaysIso(end, -from) && a.date <= addDaysIso(end, -to))
+  const last = win(28, 0)
+  const prev = win(56, 28)
+  const avg = (l: Activity[]) => ({ n: l.length / 4, h: l.reduce((s, a) => s + (a.durationSec ?? 0), 0) / 3600 / 4, km: l.reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000 / 4 })
+  const efOf = (l: Activity[]) =>
+    mean(
+      l
+        .map((a) => (a.ef != null ? a.ef : sport === 'run' && a.avgSpeed && a.avgHr ? (a.avgSpeed * 60) / a.avgHr : null))
+        .filter((x): x is number => x != null && x > 0),
+    )
+  return { weeks, perWeek: avg(last), prevWeek: avg(prev), ef: efOf(last), efPrev: efOf(prev), dist: distribution(last), total: acts.length }
+}
+
+export interface Advice {
+  tone: 'good' | 'tip' | 'warn'
+  t: string
+}
+
+export function sportAdvice(s: SportStats, sport: SportId): Advice[] {
+  const out: Advice[] = []
+  if (sport === 'strength') {
+    out.push(s.perWeek.n >= 2 ? { tone: 'good', t: `${s.perWeek.n.toFixed(1).replace('.', ',')} Einheiten/Woche – Empfehlung (2×) erreicht.` } : { tone: 'tip', t: 'Ziel: 2 Krafteinheiten pro Woche, alle großen Muskelgruppen.' })
+    return out
+  }
+  if (s.perWeek.n < 2) out.push({ tone: 'tip', t: 'Regelmäßigkeit zuerst: 3 Einheiten pro Woche bringen mehr als eine lange.' })
+  if (s.dist.model !== 'zu wenig Daten') {
+    if (s.dist.low < 0.7) out.push({ tone: 'tip', t: `Nur ${Math.round(s.dist.low * 100)} % locker. Ziel rund 80 %: lockere Einheiten wirklich locker fahren.` })
+    else if (s.dist.high < 0.05 && s.perWeek.n >= 3) out.push({ tone: 'tip', t: 'Basis steht. Eine Intervall-Einheit pro Woche (z. B. 4 × 4 min hart) hebt die VO2max.' })
+    else out.push({ tone: 'good', t: `Intensitätsverteilung ${s.dist.model} – passt.` })
+  }
+  if (s.ef != null && s.efPrev != null) {
+    const d = (s.ef - s.efPrev) / s.efPrev
+    if (d > 0.02) out.push({ tone: 'good', t: `Effizienz +${Math.round(d * 100)} %: mehr Leistung pro Herzschlag.` })
+    else if (d < -0.03) out.push({ tone: 'warn', t: `Effizienz −${Math.round(-d * 100)} %: Ermüdung, Hitze oder weniger Grundlage.` })
+  }
+  if (s.prevWeek.h > 0 && s.perWeek.h > s.prevWeek.h * 1.3) out.push({ tone: 'warn', t: 'Umfang über 30 % gestiegen – langsamer steigern (max. ca. 10 %/Woche).' })
+  return out
+}
+
+/** Schritt-Empfehlung nach Alter (Paluch 2022) */
+export function stepTarget(age: number | null): [number, number] {
+  return age != null && age >= 60 ? [6000, 8000] : [8000, 10000]
+}

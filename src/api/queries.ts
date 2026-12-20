@@ -8,7 +8,7 @@ import { energy, energyParts, fitnessAge, fitnessPoints, lastWeight, vo2Estimate
 import { readiness, type Readiness } from '../utils/readiness'
 import { insights, type Insight } from '../utils/insights'
 import { computeHealthspan, consistencyProxy, MAX_WINDOW, type HealthDay, type HealthspanResult } from '../utils/healthspan'
-import { fetchIntervals, fetchProfile, IntervalsError, isoDay, type SportZones } from './intervals'
+import { fetchIntervals, fetchProfile, fetchRoute, IntervalsError, isoDay, putWellness, type SportZones } from './intervals'
 
 const WEEK = 7 * 86400000
 
@@ -142,7 +142,7 @@ export function useBody(date: Date): BodyMetrics | null {
       fitAge: fitnessAge(vo2.best, age, sex),
       energy: energy(m.recovery, m.strain, awake),
       energyParts: energyParts(m.recovery, m.strain, awake),
-      points: fitnessPoints(data.wellness, day),
+      points: fitnessPoints(data.wellness, day, data.activities.filter((a) => a.date <= day && a.date > addDaysIso(day, -7)).reduce((t, a) => t + (a.load ?? 0), 0)),
       eftp,
       ftp: prof?.ftp ?? null,
       rampRate: w?.rampRate ?? null,
@@ -240,4 +240,76 @@ export function useInsights(date: Date): Insight[] {
   const { data } = useIntervals()
   const series = useSeries(date, 14)
   return useMemo(() => (data ? insights(series, data.wellness) : []), [data, series])
+}
+
+/** Tageszeile für Perioden- und Tiefenanalyse */
+export interface DailyRow {
+  date: string
+  recovery: number | null
+  hrv: number | null
+  rhr: number | null
+  sleepH: number | null
+  sleepPct: number | null
+  sleepScore: number | null
+  strain: number
+  load: number
+  steps: number | null
+  weight: number | null
+  ctl: number | null
+  atl: number | null
+  tsb: number | null
+}
+
+/** `days` Tageszeilen bis `date` (ältester zuerst) */
+export function useDaily(date: Date, days: number): DailyRow[] {
+  const { data } = useIntervals()
+  const end = isoDay(date)
+  return useMemo(() => {
+    if (!data) return []
+    const wBy = new Map(data.wellness.map((w) => [w.date, w]))
+    const loadBy = new Map<string, number>()
+    for (const a of data.activities) loadBy.set(a.date, (loadBy.get(a.date) ?? 0) + (a.load ?? 0))
+    const out: DailyRow[] = []
+    for (let i = days - 1; i >= 0; i--) {
+      const d = addDaysIso(end, -i)
+      const m = computeDay(data.wellness, data.activities, d)
+      const w = wBy.get(d)
+      out.push({
+        date: d,
+        recovery: m.recovery,
+        hrv: m.hrv,
+        rhr: m.restingHR,
+        sleepH: m.sleepSecs != null ? m.sleepSecs / 3600 : null,
+        sleepPct: m.sleepPct,
+        sleepScore: w?.sleepScore ?? null,
+        strain: m.strain,
+        load: loadBy.get(d) ?? 0,
+        steps: w?.steps ?? null,
+        weight: w?.weight ?? null,
+        ctl: w?.ctl ?? null,
+        atl: w?.atl ?? null,
+        tsb: w?.ctl != null && w?.atl != null ? Math.round(w.ctl) - Math.round(w.atl) : null,
+      })
+    }
+    return out
+  }, [data, end, days])
+}
+
+/** GPS-Strecke einer Aktivität (lazy, lange gecacht) */
+export function useRoute(id: string | null) {
+  const key = useSettings((s) => s.apiKey)
+  return useQuery({
+    queryKey: ['route', id],
+    queryFn: ({ signal }) => fetchRoute(key, id as string, signal),
+    enabled: !!key && !!id,
+    staleTime: Infinity,
+    retry: false,
+  })
+}
+
+/** Gewicht für heute in Intervals.icu speichern, danach neu laden */
+export async function saveWeight(kg: number): Promise<void> {
+  const { apiKey, athleteId } = useSettings.getState()
+  await putWellness(apiKey, athleteId, isoDay(new Date()), { weight: kg })
+  await queryClient.invalidateQueries({ queryKey: ['intervals'] })
 }

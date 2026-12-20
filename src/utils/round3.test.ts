@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest'
+import { acwr, distribution, monotony } from './load'
+import { sportAdvice, sportStats, stepTarget } from './sport'
+import { VERSES, verseFor } from '../lib/verses'
+import { analyse, METRICS, periodStat } from '../lib/metricDefs'
+import type { Activity } from './biometricsEngine'
+import type { DailyRow } from '../api/queries'
+
+const act = (date: string, p: Partial<Activity> = {}): Activity => ({
+  id: date + Math.random(), date, start: date + 'T08:00:00', type: 'Ride', name: '', durationSec: 3600, distanceM: 30000, load: 50,
+  hrZoneSecs: null, hrZones: null, powerZoneSecs: null, powerZones: null, ftp: null, avgHr: 130, maxHr: 160, kcal: null, ...p,
+})
+
+describe('ACWR / Monotonie / Verteilung', () => {
+  it('ACWR = Ø 7 / Ø 28', () => {
+    const d = [...Array(21).fill(40), ...Array(7).fill(80)]
+    const r = acwr(d)!
+    expect(r.ratio).toBeCloseTo(80 / 50, 2)
+    expect(r.zone).toBe('danger')
+    expect(acwr(Array(20).fill(10))).toBeNull()
+    expect(acwr(Array(28).fill(50))!.zone).toBe('sweet')
+  })
+  it('Foster-Monotonie', () => {
+    const m = monotony([100, 0, 100, 0, 100, 0, 100])!
+    expect(m.week).toBe(400)
+    expect(m.monotony).toBeCloseTo(400 / 7 / 53.45, 1)
+    expect(monotony([0, 0, 0, 0, 0, 0, 0])).toBeNull()
+  })
+  it('polarisiert vs. schwellenbetont (7 HF-Zonen)', () => {
+    const pol = distribution([act('2026-12-01', { hrZoneSecs: [3000, 4000, 200, 100, 500, 300, 0] })])
+    expect(pol.model).toBe('polarisiert')
+    expect(pol.pi!).toBeGreaterThan(2)
+    const thr = distribution([act('2026-12-01', { hrZoneSecs: [500, 500, 1500, 1500, 200, 0, 0] })])
+    expect(thr.model).toBe('schwellenbetont')
+    expect(distribution([act('2026-12-01', { hrZoneSecs: [60, 0, 0, 0, 0] })]).model).toBe('zu wenig Daten')
+  })
+})
+
+describe('Sportarten', () => {
+  const end = '2026-12-20'
+  it('Wochenumfang und Empfehlungen', () => {
+    const acts = [act('2026-12-19', { hrZoneSecs: [600, 600, 1200, 900, 300, 0, 0] }), act('2026-12-15', { type: 'VirtualRide' }), act('2026-12-14', { type: 'Run', distanceM: 10000 })]
+    const s = sportStats(acts, 'ride', end)
+    expect(s.weeks).toHaveLength(12)
+    expect(s.weeks.at(-1)!.n).toBe(2) // Woche ab Mo 14.12.: Fahrten am 15. und 19.
+    expect(s.total).toBe(2)
+    const adv = sportAdvice(s, 'ride').map((a) => a.t)
+    expect(adv.some((t) => t.includes('Regelmäßigkeit'))).toBe(true)
+  })
+  it('Schrittziel nach Alter', () => {
+    expect(stepTarget(34)).toEqual([8000, 10000])
+    expect(stepTarget(65)).toEqual([6000, 8000])
+  })
+})
+
+describe('Tagesvers', () => {
+  it('Sonntag = Ruhetag, sonst nach Erholung', () => {
+    expect(verseFor('2026-12-20', 90).kind).toBe('sabbath')
+    expect(verseFor('2026-12-21', 20).kind).toBe('rest')
+    expect(verseFor('2026-12-21', 80).kind).toBe('power')
+    expect(verseFor('2026-12-21', 50).kind).toBe('day')
+    expect(verseFor('2026-12-21', 80)).toEqual(verseFor('2026-12-21', 80))
+    expect(VERSES.every((v) => v.t.length > 10 && v.ref)).toBe(true)
+  })
+})
+
+describe('Perioden + Tiefenanalyse', () => {
+  const row = (i: number, v: number | null): DailyRow => ({ date: `2026-12-${String(i).padStart(2, '0')}`, recovery: v, hrv: null, rhr: null, sleepH: null, sleepPct: null, sleepScore: null, strain: 0, load: v ?? 0, steps: null, weight: null, ctl: null, atl: null, tsb: null })
+  it('Mittel vs. Vorperiode, Summe bei Last', () => {
+    const rows = Array.from({ length: 14 }, (_, i) => row(i + 1, i < 7 ? 50 : 60))
+    expect(periodStat(METRICS.recovery, rows, 7)).toEqual({ value: 60, prev: 50, n: 7 })
+    expect(periodStat(METRICS.load, rows, 7).value).toBe(420)
+  })
+  it('Trend pro Woche und Wochentage', () => {
+    const rows = Array.from({ length: 14 }, (_, i) => row(i + 1, 50 + i))
+    const a = analyse(METRICS.recovery, rows)!
+    expect(a.slopeWeek).toBeCloseTo(7, 6)
+    expect(a.best!.v).toBe(63)
+    expect(a.weekday.filter((x) => x != null)).toHaveLength(7)
+  })
+})

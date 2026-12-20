@@ -1,3 +1,4 @@
+import { TIP } from '../components/chartTip'
 import { useState } from 'react'
 import { CartesianGrid, ComposedChart, Bar, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from 'recharts'
 import { Info } from 'lucide-react'
@@ -13,7 +14,7 @@ import { colors } from '../theme/tokens'
 import { habitImpact, MIN_HABIT_N } from '../utils/trends'
 
 const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
-const tip = { contentStyle: { background: colors.card, border: `1px solid ${colors.line}`, borderRadius: 12, fontSize: 12 }, labelStyle: { color: colors.label } }
+const tip = TIP
 const axis = { tick: { fill: colors.label, fontSize: 10 }, tickLine: false, axisLine: false } as const
 
 /** Verläufe: Fitnesspunkte, Strain vs. Erholung, CTL/ATL/TSB, Journal-Analyse (im Tab Belastung) */

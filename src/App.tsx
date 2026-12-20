@@ -6,6 +6,7 @@ import { ApiKeyCard } from './components/ApiKeyCard'
 import { BottomNav } from './components/BottomNav'
 import { Header } from './components/Header'
 import { HomeEditor } from './components/HomeEditor'
+import { AnalysisSheet } from './components/Period'
 import { InfoSheet } from './components/InfoSheet'
 import { SettingsPage } from './components/Settings'
 import { useHome } from './store/homeStore'
@@ -18,7 +19,7 @@ import { PullToRefresh } from './components/PullToRefresh'
 import { useSettings } from './store/settingsStore'
 import { TAB_ORDER, useUi, type TabId } from './store/uiStore'
 import { Overview } from './tabs/Overview'
-import { FitnessAge } from './tabs/FitnessAge'
+import { Fitness } from './tabs/Fitness'
 import { Recovery } from './tabs/Recovery'
 import { Sleep } from './tabs/Sleep'
 import { Strain } from './tabs/Strain'
@@ -29,7 +30,7 @@ const SCREENS: Record<TabId, () => React.JSX.Element> = {
   sleep: () => <Sleep />,
   recovery: () => <Recovery />,
   strain: () => <Strain />,
-  age: () => <FitnessAge />,
+  age: () => <Fitness />,
 }
 
 export default function App() {
@@ -40,6 +41,14 @@ export default function App() {
   const tabDir = useUi((s) => s.tabDir)
   const showWeek = useHome((s) => s.prefs.weekStrip)
   const reduceMotion = useSettings((s) => s.reduceMotion)
+  const theme = useSettings((s) => s.theme)
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: light)')
+    const apply = () => document.documentElement.classList.toggle('light', theme === 'light' || (theme === 'system' && mq.matches))
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [theme])
   const onTouchStart = (e: React.TouchEvent) => {
     const el = e.target as HTMLElement
     touch.current = el.closest('[data-noswipe],.recharts-wrapper,input,textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }
@@ -110,6 +119,7 @@ export default function App() {
       <JournalSheet />
       <WorkoutSheet />
       <InfoSheet />
+      <AnalysisSheet />
       <HomeEditor />
       <SettingsPage />
       <AnimatePresence>

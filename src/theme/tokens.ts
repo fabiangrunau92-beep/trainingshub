@@ -1,10 +1,10 @@
 // Farben auch für SVG/Recharts, wo keine Tailwind-Klassen greifen
 export const colors = {
-  bg: '#000000',
-  card: '#121316',
-  line: '#22252A',
-  text: '#FFFFFF',
-  label: '#8E929B',
+  bg: 'var(--color-bg)',
+  card: 'var(--color-card)',
+  line: 'var(--color-line)',
+  text: 'var(--color-text)',
+  label: 'var(--color-label)',
   recGreen: '#4CC38A',
   recYellow: '#E3B05F',
   recRed: '#E26A5E',

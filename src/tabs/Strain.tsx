@@ -1,3 +1,5 @@
+import { PeriodView } from '../components/Period'
+import { LoadScience } from '../components/LoadScience'
 import { useDayActivities, useDayMetrics, useSportZones } from '../api/queries'
 import { ActivityList } from '../components/ActivityList'
 import { Card } from '../components/Card'
@@ -9,7 +11,7 @@ import { useUi } from '../store/uiStore'
 import { Trends } from './Trends'
 import { colors, recoveryColor } from '../theme/tokens'
 
-export function Strain() {
+function StrainDay() {
   const date = useUi((s) => s.date)
   const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
@@ -47,14 +49,15 @@ export function Strain() {
           )}
           {!t && <p className="mt-3 text-sm text-label">Ziel-Strain braucht einen Erholungswert.</p>}
         </div>
-        <p className="mt-3 text-[11px] text-label">Strain = 6,2 × ln(1 + Load / 22), max. 21. Load aus Intervals.icu, sonst aus HF-Zonen.</p>
       </Card>
       <Card title="Herzfrequenz-Zonen heute">
         <ZoneBars secs={zones.length ? Array.from(zones, (x) => x ?? 0) : null} bounds={acts.find((a) => a.hrZones)?.hrZones ?? sz?.hrZones} names={sz?.hrZoneNames} unit="bpm" />
       </Card>
       <ActivityList acts={acts} />
-      <h2 className="label px-1 pt-3">Verlauf</h2>
-      <Trends />
     </div>
   )
+}
+
+export function Strain() {
+  return <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} />
 }

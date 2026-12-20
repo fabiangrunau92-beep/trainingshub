@@ -1,9 +1,8 @@
 import { format, isYesterday } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, RefreshCw, Settings, Share2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCw, Settings } from 'lucide-react'
 import { tick } from '../lib/haptics'
-import { shareElement } from '../lib/share'
 import { isTodaySelected, useUi } from '../store/uiStore'
 
 interface Props {
@@ -22,17 +21,7 @@ const iconBtn =
   'grid h-10 w-10 place-items-center rounded-full text-text active:bg-line/70 transition-colors disabled:opacity-30'
 
 export function Header({ syncing, lastSync, onRefresh }: Props) {
-  const { date, shiftDate, resetDate, notify, setSettingsOpen } = useUi()
-  const share = async () => {
-    const el = document.getElementById('share-card')
-    if (!el) return notify('Teilen nur in der Übersicht')
-    try {
-      const r = await shareElement(el, `fitness-hub-${format(date, 'yyyy-MM-dd')}.png`)
-      if (r === 'downloaded') notify('Bild gespeichert')
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') notify('Teilen fehlgeschlagen')
-    }
-  }
+  const { date, shiftDate, resetDate, setSettingsOpen } = useUi()
   const today = isTodaySelected(date)
 
   return (
@@ -76,11 +65,8 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
           </button>
         </div>
 
-        {/* Rechts: Share + Journal */}
+        {/* Rechts: Einstellungen */}
         <div className="flex items-center justify-self-end">
-          <button type="button" className={iconBtn} onClick={() => (tick(), void share())} aria-label="Teilen">
-            <Share2 size={18} />
-          </button>
           <button type="button" className={iconBtn} onClick={() => (tick(), setSettingsOpen(true))} aria-label="Einstellungen">
             <Settings size={18} />
           </button>

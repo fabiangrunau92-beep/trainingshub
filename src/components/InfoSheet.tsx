@@ -4,6 +4,7 @@ import { LEVEL_LABEL, type Readiness } from '../utils/readiness'
 import { QUALITY_LABEL, SOURCE_LABEL, type QualityInfo, type Source } from '../utils/quality'
 import { de1, hm, hoursDe } from '../lib/format'
 import { useUi, type InfoKey, type TabId } from '../store/uiStore'
+import type { MetricId } from '../lib/metricDefs'
 import { colors, recoveryColor } from '../theme/tokens'
 import type { DayMetrics } from '../utils/biometricsEngine'
 import type { BodyMetrics } from '../api/queries'
@@ -25,6 +26,8 @@ interface Info {
 
 const f0 = (v: number | null | undefined, u = '') => (v == null ? '–' : `${Math.round(v)}${u}`)
 const zTxt = (z: number | null) => (z == null ? '–' : `${z >= 0 ? '+' : '−'}${de1(Math.abs(z))} σ`)
+
+const ANALYSIS: Partial<Record<InfoKey, MetricId>> = { recovery: 'recovery', sleep: 'sleepPct', strain: 'strain', hrv: 'hrv', rhr: 'rhr', sleepDur: 'sleepH', weight: 'weight', points: 'ctl', readiness: 'recovery' }
 
 function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readiness | null): Info {
   const rc = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
@@ -184,7 +187,6 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['Abzug wache Stunden', b?.energyParts ? `− ${Math.round(-b.energyParts.awake)} %` : '–'],
         ],
         text: [
-          'Modellbasierte Schätzung, keine Messung deiner Energiereserven. Intervals.icu liefert dafür keinen Wert, deshalb rechnet die App selbst. Ohne Erholungswert (HRV/Ruhepuls) gibt es keinen Akku.',
           'Der Akku startet morgens mit deiner Erholung. Jeder Strain-Punkt zieht 2,5 % ab, jede wache Stunde 1,2 %. Für vergangene Tage siehst du den Stand am Abend.',
         ],
       }
@@ -270,7 +272,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
 }
 
 export function InfoSheet() {
-  const { info, openInfo, date, setTab } = useUi()
+  const { info, openInfo, date, openAnalysis } = useUi()
   const m = useDayMetrics(date)
   const b = useBody(date)
   const r = useReadiness(date)
@@ -286,17 +288,10 @@ export function InfoSheet() {
               {i.unit && <span className="ml-1.5 text-base font-medium text-label">{i.unit}</span>}
             </p>
           </div>
-          <div className="mb-3 flex flex-wrap gap-1.5 text-xs">
-            <span className="rounded-full border border-line px-2.5 py-1 text-label">Quelle: {SOURCE_LABEL[i.source]}</span>
-            {i.quality && <span className="rounded-full border border-line px-2.5 py-1 text-label">Datenqualität: {QUALITY_LABEL[i.quality.level]}</span>}
-          </div>
-          {i.quality && i.quality.reasons.length > 0 && (
-            <ul className="mb-3 list-disc space-y-0.5 pl-5 text-xs text-label">
-              {i.quality.reasons.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          )}
+          <p className="mb-3 text-center text-[11px] text-label">
+            {SOURCE_LABEL[i.source]}
+            {i.quality && i.quality.level !== 'high' ? ` · Daten ${QUALITY_LABEL[i.quality.level].toLowerCase()}` : ''}
+          </p>
           {i.facts.length > 0 && (
             <dl className="mb-4 divide-y divide-line rounded-xl border border-line">
               {i.facts.map(([k, v]) => (
@@ -313,9 +308,9 @@ export function InfoSheet() {
               <p key={t}>{t}</p>
             ))}
           </div>
-          {i.tab && (
-            <button type="button" className="mt-5 min-h-12 w-full rounded-xl border border-line font-semibold active:bg-line" onClick={() => (openInfo(null), setTab(i.tab!))}>
-              Verlauf ansehen
+          {ANALYSIS[info!] && (
+            <button type="button" className="mt-5 min-h-12 w-full rounded-xl border border-line font-semibold active:bg-line" onClick={() => openAnalysis(ANALYSIS[info!]!)}>
+              Tiefenanalyse
             </button>
           )}
         </div>

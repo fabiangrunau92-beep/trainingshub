@@ -2,7 +2,6 @@ import { AlertTriangle, Info, Sparkles, ThumbsUp } from 'lucide-react'
 import { useDayMetrics, useInsights, useReadiness } from '../api/queries'
 import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
-import { QUALITY_LABEL } from '../utils/quality'
 import { LEVEL_LABEL, type ReadinessLevel } from '../utils/readiness'
 import { Card } from './Card'
 
@@ -27,12 +26,9 @@ export function ReadinessCard() {
               <div key={p.key} style={{ width: `${p.weight * 100}%`, background: col, opacity: 0.35 + (p.score / 100) * 0.65, marginLeft: i ? 2 : 0 }} />
             ))}
           </div>
-          <p className="mt-1.5 text-[11px] text-label">
-            {r.parts.map((p) => `${p.label} ${p.score}`).join(' · ')} · Datenqualität {QUALITY_LABEL[r.quality.level].toLowerCase()}
-          </p>
         </>
       ) : (
-        <p className="text-sm text-label">Nicht bestimmbar: Für heute fehlt ein Erholungswert (HRV oder Ruhepuls).</p>
+        <p className="text-xs text-label">Heute ohne HRV/Ruhepuls nicht bestimmbar.</p>
       )}
     </Card>
   )
@@ -83,22 +79,22 @@ export function InsightsCard({ empty = false }: { empty?: boolean }) {
   return (
     <Card title="Hinweise">
       {list.length ? (
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {list.map(({ id, tone, title, text }) => {
             const { Icon, color } = TONE[tone]
             return (
-              <li key={id} className="flex gap-2.5">
-                <Icon size={18} className="mt-0.5 shrink-0" style={{ color }} aria-hidden />
+              <li key={id} className="flex gap-2">
+                <Icon size={14} className="mt-0.5 shrink-0" style={{ color }} aria-hidden />
                 <div>
-                  <p className="text-sm font-semibold">{title}</p>
-                  <p className="text-sm leading-relaxed text-text/85">{text}</p>
+                  <p className="text-[13px] font-semibold leading-tight">{title}</p>
+                  <p className="text-xs leading-snug text-text/75">{text}</p>
                 </div>
               </li>
             )
           })}
         </ul>
       ) : (
-        <p className="text-sm text-label">Keine Auffälligkeiten: HRV, Ruhepuls, Schlaf und Belastung passen zusammen.</p>
+        <p className="text-xs text-label">Keine Auffälligkeiten.</p>
       )}
     </Card>
   )

@@ -1,3 +1,4 @@
+import { PeriodView } from '../components/Period'
 import { useState } from 'react'
 import { useDayMetrics, useSeries } from '../api/queries'
 import { Info } from 'lucide-react'
@@ -15,7 +16,7 @@ const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
 const band = (b: Baseline | null): [number, number] | null => (b ? [b.mean - b.sd, b.mean + b.sd] : null)
 const zTxt = (z: number | null) => (z == null ? '–' : Math.abs(z) < 0.05 ? '± 0 σ' : `${z >= 0 ? '+' : '−'}${Math.abs(z).toFixed(1).replace('.', ',')} σ`)
 
-export function Recovery() {
+function RecoveryDay() {
   const date = useUi((s) => s.date)
   const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
@@ -26,8 +27,6 @@ export function Recovery() {
   const hasResp = series.some((d) => d.respiration != null)
   const hasSpo2 = series.some((d) => d.spO2 != null)
   const col = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
-  const statusTxt =
-    m?.status === 'building' ? `Baseline im Aufbau (${Math.max(m.hrvBase?.n ?? 0, m.rhrBase?.n ?? 0)}/14 Tage), Wert ist vorläufig.` : m?.status === 'baseline' ? 'Noch zu wenig Vortage für einen Erholungswert.' : m?.status === 'nodata' ? 'Keine Morgenwerte für diesen Tag.' : null
 
   return (
     <div className="space-y-3">
@@ -41,13 +40,10 @@ export function Recovery() {
             <p><span className="label block">Ruhepuls</span><span className="num text-lg">{m?.restingHR != null ? Math.round(m.restingHR) : '–'} bpm</span> <span className="text-xs text-label">{zTxt(m?.rhrZ ?? null)}</span></p>
           </div>
         </div>
-        {statusTxt && <p className="mt-3 text-xs text-label">{statusTxt}</p>}
-        <p className="mt-2 text-[11px] text-label">Gewichtung: HRV 50 %, Ruhepuls 35 %, Schlaf 15 % (ohne Schlaf 60/40). σ = Abweichung vom 30-Tage-Normal, Fläche = Normal ± 1 σ.</p>
       </Card>
 
       <RecoveryFactors />
       <ReadinessCard />
-      <InsightsCard />
 
       <div className="flex justify-end">
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }]} />
@@ -68,7 +64,6 @@ export function Recovery() {
       <Card title="Ruhepuls mit Normalbereich" onClick={() => openInfo('rhr')} action={<Info size={13} className="text-label" aria-hidden />}>
         <TrendChart data={pts((d) => d.restingHR, (d) => d.rhrBase)} color={colors.recRed} unit="bpm" />
       </Card>
-      {!hasResp && !hasSpo2 && <p className="px-1 text-xs text-label">Atemfrequenz und SpO2: nicht verfügbar, deine Uhr überträgt sie nicht an Intervals.icu.</p>}
       <div className={`grid grid-cols-2 gap-3 ${hasResp || hasSpo2 ? '' : 'hidden'}`}>
         <Card title="Atemfrequenz" onClick={() => openInfo('resp')} action={<Info size={13} className="text-label" aria-hidden />}>
           <p className="num text-2xl">{m?.respiration != null ? m.respiration.toFixed(1).replace('.', ',') : '–'}<span className="ml-1 text-xs font-normal text-label">/min</span></p>
@@ -81,4 +76,8 @@ export function Recovery() {
       </div>
     </div>
   )
+}
+
+export function Recovery() {
+  return <PeriodView metrics={['recovery', 'hrv', 'rhr', 'sleepPct']} day={<RecoveryDay />} extra={() => <InsightsCard empty />} />
 }

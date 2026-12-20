@@ -1,7 +1,10 @@
+import type { MetricId } from '../lib/metricDefs'
 import { addDays, isToday, startOfDay } from 'date-fns'
 import { create } from 'zustand'
 
 export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' | 'sleepDur' | 'energy' | 'weight' | 'fitAge' | 'points' | 'spo2' | 'readiness'
+
+export type Period = 'day' | 'week' | 'month'
 
 export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age'
 export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age']
@@ -17,6 +20,10 @@ interface UiState {
   journalOpen: boolean
   workoutId: string | null
   info: InfoKey | null
+  period: Period
+  setPeriod: (p: Period) => void
+  analysis: MetricId | null
+  openAnalysis: (m: MetricId | null) => void
   settingsOpen: boolean
   homeEditOpen: boolean
   setSettingsOpen: (o: boolean) => void
@@ -39,6 +46,10 @@ export const useUi = create<UiState>((set) => ({
   journalOpen: false,
   workoutId: null,
   info: null,
+  period: 'day',
+  setPeriod: (period) => set({ period }),
+  analysis: null,
+  openAnalysis: (analysis) => set({ analysis, info: null }),
   settingsOpen: false,
   homeEditOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),

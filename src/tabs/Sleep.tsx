@@ -1,3 +1,8 @@
+import { useSettings } from '../store/settingsStore'
+import { nightVerse } from '../lib/verses'
+import { isoDay } from '../api/intervals'
+import { PeriodView } from '../components/Period'
+import { BAR_TIP } from '../components/chartTip'
 import { useState } from 'react'
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useDayMetrics, useSeries, useWellnessDay } from '../api/queries'
@@ -12,7 +17,7 @@ import { colors } from '../theme/tokens'
 
 const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
 
-export function Sleep() {
+function SleepDay() {
   const date = useUi((s) => s.date)
   const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
@@ -33,6 +38,8 @@ export function Sleep() {
       ]
     : []
 
+  const versesOn = useSettings((s) => s.verses)
+  const nv = nightVerse(isoDay(date))
   return (
     <div className="space-y-3">
       <Card className="overflow-hidden" onClick={() => openInfo('sleep')} >
@@ -97,8 +104,7 @@ export function Sleep() {
               <XAxis dataKey="label" tick={{ fill: colors.label, fontSize: 10 }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={14} />
               <YAxis tick={{ fill: colors.label, fontSize: 10 }} tickLine={false} axisLine={false} domain={[0, 10]} ticks={[0, 4, 8, 10]} />
               <Tooltip
-                cursor={{ fill: colors.line }}
-                contentStyle={{ background: colors.card, border: `1px solid ${colors.line}`, borderRadius: 12, fontSize: 12 }}
+                {...BAR_TIP}
                 formatter={(v) => [`${hm(Number(v) * 3600)} h`, 'Schlaf']}
               />
               <ReferenceLine y={8} stroke={colors.label} strokeDasharray="3 3" />
@@ -110,8 +116,16 @@ export function Sleep() {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <p className="mt-1 text-[11px] text-label">Linie = 8 h Grundbedarf · helle Balken = mindestens 85 % des Bedarfs</p>
       </Card>
+      {versesOn && (
+        <p className="px-2 pt-1 text-center font-serif text-xs italic text-label">
+          „{nv.t}“ <span className="not-italic">– {nv.ref}</span>
+        </p>
+      )}
     </div>
   )
+}
+
+export function Sleep() {
+  return <PeriodView metrics={['sleepH', 'sleepPct', 'sleepScore', 'rhr']} day={<SleepDay />} />
 }

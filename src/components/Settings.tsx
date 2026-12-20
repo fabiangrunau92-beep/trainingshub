@@ -3,6 +3,8 @@ import { ChevronLeft, ChevronRight, Download, LayoutGrid, RefreshCw, Trash2, Upl
 import { useRef, useState, type ReactNode } from 'react'
 import { queryClient, useProfile } from '../api/queries'
 import { tick } from '../lib/haptics'
+import { Segmented } from './Segmented'
+import { WeightField } from './WeightField'
 import { BUILD, initUpdater } from '../lib/updater'
 import { useHome, type HomePrefs, type WidgetItem } from '../store/homeStore'
 import { useJournal, type JournalEntry } from '../store/journalStore'
@@ -65,7 +67,7 @@ const avatarHue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(
 /** Einstellungen als eigene Seite (schiebt von rechts herein) */
 export function SettingsPage() {
   const { settingsOpen, setSettingsOpen, setHomeEditOpen, notify } = useUi()
-  const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, setFlag } = useSettings()
+  const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag } = useSettings()
   const { data: prof } = useProfile()
   const file = useRef<HTMLInputElement>(null)
   const [keyEdit, setKeyEdit] = useState(false)
@@ -164,8 +166,8 @@ export function SettingsPage() {
               <Row label="Größe (cm)">
                 <NumField k="heightCm" placeholder={prof?.heightCm ? String(prof.heightCm) : '180'} manual={manual} setManual={setManual} step="numeric" />
               </Row>
-              <Row label="Gewicht (kg)" hint="leer = letzte Messung">
-                <NumField k="weight" placeholder={prof?.weight ? String(prof.weight).replace('.', ',') : 'auto'} manual={manual} setManual={setManual} />
+              <Row label="Gewicht heute (kg)" hint="wird in Intervals.icu gespeichert">
+                <WeightField />
               </Row>
               <Row label="Körperfett (%)" hint="für die fettfreie Masse im Fitness-Alter">
                 <NumField k="bodyFat" placeholder="z. B. 18" manual={manual} setManual={setManual} />
@@ -207,6 +209,15 @@ export function SettingsPage() {
                   <button type="submit" className="min-h-11 rounded-xl bg-text px-4 text-sm font-semibold text-bg">OK</button>
                 </form>
               )}
+            </Section>
+
+            <Section title="Darstellung">
+              <Row label="Design">
+                <Segmented label="Design" value={theme} onChange={setTheme} options={[{ v: 'dark', t: 'Dunkel' }, { v: 'light', t: 'Hell' }, { v: 'system', t: 'Auto' }]} />
+              </Row>
+              <Row label="Tagesvers" hint="Bibelvers auf der Startseite (Luther 1912)">
+                <Toggle on={verses} onChange={(v) => setFlag('verses', v)} label="Tagesvers" />
+              </Row>
             </Section>
 
             <Section title="Bedienung">

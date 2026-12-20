@@ -3,7 +3,6 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useBody, useHealthspan } from '../api/queries'
 import { healthspanUncertainty } from '../utils/healthspan'
-import { QUALITY_LABEL } from '../utils/quality'
 import { Card } from '../components/Card'
 import { CountUp } from '../components/CountUp'
 import { AgeBadge, Aurora } from '../components/Illustrations'
@@ -11,7 +10,7 @@ import { de1 } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
-import { MIN_VALID_30, neutral, type HealthspanInputs, type MetricKey, type Sex } from '../utils/healthspan'
+import { neutral, type HealthspanInputs, type MetricKey, type Sex } from '../utils/healthspan'
 
 type Tone = 'bad' | 'warn' | 'good' | 'max'
 const TONE: Record<Tone, string> = { bad: colors.recRed, warn: colors.recYellow, good: colors.recGreen, max: '#5b8f6e' }
@@ -188,7 +187,7 @@ export function FitnessAge() {
             {de1(Math.abs(h.ageDelta))} Jahre {younger ? 'jünger' : 'älter'} als dein Alter ({h.age})
           </p>
           <p className="mt-1 text-xs text-label">
-            Spanne ± {de1(unc.spread)} Jahre · VO2max {vo2Measured ? 'gemessen' : 'geschätzt'} · Datenqualität {QUALITY_LABEL[unc.quality].toLowerCase()}
+            ± {de1(unc.spread)} Jahre
           </p>
           <div className="mt-4 flex items-center justify-center gap-3">
             <PaceGauge pace={h.paceOfAging} />
@@ -203,17 +202,6 @@ export function FitnessAge() {
         </div>
       </div>
 
-      {h.status === 'INSUFFICIENT_DATA' && (
-        <Card>
-          <p className="text-sm font-semibold">Vorläufiger Wert</p>
-          <p className="mb-2 text-xs text-label">
-            Für eine verlässliche Berechnung braucht es {MIN_VALID_30} Tage mit Daten in den letzten 30 Tagen. Bisher: {h.validDays30}.
-          </p>
-          <div className="h-2 overflow-hidden rounded-full bg-line">
-            <motion.div className="h-full rounded-full" style={{ background: colors.recYellow }} initial={{ width: 0 }} animate={{ width: `${(h.validDays30 / MIN_VALID_30) * 100}%` }} />
-          </div>
-        </Card>
-      )}
 
       <Card title="Was dich jünger oder älter macht">
         <ul className="space-y-1.5">
@@ -236,7 +224,6 @@ export function FitnessAge() {
               </li>
             ))}
         </ul>
-        <p className="mt-3 text-[11px] text-label">Links grün = macht dich jünger, rechts rot = älter. Gewichtet, damit sich verwandte Werte nicht doppelt zählen.</p>
       </Card>
 
       {GROUPS.map((g) => (
@@ -249,13 +236,6 @@ export function FitnessAge() {
         </Card>
       ))}
 
-      <Card title="So wird gerechnet">
-        <div className="space-y-2 text-xs leading-relaxed text-text/80">
-          <p>Jeder Wert wird mit einem gesunden Neutralpunkt verglichen. Daraus ergibt sich ein Risiko-Faktor aus Studien, der in Lebensjahre umgerechnet wird: Das Sterberisiko steigt im Erwachsenenalter um rund 10 % pro Jahr.</p>
-          <p>Grundlage ist der Schnitt der letzten bis zu 180 Tage ({h.validDays180} Tage mit Daten, Sicherheit {Math.round(h.confidence * 100)} %). Das Alterungstempo vergleicht deine letzten 30 Tage damit: Würdest du so weitermachen, wie verändert sich dein Fitness-Alter in 6 Monaten?</p>
-          <p>Punkt auf der Leiste = 180-Tage-Schnitt, Strich = letzte 30 Tage. Eigene Berechnung, keine medizinische Diagnose.</p>
-        </div>
-      </Card>
     </div>
   )
 }

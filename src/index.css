@@ -68,3 +68,17 @@
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+@keyframes wiggle {
+  from { transform: rotate(-0.4deg); }
+  to { transform: rotate(0.4deg); }
+}
+
+/* Helles Design */
+html.light {
+  --color-bg: #f3f4f6;
+  --color-card: #ffffff;
+  --color-line: #e2e4e9;
+  --color-text: #15171b;
+  --color-label: #6a6f78;
+}

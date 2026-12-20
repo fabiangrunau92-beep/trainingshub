@@ -10,7 +10,10 @@ interface SettingsState {
   setManual: (m: SettingsState['manual']) => void
   haptics: boolean
   reduceMotion: boolean
-  setFlag: (k: 'haptics' | 'reduceMotion', v: boolean) => void
+  verses: boolean
+  setFlag: (k: 'haptics' | 'reduceMotion' | 'verses', v: boolean) => void
+  theme: 'dark' | 'light' | 'system'
+  setTheme: (t: 'dark' | 'light' | 'system') => void
 }
 
 /** Key aus alter v2-App übernehmen (localStorage 'th2-key', JSON-String) */
@@ -34,8 +37,11 @@ export const useSettings = create<SettingsState>()(
       setManual: (manual) => set({ manual }),
       haptics: true,
       reduceMotion: false,
+      verses: true,
+      theme: 'dark',
+      setTheme: (theme) => set({ theme }),
       setFlag: (k, v) => set({ [k]: v }),
     }),
-    { name: 'fh-settings', version: 1 },
+    { name: 'fh-settings', version: 1, merge: (p, c) => ({ ...c, ...(p as object) }) },
   ),
 )

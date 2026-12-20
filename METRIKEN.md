@@ -13,7 +13,7 @@ Grundregeln: Intervals-Werte werden übernommen, nicht neu berechnet (CTL, ATL, 
 | Aktivitäten `athlete/0/activities` | type, moving_time, distance, icu_training_load, icu_hr_zone_times, icu_hr_zones, icu_zone_times, icu_power_zones, icu_ftp, average_heartrate, max_heartrate, calories, icu_weighted_avg_watts (NP), icu_average_watts, icu_intensity (IF %), icu_efficiency_factor, total_elevation_gain, average_speed |
 | Profil `athlete/0`, `sport-settings` | Geburtsdatum, Geschlecht, Gewicht, Größe, FTP, LTHR, HFmax, hr_zones/names, power_zones/names |
 
-Abfrage: einmal 185 Tage, Cache 7 Tage im Gerät (react-query Persister). Keine weiteren Abfragen für neue Metriken.
+Abfrage: einmal 365 Tage, Cache 7 Tage im Gerät (react-query Persister). Keine weiteren Abfragen für neue Metriken.
 
 ## Metriken
 
@@ -44,8 +44,16 @@ Abfrage: einmal 185 Tage, Cache 7 Tage im Gerät (react-query Persister). Keine 
 | VO₂max | I/S | Uhr, sonst 10,8 · (eFTP/0,78)/kg + 7 (ACSM) bzw. 15,3 · HFmax/HFruhe (Uth 2004) | vo2max, eFTP/FTP, Gewicht, HF | ml/kg/min | ACSM; Uth 2004 | Schätzfehler ca. ±10 % | fitness.test |
 | Fitness-Alter | S | Gompertz-Modell, 9 Marker, κ = 0,71 (Referenz 30 J. = 28,4); Spanne ± (1 + 4·(1 − Sicherheit) + 1,5 bei geschätzter VO₂max) | s. healthspan.ts | Jahre | Gompertz; Kodama 2009; Mandsager 2018 | Kalibrierung eigen | healthspan.test, metrics.test |
 | Hinweise | S | Regeln: HRV-Trend unter Normal (+ ATL ↑ ≥ 3 in 3 T.), 3 Nächte < 85 %, Ruhepuls-z ≤ −1 an 3 Tagen, Ramp Rate > 7, CTL ↑ bei normaler HRV | – | – | Plews 2013; Gabbett 2016 | keine Diagnose | metrics.test |
+| ACWR | B | Ø Last 7 T. / Ø Last 28 T.; < 0,8 unterfordert, 0,8–1,3 grün, > 1,5 hoch | Load | – | Gabbett 2016 | umstritten als Verletzungsprädiktor | round3.test |
+| Monotonie, Wochen-Strain | B | Ø/SD der 7 Tageslasten; Strain = Σ Last × Monotonie; > 2 = gleichförmig | Load | – | Foster 1998 | – | round3.test |
+| Intensitätsverteilung, PI | B | HF-Zonen (sonst Watt) → locker Z1–2 / mittel Z3–4 / hart Z5+; PI = log10(f1/f2 · f3 · 100) | Zonenzeiten | % | Seiler 2010, Treff 2019 | Zonen = Näherung an LT1/LT2 | round3.test |
+| Effizienz (EF) | I/B | Rad NP/HF (Intervals), Lauf m/min / HF | – | – | Coggan | Hitze, Drift | round3.test |
+| Sport-Empfehlungen | S | 80/20, 4×4 min, ≤ 10 %/Woche, Kraft 2×/Woche, Schritte 8–10 Tsd. (< 60 J.) | s. links | – | Seiler 2010, Helgerud 2007, WHO 2020, Paluch 2022 | Regeln, keine Trainingsplanung | round3.test |
+| Fitnesspunkte gesammelt | B | Σ Load 7 T. / 42 (Zuwachs ohne Abbau) | Load | Punkte | CTL-Formel | – | – |
 | Atemfrequenz, SpO₂ | I/NA | nur Anzeige, wenn geliefert | respiration, spO2 | /min, % | – | – | – |
 
 ## Validierung
 
 `npm test`: feste Testdatensätze mit erwarteten Ergebnissen für jede Formel, Grenzfälle (keine Daten, nur SDNN, Ausreißer, wenig Tage, rote Erholung bei guter Form). Tage werden als lokales Datum (YYYY-MM-DD) verarbeitet; Berechnungen sind reine Funktionen und für jedes historische Datum reproduzierbar. Ändert Intervals nachträglich Daten, rechnet die App beim nächsten Abruf alles neu.
+
+Schreiben: Gewicht und Befinden (fatigue, soreness, stress, mood, motivation, 1–4) per `PUT athlete/0/wellness/{datum}`. Strecke: `GET activity/{id}/streams.json?types=latlng,altitude`.

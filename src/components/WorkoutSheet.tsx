@@ -5,6 +5,7 @@ import { de1, hm, typeDe } from '../lib/format'
 import { useUi } from '../store/uiStore'
 import { activityLoad, strainFromLoad } from '../utils/biometricsEngine'
 import { colors } from '../theme/tokens'
+import { RouteMap } from './RouteMap'
 import { ZoneBars } from './ZoneBars'
 import { Sheet } from './Sheet'
 
@@ -37,7 +38,7 @@ export function WorkoutSheet() {
         ['Ø Puls', a.avgHr ? `${Math.round(a.avgHr)} bpm` : '–'],
         ['Max Puls', a.maxHr ? `${Math.round(a.maxHr)} bpm` : '–'],
         ['Kalorien', a.kcal ? `${Math.round(a.kcal)} kcal` : '–'],
-        ['Start', a.start.slice(11, 16)],
+        ['Fitnesspunkte', load != null ? `+${de1(load / 42)}` : '–'],
         ...(([
           a.avgSpeed ? (['Tempo', /Run|Walk|Hike/.test(a.type) ? `${pace(a.avgSpeed)} /km` : `${de1(a.avgSpeed * 3.6)} km/h`] as [string, string]) : null,
           a.elevationM ? (['Höhenmeter', `${Math.round(a.elevationM)} m`] as [string, string]) : null,
@@ -52,12 +53,13 @@ export function WorkoutSheet() {
     <Sheet open={!!a} onClose={() => openWorkout(null)} title={a ? a.name || typeDe(a.type) : ''}>
       {a && (
         <>
-          <p className="mb-3 text-sm text-label">{typeDe(a.type)} · {a.date.split('-').reverse().join('.')}</p>
-          <dl className="mb-4 grid grid-cols-2 gap-3">
-            {stats.map(([k, v]) => (
-              <div key={k} className="rounded-xl border border-line p-3">
-                <dt className="label">{k}</dt>
-                <dd className="num mt-1 text-lg">{v}</dd>
+          <p className="mb-2 text-xs text-label">{typeDe(a.type)} · {a.date.split('-').reverse().join('.')} · {a.start.slice(11, 16)}</p>
+          <RouteMap id={a.id} />
+          <dl className="mb-4 grid grid-cols-3 gap-1.5">
+            {stats.filter(([, v]) => v !== '–').map(([k, v]) => (
+              <div key={k} className="rounded-lg border border-line px-2 py-1.5">
+                <dt className="truncate text-[10px] text-label">{k}</dt>
+                <dd className="num text-sm">{v}</dd>
               </div>
             ))}
           </dl>
@@ -72,11 +74,10 @@ export function WorkoutSheet() {
           )}
           {hrSuspect && !showPw && (
             <p className="mt-2 text-xs" style={{ color: colors.recYellow }}>
-              Die Pulsdaten wirken lückenhaft: Ø {Math.round(a.avgHr ?? 0)} bpm passt nicht zu Intensität {((a.intensity ?? 0) / 100).toFixed(2).replace('.', ',')}. Intervals.icu hat dieselben Werte; meist lag der Brustgurt nicht richtig an oder die Uhr hat optisch schlecht gemessen. Die Watt-Zonen sind hier aussagekräftiger.
+              Pulsdaten lückenhaft – Watt-Zonen nutzen.
             </p>
           )}
-          <p className="mt-2 text-[11px] text-label">Zonen und Grenzen aus deinen Intervals.icu-Einstellungen{sz?.types.length ? ` (${sz.types.join(', ')})` : ''}.</p>
-          {a.load == null && load != null && <p className="mt-2 text-[11px] text-label">Load aus HF-Zonen geschätzt (kein Intervals-Load).</p>}
+          <p className="mt-2 text-[10px] text-label">Intervals</p>
         </>
       )}
     </Sheet>

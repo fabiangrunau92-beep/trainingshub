@@ -130,10 +130,12 @@ export interface FitnessPoints {
   restIn7: number
   /** 42-Tage-Hoch */
   peak: number
+  /** durch Training gesammelt in den letzten 7 Tagen (Σ Load / 42, ohne Abbau) */
+  earned7: number
 }
 
 /** Fitnesspunkte = CTL aus Intervals.icu (gewichteter 42-Tage-Schnitt der Last) */
-export function fitnessPoints(days: WellnessDay[], date: string): FitnessPoints | null {
+export function fitnessPoints(days: WellnessDay[], date: string, load7 = 0): FitnessPoints | null {
   const upto = days.filter((d) => d.date <= date && isNum(d.ctl))
   const cur = upto.at(-1)
   if (!cur || !isNum(cur.ctl)) return null
@@ -148,9 +150,10 @@ export function fitnessPoints(days: WellnessDay[], date: string): FitnessPoints 
   const w = at(7)
   const recent = upto.slice(-42).map((d) => d.ctl as number)
   return {
-    points: Math.round(cur.ctl),
+    points: Math.round(cur.ctl * 10) / 10,
     day: y != null ? Math.round((cur.ctl - y) * 10) / 10 : null,
-    week: w != null ? Math.round(cur.ctl - w) : null,
+    week: w != null ? Math.round((cur.ctl - w) * 10) / 10 : null,
+    earned7: Math.round((load7 / CTL_TAU) * 10) / 10,
     restIn7: Math.round(cur.ctl * Math.exp(-7 / CTL_TAU)),
     peak: Math.round(Math.max(...recent)),
   }

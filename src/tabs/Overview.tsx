@@ -1,12 +1,17 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronRight, Pencil, Plus } from 'lucide-react'
+import { Check, ChevronRight, Maximize2, Minimize2, Palette, Pencil, Plus, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
+import { closestCenter, DndContext, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { isoDay } from '../api/intervals'
 import { MoonScene } from '../components/Illustrations'
+import { QuickAdd } from '../components/QuickAdd'
 import { WIDGETS } from '../home/widgets'
 import { tick } from '../lib/haptics'
-import { useHome } from '../store/homeStore'
+import { useHome, type WidgetItem } from '../store/homeStore'
 import { useJournal } from '../store/journalStore'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
@@ -16,75 +21,125 @@ function greeting() {
   return h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'
 }
 
-/** Startseite: frei anordenbare Kacheln (Bearbeiten über den Stift) */
+function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
+  const { remove, resize } = useHome()
+  const def = WIDGETS[w.id]
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: w.id, disabled: !edit })
+  if (!def) return null
+  const size = def.sizes.includes(w.size) ? w.size : def.sizes[0]
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 10 : undefined }}
+      className={`relative ${size === 'full' ? 'col-span-2' : 'col-span-1'} ${edit ? 'touch-none' : ''}`}
+      {...(edit ? { ...attributes, ...listeners } : {})}
+    >
+      <div className={edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}>
+        <def.Comp />
+      </div>
+      {edit && (
+        <>
+          <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => (tick(), remove(w.id))} className="absolute -top-1.5 -left-1.5 z-10 grid h-7 w-7 place-items-center rounded-full border border-line bg-card text-label" aria-label={`${def.title} entfernen`}>
+            <X size={14} />
+          </button>
+          {def.sizes.length > 1 && (
+            <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => (tick(), resize(w.id))} className="absolute -top-1.5 -right-1.5 z-10 grid h-7 w-7 place-items-center rounded-full border border-line bg-card text-label" aria-label={`${def.title} Größe ändern`}>
+              {size === 'full' ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+/** Startseite: Kacheln; Bearbeiten-Modus mit Drag & Drop direkt im Raster */
 export function Overview() {
   const date = useUi((s) => s.date)
   const { setJournalOpen, setHomeEditOpen } = useUi()
-  const { widgets, prefs } = useHome()
+  const { widgets, prefs, setWidgets } = useHome()
   const name = useSettings((s) => s.manual.name)
   const checkedIn = useJournal((s) => s.entries[isoDay(date)]?.feeling != null)
+  const [edit, setEdit] = useState(false)
+  const [add, setAdd] = useState(false)
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 8 } }))
+  const onEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return
+    const from = widgets.findIndex((w) => w.id === active.id)
+    const to = widgets.findIndex((w) => w.id === over.id)
+    tick()
+    setWidgets(arrayMove(widgets, from, to))
+  }
   const gap = prefs.compact ? 'gap-2' : 'gap-3'
 
   return (
     <div className={prefs.compact ? 'space-y-2' : 'space-y-3'}>
-      {prefs.greeting && (
-        <div className="flex items-end justify-between px-1 pt-1">
-          <div>
-            <p className="text-xl font-semibold">
+      <div className="flex items-end justify-between px-1 pt-1">
+        <div>
+          {prefs.greeting && (
+            <p className="text-lg font-semibold">
               {greeting()}
               {name ? `, ${name}` : ''}
             </p>
-            <p className="text-xs text-label">{format(date, "EEEE, d. MMMM", { locale: de })}</p>
-          </div>
-          <button type="button" onClick={() => (tick(), setHomeEditOpen(true))} className="grid h-10 w-10 place-items-center rounded-full border border-line active:bg-line" aria-label="Startseite bearbeiten">
-            <Pencil size={16} />
+          )}
+          <p className="text-xs text-label">{format(date, 'EEEE, d. MMMM', { locale: de })}</p>
+        </div>
+        <div className="flex gap-1.5">
+          {edit && (
+            <button type="button" onClick={() => (tick(), setHomeEditOpen(true))} className="grid h-9 w-9 place-items-center rounded-full border border-line active:bg-line" aria-label="Kacheln und Stil">
+              <Palette size={15} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => (tick(), setEdit((v) => !v))}
+            className={`grid h-9 place-items-center rounded-full border px-3 text-xs font-semibold active:bg-line ${edit ? 'border-text bg-text text-bg' : 'border-line'}`}
+            aria-label={edit ? 'Bearbeiten beenden' : 'Startseite bearbeiten'}
+          >
+            {edit ? <Check size={15} /> : <Pencil size={14} />}
           </button>
         </div>
-      )}
+      </div>
 
-      {prefs.checkin && isTodaySelected(date) && !checkedIn && (
+      {!edit && prefs.checkin && isTodaySelected(date) && !checkedIn && (
         <motion.button
           type="button"
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           onClick={() => (tick(), setJournalOpen(true))}
-          className="card flex min-h-16 w-full items-center gap-3 overflow-hidden px-3 text-left"
+          className="card flex min-h-14 w-full items-center gap-3 overflow-hidden px-3 text-left"
         >
-          <MoonScene size={56} />
-          <span className="flex-1">
-            <span className="block text-sm font-semibold">Morning-Check-in</span>
-            <span className="block text-xs text-label">Wie fühlst du dich? 20 Sekunden.</span>
-          </span>
-          <ChevronRight size={18} className="text-label" />
+          <MoonScene size={40} />
+          <span className="flex-1 text-sm font-semibold">Morning-Check-in</span>
+          <ChevronRight size={16} className="text-label" />
         </motion.button>
       )}
 
-      <div id="share-card" className={`grid grid-cols-2 ${gap}`}>
-        {widgets.map((w) => {
-          const def = WIDGETS[w.id]
-          if (!def) return null
-          const size = def.sizes.includes(w.size) ? w.size : def.sizes[0]
-          return (
-            <motion.div key={w.id} layout className={size === 'full' ? 'col-span-2' : 'col-span-1'}>
-              <def.Comp />
-            </motion.div>
-          )
-        })}
-      </div>
-
-      <button type="button" onClick={() => (tick(), setHomeEditOpen(true))} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line text-sm text-label active:bg-line/50">
-        <Pencil size={15} /> Startseite bearbeiten
-      </button>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
+        <SortableContext items={widgets.map((w) => w.id)} strategy={rectSortingStrategy}>
+          <div className={`grid grid-flow-row-dense grid-cols-2 ${gap}`}>
+            {widgets.map((w) => (
+              <Tile key={w.id} w={w} edit={edit} />
+            ))}
+            {edit && (
+              <button type="button" onClick={() => (tick(), setHomeEditOpen(true))} className="col-span-1 flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-line text-xs text-label active:bg-line/50">
+                <Plus size={18} /> Kachel
+              </button>
+            )}
+          </div>
+        </SortableContext>
+      </DndContext>
 
       <motion.button
         type="button"
         whileTap={{ scale: 0.9 }}
-        onClick={() => (tick(), setJournalOpen(true))}
-        className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-20 grid h-14 w-14 place-items-center rounded-full bg-text text-bg shadow-lg shadow-black/60"
-        aria-label="Journal-Eintrag"
+        onClick={() => (tick(), setAdd(true))}
+        className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-20 grid h-11 w-11 place-items-center rounded-full bg-text text-bg shadow-md shadow-black/40"
+        aria-label="Eintragen"
       >
-        <Plus size={26} />
+        <Plus size={20} />
       </motion.button>
+      <QuickAdd open={add} onClose={() => setAdd(false)} />
     </div>
   )
 }
