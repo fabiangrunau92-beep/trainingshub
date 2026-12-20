@@ -19,3 +19,10 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Fitness Hub: eigene Klassen (Widgets, Worker, Plugins, Kachel) und Capacitor-Brücke vollständig behalten
+-keep class io.github.fabiangrunau92.fitnesshub.** { *; }
+-keep class com.getcapacitor.** { *; }
+-keep class ee.forgr.capacitor_updater.** { *; }
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+-dontwarn **
