@@ -1,8 +1,9 @@
 import { useWidgetSync } from './widgets/sync'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { useCallback, useEffect, useRef } from 'react'
-import { errorText, IntervalsError } from './api/intervals'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { errorText, IntervalsError, isoDay } from './api/intervals'
 import { useIntervals } from './api/queries'
+import { prewarm } from './api/dayCache'
 import { ApiKeyCard } from './components/ApiKeyCard'
 import { BottomNav } from './components/BottomNav'
 import { Header } from './components/Header'
@@ -27,13 +28,15 @@ import { Strain } from './tabs/Strain'
 import { PageHero, type HeroId } from './components/PageHero'
 import { easeOutExpo } from './theme/tokens'
 
-const SCREENS: Record<TabId, () => React.JSX.Element> = {
-  overview: () => <Overview />,
-  sleep: () => <Sleep />,
-  recovery: () => <Recovery />,
-  strain: () => <Strain />,
-  age: () => <Fitness />,
+// memo: beim Reiterwechsel werden versteckte Seiten nicht neu gerendert
+const SCREENS: Record<TabId, React.MemoExoticComponent<() => React.JSX.Element>> = {
+  overview: memo(() => <Overview />),
+  sleep: memo(() => <Sleep />),
+  recovery: memo(() => <Recovery />),
+  strain: memo(() => <Strain />),
+  age: memo(() => <Fitness />),
 }
+const Hero = memo(PageHero)
 
 const INTRO: Partial<Record<TabId, [string, string]>> = {
   sleep: ['Schlaf', 'Wie gut du schläfst, dein Schlafkonto und wann du heute ins Bett solltest.'],
@@ -94,6 +97,15 @@ export default function App() {
   const lastSync = q.dataUpdatedAt ? new Date(q.dataUpdatedAt) : null
   const errCode = q.error instanceof IntervalsError ? q.error.code : q.error ? 'http' : null
 
+  // Vorberechnung + alle Reiter einmal im Hintergrund aufbauen → danach sofortiger Wechsel
+  const [mounted, setMounted] = useState<TabId[]>([])
+  useEffect(() => {
+    if (!q.data) return
+    prewarm(q.data, isoDay(new Date()))
+    const t = setTimeout(() => setMounted(Object.keys(SCREENS) as TabId[]), 1200)
+    return () => clearTimeout(t)
+  }, [q.data])
+
   useEffect(() => {
     if (errCode && errCode !== 'badkey') notify(errorText[errCode])
   }, [errCode, q.errorUpdatedAt, notify])
@@ -103,7 +115,6 @@ export default function App() {
     await q.refetch()
   }, [hasKey, syncing, q])
 
-  const Screen = SCREENS[tab]
 
   return (
     <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
@@ -114,26 +125,33 @@ export default function App() {
           <div className="mx-auto max-w-xl px-3 py-3 md:max-w-6xl md:px-6">
             {(!hasKey || errCode === 'badkey') && <ApiKeyCard hint={errCode === 'badkey' ? errorText.badkey : undefined} />}
             {showWeek && <WeekStrip />}
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={tab}
-                onTouchStart={onTouchStart}
-                onTouchEnd={onTouchEnd}
-                initial={{ opacity: 0, x: tabDir * 40 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: tabDir * -40 }}
-                transition={{ duration: 0.28, ease: easeOutExpo }}
-              >
-                {INTRO[tab] && heroes && <PageHero id={tab as HeroId} title={INTRO[tab]![0]} sub={INTRO[tab]![1]} />}
-                {INTRO[tab] && !heroes && (
-                  <div className="mb-3 px-1">
-                    <h1 className="text-2xl font-bold tracking-tight">{INTRO[tab]![0]}</h1>
-                    <p className="text-[13px] leading-snug text-label">{INTRO[tab]![1]}</p>
-                  </div>
-                )}
-                <Screen />
-              </motion.div>
-            </AnimatePresence>
+            {(Object.keys(SCREENS) as TabId[])
+              .filter((t) => t === tab || mounted.includes(t))
+              .map((t) => {
+                const S = SCREENS[t]
+                const on = t === tab
+                return (
+                  <motion.div
+                    key={t}
+                    onTouchStart={onTouchStart}
+                    onTouchEnd={onTouchEnd}
+                    style={{ display: on ? 'block' : 'none' }}
+                    initial={false}
+                    animate={on ? { opacity: 1, x: 0 } : { opacity: 0, x: tabDir * 24 }}
+                    transition={{ duration: on ? 0.18 : 0, ease: easeOutExpo }}
+                    aria-hidden={!on}
+                  >
+                    {INTRO[t] && heroes && <Hero id={t as HeroId} title={INTRO[t]![0]} sub={INTRO[t]![1]} />}
+                    {INTRO[t] && !heroes && (
+                      <div className="mb-3 px-1">
+                        <h1 className="text-2xl font-bold tracking-tight">{INTRO[t]![0]}</h1>
+                        <p className="text-[13px] leading-snug text-label">{INTRO[t]![1]}</p>
+                      </div>
+                    )}
+                    <S />
+                  </motion.div>
+                )
+              })}
           </div>
         </PullToRefresh>
       </main>

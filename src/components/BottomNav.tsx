@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { motion } from 'framer-motion'
 import { tick } from '../lib/haptics'
 import { useUi, type TabId } from '../store/uiStore'
@@ -39,7 +40,7 @@ const TABS: { id: TabId; label: string; color: string }[] = [
 ]
 
 export function BottomNav() {
-  const { tab, setTab } = useUi()
+  const { tab, setTab } = useUi(useShallow((s) => ({ tab: s.tab, setTab: s.setTab })))
   return (
     <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-bg/90 backdrop-blur-xl" aria-label="Hauptnavigation">
       <div role="tablist" className="mx-auto grid h-[3.75rem] max-w-xl md:max-w-3xl grid-cols-5 px-1">

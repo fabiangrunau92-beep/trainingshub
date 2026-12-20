@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { addDays, format, isAfter, isSameDay, startOfWeek } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { motion } from 'framer-motion'
@@ -8,7 +9,7 @@ import { colors, recoveryColor } from '../theme/tokens'
 
 /** Wochenleiste Mo–So: Erholung als Ring, Strain als Zahl; Wischen = Woche wechseln */
 export function WeekStrip() {
-  const { date, setDate } = useUi()
+  const { date, setDate } = useUi(useShallow((s) => ({ date: s.date, setDate: s.setDate })))
   const monday = startOfWeek(date, { weekStartsOn: 1 })
   const sunday = addDays(monday, 6)
   const series = useSeries(sunday, 7)

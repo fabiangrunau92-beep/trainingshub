@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 // oxlint-disable react/only-export-components -- Registry-Datei: Kacheln + Metadaten gehören zusammen
 import { motion } from 'framer-motion'
 import { Info, NotebookPen } from 'lucide-react'
@@ -86,7 +87,7 @@ function MetricTile({ title, info, value, fmt, unit, f, color, better }: { title
 
 function Hero() {
   const date = useUi((s) => s.date)
-  const { openInfo } = useUi()
+  const { openInfo } = useUi(useShallow((s) => ({ openInfo: s.openInfo })))
   const { heroStyle, aurora } = useHome((s) => s.prefs)
   const q = useIntervals()
   const m = useDayMetrics(date)

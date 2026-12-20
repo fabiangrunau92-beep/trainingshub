@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { useState } from 'react'
 import { isoDay } from '../api/intervals'
 import { success } from '../lib/haptics'
@@ -30,7 +31,7 @@ function Scale({ label, value, onChange, names }: { label: string; value: number
 
 /** Journal + Morning-Check-in für den gewählten Tag */
 export function JournalSheet() {
-  const { journalOpen, setJournalOpen, date } = useUi()
+  const { journalOpen, setJournalOpen, date } = useUi(useShallow((s) => ({ journalOpen: s.journalOpen, setJournalOpen: s.setJournalOpen, date: s.date })))
   const day = isoDay(date)
   return (
     <Sheet open={journalOpen} onClose={() => setJournalOpen(false)} title={`Journal · ${date.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}`}>
@@ -41,7 +42,7 @@ export function JournalSheet() {
 
 /** wird beim Öffnen neu gemountet → Startwerte aus dem Speicher */
 function JournalForm({ day }: { day: string }) {
-  const { setJournalOpen, notify } = useUi()
+  const { setJournalOpen, notify } = useUi(useShallow((s) => ({ setJournalOpen: s.setJournalOpen, notify: s.notify })))
   const save = useJournal((s) => s.save)
   const [e, setE] = useState<JournalEntry>(() => useJournal.getState().entries[day] ?? emptyEntry)
   const set = (p: Partial<JournalEntry>) => setE((x) => ({ ...x, ...p }))

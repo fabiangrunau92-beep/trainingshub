@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { useState } from 'react'
 import { useIntervals, useSportZones } from '../api/queries'
 import { Segmented } from './Segmented'
@@ -17,7 +18,7 @@ const pace = (mps: number) => {
 }
 
 export function WorkoutSheet() {
-  const { workoutId, openWorkout } = useUi()
+  const { workoutId, openWorkout } = useUi(useShallow((s) => ({ workoutId: s.workoutId, openWorkout: s.openWorkout })))
   const { data } = useIntervals()
   const a = data?.activities.find((x) => x.id === workoutId) ?? null
   const load = a ? activityLoad(a) : null

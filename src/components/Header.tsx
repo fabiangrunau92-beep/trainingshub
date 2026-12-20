@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { format, isYesterday } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { motion } from 'framer-motion'
@@ -21,7 +22,7 @@ const iconBtn =
   'grid h-10 w-10 place-items-center rounded-full text-text active:bg-line/70 transition-colors disabled:opacity-30'
 
 export function Header({ syncing, lastSync, onRefresh }: Props) {
-  const { date, shiftDate, resetDate, setSettingsOpen } = useUi()
+  const { date, shiftDate, resetDate, setSettingsOpen } = useUi(useShallow((s) => ({ date: s.date, shiftDate: s.shiftDate, resetDate: s.resetDate, setSettingsOpen: s.setSettingsOpen })))
   const today = isTodaySelected(date)
 
   return (

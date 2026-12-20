@@ -4,9 +4,9 @@ const config: CapacitorConfig = {
   appId: 'io.github.fabiangrunau92.fitnesshub',
   appName: 'Fitness Hub',
   webDir: 'dist',
-  backgroundColor: '#000000',
+  backgroundColor: '#0C1322',
   android: {
-    backgroundColor: '#000000',
+    backgroundColor: '#0C1322',
   },
   plugins: {
     // Live-Update im manuellen Modus (eigene Bundles aus GitHub-Releases, keine Capgo-Cloud)

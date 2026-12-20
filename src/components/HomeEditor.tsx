@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { Reorder, useDragControls } from 'framer-motion'
 import { GripVertical, Minus, Plus, RotateCcw } from 'lucide-react'
 import { ACCENT_LABEL, ACCENTS, WIDGETS } from '../home/widgets'
@@ -70,7 +71,7 @@ const SWITCHES: { k: keyof HomePrefs; t: string; d: string }[] = [
 
 /** Bearbeitungsmenü der Startseite */
 export function HomeEditor() {
-  const { homeEditOpen, setHomeEditOpen, notify } = useUi()
+  const { homeEditOpen, setHomeEditOpen, notify } = useUi(useShallow((s) => ({ homeEditOpen: s.homeEditOpen, setHomeEditOpen: s.setHomeEditOpen, notify: s.notify })))
   const { widgets, prefs, setWidgets, add, setPref, reset } = useHome()
   const missing = (Object.keys(WIDGETS) as WidgetId[]).filter((id) => !widgets.some((w) => w.id === id))
 

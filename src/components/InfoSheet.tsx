@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import type { ReactNode } from 'react'
 import { useBody, useDayMetrics, useReadiness } from '../api/queries'
 import { LEVEL_LABEL, type Readiness } from '../utils/readiness'
@@ -272,7 +273,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
 }
 
 export function InfoSheet() {
-  const { info, openInfo, date, openAnalysis } = useUi()
+  const { info, openInfo, date, openAnalysis } = useUi(useShallow((s) => ({ info: s.info, openInfo: s.openInfo, date: s.date, openAnalysis: s.openAnalysis })))
   const m = useDayMetrics(date)
   const b = useBody(date)
   const r = useReadiness(date)

@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { WidgetSettings } from '../widgets/WidgetSettings'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Download, LayoutGrid, RefreshCw, Trash2, Upload, User, Target, Home, Link2, Palette, Smartphone, Hand, Database, Info as InfoI, type LucideIcon } from 'lucide-react'
@@ -91,7 +92,7 @@ const avatarHue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(
 
 /** Einstellungen als eigene Seite (schiebt von rechts herein) */
 export function SettingsPage() {
-  const { settingsOpen, setSettingsOpen, setHomeEditOpen, notify } = useUi()
+  const { settingsOpen, setSettingsOpen, setHomeEditOpen, notify } = useUi(useShallow((s) => ({ settingsOpen: s.settingsOpen, setSettingsOpen: s.setSettingsOpen, setHomeEditOpen: s.setHomeEditOpen, notify: s.notify })))
   const [widgetsOpen, setWidgetsOpen] = useState(true)
   const [sec, setSec] = useState('Profil')
   const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()

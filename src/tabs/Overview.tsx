@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, ChevronRight, GripVertical, Maximize2, Minimize2, Palette, Pencil, Plus, X } from 'lucide-react'
@@ -58,7 +59,7 @@ function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
 /** Startseite: Kacheln; Bearbeiten-Modus mit Drag & Drop direkt im Raster */
 export function Overview() {
   const date = useUi((s) => s.date)
-  const { setJournalOpen, setHomeEditOpen } = useUi()
+  const { setJournalOpen, setHomeEditOpen } = useUi(useShallow((s) => ({ setJournalOpen: s.setJournalOpen, setHomeEditOpen: s.setHomeEditOpen })))
   const { widgets, prefs, setWidgets } = useHome()
   const name = useSettings((s) => s.manual.name)
   const checkedIn = useJournal((s) => s.entries[isoDay(date)]?.feeling != null)

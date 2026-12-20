@@ -3,7 +3,8 @@ import { QueryClient, useQuery } from '@tanstack/react-query'
 import { isToday } from 'date-fns'
 import { useMemo } from 'react'
 import { useSettings } from '../store/settingsStore'
-import { addDaysIso, computeDay, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
+import { dayOf } from './dayCache'
+import { addDaysIso, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 import { league, type League } from '../utils/rank'
 import { fitnessParts, matches, pointsOf, recoveryParts, rideParts, runParts, sleepParts, standing, trainingParts, type Domain, type Match, type Row as LRow, type Standing } from '../utils/leagues'
 import { energy, energyParts, fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type EnergyParts, type FitnessAge, type FitnessPoints } from '../utils/fitness'
@@ -72,7 +73,7 @@ export function usePowerCurves() {
 export function useDayMetrics(date: Date): DayMetrics | null {
   const { data } = useIntervals()
   const day = isoDay(date)
-  return useMemo(() => (data ? computeDay(data.wellness, data.activities, day) : null), [data, day])
+  return useMemo(() => (data ? dayOf(data, day) : null), [data, day])
 }
 
 /** Kennzahlen für `days` Tage bis einschließlich `date` (älteste zuerst) */
@@ -82,7 +83,7 @@ export function useSeries(date: Date, days: number): DayMetrics[] {
   return useMemo(() => {
     if (!data) return []
     const out: DayMetrics[] = []
-    for (let i = days - 1; i >= 0; i--) out.push(computeDay(data.wellness, data.activities, addDaysIso(end, -i)))
+    for (let i = days - 1; i >= 0; i--) out.push(dayOf(data, addDaysIso(end, -i)))
     return out
   }, [data, end, days])
 }
@@ -299,7 +300,7 @@ export function useDaily(date: Date, days: number): DailyRow[] {
     const out: DailyRow[] = []
     for (let i = days - 1; i >= 0; i--) {
       const d = addDaysIso(end, -i)
-      const m = computeDay(data.wellness, data.activities, d)
+      const m = dayOf(data, d)
       const w = wBy.get(d)
       out.push({
         date: d,
@@ -373,6 +374,8 @@ export interface DomainStanding {
 }
 
 /** Ligen aller Bereiche: Stand heute, vor 7 Tagen, Wochenvergleich der letzten 10 Wochen */
+const standingsCache = new WeakMap<object, Map<string, Record<Domain, DomainStanding>>>()
+
 export function useStandings(date: Date): Record<Domain, DomainStanding> | null {
   const rowsAll = useDaily(date, 140)
   const { data } = useIntervals()
@@ -381,12 +384,23 @@ export function useStandings(date: Date): Record<Domain, DomainStanding> | null 
   const day = isoDay(date)
   return useMemo(() => {
     if (!data || !rowsAll.length) return null
+    const ck = `${day}|${JSON.stringify(manual)}|${prof?.birthYear}|${prof?.sex}|${prof?.weight}|${prof?.ftp}`
+    let byKey = standingsCache.get(data)
+    if (!byKey) standingsCache.set(data, (byKey = new Map()))
+    const hit = byKey.get(ck)
+    if (hit) return hit
     const rows: LRow[] = rowsAll.map((r) => ({ date: r.date, hrv: r.hrv, rhr: r.rhr, sleepH: r.sleepH, recovery: r.recovery, load: r.load, ctl: r.ctl }))
     const birth = manual.birthYear ?? prof?.birthYear ?? null
     const age = birth ? +day.slice(0, 4) - birth : null
     const female = (manual.sex ?? prof?.sex) === 'F'
     const goal = manual.sleepGoalH ?? 8
-    const lastW = <K extends keyof WellnessDay>(d: string, k: K) => [...data.wellness].reverse().find((w) => w.date <= d && w[k] != null)?.[k] ?? null
+    const lastW = <K extends keyof WellnessDay>(d: string, k: K) => {
+      for (let i = data.wellness.length - 1; i >= 0; i--) {
+        const w = data.wellness[i]
+        if (w.date <= d && w[k] != null) return w[k]
+      }
+      return null
+    }
     const base: Record<Exclude<Domain, 'fitness'>, (d: string) => Standing | null> = {
       sleep: (d) => standing(sleepParts(rows, d, goal), 'sleep'),
       recovery: (d) => standing(recoveryParts(rows, d, age), 'recovery'),
@@ -428,6 +442,7 @@ export function useStandings(date: Date): Record<Domain, DomainStanding> | null 
         history: Array.from({ length: 13 }, (_, i) => addDaysIso(day, -7 * (12 - i))).map((x) => ({ date: x, score: sAt(x) })).filter((x): x is { date: string; score: number } => x.score != null),
       }
     }
+    byKey.set(ck, out)
     return out
   }, [data, rowsAll, prof, manual, day])
 }
