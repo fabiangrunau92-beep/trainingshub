@@ -1,4 +1,5 @@
 import { onOpenUi } from '../native/bus'
+import { RestDayView, useQuietRest } from '../components/extras/RestDay'
 import { PhaseButton } from '../components/extras/Phase'
 import { useShallow } from 'zustand/react/shallow'
 import { useEffect, useState } from 'react'
@@ -78,6 +79,8 @@ export function Overview() {
     setWidgets(arrayMove(widgets, from, to))
   }
   const gap = prefs.compact ? 'gap-2' : 'gap-3'
+  const rest = useQuietRest()
+  const quiet = rest.quiet && isTodaySelected(date) && !edit
 
   return (
     <div className={prefs.compact ? 'space-y-2' : 'space-y-3'}>
@@ -109,7 +112,9 @@ export function Overview() {
         </div>
       </div>
 
-      {!edit && prefs.checkin && isTodaySelected(date) && !checkedIn && (
+      {quiet && <RestDayView why={rest.why} show={rest.show} />}
+
+      {!quiet && !edit && prefs.checkin && isTodaySelected(date) && !checkedIn && (
         <motion.button
           type="button"
           initial={{ opacity: 0, y: -6 }}
@@ -123,6 +128,7 @@ export function Overview() {
         </motion.button>
       )}
 
+      {!quiet && (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
         <SortableContext items={widgets.map((w) => w.id)} strategy={rectSortingStrategy}>
           <div className={`grid grid-flow-row-dense grid-cols-2 md:grid-cols-4 ${gap}`}>
@@ -137,6 +143,7 @@ export function Overview() {
           </div>
         </SortableContext>
       </DndContext>
+      )}
 
       <motion.button
         type="button"

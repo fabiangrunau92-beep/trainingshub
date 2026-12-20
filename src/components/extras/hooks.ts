@@ -45,7 +45,7 @@ export function useSuggestion(date: Date): Suggestion | null {
     if (phase === 'sick') return { kind: 'rest', sport: null, title: 'Gesund werden', minutes: 0, intensity: 'Ruhe', why: 'Du bist krank – heute kein Training. Trinken, schlafen, nach 24 h fieberfrei locker wieder einsteigen.', steps: '' }
     if (phase === 'rest') return { kind: 'rest', sport: null, title: 'Ruhephase', minutes: 0, intensity: 'Ruhe', why: 'Bewusst nichts leisten – auch das ist Training.', steps: '' }
     if (phase === 'injured') return { kind: 'easy', sport: null, title: 'Alternativtraining', minutes: 30, intensity: 'Zone 1–2, schmerzfrei', why: 'Verletzt: nur was die Stelle nicht belastet (z. B. Rad statt Laufen, Oberkörper, Mobilität).', steps: '' }
-    if (auto?.rest) return { kind: 'rest', sport: null, title: 'Ruhetag', minutes: 0, intensity: 'Ruhe', why: auto.why, steps: '' }
+    if (auto?.rest) return { kind: 'rest', sport: null, title: 'Gebetsspaziergang', minutes: 30, intensity: 'ganz locker, ohne Uhr', why: `Ruhetag. ${auto.why}`, steps: '' }
     return suggest({ level: rd?.level ?? null, score: rd?.score ?? null, tsb: last?.tsb ?? null, ctl: last?.ctl ?? null, sport: runs + rides === 0 ? null : rides > runs ? 'ride' : 'run', hardDaysAgo })
   }, [data, rows, rd, day, auto, phase])
 }

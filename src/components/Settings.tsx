@@ -181,20 +181,21 @@ export function SettingsPage() {
             </div>
           </header>
 
-          <div className="pb-safe mx-auto flex max-w-xl flex-col gap-3 px-3 py-3 md:max-w-4xl md:flex-row md:gap-6 md:px-2">
-            <nav className="sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-[5] -mx-3 flex gap-1.5 overflow-x-auto bg-bg/95 px-3 py-1.5 backdrop-blur-md md:top-16 md:mx-0 md:block md:w-[150px] md:shrink-0 md:self-start md:bg-transparent md:p-0" aria-label="Einstellungsbereiche">
+          <div className="pb-safe mx-auto flex max-w-xl flex-row gap-2.5 py-3 pr-3 pl-1.5 md:max-w-4xl md:gap-6 md:px-2">
+            <nav className="sticky top-[calc(env(safe-area-inset-top)+4rem)] z-[5] flex max-h-[calc(100dvh-5rem)] w-[58px] shrink-0 flex-col gap-1 self-start overflow-y-auto md:top-16 md:w-[150px]" aria-label="Einstellungsbereiche">
               {Object.entries(SEC).map(([k, [I, c]]) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => (tick(), setSec(k))}
                   aria-current={sec === k ? 'page' : undefined}
-                  className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-left text-[13px] md:mb-0.5 md:w-full md:border-0 md:px-1.5 ${sec === k ? 'border-text/40 bg-card font-semibold text-text' : 'border-line text-label'}`}
+                  aria-label={k}
+                  className={`flex min-h-[52px] w-full shrink-0 flex-col items-center justify-center gap-0.5 rounded-md text-center md:min-h-10 md:flex-row md:justify-start md:gap-1.5 md:px-1.5 md:text-left ${sec === k ? 'bg-card font-semibold text-text' : 'text-label'}`}
                 >
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded" style={{ background: c + (sec === k ? '40' : '1f'), color: c }}>
-                    <I size={13} aria-hidden />
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md md:h-6 md:w-6" style={{ background: c + (sec === k ? '45' : '1f'), color: c }}>
+                    <I size={16} aria-hidden />
                   </span>
-                  <span className="whitespace-nowrap md:truncate">{k}</span>
+                  <span className="w-full truncate text-[10px] leading-tight md:text-[13px]">{k}</span>
                 </button>
               ))}
             </nav>

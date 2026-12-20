@@ -73,3 +73,54 @@ export async function probeHealth(days = 7): Promise<Partial<Record<ProbeType, n
   }
   return out
 }
+
+/** Tageswerte aus Health Connect (Uhr → Zepp → Health Connect) */
+export interface HcDay {
+  steps?: number
+  rhr?: number
+  hrv?: number
+  spo2?: number
+  resp?: number
+  weight?: number
+  hrMin?: number
+}
+
+const dayOf = (iso: string) => {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
+  const { Health } = await import('@capgo/capacitor-health')
+  const end = new Date()
+  const start = new Date(end.getTime() - days * 86400000)
+  const out: Record<string, HcDay> = {}
+  const get = async (t: ProbeType) => {
+    try {
+      return (await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: 10000 })).samples
+    } catch {
+      return []
+    }
+  }
+  const acc = (t: ProbeType, key: keyof HcDay, how: 'sum' | 'avg' | 'last' | 'min') => {
+    return get(t).then((l) => {
+      const by = new Map<string, number[]>()
+      for (const s of l) {
+        const d = dayOf(t === 'oxygenSaturation' || t === 'respiratoryRate' || t === 'heartRateVariability' || t === 'restingHeartRate' ? s.endDate : s.startDate)
+        by.set(d, [...(by.get(d) ?? []), s.value])
+      }
+      for (const [d, v] of by) {
+        const r = how === 'sum' ? v.reduce((a, b) => a + b, 0) : how === 'avg' ? v.reduce((a, b) => a + b, 0) / v.length : how === 'min' ? Math.min(...v) : v.at(-1)!
+        ;(out[d] ??= {})[key] = Math.round(r * 10) / 10
+      }
+    })
+  }
+  await acc('steps', 'steps', 'sum')
+  await acc('restingHeartRate', 'rhr', 'avg')
+  await acc('heartRateVariability', 'hrv', 'avg')
+  await acc('oxygenSaturation', 'spo2', 'avg')
+  await acc('respiratoryRate', 'resp', 'avg')
+  await acc('weight', 'weight', 'last')
+  await acc('heartRate', 'hrMin', 'min')
+  return out
+}

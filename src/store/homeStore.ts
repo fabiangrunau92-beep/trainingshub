@@ -50,6 +50,7 @@ export type WidgetId =
   | 'acwr'
   | 'durability'
   | 'changes'
+  | 'hc'
   | 'caffeine'
 
 export type WidgetSize = 'half' | 'full'

@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
+import type { HcDay } from '../native/health'
+
 /** Daten aus Health Connect (nur lokal gespeichert) */
 export interface SleepSession {
   date: string
@@ -22,6 +24,9 @@ interface HealthState {
   /** Werte je Typ der letzten 7 Tage (-1 = keine Freigabe) */
   probe: Record<string, number>
   setProbe: (p: Record<string, number>) => void
+  /** Tageswerte je Datum */
+  daily: Record<string, HcDay>
+  setDaily: (d: Record<string, HcDay>) => void
 }
 
 export const useHealth = create<HealthState>()(
@@ -36,6 +41,8 @@ export const useHealth = create<HealthState>()(
       setSync: (lastSync) => set({ lastSync }),
       probe: {},
       setProbe: (probe) => set({ probe }),
+      daily: {},
+      setDaily: (daily) => set({ daily }),
     }),
     { name: 'fh-health', version: 1 },
   ),

@@ -84,7 +84,7 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
   const [hr] = useState(() => new Date().getHours())
   const night = id === 'sleep' || hr >= 20 || hr < 6
   const mood = hs.mood ?? (hs.scene === 'bed' ? 'sleepy' : c.mood2)
-  const face = <LumoFace mood={mood} size={hs.scene === 'bike' ? 50 : hs.scene === 'peek' ? 76 : 64} outfit={hs.scene === 'bike' ? 'helmet' : look.outfit} extra={wet && !sea.festive ? 'umbrella' : hs.scene === 'beach' ? 'sunglasses' : look.extra} ambient={ambient} />
+  const face = <LumoFace scene={hs.scene} mood={mood} size={hs.scene === 'bike' ? 50 : hs.scene === 'peek' ? 76 : 64} outfit={hs.scene === 'bike' ? 'helmet' : look.outfit} extra={wet && !sea.festive ? 'umbrella' : hs.scene === 'beach' ? 'sunglasses' : look.extra} ambient={ambient} />
   const e = ENTER[hs.enter]
   const showAmpel = hs.zone === 'danger' || hs.zone === 'high'
   return (

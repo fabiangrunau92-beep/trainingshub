@@ -10,6 +10,7 @@ import { deltaIfBed, toClock } from '../utils/sleepPlan'
 import type { WidgetData, WLeague } from './catalog'
 import { useAcwr } from '../components/extras/smartHooks'
 import { useAutoRest, useSuggestion } from '../components/extras/hooks'
+import { useHc } from '../components/extras/HcCard'
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 
@@ -33,6 +34,7 @@ export function useWidgetData(): WidgetData | null {
   const t = useTonight()
   const sug = useSuggestion(date)
   const rest = useAutoRest(date)
+  const hc = useHc(date)
   const stepGoal = useSettings((s) => s.manual.stepGoal) ?? 10000
   const acwr = useAcwr()
   return useMemo(() => {
@@ -65,7 +67,7 @@ export function useWidgetData(): WidgetData | null {
       points: body?.points ? { points: body.points.points, week: body.points.week } : null,
       fitAge: body?.fitAge ? { fitnessAge: body.fitAge.fitnessAge, delta: body.fitAge.delta } : null,
       weight: body?.weight ?? null,
-      steps: w?.steps ?? null,
+      steps: Math.max(w?.steps ?? 0, hc?.day?.steps ?? 0) || null,
       stepGoal,
       leagues,
       lumo: lumo ? { t: lumo.analysis, analysis: lumo.analysis, happy: lumo.mood === 'happy' || lumo.mood === 'cheer' } : null,
@@ -83,5 +85,5 @@ export function useWidgetData(): WidgetData | null {
       ctl42: ctl,
       week: { rec: avg(wk.map((x) => x.recovery)), strain: wk.reduce((a, x) => a + x.strain, 0), sleepH: avg(wk.map((x) => (x.sleepSecs != null ? x.sleepSecs / 3600 : null))), active: wk.filter((x) => x.strain > 0).length },
     }
-  }, [data, day, date, m, body, rd, st, lumo, s7, w, t, sug, rest, stepGoal, acwr])
+  }, [data, day, date, m, body, rd, st, lumo, s7, w, t, sug, rest, hc, stepGoal, acwr])
 }

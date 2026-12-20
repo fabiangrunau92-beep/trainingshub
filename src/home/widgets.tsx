@@ -1,5 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 // oxlint-disable react/only-export-components -- Registry-Datei: Kacheln + Metadaten gehören zusammen
+import { HcCard, useHc } from '../components/extras/HcCard'
 import { motion } from 'framer-motion'
 import { Info, NotebookPen } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
@@ -296,7 +297,8 @@ function Steps() {
   const date = useUi((s) => s.date)
   const w = useWellnessDay(date)
   const goal = useSettings((s) => s.manual.stepGoal) ?? 10000
-  const v = w?.steps ?? null
+  const hc = useHc(date)
+  const v = Math.max(w?.steps ?? 0, hc?.day?.steps ?? 0) || null
   return (
     <Card title="Schritte" className="h-full">
       <div className="flex items-center gap-3">
@@ -513,6 +515,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   sleepNeed: { title: 'Schlafbedarf', desc: 'für heute Nacht', sizes: ['full', 'half'], Comp: SleepNeed },
   weight: { title: 'Gewicht', desc: 'letzte Messung, 30-T.-Verlauf', sizes: ['half', 'full'], Comp: Weight },
   steps: { title: 'Schritte', desc: 'Fortschritt zum Tagesziel', sizes: ['half', 'full'], Comp: Steps },
+  hc: { title: 'Vom Handy', desc: 'Sauerstoff, Atmung, Puls aus Health Connect', sizes: ['full'], Comp: HcCard },
   form: { title: 'Form (TSB)', desc: 'frisch oder müde', sizes: ['half', 'full'], Comp: Form },
   strainChart: { title: '7-Tage-Diagramm', desc: 'Belastung und Erholung', sizes: ['full'], Comp: StrainChart },
   goal: { title: 'Tagesziel Belastung', desc: 'Fortschritt zum Ziel-Strain', sizes: ['full', 'half'], Comp: Goal },

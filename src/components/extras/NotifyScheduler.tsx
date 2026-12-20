@@ -53,9 +53,9 @@ export function NotifyScheduler() {
         out.push({ id: 200 + d, at: at(now, m < 720 ? d + 1 : d, m), title: `In ${n.bedLead} min ins Bett`, body: `Ideal um ${toClock(b.bedMin)}${b.paybackMin > 0 ? ` – baut ${b.paybackMin} min Schlafschuld ab` : ''}. Aufstehen ${toClock(b.wakeMin)}.`, channel: CH.sleep, url: 'fitnesshub://tab/sleep', action: 'snooze' })
       }
       // Ruhetag
-      if (n.kinds.restday && d === 0 && auto?.rest) out.push({ id: 500 + d, at: at(now, d, (usual ?? 480) + 30), title: 'Ruhetag', body: `Heute darfst du ruhen. ${auto?.why ?? ''}`, channel: CH.info, url: 'fitnesshub://open/morning' })
+      if (n.kinds.restday && d === 0 && auto?.rest) out.push({ id: 500 + d, at: at(now, d, (usual ?? 480) + 30), title: 'Ruhetag', body: 'Heute ist Ruhetag: Zeit für Gott und dich. Statt Training ein Gebetsspaziergang.', channel: CH.info, url: 'fitnesshub://open/morning' })
       // Herausforderungen 18 Uhr
-      if (n.kinds.challenge && d === 0 && data) {
+      if (n.kinds.challenge && d === 0 && data && !auto?.rest) {
         const today = isoDay(now)
         for (const c of challenges) {
           const def = CHALLENGES.find((x) => x.id === c.id)

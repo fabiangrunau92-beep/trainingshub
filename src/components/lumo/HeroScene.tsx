@@ -217,7 +217,7 @@ export function LumoCarrier({ scene, children, reduce }: { scene: Scene; childre
     return (
       <motion.div className="relative h-[100px] w-[110px]" animate={reduce ? undefined : { y: [0, -1.5, 0] }} transition={{ duration: 0.4, repeat: Infinity }}>
         <Bike spin={!reduce} />
-        <div className="absolute top-[14px] left-[18px]">{children}</div>
+        <div className="absolute top-[24px] left-[22px]">{children}</div>
         {!reduce && [0, 1, 2].map((i) => (
           <motion.span key={i} className="absolute left-0 h-[2px] w-5 rounded-full bg-white/50" style={{ top: 50 + i * 9 }} animate={{ x: [0, -18], opacity: [0.7, 0] }} transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.2 }} />
         ))}

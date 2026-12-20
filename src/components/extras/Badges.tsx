@@ -6,6 +6,7 @@ import { useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
 import type { HeroKey } from '../lumo/HeroScene'
 import { useAcwr } from './smartHooks'
+import { useHc } from './HcCard'
 
 type Tone = 'good' | 'warn' | 'bad' | 'info'
 interface B {
@@ -35,6 +36,7 @@ export function useBadges(id: HeroKey): B[] {
   const a = useAcwr()
   const t = useTonight()
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
+  const hc = useHc(useUi((s) => s.date))
   return useMemo(() => {
     const out: B[] = []
     if (rows.length < 14) return out
@@ -54,6 +56,8 @@ export function useBadges(id: HeroKey): B[] {
       let g = 0
       for (let i = rows.length - 1; i >= 0 && (rows[i].recovery ?? 0) >= 67; i--) g++
       if (g >= 3) out.push({ t: `${g}× grün in Folge`, tone: 'good' })
+      if (hc?.respUp != null && hc.respUp >= 1) out.push({ t: 'Atemfrequenz erhöht', tone: 'warn' })
+      if (hc?.spo2Low) out.push({ t: 'Sauerstoff niedrig', tone: 'warn' })
     }
     if (id === 'sleep') {
       const w = rows.slice(-7).map((r) => r.sleepH).filter((x): x is number => x != null)
@@ -80,7 +84,7 @@ export function useBadges(id: HeroKey): B[] {
       else if (last.tsb != null && last.tsb <= -30) out.push({ t: 'Tief ermüdet', tone: 'bad' })
     }
     return out.slice(0, 3)
-  }, [rows, id, a, t, goal])
+  }, [rows, id, a, t, goal, hc])
 }
 
 export function BadgeRow({ id }: { id: HeroKey }) {
