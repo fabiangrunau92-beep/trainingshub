@@ -2,6 +2,8 @@ import { EXTRA2 } from './extras2'
 import type { Extra2 } from '../../lib/lumoOutfit'
 import { motion, type TargetAndTransition } from 'framer-motion'
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useLumoBody } from '../../store/lumoStore'
+import { useExtras } from '../../store/extrasStore'
 import type { LumoMood } from '../../lib/lumo'
 import type { Ambient, Extra, Outfit } from '../../lib/lumoOutfit'
 
@@ -324,16 +326,83 @@ function useGesture(enabled: boolean, ref: RefObject<SVGSVGElement | null>): [Ge
   return [g, () => (setG(rnd(BIG)), setTimeout(() => setG('idle'), 2000))]
 }
 
+const WOOL = '#F6F1E7'
+const WOOL_EDGE = '#E4DCCB'
+const SKIN = '#4A4F5C'
+const LEG = '#3B3F4A'
+const BASE: [number, number, number][] = [
+  [50, 30, 17], [33, 36, 15], [67, 36, 15], [26, 52, 15], [74, 52, 15], [32, 68, 15], [68, 68, 15], [50, 74, 17], [50, 52, 24],
+]
+
+/**
+ * Lumos Figur in 12 kleinen Schritten (wie die Ränge 1–12): vom runden Wollknäuel zum Champion.
+ * Bleibt süß: gleiches Gesicht, nur Taille, Beine, Arme und Haltung ändern sich.
+ */
+function LumoBody({ stage, sick }: { stage: number; sick: boolean }) {
+  const t = Math.max(0, Math.min(11, stage))
+  const k = t / 11
+  const wool = sick ? '#E9EEE6' : WOOL
+  const puffs = BASE.map(([x, y, r]): [number, number, number] => {
+    const low = y >= 60
+    const shoulder = y <= 40
+    const fx = low ? 1 - 0.42 * k : shoulder ? 1 + 0.08 * k : 1 - 0.12 * k
+    const fr = low ? 1 - 0.36 * k : shoulder ? 1 : r === 24 ? 1 - 0.3 * k : 1 - 0.14 * k
+    return [50 + (x - 50) * fx, y - (low ? 3 * k : 0), r * fr]
+  })
+  // Bäuchlein in den ersten Rängen, wird schrittweise kleiner
+  if (t <= 3) {
+    const b = 14 - t * 2.5
+    puffs.push([40, 74, b], [60, 74, b], [50, 80, b - 1])
+  }
+  const legH = 14 + 7 * k
+  const legW = 7 - 1.2 * k
+  const legY = 80 - 5 * k
+  const lx = 39 + 2 * k
+  const rx = 61 - 2 * k - legW
+  return (
+    <g>
+      {t === 11 && <circle cx="50" cy="55" r="44" fill="none" stroke={GOLD} strokeWidth="2" opacity="0.35" />}
+      {[lx, rx].map((x) => (
+        <g key={x}>
+          <rect x={x} y={legY} width={legW} height={legH} rx={legW / 2} fill={LEG} />
+          {t >= 9 && <ellipse cx={x + legW / 2} cy={legY + legH * 0.55} rx={legW * 0.6} ry={legH * 0.17} fill={LEG} />}
+          {t >= 4 && <rect x={x - 1} y={legY + legH - 3} width={legW + 3} height="4" rx="2" fill={t >= 8 ? PINK : '#E8EDF7'} />}
+        </g>
+      ))}
+      {puffs.map(([x, y, r], i) => (
+        <circle key={i} cx={x} cy={y} r={r} fill={wool} stroke={WOOL_EDGE} strokeWidth="1" />
+      ))}
+      {t >= 6 && t <= 9 &&
+        [-1, 1].map((d) => (
+          <g key={d}>
+            <path d={`M${50 + d * 27} 56 q${d * 9} 6 ${d * 10} 16`} stroke={SKIN} strokeWidth="5" fill="none" strokeLinecap="round" />
+            {t >= 8 && <ellipse cx={50 + d * 33} cy="62" rx="3.4" ry="4.2" fill={SKIN} />}
+            <circle cx={50 + d * 37} cy="72" r="3.4" fill={SKIN} />
+          </g>
+        ))}
+      {t >= 10 &&
+        [-1, 1].map((d) => (
+          <g key={d}>
+            <path d={`M${50 + d * 28} 54 l${d * 12} 2 l${d * 2} -13`} stroke={SKIN} strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <ellipse cx={50 + d * 35} cy="52" rx="4.6" ry="3.8" fill={SKIN} />
+            <circle cx={50 + d * 42} cy="42" r="3.8" fill={SKIN} />
+          </g>
+        ))}
+      {t === 11 && <path d="M80 24 l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z" fill={GOLD} />}
+    </g>
+  )
+}
+
 /** Lumo: kleines Schaf (eigene Figur, SVG) mit Outfit je Bereich und täglichem Überraschungs-Accessoire */
-export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra = 'none', ambient = 'none', lively = true }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; lively?: boolean }) {
+export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra = 'none', ambient = 'none', lively = true, stage }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; lively?: boolean; stage?: number }) {
+  const auto = useLumoBody()
+  const body = stage ?? auto
+  const sick = useExtras((x) => x.phase?.kind === 'sick') && stage == null
   const svgRef = useRef<SVGSVGElement>(null)
   const [g, poke] = useGesture(lively && mood !== 'sleepy', svgRef)
   const look = g === 'look'
   const eyesClosed = mood === 'sleepy'
   const tired = mood === 'tired'
-  const puffs: [number, number, number][] = [
-    [50, 30, 17], [33, 36, 15], [67, 36, 15], [26, 52, 15], [74, 52, 15], [32, 68, 15], [68, 68, 15], [50, 74, 17], [50, 52, 24],
-  ]
   return (
     <motion.svg
       ref={svgRef}
@@ -349,11 +418,7 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
     >
       <AmbientArt a={ambient} />
       <motion.g key={g} animate={GESTURE_ANIM[g]} transition={{ duration: g === 'spin' ? 0.9 : LONG.includes(g) ? 1.8 : 1.1, ease: 'easeInOut' }} style={{ transformOrigin: '50px 92px', transformBox: 'view-box' }}>
-      <rect x="36" y="80" width="7" height="14" rx="3.5" fill="#3B3F4A" />
-      <rect x="57" y="80" width="7" height="14" rx="3.5" fill="#3B3F4A" />
-      {puffs.map(([x, y, r], i) => (
-        <circle key={i} cx={x} cy={y} r={r} fill="#F6F1E7" stroke="#E4DCCB" strokeWidth="1" />
-      ))}
+      <LumoBody stage={body} sick={sick} />
       <ellipse cx="29" cy="46" rx="9" ry="5" fill="#4A4F5C" transform={`rotate(${tired || eyesClosed ? 30 : -15} 29 46)`} />
       <ellipse cx="71" cy="46" rx="9" ry="5" fill="#4A4F5C" transform={`rotate(${tired || eyesClosed ? -30 : 15} 71 46)`} />
       <ellipse cx="50" cy="55" rx="17" ry="20" fill="#4A4F5C" />
@@ -377,6 +442,13 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
       <circle cx="38" cy="62" r="3" fill={PINK} opacity="0.45" />
       <circle cx="62" cy="62" r="3" fill={PINK} opacity="0.45" />
       {mood === 'cheer' ? <path d="M43 64 q7 8 14 0z" fill="#fff" /> : tired ? <path d="M45 67 q5 -3 10 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" /> : mood === 'think' ? <path d="M46 66 h8" stroke="#fff" strokeWidth="2" strokeLinecap="round" /> : <path d="M44 64 q6 5 12 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />}
+      {sick && (
+        <g>
+          <rect x="54" y="63" width="16" height="3" rx="1.5" fill="#E8EDF7" transform="rotate(18 54 64)" />
+          <circle cx="69" cy="69" r="2.4" fill="#E5484D" />
+          <circle cx="38" cy="62" r="3.4" fill="#9FD3A8" opacity="0.5" />
+        </g>
+      )}
       <ExtraArt e={extra} />
       </motion.g>
       {tired && <path d="M68 28 q4 6 0 8 q-4 -2 0 -8z" fill="#9BB5DA" />}

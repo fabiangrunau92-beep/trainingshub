@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Reorder, useDragControls } from 'framer-motion'
 import { GripVertical, Minus, Plus, RotateCcw } from 'lucide-react'
@@ -18,10 +19,10 @@ function Item({ w }: { w: WidgetItem }) {
       <button type="button" aria-label={`${def.title} verschieben`} onPointerDown={(e) => (tick(), ctrl.start(e))} className="grid h-11 w-9 touch-none place-items-center text-label">
         <GripVertical size={18} />
       </button>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{def.title}</span>
-        <span className="block truncate text-xs text-label">{def.desc}</span>
+      <span className="w-20 shrink-0 overflow-hidden rounded-md border border-line">
+        <Thumb id={w.id} mini />
       </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{def.title}</span>
       <button
         type="button"
         disabled={!canResize}
@@ -69,6 +70,30 @@ const SWITCHES: { k: keyof HomePrefs; t: string; d: string }[] = [
   { k: 'compact', t: 'Kompakt', d: 'weniger Abstand zwischen Kacheln' },
 ]
 
+/** Vorschaubild einer Kachel: echte Kachel verkleinert, erst gerendert wenn sichtbar */
+function Thumb({ id, mini }: { id: WidgetId; mini?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setShow(true), io.disconnect()))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  const C = WIDGETS[id].Comp
+  return (
+    <div ref={ref} className={`pointer-events-none relative overflow-hidden bg-bg/40 ${mini ? 'h-12' : 'h-24'}`} aria-hidden inert>
+      {show && (
+        <div className={`absolute top-0 left-0 origin-top-left ${mini ? 'w-[500%] scale-[0.2]' : 'w-[250%] scale-[0.4]'}`}>
+          <C />
+        </div>
+      )}
+      {!mini && <div className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-card to-transparent" />}
+    </div>
+  )
+}
+
 const CATS: [string, WidgetId[]][] = [
   ['Überblick', ['hero', 'readiness', 'insights', 'tip', 'week', 'lumo', 'phase', 'changes', 'strainChart', 'activities']],
   ['Freie Datenfelder', ['field1', 'field2', 'field3', 'field4']],
@@ -103,13 +128,11 @@ export function HomeEditor() {
                 <p className="label mb-2">{cat}</p>
                 <div className="mb-4 grid grid-cols-2 gap-1.5">
                   {list.map((id) => (
-                    <button key={id} type="button" onClick={() => (tick(), add(id, WIDGETS[id].sizes[0]))} className="flex min-h-14 items-center gap-2 rounded-xl border border-dashed border-line px-2 text-left active:bg-line/60">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rec-green/15 text-rec-green">
-                        <Plus size={15} />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-xs font-semibold">{WIDGETS[id].title}</span>
-                        <span className="block text-[11px] leading-tight text-label">{WIDGETS[id].desc}</span>
+                    <button key={id} type="button" onClick={() => (tick(), add(id, WIDGETS[id].sizes[0]))} className="relative overflow-hidden rounded-xl border border-dashed border-line text-left active:bg-line/60" aria-label={`${WIDGETS[id].title} hinzufügen`}>
+                      <Thumb id={id} />
+                      <span className="flex items-center gap-1.5 px-2 py-1.5">
+                        <Plus size={14} className="shrink-0 text-rec-green" />
+                        <span className="truncate text-xs font-semibold">{WIDGETS[id].title}</span>
                       </span>
                     </button>
                   ))}

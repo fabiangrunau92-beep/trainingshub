@@ -15,6 +15,7 @@ import { MorningBrief } from './components/extras/MorningBrief'
 import { NotifyScheduler } from './components/extras/NotifyScheduler'
 import { AppLock } from './components/extras/AppLock'
 import { useHealthAutoSync } from './native/healthSync'
+import { useLumoBodySync } from './store/lumoStore'
 import { LumoSplash } from './components/lumo/LumoSplash'
 import { initNative } from './native/native'
 import { autoBackup } from './native/backup'
@@ -56,6 +57,7 @@ const INTRO: Partial<Record<TabId, [string, string]>> = {
 export default function App() {
   useWidgetSync()
   useHealthAutoSync()
+  useLumoBodySync()
   const tab = useUi((s) => s.tab)
   const setTab = useUi((s) => s.setTab)
   // Wischgeste links/rechts = Tab wechseln (nicht in Wochenleiste, Diagrammen, Sheets)

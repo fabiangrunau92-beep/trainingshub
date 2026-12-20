@@ -4,6 +4,7 @@ import { useStandings } from '../../api/queries'
 import { tick } from '../../lib/haptics'
 import { EXTRA_LABEL, EXTRA_TIER, WARDROBE, type Extra } from '../../lib/lumoOutfit'
 import { useExtras } from '../../store/extrasStore'
+import { BODY_NAMES, useLumoBodyStore } from '../../store/lumoStore'
 import { geocode } from '../../utils/weather'
 import { LumoFace } from '../lumo/LumoFace'
 
@@ -85,6 +86,34 @@ export function PlaceSearch() {
           Ort entfernen
         </button>
       )}
+    </div>
+  )
+}
+
+/** Lumos Figur: 12 Schritte wie die Ränge, folgt automatisch dem aktuellen Gesamtfitness-Rang */
+export function BodyPicker() {
+  const { stage, now, pick, setPick } = useLumoBodyStore()
+  return (
+    <div className="px-3.5 pt-3">
+      <p className="text-[13px] font-medium">Lumos Figur</p>
+      <p className="mb-2 text-[11.5px] text-label">Wird mit deinem Rang sportlicher und bei weniger Training oder mehr Gewicht wieder runder. Jetzt: {BODY_NAMES[now]}.</p>
+      <div className="flex gap-2 overflow-x-auto pb-1" data-noswipe>
+        {[null, ...BODY_NAMES.map((_, i) => i)].map((i) => {
+          const open = i == null || i <= stage
+          const on = pick === i
+          return (
+            <button key={i ?? 'auto'} type="button" disabled={!open} onClick={() => (tick(), setPick(i))} className={`relative flex w-[76px] shrink-0 flex-col items-center rounded-md border p-1.5 ${on ? 'border-text bg-line' : 'border-line'} ${open ? '' : 'opacity-45'}`} aria-pressed={on}>
+              <LumoFace size={52} stage={i ?? now} lively={false} />
+              <span className="mt-0.5 w-full text-center text-[11px] leading-tight">{i == null ? 'Automatisch' : BODY_NAMES[i]}</span>
+              {!open && (
+                <span className="absolute top-1 right-1 flex items-center gap-0.5 text-[10px] text-label">
+                  <Lock size={10} /> {i + 1}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }

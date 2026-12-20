@@ -12,7 +12,7 @@ import { useHome, type HomePrefs, type WidgetItem } from '../store/homeStore'
 import { useJournal, type JournalEntry } from '../store/journalStore'
 import { useSettings } from '../store/settingsStore'
 import { useExtras } from '../store/extrasStore'
-import { PlaceSearch, Wardrobe } from './extras/ExtrasSettings'
+import { BodyPicker, PlaceSearch, Wardrobe } from './extras/ExtrasSettings'
 import { HealthConnectRow, LockRow, NotifySettings } from './extras/NativeSettings'
 import { WakeSettings } from './SleepPlan'
 import { openUi } from '../native/bus'
@@ -399,6 +399,7 @@ export function SettingsPage() {
                 <p className="text-[11.5px] text-label">Die App legt ihn selbst fest: bei roter Ampel, sehr tiefer Form, niedriger Bereitschaft oder nach 6 Trainingstagen am Stück.</p>
               </div>
               <PlaceSearch />
+              <BodyPicker />
               <div className="px-3.5 pt-3 text-[13px] font-medium">Lumo-Garderobe</div>
               <Wardrobe />
             </Section>
