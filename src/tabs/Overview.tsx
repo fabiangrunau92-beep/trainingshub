@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check, ChevronRight, Maximize2, Minimize2, Palette, Pencil, Plus, X } from 'lucide-react'
+import { Check, ChevronRight, GripVertical, Maximize2, Minimize2, Palette, Pencil, Plus, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { closestCenter, DndContext, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
@@ -24,21 +24,23 @@ function greeting() {
 function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
   const { remove, resize } = useHome()
   const def = WIDGETS[w.id]
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: w.id, disabled: !edit })
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: w.id, disabled: !edit })
   if (!def) return null
   const size = def.sizes.includes(w.size) ? w.size : def.sizes[0]
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 10 : undefined }}
-      className={`relative ${size === 'full' ? 'col-span-2' : 'col-span-1'} ${edit ? 'touch-none' : ''}`}
-      {...(edit ? { ...attributes, ...listeners } : {})}
+      className={`relative ${size === 'full' ? 'col-span-2' : 'col-span-1'}`}
     >
       <div className={edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}>
         <def.Comp />
       </div>
       {edit && (
         <>
+          <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} className="absolute -top-1.5 left-1/2 z-10 grid h-7 w-10 -translate-x-1/2 touch-none place-items-center rounded-full border border-line bg-card text-label" aria-label={`${def.title} verschieben`}>
+            <GripVertical size={14} className="rotate-90" />
+          </button>
           <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => (tick(), remove(w.id))} className="absolute -top-1.5 -left-1.5 z-10 grid h-7 w-7 place-items-center rounded-full border border-line bg-card text-label" aria-label={`${def.title} entfernen`}>
             <X size={14} />
           </button>
@@ -62,7 +64,7 @@ export function Overview() {
   const checkedIn = useJournal((s) => s.entries[isoDay(date)]?.feeling != null)
   const [edit, setEdit] = useState(false)
   const [add, setAdd] = useState(false)
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 8 } }))
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(TouchSensor, { activationConstraint: { distance: 4 } }))
   const onEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
     const from = widgets.findIndex((w) => w.id === active.id)
