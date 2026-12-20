@@ -8,7 +8,7 @@ import { energy, energyParts, fitnessAge, fitnessPoints, lastWeight, vo2Estimate
 import { readiness, type Readiness } from '../utils/readiness'
 import { insights, type Insight } from '../utils/insights'
 import { computeHealthspan, consistencyProxy, MAX_WINDOW, type HealthDay, type HealthspanResult } from '../utils/healthspan'
-import { fetchIntervals, fetchProfile, fetchRoute, IntervalsError, isoDay, putWellness, type SportZones } from './intervals'
+import { fetchIntervals, fetchPowerCurves, fetchProfile, fetchRoute, IntervalsError, isoDay, putWellness, type IntervalsData, type SportZones } from './intervals'
 
 const WEEK = 7 * 86400000
 
@@ -34,10 +34,23 @@ export const persistMaxAge = WEEK
 export function useIntervals() {
   const key = useSettings((s) => s.apiKey)
   const athleteId = useSettings((s) => s.athleteId)
+  const queryKey = ['intervals', athleteId, key.slice(-4)]
   return useQuery({
-    queryKey: ['intervals', athleteId, key.slice(-4)],
-    queryFn: ({ signal }) => fetchIntervals(key, athleteId, signal),
+    queryKey,
+    queryFn: ({ signal }) => fetchIntervals(key, athleteId, signal, queryClient.getQueryData<IntervalsData>(queryKey)),
     enabled: !!key,
+  })
+}
+
+/** Leistungskurven Rad (42 T., 1 J., gesamt) aus Intervals */
+export function usePowerCurves() {
+  const key = useSettings((s) => s.apiKey)
+  const athleteId = useSettings((s) => s.athleteId)
+  return useQuery({
+    queryKey: ['powercurves', athleteId, key.slice(-4)],
+    queryFn: ({ signal }) => fetchPowerCurves(key, athleteId, signal),
+    enabled: !!key,
+    staleTime: 6 * 3600000,
   })
 }
 

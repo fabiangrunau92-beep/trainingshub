@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useDaily } from '../api/queries'
+import { useDaily, useIntervals } from '../api/queries'
 import { analyse, METRICS, periodStat, type MetricId } from '../lib/metricDefs'
 import { useUi, type Period } from '../store/uiStore'
 import { colors } from '../theme/tokens'
@@ -97,7 +97,10 @@ export function AnalysisSheet() {
 function AnalysisBody({ id }: { id: MetricId }) {
   const date = useUi((s) => s.date)
   const [range, setRange] = useState(90)
-  const rows = useDaily(date, range)
+  const { data } = useIntervals()
+  const first = data?.wellness[0]?.date
+  const allDays = first ? Math.max(30, Math.ceil((date.getTime() - Date.parse(first)) / 86400000) + 1) : 365
+  const rows = useDaily(date, range < 0 ? allDays : range)
   const def = METRICS[id]
   const a = analyse(def, rows)
   const f = (v: number) => `${def.fmt(v)}${def.unit ? ' ' + def.unit : ''}`
@@ -106,7 +109,7 @@ function AnalysisBody({ id }: { id: MetricId }) {
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-label">{def.src}</span>
-        <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }]} />
+        <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }]} />
       </div>
       <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r) }))} color={def.color} unit={def.unit} height={150} />
       {a ? (

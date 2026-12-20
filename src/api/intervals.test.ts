@@ -32,3 +32,28 @@ describe('fetchIntervals', () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe('Historie inkrementell', () => {
+  it('erst komplett ab HISTORY_START, dann nur letzte Tage + Cache behalten', async () => {
+    const f = vi.fn(async (url: string) =>
+      url.includes('wellness')
+        ? new Response(JSON.stringify([{ id: '2026-12-18', ctl: 40 }]))
+        : new Response(JSON.stringify([{ id: 2, start_date_local: '2026-12-18T08:00:00', type: 'Ride', moving_time: 3600, icu_training_load: 30 }])),
+    )
+    vi.stubGlobal('fetch', f)
+    const prev = {
+      wellness: [{ date: '2024-03-01', hrv: 50 } as never, { date: '2026-12-18', ctl: 1 } as never],
+      activities: [{ id: '1', date: '2024-03-01', start: '2024-03-01T08:00:00', type: 'Run', durationSec: 1800, load: 20 } as never],
+      fetchedAt: 0,
+      fullAt: Date.now(),
+    }
+    const d = await fetchIntervals('k', '0', undefined, prev)
+    expect(String(f.mock.calls[0][0])).not.toMatch(/oldest=2010/)
+    expect(d.wellness.map((w) => w.date)).toEqual(['2024-03-01', '2026-12-18'])
+    expect(d.wellness[1].ctl).toBe(40)
+    expect(d.activities.map((a) => a.id)).toEqual(['1', '2'])
+    f.mockClear()
+    await fetchIntervals('k', '0', undefined, { ...prev, fullAt: undefined })
+    expect(String(f.mock.calls[0][0])).toMatch(/oldest=2010-01-01/)
+  })
+})

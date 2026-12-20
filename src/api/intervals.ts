@@ -133,16 +133,22 @@ const isoDay = (d: Date) => {
   return z.toISOString().slice(0, 10)
 }
 
-// 180 T. Fitness-Alter (Healthspan), enthält 90 T. Trends + 30 T. Baseline
-export const SYNC_DAYS = 365
+/** komplette Historie: ab diesem Datum einmal laden, danach nur die letzten Tage nachholen */
+export const HISTORY_START = '2010-01-01'
+/** bei jedem Abruf erneut geladene Tage (spät synchronisierte Uhr-Daten, Nachbearbeitung) */
+export const REHISTORY_START = 14
+/** alle 30 Tage einmal komplett neu laden (Änderungen an alten Einheiten) */
+const FULL_EVERY_MS = 30 * 86400000
 
 export interface IntervalsData {
   wellness: WellnessDay[]
   activities: Activity[]
   fetchedAt: number
+  /** Zeitpunkt des letzten Komplettabrufs; fehlt bei alten Caches → Komplettabruf */
+  fullAt?: number
 }
 
-/** SYNC_DAYS Tage Wellness + Aktivitäten parallel laden */
+/** HISTORY_START Tage Wellness + Aktivitäten parallel laden */
 const tSec = (iso: string) => Date.parse(iso + 'Z') / 1000
 /** Informationsgehalt einer Aufnahme (für die Wahl zwischen Duplikaten) */
 const richness = (a: Activity) => (a.load ?? 0) + (a.hrZoneSecs?.length ? 50 : 0) + (a.powerZoneSecs?.length ? 50 : 0) + (a.source === 'GARMIN_CONNECT' ? 5 : 0)
@@ -158,31 +164,44 @@ export function dedupeActivities(list: Activity[]): Activity[] {
   for (const a of acts) {
     const a0 = tSec(a.start)
     const a1 = a0 + (a.durationSec ?? 0)
-    const i = out.findIndex((b) => {
-      if (b.date !== a.date) return false
-      const b0 = tSec(b.start)
-      const b1 = b0 + (b.durationSec ?? 0)
-      const ov = Math.min(a1, b1) - Math.max(a0, b0)
-      return ov > 0.5 * Math.min(a1 - a0, b1 - b0)
-    })
+    let i = -1
+    // sortiert: nur Einträge desselben Tags am Ende prüfen
+    for (let j = out.length - 1; j >= 0 && out[j].date === a.date; j--) {
+      const b0 = tSec(out[j].start)
+      const b1 = b0 + (out[j].durationSec ?? 0)
+      if (Math.min(a1, b1) - Math.max(a0, b0) > 0.5 * Math.min(a1 - a0, b1 - b0)) {
+        i = j
+        break
+      }
+    }
     if (i < 0) out.push(a)
     else if (richness(a) > richness(out[i])) out[i] = a
   }
   return out
 }
 
-export async function fetchIntervals(key: string, athleteId: string, signal?: AbortSignal): Promise<IntervalsData> {
+/**
+ * Komplette Historie laden. Mit `prev` (Cache) nur die letzten REHISTORY_START Tage holen und
+ * einfügen; alle 30 Tage Komplettabruf.
+ */
+export async function fetchIntervals(key: string, athleteId: string, signal?: AbortSignal, prev?: IntervalsData | null): Promise<IntervalsData> {
   const newest = isoDay(new Date())
-  const oldest = isoDay(new Date(Date.now() - SYNC_DAYS * 86400000))
+  const inc = !!prev?.fullAt && Date.now() - prev.fullAt < FULL_EVERY_MS
+  const oldest = inc ? isoDay(new Date(Date.now() - REHISTORY_START * 86400000)) : HISTORY_START
   const q = `oldest=${oldest}&newest=${newest}`
   const [w, a] = await Promise.all([
     get<Raw[]>(key, `athlete/${athleteId}/wellness?${q}`, signal),
     get<Raw[]>(key, `athlete/${athleteId}/activities?${q}`, signal),
   ])
+  const nw = (Array.isArray(w) ? w : []).map(toWellness).filter((x): x is WellnessDay => x != null)
+  const na = (Array.isArray(a) ? a : []).map(toActivity).filter((x): x is Activity => x != null)
+  const keepW = inc && prev ? prev.wellness.filter((x) => x.date < oldest) : []
+  const keepA = inc && prev ? prev.activities.filter((x) => x.date < oldest) : []
   return {
-    wellness: (Array.isArray(w) ? w : []).map(toWellness).filter((x): x is WellnessDay => x != null).sort((x, y) => x.date.localeCompare(y.date)),
-    activities: dedupeActivities((Array.isArray(a) ? a : []).map(toActivity).filter((x): x is Activity => x != null)),
+    wellness: [...keepW, ...nw].sort((x, y) => x.date.localeCompare(y.date)),
+    activities: dedupeActivities([...keepA, ...na]),
     fetchedAt: Date.now(),
+    fullAt: inc && prev ? prev.fullAt : Date.now(),
   }
 }
 
@@ -275,4 +294,36 @@ export async function fetchRoute(key: string, id: string, signal?: AbortSignal):
   const alt = ((altS?.data ?? []) as (number | null)[]).filter((v): v is number => n(v) != null)
   const astep = Math.max(1, Math.floor(alt.length / 200))
   return { pts: pts.filter((_, i) => i % step === 0), alt: alt.filter((_, i) => i % astep === 0) }
+}
+
+/* ----------------------------- Leistungskurve ---------------------------- */
+
+export interface PowerCurve {
+  id: string
+  label: string
+  secs: number[]
+  watts: number[]
+  activityId: string[]
+  /** Intervals' eigenes Modell (CP, W', eFTP), falls vorhanden */
+  cp: number | null
+  wPrime: number | null
+  ftp: number | null
+}
+
+export async function fetchPowerCurves(key: string, athleteId: string, signal?: AbortSignal): Promise<PowerCurve[]> {
+  const r = await get<Raw>(key, `athlete/${athleteId}/power-curves.json?type=Ride&curves=42d,1y,all`, signal)
+  const list = Array.isArray(r?.list) ? (r.list as Raw[]) : []
+  return list.map((c) => {
+    const pm = (Array.isArray(c.powerModels) ? (c.powerModels as Raw[]) : [])[0] ?? {}
+    return {
+      id: s(c.id),
+      label: s(c.label),
+      secs: nums(c.secs) ?? [],
+      watts: nums(c.watts) ?? nums(c.values) ?? [],
+      activityId: Array.isArray(c.activity_id) ? (c.activity_id as unknown[]).map(String) : [],
+      cp: n(pm.criticalPower),
+      wPrime: n(pm.wPrime),
+      ftp: n(pm.ftp),
+    }
+  })
 }

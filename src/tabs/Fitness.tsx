@@ -13,6 +13,7 @@ import { colors } from '../theme/tokens'
 import { sportAdvice, sportStats, SPORT_RE, stepTarget, type Advice, type SportId } from '../utils/sport'
 import { FitnessAge } from './FitnessAge'
 import { Points } from './Points'
+import { PowerCurveCard } from '../components/PowerCurve'
 
 type Sub = 'age' | 'points' | SportId | 'steps'
 const LABEL: Record<Sub, string> = { points: 'Status', age: 'Fitness-Alter', ride: 'Radfahren', run: 'Laufen', steps: 'Schritte', strength: 'Kraft' }
@@ -84,6 +85,7 @@ function SportView({ sport }: { sport: SportId }) {
         {sport !== 'strength' && s.cadence != null && <Kpi k={sport === 'ride' ? 'Ø Trittfrequenz' : 'Ø Schrittfrequenz'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : 'spm'} />}
       </div>
       <AdviceList list={advice} />
+      {sport === 'ride' && <PowerCurveCard weight={b?.weight ?? null} />}
       <Card title="Umfang pro Woche">
         <div className="h-28">
           <ResponsiveContainer>
