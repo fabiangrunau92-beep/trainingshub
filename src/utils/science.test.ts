@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { caffeineAt, carbsPerHour, changes, criticalSpeed, durability, ewmaAcwr, heatPenaltyPct, lastCoffeeBefore } from './science'
+import { autoRest, caffeineAt, carbsPerHour, changes, criticalSpeed, durability, ewmaAcwr, heatPenaltyPct, lastCoffeeBefore } from './science'
 
 describe('science', () => {
   it('EWMA-ACWR: konstante Last ≈ 1, Spitze > 1,3', () => {
@@ -39,5 +39,16 @@ describe('science', () => {
     const c = changes([{ key: 'hrv', label: 'HRV', now: 60, prev: 50, better: 'up' }, { key: 'x', label: 'x', now: 100, prev: 101, better: 'up' }])
     expect(c).toHaveLength(1)
     expect(c[0].good).toBe(true)
+  })
+})
+
+describe('autoRest', () => {
+  it('ruht nach 6 Tagen am Stück', () => {
+    expect(autoRest({ daily: [0, 50, 50, 50, 50, 50, 50, 0], zone: 'sweet', tsb: 0, readiness: 70 }).rest).toBe(true)
+    expect(autoRest({ daily: [0, 0, 50, 50, 50, 50, 50, 0], zone: 'sweet', tsb: 0, readiness: 70 }).rest).toBe(false)
+  })
+  it('ruht bei roter Ampel oder tiefer Form', () => {
+    expect(autoRest({ daily: [], zone: 'danger', tsb: 0, readiness: 80 }).rest).toBe(true)
+    expect(autoRest({ daily: [], zone: 'sweet', tsb: -35, readiness: 80 }).rest).toBe(true)
   })
 })

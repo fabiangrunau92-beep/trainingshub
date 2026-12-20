@@ -158,3 +158,21 @@ export function changes(defs: { key: string; label: string; now: number | null; 
   }
   return out.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))
 }
+
+/**
+ * Automatischer Ruhetag (kein fester Wochentag, passt zu Schichtdienst).
+ * Ruhe, wenn eins zutrifft:
+ * - Belastungsampel rot: EWMA-ACWR > 1,5 (Gabbett 2016, Br J Sports Med 50:273)
+ * - Form (TSB) < −30: Hochrisiko-Bereich nach Coggan/Allen (Training and Racing with a Power Meter)
+ * - Bereitschaft sehr niedrig (< 33 bzw. Stufe „Ruhe“)
+ * - ≥ 6 Trainingstage am Stück: mind. 1 Ruhetag je Woche (Meeusen et al. 2013, ECSS/ACSM-Konsens Übertraining)
+ */
+export function autoRest(o: { daily: number[]; zone: AcwrZone | null; tsb: number | null; readiness: number | null; level?: string | null }): { rest: boolean; why: string; streak: number } {
+  let streak = 0
+  for (let i = o.daily.length - 2; i >= 0 && o.daily[i] > 0; i--) streak++
+  if (o.zone === 'danger') return { rest: true, why: 'Belastungsampel rot: Die Last ist zuletzt deutlich schneller gestiegen als gewohnt.', streak }
+  if (o.tsb != null && o.tsb < -30) return { rest: true, why: `Form bei ${Math.round(o.tsb)}: Die Ermüdung ist sehr hoch.`, streak }
+  if (o.level === 'rest' || (o.readiness != null && o.readiness < 33)) return { rest: true, why: 'Bereitschaft sehr niedrig: Dein Körper braucht heute Erholung.', streak }
+  if (streak >= 6) return { rest: true, why: `${streak} Trainingstage am Stück: Ein Ruhetag pro Woche schützt vor Übertraining.`, streak }
+  return { rest: false, why: '', streak }
+}

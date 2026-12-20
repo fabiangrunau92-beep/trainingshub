@@ -529,7 +529,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   records: { title: 'Höchste Form', desc: 'Allzeit-Bestwert', sizes: ['half', 'full'], Comp: PeakTile },
   suggest: { title: 'Trainingsvorschlag', desc: 'passend zur Erholung, auf Tipp in Intervals', sizes: ['full'], Comp: () => <SuggestionCard /> },
   weather: { title: 'Wetter-Fenster', desc: 'beste Trainingszeit heute/morgen', sizes: ['full', 'half'], Comp: WeatherLine },
-  sabbath: { title: 'Ruhetag', desc: 'Segen statt Zahlen am Ruhetag', sizes: ['full'], Comp: SabbathCard },
+  sabbath: { title: 'Ruhetag', desc: 'erscheint, wenn die App heute Ruhe empfiehlt', sizes: ['full'], Comp: SabbathCard },
   review: { title: 'Jahresrückblick', desc: 'erscheint vom 20.12. bis 7.1.', sizes: ['full'], Comp: () => <YearReviewButton banner /> },
   challenges: { title: 'Herausforderungen', desc: 'laufende Challenges', sizes: ['full'], Comp: ChallengesHome },
   phase: { title: 'Phase', desc: 'krank, verletzt, Urlaub … mit Lumo', sizes: ['full'], Comp: PhaseCard },

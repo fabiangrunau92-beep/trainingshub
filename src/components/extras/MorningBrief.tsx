@@ -13,7 +13,7 @@ import { LumoFace } from '../lumo/LumoFace'
 import { useLumo } from '../lumo/useLumo'
 import { Sheet } from '../Sheet'
 import { SuggestionCard } from './SuggestionCard'
-import { useWeather } from './hooks'
+import { useAutoRest, useWeather } from './hooks'
 
 const hm = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
 
@@ -33,11 +33,11 @@ export function WeatherLine() {
   )
 }
 
-/** Ruhetag-Karte (Sabbat-Modus): Segen statt Zahlen */
+/** Ruhetag-Karte: erscheint, wenn die App heute Ruhe empfiehlt */
 export function SabbathCard() {
-  const restDay = useExtras((s) => s.restDay)
   const [now] = useState(() => new Date())
-  if (restDay == null || now.getDay() !== restDay) return null
+  const auto = useAutoRest(now)
+  if (!auto?.rest) return null
   const evening = now.getHours() >= 17
   return (
     <div className="card relative overflow-hidden p-4" style={{ background: 'linear-gradient(135deg, #E3B05F26, transparent 60%), var(--color-card)' }}>
@@ -45,6 +45,7 @@ export function SabbathCard() {
         Ruhetag
       </p>
       <p className="mt-1 text-lg font-bold">Heute darfst du ruhen.</p>
+      <p className="mt-1 text-sm text-label">{auto.why}</p>
       <p className="mt-2 font-serif text-[14px] leading-snug italic text-text/90">{(evening ? EVENING : MORNING).split('. ').slice(0, 2).join('. ')}.</p>
       <p className="mt-1 text-xs text-label">Luthers {evening ? 'Abend' : 'Morgen'}segen</p>
     </div>

@@ -4,13 +4,14 @@ import { useBody, useDayMetrics, useIntervals, useReadiness, useStandings, useSe
 import { useLumo } from '../components/lumo/useLumo'
 import type { Domain } from '../utils/leagues'
 import { PINK, useTonight } from '../lib/useTonight'
-import { verseFor } from '../lib/verses'
-import { useFaith } from '../store/faithStore'
 import { useSettings } from '../store/settingsStore'
 import { records } from '../utils/records'
 import { deltaIfBed, toClock } from '../utils/sleepPlan'
 import type { WidgetData, WLeague } from './catalog'
 import { useAcwr } from '../components/extras/smartHooks'
+import { useAutoRest, useSuggestion } from '../components/extras/hooks'
+
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 
 const avg = (v: (number | null)[]) => {
   const l = v.filter((x): x is number => x != null)
@@ -27,11 +28,11 @@ export function useWidgetData(): WidgetData | null {
   const rd = useReadiness(date)
   const st = useStandings(date)
   const lumo = useLumo('home')
-  const faith = useSettings((x) => x.verses)
   const s7 = useSeries(date, 7)
   const w = useWellnessDay(date)
   const t = useTonight()
-  const thanks = useFaith((s) => s.thanks)
+  const sug = useSuggestion(date)
+  const rest = useAutoRest(date)
   const stepGoal = useSettings((s) => s.manual.stepGoal) ?? 10000
   const acwr = useAcwr()
   return useMemo(() => {
@@ -54,7 +55,6 @@ export function useWidgetData(): WidgetData | null {
       bed = { bed: toClock(t.b.bedMin), wake: toClock(t.b.wakeMin), free: t.b.free, cells, mark: bm >= 1200 && bm <= 1500 ? (bm - 1200) / 300 : null }
     }
     const ctl = data.wellness.filter((x) => x.date <= day).slice(-42).map((x) => x.ctl)
-    const lastThanks = [...thanks].reverse().find((x) => x.date === day)?.t ?? null
     return {
       date: day,
       acwr: acwr ? { ratio: acwr.ratio, zone: acwr.zone } : null,
@@ -68,12 +68,14 @@ export function useWidgetData(): WidgetData | null {
       steps: w?.steps ?? null,
       stepGoal,
       leagues,
-      lumo: lumo ? { t: faith ? lumo.wisdom.t : lumo.analysis, ref: faith ? lumo.wisdom.ref : undefined, analysis: faith ? lumo.analysis : '', happy: lumo.mood === 'happy' || lumo.mood === 'cheer' } : null,
+      lumo: lumo ? { t: lumo.analysis, analysis: lumo.analysis, happy: lumo.mood === 'happy' || lumo.mood === 'cheer' } : null,
       records: records(data.activities, data.wellness),
       bank: t?.bank ?? null,
       bed,
-      verse: verseFor(day, m?.recovery ?? null),
-      thanks: lastThanks,
+      time: `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`,
+      days: Array.from({ length: 7 }, (_, i) => WD[(date.getDay() + 1 + i) % 7]),
+      plan: sug ? { title: sug.title, minutes: sug.minutes, rest: sug.kind === 'rest' || !!rest?.rest, why: rest?.rest ? rest.why : sug.why, intensity: sug.intensity } : null,
+      sleep7: s7.map((x) => (x.sleepSecs != null ? x.sleepSecs / 3600 : null)),
       hrv7: s7.map((x) => x.hrv),
       rhr7: s7.map((x) => x.restingHR),
       strain7: s7.map((x) => x.strain),
@@ -81,5 +83,5 @@ export function useWidgetData(): WidgetData | null {
       ctl42: ctl,
       week: { rec: avg(wk.map((x) => x.recovery)), strain: wk.reduce((a, x) => a + x.strain, 0), sleepH: avg(wk.map((x) => (x.sleepSecs != null ? x.sleepSecs / 3600 : null))), active: wk.filter((x) => x.strain > 0).length },
     }
-  }, [data, day, date, m, body, rd, st, lumo, faith, s7, w, t, thanks, stepGoal, acwr])
+  }, [data, day, date, m, body, rd, st, lumo, s7, w, t, sug, rest, stepGoal, acwr])
 }

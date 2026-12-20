@@ -9,6 +9,7 @@ import { useNotify } from '../../store/notifyStore'
 import { useSettings } from '../../store/settingsStore'
 import { CHALLENGES, evalChallenge } from '../../utils/challenges'
 import { bedtime, toClock, toMin } from '../../utils/sleepPlan'
+import { useAutoRest } from './hooks'
 
 const at = (base: Date, dayOffset: number, min: number) => {
   const d = new Date(base)
@@ -30,10 +31,11 @@ export function NotifyScheduler() {
   const key = useSettings((s) => s.apiKey)
   const athlete = useSettings((s) => s.athleteId)
   const sleepGoal = useSettings((s) => s.manual.sleepGoalH) ?? 8
-  const { restDay, challenges, goals, phase } = useExtras()
+  const { challenges, goals, phase } = useExtras()
   const { data } = useIntervals()
   const [now] = useMemo(() => [new Date()], [])
   const rows = useDaily(now, 45)
+  const auto = useAutoRest(now)
   const plan = useMemo<Planned[]>(() => {
     if (!n.on || !t) return []
     const out: Planned[] = []
@@ -51,7 +53,7 @@ export function NotifyScheduler() {
         out.push({ id: 200 + d, at: at(now, m < 720 ? d + 1 : d, m), title: `In ${n.bedLead} min ins Bett`, body: `Ideal um ${toClock(b.bedMin)}${b.paybackMin > 0 ? ` – baut ${b.paybackMin} min Schlafschuld ab` : ''}. Aufstehen ${toClock(b.wakeMin)}.`, channel: CH.sleep, url: 'fitnesshub://tab/sleep', action: 'snooze' })
       }
       // Ruhetag
-      if (n.kinds.restday && restDay != null && wd === restDay) out.push({ id: 500 + d, at: at(now, d, (usual ?? 480) + 30), title: 'Ruhetag', body: 'Heute darfst du ruhen. Der Herr segne dich und behüte dich.', channel: CH.info, url: 'fitnesshub://open/morning' })
+      if (n.kinds.restday && d === 0 && auto?.rest) out.push({ id: 500 + d, at: at(now, d, (usual ?? 480) + 30), title: 'Ruhetag', body: `Heute darfst du ruhen. ${auto?.why ?? ''}`, channel: CH.info, url: 'fitnesshub://open/morning' })
       // Herausforderungen 18 Uhr
       if (n.kinds.challenge && d === 0 && data) {
         const today = isoDay(now)
@@ -82,7 +84,7 @@ export function NotifyScheduler() {
       if (weeks > 0) out.push({ id: 800, at: at(now, off, 7 * 60 + 30), title: g.name, body: `Noch ${weeks} Wochen. Tippe für dein Soll dieser Woche.`, channel: CH.train, url: 'fitnesshub://open/goals' })
     }
     return out.filter((x) => x.channel === CH.sleep || !quiet(x.at.getHours() * 60 + x.at.getMinutes(), n.quietFrom, n.quietTo))
-  }, [n, t, wake, restDay, challenges, goals, phase, data, rows, now, sleepGoal])
+  }, [n, t, wake, auto, challenges, goals, phase, data, rows, now, sleepGoal])
 
   useEffect(() => {
     if (!isNative()) return

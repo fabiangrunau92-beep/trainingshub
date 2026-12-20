@@ -7,8 +7,7 @@ import type { DayMetrics } from '../utils/biometricsEngine'
 import { DOMAIN_LABEL, LEAGUE_COLORS, type Domain } from '../utils/leagues'
 import type { Records } from '../utils/records'
 import type { SleepBank } from '../utils/sleepBank'
-import type { Verse } from '../lib/verses'
-import type { Art, Spec, WSize } from './render'
+import type { Spec, Stat, WSize } from './render'
 
 export interface WLeague {
   name: string
@@ -39,8 +38,12 @@ export interface WidgetData {
   records: Records | null
   bank: SleepBank | null
   bed: { bed: string; wake: string; free: boolean; cells: string[]; mark: number | null } | null
-  verse: Verse
-  thanks: string | null
+  /** Uhrzeit der Aktualisierung HH:MM */
+  time: string
+  /** Wochentags-Kürzel der letzten 7 Tage (heute zuletzt) */
+  days: string[]
+  plan: { title: string; minutes: number; rest: boolean; why: string; intensity: string } | null
+  sleep7: (number | null)[]
   hrv7: (number | null)[]
   rhr7: (number | null)[]
   strain7: number[]
@@ -54,19 +57,19 @@ const recCol = (p: number | null) => (p == null ? '#9AA2AE' : p >= 67 ? C.green 
 const r0 = (v: number | null | undefined) => (v == null ? '–' : String(Math.round(v)))
 const d1 = (v: number) => v.toFixed(1).replace('.', ',')
 const hm = (h: number | null) => (h == null ? '–' : `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`)
-const zoneTxt = (l: WLeague) => (l.zone === 'up' ? 'Nächste Stufe nah' : l.zone === 'down' ? 'Stufe wackelt' : `${l.inLeague.toFixed(1).replace('.', ',')}/10 in Stufe`)
 const sgn = (v: number | null) => (v == null || Math.abs(v) < 0.1 ? '' : `${v > 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(1).replace('.', ',')}`)
 const leagueSpec = (d: WidgetData, k: Domain): Spec => {
   const l = d.leagues[k]
+  const col = LEAGUE_COLORS[l?.tier ?? 0]
   return {
-    accent: LEAGUE_COLORS[l?.tier ?? 0],
-    label: `Rang · ${DOMAIN_LABEL[k]}`,
-    art: 'shield',
-    artN: l ? l.tier % 3 : 0,
+    accent: col,
+    label: `Rang ${DOMAIN_LABEL[k]}`,
+    time: d.time,
     big: l ? String(Math.round(l.score)) : '–',
-    sub: l?.name ?? 'keine Daten',
-    sub2: l ? [sgn(l.delta), zoneTxt(l)].filter(Boolean).join(' · ') : undefined,
-    bar: l ? { p: l.inLeague / 10, color: LEAGUE_COLORS[l.tier] } : undefined,
+    unit: 'Punkte',
+    status: l ? { t: l.name, color: col } : undefined,
+    insight: l ? [sgn(l.delta) ? `${sgn(l.delta)} in 7 Tagen` : '', l.zone === 'up' ? 'Die nächste Stufe ist nah.' : l.zone === 'down' ? 'Achtung, die Stufe wackelt.' : `${l.inLeague.toFixed(1).replace('.', ',')} von 10 in dieser Stufe.`].filter(Boolean).join(' · ') : 'Noch keine Daten',
+    bar: l ? { p: l.inLeague / 10, color: col, left: 'Stufe', right: 'nächste' } : undefined,
   }
 }
 const LEAGUE_DOMAINS: Domain[] = ['run', 'ride', 'training', 'recovery', 'sleep']
@@ -74,209 +77,224 @@ const LEAGUE_DOMAINS: Domain[] = ['run', 'ride', 'training', 'recovery', 'sleep'
 export interface Kind {
   id: string
   title: string
-  group: 'Körper' | 'Schlaf' | 'Training' | 'Glaube' | 'Kombi'
+  group: 'Heute' | 'Körper' | 'Schlaf' | 'Training' | 'Rang'
   sizes: WSize[]
   build: (d: WidgetData, size: WSize) => Spec
 }
 
 const ACWR_C = { low: '#8E9AB3', sweet: '#4CC38A', high: '#E3B05F', danger: '#E5484D' }
-const ACWR_T = { low: 'unterfordert', sweet: 'optimal', high: 'erhöht', danger: 'Verletzungsgefahr' }
+const ACWR_T = { low: 'Unterfordert', sweet: 'Optimal', high: 'Erhöht', danger: 'Verletzungsgefahr' }
+const ACWR_TIP = {
+  low: 'Last liegt unter deinem Gewohnten. Du kannst steigern.',
+  sweet: 'Last passt zu deinem Training. So weitermachen.',
+  high: 'Last steigt schnell. Heute eher locker bleiben.',
+  danger: 'Last ist viel zu schnell gestiegen. Heute Ruhe.',
+}
+const REC_T = (p: number | null) => (p == null ? 'Keine Daten' : p >= 67 ? 'Grün' : p >= 34 ? 'Gelb' : 'Rot')
+const REC_TIP = (p: number | null) => (p == null ? 'Noch keine Erholungsdaten für heute.' : p >= 67 ? 'Gut erholt. Heute geht auch etwas Intensives.' : p >= 34 ? 'Mittel erholt. Lieber locker oder moderat trainieren.' : 'Wenig erholt. Heute Erholung vor Leistung.')
+const hrvT = (d: WidgetData) => (d.m?.hrvTrend ? (d.m.hrvTrend.status === 'below' ? { t: 'unter Normal', color: C.red } : d.m.hrvTrend.status === 'above' ? { t: 'über Normal', color: C.green } : { t: 'im Normalbereich', color: C.green }) : undefined)
+const sleepH = (d: WidgetData) => (d.m?.sleepSecs != null ? d.m.sleepSecs / 3600 : null)
+const avgN = (v: (number | null)[]) => {
+  const l = v.filter((x): x is number => x != null)
+  return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null
+}
+const recRing = (d: WidgetData) => ({ p: d.m?.recovery != null ? d.m.recovery / 100 : null, color: recCol(d.m?.recovery ?? null), text: d.m?.recovery != null ? `${Math.round(d.m.recovery)}%` : '–', label: 'Erholung' })
+const planTxt = (d: WidgetData) => (d.plan ? (d.plan.rest ? `Ruhetag. ${d.plan.why}` : `Vorschlag: ${d.plan.title}${d.plan.minutes ? `, ${d.plan.minutes} min` : ''} (${d.plan.intensity}).`) : REC_TIP(d.m?.recovery ?? null))
+const coreStats = (d: WidgetData): Stat[] => [
+  { k: 'Schlaf', v: sleepH(d) != null ? `${hm(sleepH(d))} h` : '–', color: C.sleep, p: d.m?.sleepPct != null ? d.m.sleepPct / 100 : undefined },
+  { k: 'HRV', v: d.m?.hrv != null ? `${r0(d.m.hrv)} ms` : '–', color: hrvT(d)?.color ?? C.green },
+  { k: 'Ruhepuls', v: d.m?.restingHR != null ? `${r0(d.m.restingHR)} bpm` : '–', color: C.red },
+  { k: 'Ins Bett', v: d.bed?.bed ?? '–', color: C.violet },
+]
 
 export const KINDS: Kind[] = [
   {
-    id: 'acwr', title: 'Belastungsampel', group: 'Training', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: d.acwr ? ACWR_C[d.acwr.zone] : '#9AA2AE', label: 'Belastungsampel', big: d.acwr ? d1(d.acwr.ratio) : '–', sub: d.acwr ? ACWR_T[d.acwr.zone] : '28 Tage nötig', sub2: 'akut : chronisch', bar: d.acwr ? { p: Math.min(1, d.acwr.ratio / 2), color: ACWR_C[d.acwr.zone] } : undefined }),
-  },
-  {
-    id: 'face', title: 'Ziffernblatt · alles auf einen Blick', group: 'Kombi', sizes: ['medium', 'large'],
-    build: (d) => ({
-      accent: recCol(d.m?.recovery ?? null), label: 'Auf einen Blick', bg: 'glow',
-      rows: [
-        ['Erholung', d.m?.recovery != null ? `${Math.round(d.m.recovery)} %` : '–'],
-        ['HRV · Ruhepuls', `${r0(d.m?.hrv)} ms · ${r0(d.m?.restingHR)}`],
-        ['Schlaf', d.m?.sleepSecs != null ? `${Math.floor(d.m.sleepSecs / 3600)}:${String(Math.round((d.m.sleepSecs % 3600) / 60)).padStart(2, '0')} h` : '–'],
-        ['Strain', d.m ? d1(d.m.strain) : '–'],
-        ['Ampel', d.acwr ? `${d1(d.acwr.ratio)} · ${ACWR_T[d.acwr.zone]}` : '–'],
-        ['Ins Bett', d.bed?.bed ?? '–'],
-        ['Rang', d.leagues.fitness?.name ?? '–'],
-      ],
-    }),
-  },
-  {
-    id: 'rings', title: 'Drei Ringe', group: 'Kombi', sizes: ['medium', 'large', 'small'],
-    build: (d) => ({
-      accent: C.sleep, label: 'Heute', bg: 'glow',
-      rings: [
-        { p: d.m?.sleepPct != null ? d.m.sleepPct / 100 : null, color: C.sleep, text: d.m?.sleepPct != null ? `${d.m.sleepPct}%` : '–', label: 'Schlaf' },
-        { p: d.m?.recovery != null ? d.m.recovery / 100 : null, color: recCol(d.m?.recovery ?? null), text: d.m?.recovery != null ? `${Math.round(d.m.recovery)}%` : '–', label: 'Erholung' },
-        { p: d.m ? d.m.strain / 21 : null, color: C.blue, text: d.m ? d1(d.m.strain) : '–', label: 'Strain' },
-      ],
-      rows: [['Bereitschaft', d.readiness ? `${d.readiness.score} · ${LEVEL_LABEL[d.readiness.level]}` : '–'], ['Ins Bett', d.bed?.bed ?? '–'], ['Energie', d.energy != null ? `${Math.round(d.energy)} %` : '–']],
-      quote: { t: d.verse.t, ref: d.verse.ref },
+    id: 'today', title: 'Heute: Erholung und Vorschlag', group: 'Heute', sizes: ['small', 'medium', 'large'],
+    build: (d, s) => ({
+      accent: recCol(d.m?.recovery ?? null), label: 'Heute', time: d.time, bg: 'glow',
+      ring: recRing(d),
+      status: d.plan?.rest ? { t: 'Ruhetag', color: C.gold } : { t: REC_T(d.m?.recovery ?? null), color: recCol(d.m?.recovery ?? null) },
+      insight: s === 'small' ? (d.plan ? (d.plan.rest ? 'Heute Ruhetag' : d.plan.title) : undefined) : planTxt(d),
+      stats: coreStats(d),
+      chart: s === 'large' ? { v: d.rec7, color: C.green, kind: 'bars', labels: d.days, colors: d.rec7.map((x) => (x == null ? null : recCol(x))), fmt: (n) => `${Math.round(n)}%` } : undefined,
     }),
   },
   {
     id: 'recovery', title: 'Erholung', group: 'Körper', sizes: ['small', 'medium', 'large'],
-    build: (d, s) => ({
-      accent: recCol(d.m?.recovery ?? null), label: 'Erholung',
-      ...(s === 'small' ? { rings: [{ p: d.m?.recovery != null ? d.m.recovery / 100 : null, color: recCol(d.m?.recovery ?? null), text: d.m?.recovery != null ? `${Math.round(d.m.recovery)}%` : '–' }], sub: `HRV ${r0(d.m?.hrv)} · RHR ${r0(d.m?.restingHR)}` } : { big: d.m?.recovery != null ? `${Math.round(d.m.recovery)}%` : '–', sub: `HRV ${r0(d.m?.hrv)} ms · Ruhepuls ${r0(d.m?.restingHR)}`, spark: { v: d.rec7, color: recCol(d.m?.recovery ?? null) }, art: 'heart' as Art }),
+    build: (d) => ({
+      accent: recCol(d.m?.recovery ?? null), label: 'Erholung', time: d.time,
+      ring: { ...recRing(d), label: undefined },
+      status: { t: REC_T(d.m?.recovery ?? null), color: recCol(d.m?.recovery ?? null) },
+      insight: REC_TIP(d.m?.recovery ?? null),
+      stats: [
+        { k: 'HRV', v: d.m?.hrv != null ? `${r0(d.m.hrv)} ms` : '–', color: hrvT(d)?.color },
+        { k: 'Ruhepuls', v: d.m?.restingHR != null ? `${r0(d.m.restingHR)} bpm` : '–', color: C.red },
+        { k: 'Schlaf', v: sleepH(d) != null ? `${hm(sleepH(d))} h` : '–', color: C.sleep },
+        { k: 'Ø 7 Tage', v: avgN(d.rec7) != null ? `${Math.round(avgN(d.rec7)!)} %` : '–', color: C.cyan },
+      ],
+      chart: { v: d.rec7, color: C.green, kind: 'bars', labels: d.days, colors: d.rec7.map((x) => (x == null ? null : recCol(x))), fmt: (n) => `${Math.round(n)}%` },
     }),
   },
   {
-    id: 'readiness', title: 'Trainingsbereitschaft', group: 'Training', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: d.readiness ? (d.readiness.level === 'high' ? C.green : d.readiness.level === 'normal' ? C.cyan : d.readiness.level === 'reduced' ? C.yellow : C.red) : '#9AA2AE', label: 'Bereitschaft', big: r0(d.readiness?.score), sub: d.readiness ? LEVEL_LABEL[d.readiness.level] : 'keine Daten', bar: d.readiness ? { p: d.readiness.score / 100, color: d.readiness.score >= 67 ? C.green : C.yellow } : undefined }),
+    id: 'acwr', title: 'Belastungsampel', group: 'Training', sizes: ['small', 'medium', 'large'],
+    build: (d) => ({
+      accent: d.acwr ? ACWR_C[d.acwr.zone] : '#9AA2AE', label: 'Belastungsampel', time: d.time,
+      big: d.acwr ? d1(d.acwr.ratio) : '–',
+      status: d.acwr ? { t: ACWR_T[d.acwr.zone], color: ACWR_C[d.acwr.zone] } : undefined,
+      insight: d.acwr ? ACWR_TIP[d.acwr.zone] : 'Braucht 28 Tage Trainingsdaten.',
+      bar: d.acwr ? { p: Math.min(1, d.acwr.ratio / 2), color: ACWR_C[d.acwr.zone], marks: [0.4, 0.65, 0.75], left: 'locker', right: 'zu viel' } : undefined,
+      chart: { v: d.strain7, color: C.blue, kind: 'bars', labels: d.days, fmt: (n) => d1(n) },
+      stats: [
+        { k: 'Strain heute', v: d.m ? d1(d.m.strain) : '–', color: C.blue },
+        { k: 'Strain 7 Tage', v: d1(d.strain7.reduce((a, b) => a + b, 0)), color: C.cyan },
+      ],
+    }),
   },
   {
-    id: 'hrv', title: 'HRV-Trend', group: 'Körper', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: C.green, label: 'HRV', big: r0(d.m?.hrv), unit: 'ms', spark: { v: d.hrv7, color: C.green }, sub: d.m?.hrvTrend ? (d.m.hrvTrend.status === 'below' ? 'unter Normalbereich' : d.m.hrvTrend.status === 'above' ? 'über Normalbereich' : 'im Normalbereich') : undefined }),
-  },
-  {
-    id: 'rhr', title: 'Ruhepuls', group: 'Körper', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: C.red, label: 'Ruhepuls', big: r0(d.m?.restingHR), unit: 'bpm', spark: { v: d.rhr7, color: C.red } }),
-  },
-  {
-    id: 'energy', title: 'Energie-Akku', group: 'Körper', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: d.energy != null && d.energy < 30 ? C.red : C.green, label: 'Energie', big: d.energy != null ? `${Math.round(d.energy)}%` : '–', art: 'battery', artN: d.energy ?? 0, bar: d.energy != null ? { p: d.energy / 100, color: d.energy < 30 ? C.red : C.green } : undefined }),
-  },
-  {
-    id: 'strain', title: 'Strain heute', group: 'Training', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: C.blue, label: 'Strain', big: d.m ? d1(d.m.strain) : '–', sub: '7 Tage', spark: { v: d.strain7, color: C.blue }, art: 'flame' }),
-  },
-  {
-    id: 'sleep', title: 'Schlaf letzte Nacht', group: 'Schlaf', sizes: ['small', 'medium'],
-    build: (d, s) => ({ accent: C.sleep, label: 'Schlaf', bg: 'night', ...(s === 'small' ? { rings: [{ p: d.m?.sleepPct != null ? d.m.sleepPct / 100 : null, color: C.sleep, text: d.m?.sleepPct != null ? `${d.m.sleepPct}%` : '–' }], sub: `${hm(d.m?.sleepSecs != null ? d.m.sleepSecs / 3600 : null)} h geschlafen` } : { big: hm(d.m?.sleepSecs != null ? d.m.sleepSecs / 3600 : null), unit: 'h', sub: d.m?.sleepPct != null ? `${d.m.sleepPct} % vom Bedarf` : undefined, art: 'moon' as Art }) }),
+    id: 'sleep', title: 'Schlaf letzte Nacht', group: 'Schlaf', sizes: ['small', 'medium', 'large'],
+    build: (d) => ({
+      accent: C.sleep, label: 'Schlaf', time: d.time, bg: 'night',
+      ring: { p: d.m?.sleepPct != null ? d.m.sleepPct / 100 : null, color: C.sleep, text: sleepH(d) != null ? hm(sleepH(d)) : '–', label: d.m?.sleepPct != null ? `${d.m.sleepPct} %` : undefined },
+      status: d.m?.sleepPct != null ? { t: d.m.sleepPct >= 90 ? 'Bedarf gedeckt' : d.m.sleepPct >= 70 ? 'Etwas zu wenig' : 'Zu wenig', color: d.m.sleepPct >= 90 ? C.green : d.m.sleepPct >= 70 ? C.yellow : C.pink } : undefined,
+      insight: d.bed ? `Heute ${d.bed.bed} ins Bett, dann ${d.bed.free ? 'ausschlafen bis' : 'Wecker'} ${d.bed.wake}.` : undefined,
+      stats: [
+        { k: 'Schlafkonto', v: d.bank ? `${d.bank.balanceH < -0.1 ? '−' : '+'}${hm(Math.abs(d.bank.balanceH))} h` : '–', color: (d.bank?.balanceH ?? 0) < -1 ? C.pink : C.green },
+        { k: 'Ø 7 Nächte', v: avgN(d.sleep7) != null ? `${hm(avgN(d.sleep7))} h` : '–', color: C.sleep },
+      ],
+      chart: { v: d.sleep7, color: C.sleep, kind: 'bars', labels: d.days, fmt: (n) => hm(n) },
+    }),
   },
   {
     id: 'sleepPlan', title: 'Schlafplan heute', group: 'Schlaf', sizes: ['small', 'medium', 'large'],
-    build: (d) => ({ accent: C.sleep, label: 'Ins Bett um', bg: 'night', big: d.bed?.bed ?? '–', sub: d.bed ? (d.bed.free ? `morgen frei · bis ${d.bed.wake}` : `Wecker ${d.bed.wake}`) : undefined, timeline: d.bed ? { cells: d.bed.cells, mark: d.bed.mark ?? undefined, ticks: ['20', '21', '22', '23', '0', '1'] } : undefined, art: 'moon' }),
-  },
-  {
-    id: 'sleepBank', title: 'Schlafkonto', group: 'Schlaf', sizes: ['small', 'medium'],
     build: (d) => {
       const b = d.bank?.balanceH ?? 0
-      return { accent: b < -1 ? C.pink : C.green, label: 'Schlafkonto', bg: 'night', big: `${b > 0 ? '+' : b < 0 ? '−' : ''}${hm(Math.abs(b))}`, unit: 'h', sub: b < -0.1 ? `Schuld · ${d.bank?.level}` : 'ausgeglichen', sub2: d.bank && d.bank.payback ? `~${d.bank.payback} Nächte à +1 h` : undefined }
+      return {
+        accent: C.sleep, label: 'Ins Bett um', time: d.time, bg: 'night',
+        big: d.bed?.bed ?? '–',
+        status: d.bed ? { t: d.bed.free ? `frei bis ${d.bed.wake}` : `Wecker ${d.bed.wake}`, color: C.sleep } : undefined,
+        insight: b < -0.5 ? `Schlafschuld ${hm(-b)} h: jede frühere Viertelstunde hilft.` : 'Schlafkonto ausgeglichen. Grün = genug Schlaf bis zum Wecker.',
+        timeline: d.bed ? { cells: d.bed.cells, mark: d.bed.mark ?? undefined, ticks: ['20', '21', '22', '23', '0', '1'] } : undefined,
+        stats: [
+          { k: 'Schlafkonto', v: d.bank ? `${b < -0.1 ? '−' : '+'}${hm(Math.abs(b))} h` : '–', color: b < -1 ? C.pink : C.green },
+          { k: 'Letzte Nacht', v: sleepH(d) != null ? `${hm(sleepH(d))} h` : '–', color: C.sleep },
+          { k: 'Ø 7 Nächte', v: avgN(d.sleep7) != null ? `${hm(avgN(d.sleep7))} h` : '–', color: C.violet },
+        ],
+      }
     },
   },
   {
-    id: 'points', title: 'Fitnesspunkte', group: 'Training', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: C.blue, label: 'Fitness', big: d.points ? d1(d.points.points) : '–', sub: d.points?.week != null ? `${d.points.week >= 0 ? '+' : '−'}${d1(Math.abs(d.points.week))} in 7 Tagen` : undefined, spark: { v: d.ctl42, color: C.blue }, art: 'mountain' }),
-  },
-  {
-    id: 'league', title: 'Rang · Gesamtfitness', group: 'Training', sizes: ['small', 'medium'],
-    build: (d) => leagueSpec(d, 'fitness'),
-  },
-  {
-    id: 'league-run', title: 'Rang · Laufen', group: 'Training', sizes: ['small', 'medium'],
-    build: (d) => leagueSpec(d, 'run'),
-  },
-  {
-    id: 'league-ride', title: 'Rang · Radfahren', group: 'Training', sizes: ['small', 'medium'],
-    build: (d) => leagueSpec(d, 'ride'),
-  },
-  {
-    id: 'league-training', title: 'Rang · Trainingssteuerung', group: 'Training', sizes: ['small', 'medium'],
-    build: (d) => leagueSpec(d, 'training'),
-  },
-  {
-    id: 'league-recovery', title: 'Rang · Erholung', group: 'Körper', sizes: ['small', 'medium'],
-    build: (d) => leagueSpec(d, 'recovery'),
-  },
-  {
-    id: 'league-sleep', title: 'Rang · Schlaf', group: 'Schlaf', sizes: ['small', 'medium'],
-    build: (d) => leagueSpec(d, 'sleep'),
-  },
-  {
-    id: 'leagues', title: 'Alle Ränge', group: 'Training', sizes: ['medium', 'large'],
+    id: 'week', title: 'Trainingswoche', group: 'Training', sizes: ['medium', 'large', 'small'],
     build: (d) => ({
-      accent: LEAGUE_COLORS[d.leagues.fitness?.tier ?? 0],
-      label: 'Ränge',
-      big: d.leagues.fitness ? String(Math.round(d.leagues.fitness.score)) : '–',
-      sub: d.leagues.fitness?.name ?? 'Gesamtfitness',
-      rows: LEAGUE_DOMAINS.filter((k) => d.leagues[k]).map((k) => [DOMAIN_LABEL[k], `${d.leagues[k]!.name} ${d.leagues[k]!.zone === 'up' ? '▲' : d.leagues[k]!.zone === 'down' ? '▼' : ''}`.trim()] as [string, string]),
+      accent: C.cyan, label: 'Diese Woche', time: d.time,
+      big: `${d.week.active}/7`, unit: 'aktive Tage',
+      insight: (() => {
+        const i = d.strain7.indexOf(Math.max(...d.strain7))
+        const top = d.strain7[i] > 0 ? `Härtester Tag: ${d.days[i]} (${d1(d.strain7[i])}). ` : ''
+        return top + (d.week.active >= 6 ? 'Viel Training, ein Ruhetag tut gut.' : d.week.active <= 2 ? 'Ruhige Woche bisher.' : 'Gute Mischung aus Last und Pause.')
+      })(),
+      stats: [
+        { k: 'Strain gesamt', v: d1(d.week.strain), color: C.blue },
+        { k: 'Ø Erholung', v: d.week.rec != null ? `${Math.round(d.week.rec)} %` : '–', color: recCol(d.week.rec) },
+        { k: 'Ø Schlaf', v: `${hm(d.week.sleepH)} h`, color: C.sleep },
+        { k: 'Fitness', v: d.points ? d1(d.points.points) : '–', color: C.cyan },
+      ],
+      chart: { v: d.strain7, color: C.blue, kind: 'bars', labels: d.days, fmt: (n) => d1(n) },
     }),
   },
   {
-    id: 'matchday', title: 'Wochenvergleich & Form', group: 'Training', sizes: ['small', 'medium'],
+    id: 'face', title: 'Alles auf einen Blick', group: 'Heute', sizes: ['medium', 'large', 'small'],
+    build: (d, s) => ({
+      accent: recCol(d.m?.recovery ?? null), label: 'Auf einen Blick', time: d.time,
+      chart: s === 'large' ? { v: d.rec7, color: C.green, kind: 'bars', labels: d.days, colors: d.rec7.map((x) => (x == null ? null : recCol(x))), fmt: (n) => `${Math.round(n)}%` } : undefined,
+      insight: d.plan ? (d.plan.rest ? 'Heute Ruhetag.' : `Heute: ${d.plan.title}.`) : undefined,
+      stats: [
+        { k: 'Erholung', v: d.m?.recovery != null ? `${Math.round(d.m.recovery)} %` : '–', color: recCol(d.m?.recovery ?? null), p: d.m?.recovery != null ? d.m.recovery / 100 : undefined },
+        { k: 'Schlaf', v: sleepH(d) != null ? `${hm(sleepH(d))} h` : '–', color: C.sleep, p: d.m?.sleepPct != null ? d.m.sleepPct / 100 : undefined },
+        { k: 'Strain', v: d.m ? d1(d.m.strain) : '–', color: C.blue, p: d.m ? d.m.strain / 21 : undefined },
+        { k: 'HRV', v: d.m?.hrv != null ? `${r0(d.m.hrv)} ms` : '–', color: hrvT(d)?.color ?? C.green },
+        { k: 'Ampel', v: d.acwr ? ACWR_T[d.acwr.zone] : '–', color: d.acwr ? ACWR_C[d.acwr.zone] : undefined },
+        { k: 'Ins Bett', v: d.bed?.bed ?? '–', color: C.violet },
+        { k: 'Ruhepuls', v: d.m?.restingHR != null ? `${r0(d.m.restingHR)} bpm` : '–', color: C.red },
+        { k: 'Rang', v: d.leagues.fitness?.name ?? '–', color: LEAGUE_COLORS[d.leagues.fitness?.tier ?? 0] },
+      ],
+    }),
+  },
+  {
+    id: 'hrv', title: 'HRV-Trend', group: 'Körper', sizes: ['small', 'medium', 'large'],
+    build: (d) => ({ accent: C.green, label: 'HRV', time: d.time, big: r0(d.m?.hrv), unit: 'ms', status: hrvT(d), insight: d.m?.hrvTrend?.status === 'below' ? 'Unter deinem Normalbereich: Stress oder Müdigkeit. Locker bleiben.' : 'Im grünen Bereich deiner letzten Wochen.', chart: { v: d.hrv7, color: C.green, kind: 'line', labels: [d.days[0], 'heute'] } }),
+  },
+  {
+    id: 'rhr', title: 'Ruhepuls', group: 'Körper', sizes: ['small', 'medium'],
     build: (d) => {
-      const l = d.leagues.fitness
-      const best = LEAGUE_DOMAINS.map((k) => [k, d.leagues[k]] as const).filter((x) => x[1]).sort((a, b) => (b[1]!.points - a[1]!.points))[0]
-      return {
-        accent: C.gold,
-        label: 'Form · 5 Wochen',
-        art: 'star',
-        big: l ? l.form.slice(-5).map((x) => (x === 'S' ? '▲' : x === 'U' ? '●' : '▼')).join(' ') || '–' : '–',
-        sub: l ? `${l.points} Fortschrittspunkte in 10 Wochen` : 'keine Daten',
-        sub2: best ? `Stärkster Bereich: ${DOMAIN_LABEL[best[0]]}` : undefined,
-      }
+      const a = avgN(d.rhr7.slice(0, -1))
+      const diff = d.m?.restingHR != null && a != null ? d.m.restingHR - a : null
+      return { accent: C.red, label: 'Ruhepuls', time: d.time, big: r0(d.m?.restingHR), unit: 'bpm', status: diff != null ? { t: diff >= 5 ? `+${Math.round(diff)} über Schnitt` : diff <= -3 ? `${Math.round(diff)} unter Schnitt` : 'normal', color: diff >= 5 ? C.pink : C.green } : undefined, insight: diff != null && diff >= 5 ? 'Erhöht: mögliches Zeichen für Infekt, Stress oder zu wenig Erholung.' : 'Im Rahmen deiner letzten Tage.', chart: { v: d.rhr7, color: C.red, kind: 'line', labels: [d.days[0], 'heute'] } }
     },
+  },
+  {
+    id: 'readiness', title: 'Trainingsbereitschaft', group: 'Training', sizes: ['small', 'medium'],
+    build: (d) => {
+      const col = d.readiness ? (d.readiness.level === 'high' ? C.green : d.readiness.level === 'normal' ? C.cyan : d.readiness.level === 'reduced' ? C.yellow : C.red) : '#9AA2AE'
+      return { accent: col, label: 'Bereitschaft', time: d.time, ring: { p: d.readiness ? d.readiness.score / 100 : null, color: col, text: r0(d.readiness?.score) }, insight: planTxt(d), status: d.readiness ? { t: LEVEL_LABEL[d.readiness.level], color: col } : undefined }
+    },
+  },
+  {
+    id: 'strain', title: 'Strain', group: 'Training', sizes: ['small', 'medium'],
+    build: (d) => ({ accent: C.blue, label: 'Strain', time: d.time, big: d.m ? d1(d.m.strain) : '–', unit: 'von 21', insight: `7 Tage zusammen ${d1(d.strain7.reduce((a, b) => a + b, 0))}`, chart: { v: d.strain7, color: C.blue, kind: 'bars', labels: d.days, fmt: (n) => d1(n) } }),
+  },
+  {
+    id: 'energy', title: 'Energie-Akku', group: 'Körper', sizes: ['small', 'medium'],
+    build: (d) => ({ accent: d.energy != null && d.energy < 30 ? C.red : C.green, label: 'Energie', time: d.time, big: d.energy != null ? `${Math.round(d.energy)} %` : '–', insight: d.energy == null ? undefined : d.energy >= 60 ? 'Genug Reserven für den Tag.' : d.energy >= 30 ? 'Mittlere Reserven. Pausen einplanen.' : 'Akku leer. Heute früh ins Bett.', bar: d.energy != null ? { p: d.energy / 100, color: d.energy < 30 ? C.red : C.green } : undefined }),
+  },
+  {
+    id: 'points', title: 'Fitnesspunkte', group: 'Training', sizes: ['small', 'medium', 'large'],
+    build: (d) => ({ accent: C.blue, label: 'Fitness', time: d.time, big: d.points ? d1(d.points.points) : '–', status: d.points?.week != null ? { t: `${d.points.week >= 0 ? '+' : '−'}${d1(Math.abs(d.points.week))} in 7 Tagen`, color: d.points.week >= 0 ? C.green : C.pink } : undefined, insight: 'Langfristige Fitness aus Intervals, letzte 6 Wochen.', chart: { v: d.ctl42, color: C.blue, kind: 'line', labels: ['vor 6 Wochen', 'heute'], fmt: (n) => String(Math.round(n)) } }),
+  },
+  {
+    id: 'steps', title: 'Schritte', group: 'Körper', sizes: ['small', 'medium'],
+    build: (d) => {
+      const left = d.steps != null ? Math.max(0, d.stepGoal - d.steps) : null
+      return { accent: C.cyan, label: 'Schritte', time: d.time, ring: { p: d.steps != null ? d.steps / d.stepGoal : null, color: d.steps != null && d.steps >= d.stepGoal ? C.green : C.cyan, text: d.steps != null ? `${Math.round(d.steps / 100) / 10}k` : '–' }, insight: left == null ? undefined : left === 0 ? 'Tagesziel geschafft.' : `Noch ${left.toLocaleString('de-DE')} bis zum Ziel, etwa ${Math.round(left / 110)} Minuten gehen.`, status: left === 0 ? { t: 'Ziel erreicht', color: C.green } : undefined }
+    },
+  },
+  {
+    id: 'fitAge', title: 'Fitness-Alter', group: 'Körper', sizes: ['small', 'medium'],
+    build: (d) => ({ accent: C.cyan, label: 'Fitness-Alter', time: d.time, big: d.fitAge ? d1(d.fitAge.fitnessAge) : '–', unit: 'Jahre', status: d.fitAge ? { t: `${d1(Math.abs(d.fitAge.delta))} Jahre ${d.fitAge.delta >= 0 ? 'jünger' : 'älter'}`, color: d.fitAge.delta >= 0 ? C.green : C.pink } : undefined }),
+  },
+  {
+    id: 'weight', title: 'Gewicht', group: 'Körper', sizes: ['small'],
+    build: (d) => ({ accent: C.violet, label: 'Gewicht', time: d.time, big: d.weight != null ? d1(d.weight) : '–', unit: 'kg' }),
   },
   {
     id: 'peak', title: 'Höchste Form', group: 'Training', sizes: ['small', 'medium'],
     build: (d) => {
       const pk = d.records?.form.peak
       const now = d.records?.form.now ?? 0
-      return { accent: C.gold, label: 'Höchste Form', big: pk ? d1(pk.v) : '–', sub: pk ? `jetzt ${Math.round((now / pk.v) * 100)} %` : undefined, sub2: pk ? `${pk.date.slice(8, 10)}.${pk.date.slice(5, 7)}.${pk.date.slice(0, 4)}` : undefined, bar: pk ? { p: now / pk.v, color: C.gold } : undefined, art: 'star' }
+      return { accent: C.gold, label: 'Höchste Form', time: d.time, big: pk ? d1(pk.v) : '–', status: pk ? { t: `jetzt ${Math.round((now / pk.v) * 100)} %`, color: C.gold } : undefined, insight: pk ? `Bestwert vom ${pk.date.slice(8, 10)}.${pk.date.slice(5, 7)}.${pk.date.slice(0, 4)}` : undefined, bar: pk ? { p: now / pk.v, color: C.gold } : undefined }
     },
   },
+  { id: 'league', title: 'Rang Gesamtfitness', group: 'Rang', sizes: ['small', 'medium'], build: (d) => leagueSpec(d, 'fitness') },
+  { id: 'league-run', title: 'Rang Laufen', group: 'Rang', sizes: ['small', 'medium'], build: (d) => leagueSpec(d, 'run') },
+  { id: 'league-ride', title: 'Rang Radfahren', group: 'Rang', sizes: ['small', 'medium'], build: (d) => leagueSpec(d, 'ride') },
+  { id: 'league-training', title: 'Rang Trainingssteuerung', group: 'Rang', sizes: ['small', 'medium'], build: (d) => leagueSpec(d, 'training') },
+  { id: 'league-recovery', title: 'Rang Erholung', group: 'Rang', sizes: ['small', 'medium'], build: (d) => leagueSpec(d, 'recovery') },
+  { id: 'league-sleep', title: 'Rang Schlaf', group: 'Rang', sizes: ['small', 'medium'], build: (d) => leagueSpec(d, 'sleep') },
   {
-    id: 'fitAge', title: 'Fitness-Alter', group: 'Körper', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: C.cyan, label: 'Fitness-Alter', big: d.fitAge ? d1(d.fitAge.fitnessAge) : '–', unit: 'Jahre', sub: d.fitAge ? `${d1(Math.abs(d.fitAge.delta))} J. ${d.fitAge.delta >= 0 ? 'jünger' : 'älter'}` : undefined }),
-  },
-  {
-    id: 'steps', title: 'Schritte', group: 'Körper', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: C.cyan, label: 'Schritte', big: d.steps != null ? Math.round(d.steps).toLocaleString('de-DE') : '–', sub: `Ziel ${d.stepGoal.toLocaleString('de-DE')}`, bar: d.steps != null ? { p: d.steps / d.stepGoal, color: d.steps >= d.stepGoal ? C.green : C.cyan } : undefined }),
-  },
-  {
-    id: 'weight', title: 'Gewicht', group: 'Körper', sizes: ['small'],
-    build: (d) => ({ accent: C.violet, label: 'Gewicht', big: d.weight != null ? d1(d.weight) : '–', unit: 'kg' }),
-  },
-  {
-    id: 'week', title: 'Wochenbilanz', group: 'Kombi', sizes: ['medium', 'large'],
-    build: (d) => ({ accent: C.cyan, label: 'Diese Woche', big: d.week.rec != null ? `${Math.round(d.week.rec)}%` : '–', unit: 'Ø Erholung', sub: `Σ Strain ${d1(d.week.strain)} · Ø Schlaf ${hm(d.week.sleepH)} h · ${d.week.active}/7 aktiv`, spark: { v: d.rec7, color: C.green }, rows: [['Erholung Ø', d.week.rec != null ? `${Math.round(d.week.rec)} %` : '–'], ['Strain Σ', d1(d.week.strain)], ['Schlaf Ø', `${hm(d.week.sleepH)} h`], ['Aktive Tage', `${d.week.active}/7`]] }),
-  },
-  {
-    id: 'verse', title: 'Tagesvers', group: 'Glaube', sizes: ['small', 'medium', 'large'],
-    build: (d) => ({ accent: '#D9C7A0', label: 'Tagesvers', bg: d.hour >= 20 || d.hour < 6 ? 'night' : d.hour < 9 ? 'dawn' : d.hour >= 17 ? 'dusk' : 'plain', quote: { t: d.verse.t, ref: d.verse.ref }, art: d.hour >= 19 || d.hour < 6 ? 'moon' : 'sun' }),
-  },
-  {
-    id: 'lumo', title: 'Lumo des Tages', group: 'Glaube', sizes: ['medium', 'large', 'small'],
-    build: (d, size) => ({
-      accent: '#E3B05F',
-      label: 'Lumo',
-      bg: 'glow',
-      art: 'lumo',
-      artN: d.lumo?.happy ? 1 : 0,
-      quote: d.lumo ? { t: d.lumo.t, ref: d.lumo.ref ?? '' } : undefined,
-      sub: size === 'small' ? undefined : d.lumo?.analysis,
-    }),
-  },
-  {
-    id: 'thanks', title: 'Dankbar für …', group: 'Glaube', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: C.gold, label: 'Dankbar für', bg: 'dawn', quote: d.thanks ? { t: d.thanks, ref: 'heute' } : { t: 'Seid dankbar in allen Dingen.', ref: '1. Thessalonicher 5,18' }, art: 'sun' }),
-  },
-  {
-    id: 'blessing', title: 'Morgen-/Abendsegen', group: 'Glaube', sizes: ['medium', 'large'],
-    build: (d) => {
-      const ev = d.hour >= 17 || d.hour < 4
-      return { accent: ev ? C.sleep : C.gold, label: ev ? 'Abendsegen' : 'Morgensegen', bg: ev ? 'night' : 'dawn', quote: { t: ev ? 'Ich befehle mich, meinen Leib und Seele und alles in deine Hände. Dein heiliger Engel sei mit mir.' : 'Ich danke dir, mein himmlischer Vater, dass du mich diese Nacht behütet hast. Behüte mich auch diesen Tag.', ref: 'Martin Luther' }, art: ev ? 'moon' : 'sun' }
-    },
-  },
-  {
-    id: 'overview', title: 'Tagesüberblick', group: 'Kombi', sizes: ['large'],
+    id: 'leagues', title: 'Alle Ränge', group: 'Rang', sizes: ['medium', 'large'],
     build: (d) => ({
-      accent: recCol(d.m?.recovery ?? null), label: 'Dein Tag', bg: 'glow',
-      rings: [
-        { p: d.m?.sleepPct != null ? d.m.sleepPct / 100 : null, color: C.sleep, text: d.m?.sleepPct != null ? `${d.m.sleepPct}%` : '–', label: 'Schlaf' },
-        { p: d.m?.recovery != null ? d.m.recovery / 100 : null, color: recCol(d.m?.recovery ?? null), text: d.m?.recovery != null ? `${Math.round(d.m.recovery)}%` : '–', label: 'Erholung' },
-        { p: d.m ? d.m.strain / 21 : null, color: C.blue, text: d.m ? d1(d.m.strain) : '–', label: 'Strain' },
-      ],
-      rows: [['Bereitschaft', d.readiness ? LEVEL_LABEL[d.readiness.level] : '–'], ['Ins Bett', d.bed ? `${d.bed.bed} → ${d.bed.wake}` : '–'], ['Rang', d.leagues.fitness?.name ?? '–']],
-      quote: { t: d.verse.t, ref: d.verse.ref },
+      accent: LEAGUE_COLORS[d.leagues.fitness?.tier ?? 0], label: 'Ränge', time: d.time,
+      stats: (['fitness', ...LEAGUE_DOMAINS] as Domain[]).filter((k) => d.leagues[k]).map((k) => ({ k: `${DOMAIN_LABEL[k]}${d.leagues[k]!.zone === 'up' ? ' ▲' : d.leagues[k]!.zone === 'down' ? ' ▼' : ''}`, v: d.leagues[k]!.name, color: LEAGUE_COLORS[d.leagues[k]!.tier], p: d.leagues[k]!.inLeague / 10 })),
     }),
+  },
+  {
+    id: 'lumo', title: 'Lumo des Tages', group: 'Heute', sizes: ['medium', 'large', 'small'],
+    build: (d) => ({ accent: '#E3B05F', label: 'Lumo', time: d.time, bg: 'glow', art: 'lumo', artN: d.lumo?.happy ? 1 : 0, insight: d.lumo?.analysis || d.lumo?.t }),
   },
 ]
 
-export const kindById = (id: string) => KINDS.find((k) => k.id === id) ?? KINDS[0]
+/** alte, entfernte Inhalte → sinnvoller Ersatz */
+const RENAMED: Record<string, string> = { verse: 'today', thanks: 'today', blessing: 'today', rings: 'today', overview: 'today', matchday: 'week' }
+export const kindById = (id: string) => KINDS.find((k) => k.id === (RENAMED[id] ?? id)) ?? KINDS[0]
 export const SLOTS = [
   { id: 's1', size: 'small', name: 'Klein 1' },
   { id: 's2', size: 'small', name: 'Klein 2' },
@@ -289,4 +307,4 @@ export const SLOTS = [
   { id: 'l2', size: 'large', name: 'Groß 2' },
   { id: 't1', size: 'large', name: 'Hoch' },
 ] as const
-export const DEFAULT_KINDS: Record<string, string> = { s1: 'recovery', s2: 'sleepPlan', s3: 'acwr', m1: 'rings', m2: 'verse', m3: 'face', w1: 'face', l1: 'overview', l2: 'leagues', t1: 'face' }
+export const DEFAULT_KINDS: Record<string, string> = { s1: 'recovery', s2: 'sleepPlan', s3: 'acwr', m1: 'today', m2: 'week', m3: 'face', w1: 'face', l1: 'today', l2: 'leagues', t1: 'face' }

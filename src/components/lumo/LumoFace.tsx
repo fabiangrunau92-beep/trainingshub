@@ -1,7 +1,7 @@
 import { EXTRA2 } from './extras2'
 import type { Extra2 } from '../../lib/lumoOutfit'
 import { motion, type TargetAndTransition } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { LumoMood } from '../../lib/lumo'
 import type { Ambient, Extra, Outfit } from '../../lib/lumoOutfit'
 
@@ -277,28 +277,57 @@ type Gesture = keyof typeof GESTURE_ANIM
 const GESTURES = (Object.keys(GESTURE_ANIM) as Gesture[]).filter((g) => g !== 'idle')
 const LONG: Gesture[] = ['twirl', 'bounceBall', 'moonwalk', 'dizzy', 'pendulum', 'jelly', 'dance', 'hopLeft', 'hopRight', 'sprint']
 
-/** zufällige kleine Bewegungen alle paar Sekunden; Tippen = Überraschungssprung */
-function useGesture(enabled: boolean): [Gesture, () => void] {
+const BIG: Gesture[] = ['roll', 'rollBack', 'backflip', 'frontflip', 'twirl', 'bounceBall', 'moonwalk', 'dance', 'hopLeft', 'hopRight', 'doubleHop', 'jelly', 'pendulum', 'squash', 'zoom', 'float', 'sneeze', 'bow', 'dizzy']
+const rnd = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)]
+
+/**
+ * Bewegungen: sobald Lumo ins Bild kommt, eine große Bewegung (Rolle, Salto …),
+ * danach alle 3–8 s eine zufällige. Außerhalb des Bildes oder bei verborgener App: Pause (Akku).
+ */
+function useGesture(enabled: boolean, ref: RefObject<SVGSVGElement | null>): [Gesture, () => void] {
   const [g, setG] = useState<Gesture>('idle')
   useEffect(() => {
-    if (!enabled) return
-    let t: ReturnType<typeof setTimeout>
-    const next = () => {
-      t = setTimeout(() => {
-        setG(GESTURES[Math.floor(Math.random() * GESTURES.length)])
-        setTimeout(() => setG('idle'), 2000)
-        next()
-      }, 4500 + Math.random() * 7000)
+    const el = ref.current
+    if (!enabled || !el) return
+    let t: ReturnType<typeof setTimeout> | undefined
+    let back: ReturnType<typeof setTimeout> | undefined
+    let seen = false
+    const play = (x: Gesture) => {
+      setG(x)
+      clearTimeout(back)
+      back = setTimeout(() => setG('idle'), LONG.includes(x) ? 2000 : 1400)
     }
-    next()
-    return () => clearTimeout(t)
-  }, [enabled])
-  return [g, () => setG(GESTURES[Math.floor(Math.random() * GESTURES.length)])]
+    const loop = (first: boolean) => {
+      clearTimeout(t)
+      t = setTimeout(() => {
+        if (!seen || document.hidden) return
+        play(first || Math.random() < 0.7 ? rnd(BIG) : rnd(GESTURES))
+        loop(false)
+      }, first ? 700 : 2500 + Math.random() * 3500)
+    }
+    const io = new IntersectionObserver(([e]) => {
+      const now = e.isIntersecting && e.intersectionRatio > 0.3
+      if (now && !seen) loop(true)
+      if (!now) clearTimeout(t)
+      seen = now
+    }, { threshold: [0, 0.3, 1] })
+    io.observe(el)
+    const vis = () => (document.hidden ? clearTimeout(t) : seen && loop(true))
+    document.addEventListener('visibilitychange', vis)
+    return () => {
+      io.disconnect()
+      document.removeEventListener('visibilitychange', vis)
+      clearTimeout(t)
+      clearTimeout(back)
+    }
+  }, [enabled, ref])
+  return [g, () => (setG(rnd(BIG)), setTimeout(() => setG('idle'), 2000))]
 }
 
 /** Lumo: kleines Schaf (eigene Figur, SVG) mit Outfit je Bereich und täglichem Überraschungs-Accessoire */
 export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra = 'none', ambient = 'none', lively = true }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; lively?: boolean }) {
-  const [g, poke] = useGesture(lively && mood !== 'sleepy')
+  const svgRef = useRef<SVGSVGElement>(null)
+  const [g, poke] = useGesture(lively && mood !== 'sleepy', svgRef)
   const look = g === 'look'
   const eyesClosed = mood === 'sleepy'
   const tired = mood === 'tired'
@@ -307,6 +336,7 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
   ]
   return (
     <motion.svg
+      ref={svgRef}
       width={size}
       height={size}
       viewBox="0 0 100 100"
