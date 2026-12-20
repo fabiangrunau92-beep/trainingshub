@@ -40,7 +40,8 @@ public abstract class FhWidget extends AppWidgetProvider {
             v.setViewVisibility(R.id.fh_widget_image, View.GONE);
             v.setViewVisibility(R.id.fh_widget_empty, View.VISIBLE);
         }
-        Intent i = new Intent(c, MainActivity.class);
+        // Tippen öffnet einen Deep Link – was passiert, entscheidet die Web-Schicht (live änderbar)
+        Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("fitnesshub://widget/" + slot), c, MainActivity.class);
         i.putExtra("widget", slot);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(c, slot.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

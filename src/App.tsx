@@ -43,7 +43,7 @@ const INTRO: Partial<Record<TabId, [string, string]>> = {
   sleep: ['Schlaf', 'Wie gut du schläfst, dein Schlafkonto und wann du heute ins Bett solltest.'],
   recovery: ['Erholung', 'Wie bereit dein Körper ist – aus HRV, Ruhepuls und Schlaf.'],
   strain: ['Training', 'Belastung im Überblick, dazu Laufen und Radfahren mit Prognosen.'],
-  age: ['Fitness', 'Ligen, Bestleistungen und dein Fitness-Alter.'],
+  age: ['Fitness', 'Ränge, Bestleistungen und dein Fitness-Alter.'],
 }
 
 export default function App() {

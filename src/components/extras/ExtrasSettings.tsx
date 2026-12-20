@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Lock, MapPin, Search } from 'lucide-react'
 import { useStandings } from '../../api/queries'
 import { tick } from '../../lib/haptics'
-import { EXTRA_LABEL, EXTRA_TIER, EXTRAS, type Extra } from '../../lib/lumoOutfit'
+import { EXTRA_LABEL, EXTRA_TIER, WARDROBE, type Extra } from '../../lib/lumoOutfit'
 import { useExtras } from '../../store/extrasStore'
 import { geocode } from '../../utils/weather'
 import { LumoFace } from '../lumo/LumoFace'
@@ -79,7 +79,7 @@ export function Wardrobe() {
   const w = useExtras((s) => s.wardrobe)
   const set = useExtras((s) => s.setWardrobe)
   const top = useMemo(() => (st ? Math.max(0, ...Object.values(st).map((x) => x.now?.league ?? 0)) : 0), [st])
-  const items: (Extra | null)[] = [null, ...[...EXTRAS].sort((a, b) => EXTRA_TIER[a] - EXTRA_TIER[b])]
+  const items: (Extra | null)[] = [null, ...[...WARDROBE].sort((a, b) => EXTRA_TIER[a] - EXTRA_TIER[b])]
   return (
     <div className="px-3.5 py-3">
       <p className="mb-2 text-[11.5px] text-label">Neue Teile mit jeder höheren Stufe in einem Bereich. Deine beste Stufe: {top + 1} von 12.</p>

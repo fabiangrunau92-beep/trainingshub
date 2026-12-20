@@ -2,9 +2,12 @@
 
 /* Design-Tokens Fitness Hub (Nachtblau) */
 @theme {
-  --color-bg: #0C1322;
-  --color-card: #152036;
-  --color-line: #24314B;
+  --color-bg: #0A1120;
+  --color-card: #141F36;
+  --color-line: #233254;
+  --card-bg: linear-gradient(165deg, #1A2848 0%, #141F36 45%, #121B30 100%);
+  --card-edge: rgba(130, 160, 230, 0.14);
+  --card-glow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 20px -12px rgba(0, 0, 0, 0.6);
   --color-text: #ffffff;
   --color-label: #8E9AB3;
 
@@ -25,7 +28,10 @@
   body,
   #root {
     height: 100%;
-    background: radial-gradient(120% 60% at 50% -10%, #1A2B4D 0%, transparent 60%), var(--color-bg);
+    background:
+      radial-gradient(90% 50% at 15% -10%, #1C3466 0%, transparent 60%),
+      radial-gradient(70% 40% at 100% 105%, #2A1F55 0%, transparent 60%),
+      var(--color-bg);
     background-attachment: fixed;
     color: var(--color-text);
     font-family: var(--font-sans);
@@ -43,8 +49,9 @@
 }
 
 @utility card {
-  background: var(--color-card);
-  border: 1px solid var(--color-line);
+  background: var(--card-bg, var(--color-card));
+  border: 1px solid var(--card-edge, var(--color-line));
+  box-shadow: var(--card-glow, none);
   border-radius: var(--radius-card);
 }
 
@@ -80,6 +87,9 @@ html.light {
   --color-bg: #f3f4f6;
   --color-card: #ffffff;
   --color-line: #e2e4e9;
+  --card-bg: #ffffff;
+  --card-edge: #e2e4e9;
+  --card-glow: 0 1px 2px rgba(0, 0, 0, 0.04);
   --color-text: #15171b;
   --color-label: #6a6f78;
 }

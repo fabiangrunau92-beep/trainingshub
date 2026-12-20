@@ -456,7 +456,7 @@ function LeagueTile() {
     <button type="button" onClick={() => setTab('age')} className="card flex h-full w-full items-center gap-2 p-3 text-left">
       <TierBadge tier={now.league} size={44} />
       <div className="min-w-0">
-        <p className="label">Liga · Gesamtfitness</p>
+        <p className="label">Rang · Gesamtfitness</p>
         <p className="text-sm leading-tight font-bold">{now.name}</p>
         <p className="num text-xs text-label">{Math.round(now.score)} / 100</p>
       </div>
@@ -521,9 +521,9 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   gratitude: { title: 'Dankbarkeit', desc: 'ein Satz am Tag', sizes: ['half', 'full'], Comp: GratitudeTile },
   stille: { title: 'Stille-Minute', desc: 'Atemgebet, hebt die HRV', sizes: ['half', 'full'], Comp: StilleTile },
   sleepPlan: { title: 'Schlafplan', desc: 'Zubettgehzeit mit Zeitleiste', sizes: ['full'], Comp: SleepPlanHome },
-  league: { title: 'Liga', desc: 'Gesamtfitness-Einstufung', sizes: ['half', 'full'], Comp: LeagueTile },
+  league: { title: 'Rang', desc: 'Gesamtfitness-Einstufung', sizes: ['half', 'full'], Comp: LeagueTile },
   lumo: { title: 'Lumo', desc: 'Gedanke und Analyse des Tages', sizes: ['full'], Comp: () => <LumoCard ctx="home" /> },
-  leagues: { title: 'Alle Ligen', desc: 'Laufen, Rad, Training, Erholung, Schlaf', sizes: ['full'], Comp: LeagueTable },
+  leagues: { title: 'Alle Ränge', desc: 'Laufen, Rad, Training, Erholung, Schlaf', sizes: ['full'], Comp: LeagueTable },
   records: { title: 'Höchste Form', desc: 'Allzeit-Bestwert', sizes: ['half', 'full'], Comp: PeakTile },
   suggest: { title: 'Trainingsvorschlag', desc: 'passend zur Erholung, auf Tipp in Intervals', sizes: ['full'], Comp: () => <SuggestionCard /> },
   weather: { title: 'Wetter-Fenster', desc: 'beste Trainingszeit heute/morgen', sizes: ['full', 'half'], Comp: WeatherLine },

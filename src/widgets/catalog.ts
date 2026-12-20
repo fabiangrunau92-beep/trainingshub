@@ -59,7 +59,7 @@ const leagueSpec = (d: WidgetData, k: Domain): Spec => {
   const l = d.leagues[k]
   return {
     accent: LEAGUE_COLORS[l?.tier ?? 0],
-    label: `Liga · ${DOMAIN_LABEL[k]}`,
+    label: `Rang · ${DOMAIN_LABEL[k]}`,
     art: 'shield',
     artN: l ? l.tier % 3 : 0,
     big: l ? String(Math.round(l.score)) : '–',
@@ -139,34 +139,34 @@ export const KINDS: Kind[] = [
     build: (d) => ({ accent: C.blue, label: 'Fitness', big: d.points ? d1(d.points.points) : '–', sub: d.points?.week != null ? `${d.points.week >= 0 ? '+' : '−'}${d1(Math.abs(d.points.week))} in 7 Tagen` : undefined, spark: { v: d.ctl42, color: C.blue }, art: 'mountain' }),
   },
   {
-    id: 'league', title: 'Liga · Gesamtfitness', group: 'Training', sizes: ['small', 'medium'],
+    id: 'league', title: 'Rang · Gesamtfitness', group: 'Training', sizes: ['small', 'medium'],
     build: (d) => leagueSpec(d, 'fitness'),
   },
   {
-    id: 'league-run', title: 'Liga · Laufen', group: 'Training', sizes: ['small', 'medium'],
+    id: 'league-run', title: 'Rang · Laufen', group: 'Training', sizes: ['small', 'medium'],
     build: (d) => leagueSpec(d, 'run'),
   },
   {
-    id: 'league-ride', title: 'Liga · Radfahren', group: 'Training', sizes: ['small', 'medium'],
+    id: 'league-ride', title: 'Rang · Radfahren', group: 'Training', sizes: ['small', 'medium'],
     build: (d) => leagueSpec(d, 'ride'),
   },
   {
-    id: 'league-training', title: 'Liga · Trainingssteuerung', group: 'Training', sizes: ['small', 'medium'],
+    id: 'league-training', title: 'Rang · Trainingssteuerung', group: 'Training', sizes: ['small', 'medium'],
     build: (d) => leagueSpec(d, 'training'),
   },
   {
-    id: 'league-recovery', title: 'Liga · Erholung', group: 'Körper', sizes: ['small', 'medium'],
+    id: 'league-recovery', title: 'Rang · Erholung', group: 'Körper', sizes: ['small', 'medium'],
     build: (d) => leagueSpec(d, 'recovery'),
   },
   {
-    id: 'league-sleep', title: 'Liga · Schlaf', group: 'Schlaf', sizes: ['small', 'medium'],
+    id: 'league-sleep', title: 'Rang · Schlaf', group: 'Schlaf', sizes: ['small', 'medium'],
     build: (d) => leagueSpec(d, 'sleep'),
   },
   {
-    id: 'leagues', title: 'Alle Ligen', group: 'Training', sizes: ['medium', 'large'],
+    id: 'leagues', title: 'Alle Ränge', group: 'Training', sizes: ['medium', 'large'],
     build: (d) => ({
       accent: LEAGUE_COLORS[d.leagues.fitness?.tier ?? 0],
-      label: 'Ligen',
+      label: 'Ränge',
       big: d.leagues.fitness ? String(Math.round(d.leagues.fitness.score)) : '–',
       sub: d.leagues.fitness?.name ?? 'Gesamtfitness',
       rows: LEAGUE_DOMAINS.filter((k) => d.leagues[k]).map((k) => [DOMAIN_LABEL[k], `${d.leagues[k]!.name} ${d.leagues[k]!.zone === 'up' ? '▲' : d.leagues[k]!.zone === 'down' ? '▼' : ''}`.trim()] as [string, string]),
@@ -247,7 +247,7 @@ export const KINDS: Kind[] = [
         { p: d.m?.recovery != null ? d.m.recovery / 100 : null, color: recCol(d.m?.recovery ?? null), text: d.m?.recovery != null ? `${Math.round(d.m.recovery)}%` : '–', label: 'Erholung' },
         { p: d.m ? d.m.strain / 21 : null, color: C.blue, text: d.m ? d1(d.m.strain) : '–', label: 'Strain' },
       ],
-      rows: [['Bereitschaft', d.readiness ? LEVEL_LABEL[d.readiness.level] : '–'], ['Ins Bett', d.bed ? `${d.bed.bed} → ${d.bed.wake}` : '–'], ['Liga', d.leagues.fitness?.name ?? '–']],
+      rows: [['Bereitschaft', d.readiness ? LEVEL_LABEL[d.readiness.level] : '–'], ['Ins Bett', d.bed ? `${d.bed.bed} → ${d.bed.wake}` : '–'], ['Rang', d.leagues.fitness?.name ?? '–']],
       quote: { t: d.verse.t, ref: d.verse.ref },
     }),
   },

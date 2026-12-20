@@ -11,4 +11,15 @@
     <string name="widget_m1">Fitness Hub · Mittel 1</string>
     <string name="widget_m2">Fitness Hub · Mittel 2</string>
     <string name="widget_l1">Fitness Hub · Groß</string>
+    <string name="widget_s3">Fitness Hub · Klein 3</string>
+    <string name="widget_m3">Fitness Hub · Mittel 3</string>
+    <string name="widget_l2">Fitness Hub · Groß 2</string>
+    <string name="widget_w1">Fitness Hub · Leiste</string>
+    <string name="widget_t1">Fitness Hub · Hoch</string>
+    <string name="tile_label">Fitness Hub</string>
+    <string name="health_connect_privacy_policy_url">https://github.com/fabiangrunau92-beep/trainingshub/blob/fitness-hub-v3/PRIVACY.md</string>
+    <string name="shortcut_morning">Morgen-Check</string>
+    <string name="shortcut_add">Eintrag</string>
+    <string name="shortcut_sleep">Schlaf</string>
+    <string name="shortcut_training">Training</string>
 </resources>

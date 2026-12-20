@@ -32,11 +32,11 @@ export function Points() {
     <div className="space-y-3">
       <Sections
         page="league"
-        title="Liga"
+        title="Rang"
         items={[
           { id: 'league', title: 'Gesamtfitness', node: <LeagueCard d="fitness" big /> },
           { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="league" /> },
-          { id: 'table', title: 'Alle Ligen', node: <LeagueTable /> },
+          { id: 'table', title: 'Alle Ränge', node: <LeagueTable /> },
           { id: 'season', title: 'Wochenvergleich', node: <SeasonTable /> },
           p && { id: 'streaks', title: 'Serien', node: (
           <div className="grid grid-cols-3 gap-2">

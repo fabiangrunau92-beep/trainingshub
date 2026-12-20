@@ -1,6 +1,7 @@
-import { motion } from 'framer-motion'
+import { motion, type TargetAndTransition } from 'framer-motion'
+import { useEffect, useState } from 'react'
 import type { LumoMood } from '../../lib/lumo'
-import type { Extra, Outfit } from '../../lib/lumoOutfit'
+import type { Ambient, Extra, Outfit } from '../../lib/lumoOutfit'
 
 const PINK = '#E86FA8'
 const GOLD = '#E3B05F'
@@ -114,6 +115,37 @@ function ExtraArt({ e }: { e: Extra }) {
           <path d="M84 26 q2 -3 5 -2" stroke="#fff" strokeWidth="1.5" fill="none" opacity="0.7" />
         </g>
       )
+    case 'santa':
+      return (
+        <g>
+          <path d="M30 40 Q34 18 56 16 Q74 16 84 30 Q76 26 70 30 Q72 34 70 40Z" fill="#D9475E" />
+          <path d="M28 38 Q50 30 72 38 L72 45 Q50 37 28 45Z" fill="#F6F1E7" />
+          <circle cx="85" cy="31" r="5" fill="#F6F1E7" />
+        </g>
+      )
+    case 'egg':
+      return (
+        <g transform="translate(84 66) rotate(12)">
+          <ellipse rx="8" ry="10.5" fill="#E3B05F" />
+          <path d="M-8 -1 q4 -3 8 0 q4 3 8 0" stroke={PINK} strokeWidth="2" fill="none" />
+          <path d="M-7 5 q3.5 -2.5 7 0 q3.5 2.5 7 0" stroke="#6BC3D3" strokeWidth="2" fill="none" />
+        </g>
+      )
+    case 'leaf':
+      return (
+        <g transform="translate(30 30) rotate(-30)">
+          <path d="M0 0 Q8 -10 0 -18 Q-8 -10 0 0Z" fill="#E08A3C" />
+          <path d="M0 0 V-16" stroke="#A85A1C" strokeWidth="1" />
+        </g>
+      )
+    case 'umbrella':
+      return (
+        <g>
+          <path d="M70 30 Q86 10 102 30 Z" fill="#6BC3D3" />
+          <path d="M86 30 V56 q0 4 -4 4" stroke="#8E9AB3" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path d="M70 30 q4 -3 8 0 q4 -3 8 0 q4 -3 8 0 q4 -3 8 0" fill="#4FA3B3" />
+        </g>
+      )
     case 'bottle':
       return (
         <g>
@@ -127,8 +159,81 @@ function ExtraArt({ e }: { e: Extra }) {
   }
 }
 
+const AMB: Record<Ambient, { c: string; n: number; shape: 'dot' | 'petal' | 'leaf' | 'star' | 'ray' }> = {
+  none: { c: '', n: 0, shape: 'dot' },
+  snow: { c: '#FFFFFF', n: 7, shape: 'dot' },
+  petals: { c: '#F2A7C8', n: 5, shape: 'petal' },
+  leaves: { c: '#E08A3C', n: 4, shape: 'leaf' },
+  sun: { c: '#E3B05F', n: 6, shape: 'ray' },
+  stars: { c: '#E3B05F', n: 6, shape: 'star' },
+}
+
+/** Jahreszeit-Effekt: Schnee, Blüten, Laub, Sonne, Sterne */
+function AmbientArt({ a }: { a: Ambient }) {
+  const cfg = AMB[a]
+  if (!cfg.n) return null
+  if (cfg.shape === 'ray')
+    return (
+      <motion.g animate={{ rotate: 360 }} transition={{ duration: 24, repeat: Infinity, ease: 'linear' }} style={{ transformOrigin: '14px 14px', transformBox: 'view-box' }} opacity={0.75}>
+        <circle cx="14" cy="14" r="5" fill={cfg.c} />
+        {Array.from({ length: 8 }, (_, i) => (
+          <path key={i} d="M14 4 v-4" stroke={cfg.c} strokeWidth="2" strokeLinecap="round" transform={`rotate(${i * 45} 14 14)`} />
+        ))}
+      </motion.g>
+    )
+  return (
+    <g>
+      {Array.from({ length: cfg.n }, (_, i) => {
+        const x = 6 + ((i * 37) % 92)
+        const dur = 3.2 + (i % 3) * 0.9
+        return (
+          <motion.g key={i} initial={{ y: -8, opacity: 0 }} animate={{ y: [-8, 104], x: [0, i % 2 ? 6 : -6, 0], opacity: [0, 1, 1, 0], rotate: cfg.shape === 'dot' ? 0 : [0, 180] }} transition={{ duration: dur, repeat: Infinity, delay: i * 0.55, ease: 'linear' }}>
+            {cfg.shape === 'dot' && <circle cx={x} cy={0} r={1.6 + (i % 2)} fill={cfg.c} opacity={0.85} />}
+            {cfg.shape === 'petal' && <ellipse cx={x} cy={0} rx={2} ry={3.2} fill={cfg.c} />}
+            {cfg.shape === 'leaf' && <path d={`M${x} 0 q4 -4 0 -8 q-4 4 0 8z`} fill={cfg.c} />}
+            {cfg.shape === 'star' && <path d={`M${x} -3 l1 2 2 1 -2 1 -1 2 -1 -2 -2 -1 2 -1z`} fill={cfg.c} />}
+          </motion.g>
+        )
+      })}
+    </g>
+  )
+}
+
+type Gesture = 'idle' | 'hop' | 'wiggle' | 'tilt' | 'spin' | 'look' | 'stretch'
+const GESTURES: Gesture[] = ['hop', 'wiggle', 'tilt', 'look', 'hop', 'stretch', 'spin']
+const GESTURE_ANIM: Record<Gesture, TargetAndTransition> = {
+  idle: {},
+  hop: { y: [0, -12, 0, -5, 0], scaleY: [1, 0.92, 1.05, 0.97, 1] },
+  wiggle: { rotate: [0, -8, 8, -6, 6, 0] },
+  tilt: { rotate: [0, 12, 12, 0] },
+  spin: { rotate: [0, 360], scale: [1, 0.9, 1] },
+  look: {},
+  stretch: { scaleX: [1, 1.12, 0.94, 1], scaleY: [1, 0.9, 1.08, 1] },
+}
+
+/** zufällige kleine Bewegungen alle paar Sekunden; Tippen = Überraschungssprung */
+function useGesture(enabled: boolean): [Gesture, () => void] {
+  const [g, setG] = useState<Gesture>('idle')
+  useEffect(() => {
+    if (!enabled) return
+    let t: ReturnType<typeof setTimeout>
+    const next = () => {
+      t = setTimeout(() => {
+        setG(GESTURES[Math.floor(Math.random() * GESTURES.length)])
+        setTimeout(() => setG('idle'), 1600)
+        next()
+      }, 4500 + Math.random() * 7000)
+    }
+    next()
+    return () => clearTimeout(t)
+  }, [enabled])
+  return [g, () => setG((x) => (x === 'spin' ? 'hop' : 'spin'))]
+}
+
 /** Lumo: kleines Schaf (eigene Figur, SVG) mit Outfit je Bereich und täglichem Überraschungs-Accessoire */
-export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra = 'none' }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra }) {
+export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra = 'none', ambient = 'none', lively = true }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; lively?: boolean }) {
+  const [g, poke] = useGesture(lively && mood !== 'sleepy')
+  const look = g === 'look'
   const eyesClosed = mood === 'sleepy'
   const tired = mood === 'tired'
   const puffs: [number, number, number][] = [
@@ -143,7 +248,11 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
       overflow="visible"
       animate={mood === 'cheer' ? { y: [0, -6, 0] } : mood === 'sleepy' ? { rotate: [0, -3, 0] } : { y: [0, -2, 0] }}
       transition={{ duration: mood === 'cheer' ? 0.9 : 3, repeat: Infinity, ease: 'easeInOut' }}
+      onClick={lively ? (e) => (e.stopPropagation(), poke()) : undefined}
+      style={lively ? { cursor: 'pointer', pointerEvents: 'auto' } : undefined}
     >
+      <AmbientArt a={ambient} />
+      <motion.g key={g} animate={GESTURE_ANIM[g]} transition={{ duration: g === 'spin' ? 0.9 : 1.1, ease: 'easeInOut' }} style={{ transformOrigin: '50px 92px', transformBox: 'view-box' }}>
       <rect x="36" y="80" width="7" height="14" rx="3.5" fill="#3B3F4A" />
       <rect x="57" y="80" width="7" height="14" rx="3.5" fill="#3B3F4A" />
       {puffs.map(([x, y, r], i) => (
@@ -159,11 +268,13 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
           <path d="M52 54 q4 3 8 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
         </>
       ) : (
-        <motion.g animate={{ scaleY: [1, 1, 0.1, 1] }} transition={{ duration: 4, repeat: Infinity, times: [0, 0.9, 0.95, 1] }} style={{ transformOrigin: '50px 53px' }}>
+        <motion.g animate={{ scaleY: [1, 1, 0.1, 1] }} transition={{ duration: 4.2, repeat: Infinity, times: [0, 0.9, 0.95, 1] }} style={{ transformOrigin: '50px 53px', transformBox: 'view-box' }}>
           <ellipse cx="44" cy="53" rx="4.2" ry={tired ? 2.5 : 5} fill="#fff" />
           <ellipse cx="56" cy="53" rx="4.2" ry={tired ? 2.5 : 5} fill="#fff" />
-          <circle cx={mood === 'think' ? 45 : 44.5} cy={mood === 'think' ? 51 : 54} r="2.2" fill="#1C1F26" />
-          <circle cx={mood === 'think' ? 57 : 56.5} cy={mood === 'think' ? 51 : 54} r="2.2" fill="#1C1F26" />
+          <motion.g animate={look ? { x: [0, -2, -2, 2, 2, 0] } : { x: 0 }} transition={{ duration: 1.5 }}>
+            <circle cx={mood === 'think' ? 45 : 44.5} cy={mood === 'think' ? 51 : 54} r="2.2" fill="#1C1F26" />
+            <circle cx={mood === 'think' ? 57 : 56.5} cy={mood === 'think' ? 51 : 54} r="2.2" fill="#1C1F26" />
+          </motion.g>
           {tired && <path d="M39 49 l9 2 M61 49 l-9 2" stroke="#4A4F5C" strokeWidth="2.5" />}
         </motion.g>
       )}
@@ -171,6 +282,7 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
       <circle cx="62" cy="62" r="3" fill={PINK} opacity="0.45" />
       {mood === 'cheer' ? <path d="M43 64 q7 8 14 0z" fill="#fff" /> : tired ? <path d="M45 67 q5 -3 10 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" /> : mood === 'think' ? <path d="M46 66 h8" stroke="#fff" strokeWidth="2" strokeLinecap="round" /> : <path d="M44 64 q6 5 12 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />}
       <ExtraArt e={extra} />
+      </motion.g>
       {tired && <path d="M68 28 q4 6 0 8 q-4 -2 0 -8z" fill="#9BB5DA" />}
       {mood === 'sleepy' && (
         <motion.text x="74" y="24" fontSize="12" fontWeight="700" fill="#9BB5DA" animate={{ opacity: [0, 1, 0], y: [26, 18, 12] }} transition={{ duration: 2.4, repeat: Infinity }}>
@@ -179,7 +291,7 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
       )}
       {mood === 'cheer' &&
         [[16, 22], [84, 20], [88, 60]].map(([x, y], i) => (
-          <motion.path key={i} d={`M${x} ${y - 4} l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z`} fill={GOLD} animate={{ scale: [0.6, 1.2, 0.6] }} transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.3 }} style={{ transformOrigin: `${x}px ${y}px` }} />
+          <motion.path key={i} d={`M${x} ${y - 4} l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z`} fill={GOLD} animate={{ scale: [0.6, 1.2, 0.6] }} transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.3 }} style={{ transformOrigin: `${x}px ${y}px`, transformBox: 'view-box' }} />
         ))}
     </motion.svg>
   )

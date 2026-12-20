@@ -1,0 +1,151 @@
+package io.github.fabiangrunau92.fitnesshub;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.service.quicksettings.TileService;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.util.ArrayList;
+
+/**
+ * Natives Gerüst für Funktionen, die nicht per Live-Update nachrüstbar sind:
+ * Teilen-Empfang, Schnelleinstellungs-Kachel, Akku-/Benachrichtigungs-Einstellungen, Gerätestatus.
+ */
+@CapacitorPlugin(name = "FhNative")
+public class FhNativePlugin extends Plugin {
+
+    private JSObject pendingShare = null;
+
+    @Override
+    public void load() {
+        Intent i = getActivity().getIntent();
+        if (i != null) pendingShare = shareOf(i);
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        JSObject s = shareOf(intent);
+        if (s != null) notifyListeners("shareReceived", s, true);
+    }
+
+    private JSObject shareOf(Intent i) {
+        String a = i.getAction();
+        if (!Intent.ACTION_SEND.equals(a) && !Intent.ACTION_SEND_MULTIPLE.equals(a)) return null;
+        JSObject o = new JSObject();
+        o.put("type", i.getType());
+        o.put("text", i.getStringExtra(Intent.EXTRA_TEXT));
+        o.put("subject", i.getStringExtra(Intent.EXTRA_SUBJECT));
+        JSArray uris = new JSArray();
+        if (Intent.ACTION_SEND.equals(a)) {
+            Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (u != null) uris.put(u.toString());
+        } else {
+            ArrayList<Uri> l = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (l != null) for (Uri u : l) uris.put(u.toString());
+        }
+        o.put("uris", uris);
+        return o;
+    }
+
+    /** Beim Start geteilter Inhalt (Text, Bilder, GPX/FIT-Dateien) – einmalig */
+    @PluginMethod
+    public void getShared(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("share", pendingShare);
+        pendingShare = null;
+        call.resolve(r);
+    }
+
+    /** Inhalt einer geteilten content://-Datei als Base64 */
+    @PluginMethod
+    public void readUri(PluginCall call) {
+        String uri = call.getString("uri");
+        if (uri == null) { call.reject("uri fehlt"); return; }
+        try (java.io.InputStream in = getContext().getContentResolver().openInputStream(Uri.parse(uri))) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            long total = 0;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > 30_000_000) { call.reject("Datei zu groß"); return; }
+                out.write(buf, 0, n);
+            }
+            JSObject r = new JSObject();
+            r.put("data", android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP));
+            r.put("mime", getContext().getContentResolver().getType(Uri.parse(uri)));
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Lesen fehlgeschlagen: " + e.getMessage());
+        }
+    }
+
+    /** Beschriftung der Schnelleinstellungs-Kachel setzen */
+    @PluginMethod
+    public void setTile(PluginCall call) {
+        getContext().getSharedPreferences("fh_native", Context.MODE_PRIVATE).edit()
+            .putString("tile_label", call.getString("label"))
+            .putString("tile_sub", call.getString("subtitle"))
+            .apply();
+        TileService.requestListeningState(getContext(), new ComponentName(getContext(), FhTileService.class));
+        call.resolve();
+    }
+
+    /** Akku-Optimierung aktiv? (für zuverlässige Hintergrund-Erinnerungen) */
+    @PluginMethod
+    public void batteryStatus(PluginCall call) {
+        PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        JSObject r = new JSObject();
+        r.put("ignoring", pm != null && pm.isIgnoringBatteryOptimizations(getContext().getPackageName()));
+        call.resolve(r);
+    }
+
+    /** Systemseiten öffnen: battery | notifications | app | exactAlarm | health */
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        String what = call.getString("what", "app");
+        Context c = getContext();
+        Intent i;
+        switch (what) {
+            case "battery":
+                i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                break;
+            case "notifications":
+                i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName());
+                break;
+            case "exactAlarm":
+                i = Build.VERSION.SDK_INT >= 31 ? new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + c.getPackageName())) : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()));
+                break;
+            default:
+                i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()));
+        }
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            c.startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(e.getMessage());
+        }
+    }
+
+    /** Einfache Gerätedaten für Layout/Performance-Entscheidungen */
+    @PluginMethod
+    public void info(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("sdk", Build.VERSION.SDK_INT);
+        r.put("model", Build.MODEL);
+        r.put("maker", Build.MANUFACTURER);
+        r.put("nativeVersion", 2);
+        call.resolve(r);
+    }
+}

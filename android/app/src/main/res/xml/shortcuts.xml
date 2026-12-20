@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="morning" android:enabled="true" android:icon="@drawable/ic_stat_fh" android:shortcutShortLabel="@string/shortcut_morning">
+        <intent android:action="android.intent.action.VIEW" android:data="fitnesshub://open/morning" android:targetPackage="io.github.fabiangrunau92.fitnesshub" android:targetClass="io.github.fabiangrunau92.fitnesshub.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="add" android:enabled="true" android:icon="@drawable/ic_stat_fh" android:shortcutShortLabel="@string/shortcut_add">
+        <intent android:action="android.intent.action.VIEW" android:data="fitnesshub://open/add" android:targetPackage="io.github.fabiangrunau92.fitnesshub" android:targetClass="io.github.fabiangrunau92.fitnesshub.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="sleep" android:enabled="true" android:icon="@drawable/ic_stat_fh" android:shortcutShortLabel="@string/shortcut_sleep">
+        <intent android:action="android.intent.action.VIEW" android:data="fitnesshub://open/sleep" android:targetPackage="io.github.fabiangrunau92.fitnesshub" android:targetClass="io.github.fabiangrunau92.fitnesshub.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="training" android:enabled="true" android:icon="@drawable/ic_stat_fh" android:shortcutShortLabel="@string/shortcut_training">
+        <intent android:action="android.intent.action.VIEW" android:data="fitnesshub://open/training" android:targetPackage="io.github.fabiangrunau92.fitnesshub" android:targetClass="io.github.fabiangrunau92.fitnesshub.MainActivity" />
+    </shortcut>
+</shortcuts>

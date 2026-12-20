@@ -56,7 +56,7 @@ function RecoveryDay() {
           { id: 'factors', title: 'Einflussfaktoren', node: <RecoveryFactors /> },
           { id: 'readiness', title: 'Bereitschaft', node: <ReadinessCard /> },
           { id: 'patterns', title: 'Muster', node: <PatternsCard /> },
-          { id: 'league', title: 'Liga Erholung', node: <LeagueCard d="recovery" /> },
+          { id: 'league', title: 'Rang Erholung', node: <LeagueCard d="recovery" /> },
           { id: 'trends', title: 'HRV & Ruhepuls', node: (
             <div className="space-y-3">
       <div className="flex justify-end">

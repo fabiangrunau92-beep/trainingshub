@@ -83,7 +83,7 @@ export function LeagueCard({ d, big = false }: { d: Domain; big?: boolean }) {
         onClick={() => (tick(), setOpen(true))}
         className="card relative block w-full overflow-hidden p-3 text-left active:scale-[0.99]"
         style={{ background: `linear-gradient(135deg, ${c}30, transparent 55%), var(--color-card)`, borderColor: c + '55' }}
-        aria-label={`Liga ${DOMAIN_LABEL[d]}: ${n.name}, Details öffnen`}
+        aria-label={`Rang ${DOMAIN_LABEL[d]}: ${n.name}, Details öffnen`}
       >
         <div className="flex items-center gap-3">
           <motion.div initial={{ scale: 0.7, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 12 }} style={{ filter: `drop-shadow(0 0 10px ${c}88)` }}>
@@ -118,7 +118,7 @@ export function LeagueCard({ d, big = false }: { d: Domain; big?: boolean }) {
           </div>
         </div>
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={`Liga · ${DOMAIN_LABEL[d]}`}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={`Rang · ${DOMAIN_LABEL[d]}`}>
         {open && <LeagueDetail s={s} />}
       </Sheet>
     </>
@@ -134,9 +134,11 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
   const lo = Math.max(0, Math.min(...hist.map((h) => h.score), n.score) - 4)
   const hi = Math.min(100, Math.max(...hist.map((h) => h.score), n.score) + 4)
   const W = 300
-  const H = 90
-  const x = (i: number) => (i / Math.max(1, hist.length - 1)) * W
-  const y = (v: number) => H - ((v - lo) / (hi - lo || 1)) * H
+  const H = 100
+  const PW = W - 44
+  const x = (i: number) => 4 + (i / Math.max(1, hist.length - 1)) * (PW - 8)
+  const y = (v: number) => 6 + (H - 12) - ((v - lo) / (hi - lo || 1)) * (H - 12)
+  const bands = Array.from({ length: TIERS }, (_, i) => ({ i, a: tierMin(i), b: i < TIERS - 1 ? tierMin(i + 1) : 100 })).filter((t) => t.b > lo && t.a < hi)
   const path = hist.map((h, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(h.score).toFixed(1)}`).join(' ')
   const weakest = [...n.parts].sort((a, b) => a.v * a.w - b.v * b.w)[0]
   return (
@@ -161,23 +163,27 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
       {hist.length > 2 && (
         <div>
           <p className="label mb-1.5">Verlauf 13 Wochen</p>
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }} aria-label="Punkteverlauf">
-            {Array.from({ length: TIERS + 1 }, (_, i) => tierMin(i))
-              .filter((t) => t > lo && t < hi)
-              .map((t, k, l) => (
-                <g key={t}>
-                  <line x1="0" x2={W} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeDasharray="3 4" />
-                  {(l.length <= 4 || k % Math.ceil(l.length / 4) === 0) && (
-                    <text x={4} y={y(t) - 2} fontSize="8" fill="var(--color-label)">
-                      {names[Math.round((t * TIERS) / 100)] ?? ''}
+          <svg viewBox={`0 0 ${W} ${H + 14}`} className="w-full" aria-label="Punkteverlauf">
+            {bands.map((t) => {
+              const y1 = y(Math.min(hi, t.b))
+              const y2 = y(Math.max(lo, t.a))
+              return (
+                <g key={t.i}>
+                  <rect x={0} y={y1} width={PW} height={Math.max(0, y2 - y1)} fill={LEAGUE_COLORS[t.i]} opacity={t.i === n.league ? 0.16 : t.i % 2 ? 0.05 : 0.09} />
+                  {y2 - y1 >= 9 && (
+                    <text x={PW + 6} y={(y1 + y2) / 2 + 3} fontSize="8.5" fontWeight={t.i === n.league ? 700 : 400} fill={t.i === n.league ? LEAGUE_COLORS[t.i] : 'var(--color-label)'}>
+                      Stufe {t.i + 1}
                     </text>
                   )}
                 </g>
-              ))}
+              )
+            })}
             <motion.path d={path} fill="none" stroke={c} strokeWidth="2" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
             {hist.map((h, i) => (
               <circle key={h.date} cx={x(i)} cy={y(h.score)} r={i === hist.length - 1 ? 3.5 : 2} fill={c} />
             ))}
+            <text x={2} y={H + 11} fontSize="8" fill="var(--color-label)">{hist[0].date.slice(8, 10)}.{hist[0].date.slice(5, 7)}.</text>
+            <text x={PW - 2} y={H + 11} fontSize="8" textAnchor="end" fill="var(--color-label)">heute · {f1(n.score)} Pkt.</text>
           </svg>
         </div>
       )}
@@ -242,8 +248,8 @@ export function LeagueTable() {
   const ds: Domain[] = ['run', 'ride', 'training', 'recovery', 'sleep']
   return (
     <div className="card p-3">
-      <p className="label mb-2">Alle Ligen</p>
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? `Liga · ${DOMAIN_LABEL[open]}` : ''}>
+      <p className="label mb-2">Alle Ränge</p>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? `Rang · ${DOMAIN_LABEL[open]}` : ''}>
         {open && all[open].now && <LeagueDetail s={all[open]} />}
       </Sheet>
       <ul className="space-y-1">

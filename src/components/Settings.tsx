@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow'
 import { WidgetSettings } from '../widgets/WidgetSettings'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Download, LayoutGrid, RefreshCw, Trash2, Upload, User, Target, Home, Link2, Palette, Smartphone, Hand, Database, Sparkles, Info as InfoI, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, RefreshCw, Trash2, Upload, User, Target, Link2, Palette, Smartphone, Hand, Database, Sparkles, Info as InfoI, type LucideIcon } from 'lucide-react'
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { queryClient, useProfile } from '../api/queries'
 import { tick } from '../lib/haptics'
@@ -23,7 +23,6 @@ type Manual = ReturnType<typeof useSettings.getState>['manual']
 const SEC: Record<string, [LucideIcon, string]> = {
   Profil: [User, '#4E9FE0'],
   Ziele: [Target, '#4CC38A'],
-  Startseite: [Home, '#E3B05F'],
   Verbindung: [Link2, '#6BC3D3'],
   Darstellung: [Palette, '#A98BE8'],
   Widgets: [Smartphone, '#E86FA8'],
@@ -95,7 +94,7 @@ const avatarHue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(
 
 /** Einstellungen als eigene Seite (schiebt von rechts herein) */
 export function SettingsPage() {
-  const { settingsOpen, setSettingsOpen, setHomeEditOpen, notify } = useUi(useShallow((s) => ({ settingsOpen: s.settingsOpen, setSettingsOpen: s.setSettingsOpen, setHomeEditOpen: s.setHomeEditOpen, notify: s.notify })))
+  const { settingsOpen, setSettingsOpen, notify } = useUi(useShallow((s) => ({ settingsOpen: s.settingsOpen, setSettingsOpen: s.setSettingsOpen, notify: s.notify })))
   const [widgetsOpen, setWidgetsOpen] = useState(true)
   const [sec, setSec] = useState('Profil')
   const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()
@@ -160,20 +159,20 @@ export function SettingsPage() {
             </div>
           </header>
 
-          <div className="pb-safe mx-auto flex max-w-xl gap-3 md:max-w-4xl md:gap-6 px-2 py-3">
-            <nav className="sticky top-16 w-[122px] shrink-0 self-start" aria-label="Einstellungsbereiche">
+          <div className="pb-safe mx-auto flex max-w-xl flex-col gap-3 px-3 py-3 md:max-w-4xl md:flex-row md:gap-6 md:px-2">
+            <nav className="sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-[5] -mx-3 flex gap-1.5 overflow-x-auto bg-bg/95 px-3 py-1.5 backdrop-blur-md md:top-16 md:mx-0 md:block md:w-[150px] md:shrink-0 md:self-start md:bg-transparent md:p-0" aria-label="Einstellungsbereiche">
               {Object.entries(SEC).map(([k, [I, c]]) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => (tick(), setSec(k))}
                   aria-current={sec === k ? 'page' : undefined}
-                  className={`mb-0.5 flex min-h-10 w-full items-center gap-1.5 rounded-md px-1.5 text-left text-xs ${sec === k ? 'bg-card font-semibold text-text' : 'text-label'}`}
+                  className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-left text-[13px] md:mb-0.5 md:w-full md:border-0 md:px-1.5 ${sec === k ? 'border-text/40 bg-card font-semibold text-text' : 'border-line text-label'}`}
                 >
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded" style={{ background: c + (sec === k ? '40' : '1f'), color: c }}>
                     <I size={13} aria-hidden />
                   </span>
-                  <span className="truncate">{k}</span>
+                  <span className="whitespace-nowrap md:truncate">{k}</span>
                 </button>
               ))}
             </nav>
@@ -238,11 +237,6 @@ export function SettingsPage() {
               </Row>
             </Section>
 
-            <Section title="Startseite">
-              <Row label="Startseite bearbeiten" hint="Kacheln hinzufügen, verschieben, Größe und Stil" onClick={() => (tick(), setHomeEditOpen(true))}>
-                <LayoutGrid size={18} className="text-label" />
-              </Row>
-            </Section>
 
             <Section title="Verbindung">
               <Row label="Intervals.icu" hint={apiKey ? `API-Key …${apiKey.slice(-4)}` : 'nicht verbunden'} onClick={() => setKeyEdit((v) => !v)} />

@@ -52,8 +52,8 @@ export function WeekSummary() {
   const WD = ['M', 'D', 'M', 'D', 'F', 'S', 'S']
   return (
     <Card>
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="label">Diese Woche</h2>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-y-1">
+        <h2 className="label">Diese Woche <span className="font-normal normal-case tracking-normal">· vs. Vorwoche</span></h2>
         <div className="flex gap-1" role="tablist" aria-label="Sportart">
           {opts.map((s) => (
             <button key={s} type="button" role="tab" aria-selected={sp === s} onClick={() => (tick(), setSp(s))} className={`min-h-7 rounded px-2 text-xs font-semibold ${sp === s ? 'bg-text text-bg' : 'text-label'}`}>
@@ -68,10 +68,10 @@ export function WeekSummary() {
             <p className="text-[11px] text-label">{s.k}</p>
             <p className="num text-[17px] leading-tight whitespace-nowrap">{s.v}</p>
             {s.d != null && s.d !== 0 && (
-              <p className="num text-[11px]" style={{ color: s.d > 0 ? colors.recGreen : colors.recRed }}>
-                {s.d > 0 ? '+' : '−'}
+              <p className="num text-[11px] whitespace-nowrap" style={{ color: s.d > 0 ? colors.recGreen : colors.recRed }} title="gegenüber Vorwoche">
+                {s.d > 0 ? '▲ ' : '▼ '}
                 {Math.abs(s.d)}
-                {s.abs ? '' : ' %'} <span className="font-normal text-label">vs. Vorw.</span>
+                {s.abs ? '' : ' %'}
               </p>
             )}
           </div>

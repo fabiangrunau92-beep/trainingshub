@@ -125,7 +125,7 @@ function SleepDay() {
           { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="sleep" compact /> },
           bank && bank.measured > 0 && { id: 'bank', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
           { id: 'plan', title: 'Heute Nacht', node: <SleepPlanCard /> },
-          { id: 'league', title: 'Liga Schlaf', node: <LeagueCard d="sleep" /> },
+          { id: 'league', title: 'Rang Schlaf', node: <LeagueCard d="sleep" /> },
           { id: 'week', title: 'Weckzeiten', node: <SleepWeek /> },
           { id: 'need', title: 'Bedarf letzte Nacht', node: (
       <Card title="Bedarf letzte Nacht" onClick={() => openInfo('sleep')} action={<Info size={13} className="text-label" aria-hidden />}>

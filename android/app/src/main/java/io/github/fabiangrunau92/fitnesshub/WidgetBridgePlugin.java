@@ -21,7 +21,7 @@ import java.io.FileOutputStream;
 @CapacitorPlugin(name = "WidgetBridge")
 public class WidgetBridgePlugin extends Plugin {
 
-    static final String[] SLOTS = { "s1", "s2", "m1", "m2", "l1" };
+    static final String[] SLOTS = { "s1", "s2", "s3", "m1", "m2", "m3", "l1", "l2", "w1", "t1" };
 
     static Class<?> providerFor(String slot) {
         switch (slot) {
@@ -29,6 +29,11 @@ public class WidgetBridgePlugin extends Plugin {
             case "s2": return WidgetS2.class;
             case "m1": return WidgetM1.class;
             case "m2": return WidgetM2.class;
+            case "s3": return WidgetS3.class;
+            case "m3": return WidgetM3.class;
+            case "l2": return WidgetL2.class;
+            case "w1": return WidgetW1.class;
+            case "t1": return WidgetT1.class;
             default: return WidgetL1.class;
         }
     }
