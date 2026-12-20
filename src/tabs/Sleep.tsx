@@ -3,9 +3,10 @@ import { nightVerse } from '../lib/verses'
 import { isoDay } from '../api/intervals'
 import { PeriodView } from '../components/Period'
 import { BAR_TIP } from '../components/chartTip'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useDayMetrics, useSeries, useWellnessDay } from '../api/queries'
+import { useDayMetrics, useIntervals, useSeries, useWellnessDay } from '../api/queries'
+import { sleepBank, type SleepBank } from '../utils/sleepBank'
 import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
 import { Aurora, MoonScene } from '../components/Illustrations'
@@ -16,12 +17,52 @@ import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
 
 const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
+const LVL_COL = { gut: colors.recGreen, leicht: colors.recYellow, deutlich: '#E39A5F', hoch: colors.recRed }
+
+function SleepBankCard({ b }: { b: SleepBank }) {
+  const debt = Math.max(0, -b.balanceH)
+  const col = LVL_COL[b.level]
+  const max = Math.max(1, ...b.nights.map((n) => Math.abs(n.deltaH ?? 0)))
+  return (
+    <Card title="Schlafkonto · 14 Nächte">
+      <div className="flex items-end justify-between">
+        <div>
+          <p className="num text-3xl" style={{ color: col }}>
+            {b.balanceH > 0 ? '+' : b.balanceH < 0 ? '−' : ''}
+            {hoursDe(Math.abs(b.balanceH))}
+          </p>
+          <p className="text-xs text-label">{debt >= 0.1 ? `Schlafschuld · ${b.level}` : 'ausgeglichen'}</p>
+        </div>
+        <div className="text-right text-xs text-label">
+          <p>7 Nächte: <span className="num text-text">{b.week > 0 ? '+' : b.week < 0 ? '−' : ''}{hoursDe(Math.abs(b.week))}</span></p>
+          {b.payback > 0 && <p>Ausgleich: ~{b.payback} Nächte mit +1 h</p>}
+        </div>
+      </div>
+      <div className="mt-3 flex h-16 items-center gap-1" role="img" aria-label="Saldo je Nacht">
+        {b.nights.map((n) => {
+          const h = n.deltaH == null ? 0 : (Math.abs(n.deltaH) / max) * 30
+          return (
+            <div key={n.date} className="flex h-full flex-1 flex-col justify-center">
+              <div className="flex h-1/2 items-end">{n.deltaH != null && n.deltaH > 0 && <div className="w-full rounded-t-sm" style={{ height: h, background: colors.recGreen }} />}</div>
+              <div className="h-px w-full bg-line" />
+              <div className="flex h-1/2 items-start">{n.deltaH != null && n.deltaH < 0 && <div className="w-full rounded-b-sm" style={{ height: h, background: colors.recRed }} />}{n.deltaH == null && <div className="mx-auto mt-0.5 h-1 w-1 rounded-full bg-line" />}</div>
+            </div>
+          )
+        })}
+      </div>
+      <p className="mt-1 text-[10px] text-label">Schlaf minus Bedarf je Nacht · {b.measured}/14 gemessen · Berechnet</p>
+    </Card>
+  )
+}
 
 function SleepDay() {
   const date = useUi((s) => s.date)
   const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
   const w = useWellnessDay(date)
+  const { data } = useIntervals()
+  const iso = isoDay(date)
+  const bank = useMemo(() => (data ? sleepBank(data.wellness, data.activities, iso) : null), [data, iso])
   const [range, setRange] = useState(7)
   const series = useSeries(date, range)
   const bars = series.map((d) => ({ label: short(d.date), h: d.sleepSecs != null ? d.sleepSecs / 3600 : 0, need: d.need.totalH, pct: d.sleepPct }))
@@ -65,6 +106,8 @@ function SleepDay() {
           </div>
         </div>
       </Card>
+
+      {bank && bank.measured > 0 && <SleepBankCard b={bank} />}
 
       <Card title="Schlafbedarf heute Nacht" onClick={() => openInfo('sleep')} action={<Info size={13} className="text-label" aria-hidden />}>
         {m ? (

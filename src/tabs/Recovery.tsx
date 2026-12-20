@@ -1,4 +1,5 @@
 import { PeriodView } from '../components/Period'
+import { BodyAnalysis } from '../components/BodyAnalysis'
 import { useState } from 'react'
 import { useDayMetrics, useSeries } from '../api/queries'
 import { Info } from 'lucide-react'
@@ -79,5 +80,5 @@ function RecoveryDay() {
 }
 
 export function Recovery() {
-  return <PeriodView metrics={['recovery', 'hrv', 'rhr', 'sleepPct']} day={<RecoveryDay />} extra={() => <InsightsCard empty />} />
+  return <PeriodView metrics={['recovery', 'hrv', 'rhr', 'sleepPct']} day={<RecoveryDay />} extra={() => (<><BodyAnalysis /><InsightsCard empty /></>)} />
 }

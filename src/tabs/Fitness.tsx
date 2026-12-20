@@ -12,9 +12,10 @@ import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
 import { sportAdvice, sportStats, SPORT_RE, stepTarget, type Advice, type SportId } from '../utils/sport'
 import { FitnessAge } from './FitnessAge'
+import { Points } from './Points'
 
-type Sub = 'age' | SportId | 'steps'
-const LABEL: Record<Sub, string> = { age: 'Fitness-Alter', ride: 'Radfahren', run: 'Laufen', steps: 'Schritte', strength: 'Kraft' }
+type Sub = 'age' | 'points' | SportId | 'steps'
+const LABEL: Record<Sub, string> = { points: 'Status', age: 'Fitness-Alter', ride: 'Radfahren', run: 'Laufen', steps: 'Schritte', strength: 'Kraft' }
 const d1 = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('de-DE') : v.toFixed(1).replace('.', ','))
 const ICON = { good: CheckCircle2, tip: Lightbulb, warn: TriangleAlert }
 const ICOL = { good: colors.recGreen, tip: colors.strain2, warn: colors.recYellow }
@@ -78,6 +79,9 @@ function SportView({ sport }: { sport: SportId }) {
           </>
         )}
         {sport !== 'strength' && <Kpi k={sport === 'ride' ? 'Effizienz (NP/HF)' : 'Effizienz'} v={s.ef} prev={s.efPrev} />}
+        {sport !== 'strength' && <Kpi k="VO₂max" v={b?.vo2.best ?? null} unit="ml/kg" />}
+        {sport !== 'strength' && s.decoupling != null && <Kpi k="Entkopplung" v={s.decoupling} unit="%" />}
+        {sport !== 'strength' && s.cadence != null && <Kpi k={sport === 'ride' ? 'Ø Trittfrequenz' : 'Ø Schrittfrequenz'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : 'spm'} />}
       </div>
       <AdviceList list={advice} />
       <Card title="Umfang pro Woche">
@@ -152,9 +156,9 @@ function StepsView() {
 /** Fitness-Reiter: Fitness-Alter + je Sportart Auswertung und Verbesserungen */
 export function Fitness() {
   const { data } = useIntervals()
-  const [sub, setSub] = useState<Sub>('age')
+  const [sub, setSub] = useState<Sub>('points')
   const has = (sp: SportId) => (data?.activities ?? []).some((a) => SPORT_RE[sp].test(a.type))
-  const subs: Sub[] = ['age', ...(['ride', 'run'] as SportId[]).filter(has), 'steps', ...(has('strength') ? (['strength'] as Sub[]) : [])]
+  const subs: Sub[] = ['points', 'age', ...(['ride', 'run'] as SportId[]).filter(has), 'steps', ...(has('strength') ? (['strength'] as Sub[]) : [])]
   return (
     <div className="space-y-3">
       <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5" data-noswipe role="tablist" aria-label="Bereich">
@@ -171,7 +175,7 @@ export function Fitness() {
           </button>
         ))}
       </div>
-      {sub === 'age' ? <FitnessAge /> : sub === 'steps' ? <StepsView /> : <SportView sport={sub} />}
+      {sub === 'points' ? <Points /> : sub === 'age' ? <FitnessAge /> : sub === 'steps' ? <StepsView /> : <SportView sport={sub} />}
     </div>
   )
 }

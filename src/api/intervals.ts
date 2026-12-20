@@ -120,6 +120,11 @@ export function toActivity(r: Raw): Activity | null {
     ef: n(r.icu_efficiency_factor),
     elevationM: n(r.total_elevation_gain),
     avgSpeed: n(r.average_speed),
+    decoupling: n(r.decoupling),
+    cadence: n(r.average_cadence),
+    trimp: n(r.trimp),
+    vi: n(r.icu_variability_index),
+    rpe: n(r.icu_rpe),
   }
 }
 

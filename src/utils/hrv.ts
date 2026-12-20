@@ -95,3 +95,26 @@ export function hrvTrend(rows: HrvLike[], date: string): HrvTrend | null {
     nBase: base.length,
   }
 }
+
+/**
+ * Variationskoeffizient von ln(rMSSD) über `n` Tage (Plews 2012): niedrig = stabil/angepasst,
+ * steigend = Störung (Belastung, Krankheit, Stress). Mind. 5 Messungen.
+ */
+export function lnCv(values: (number | null)[]): number | null {
+  const l = values.filter((v): v is number => v != null && v > 0).map(Math.log)
+  if (l.length < 5) return null
+  const m = l.reduce((a, b) => a + b, 0) / l.length
+  const sd = Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / (l.length - 1))
+  return (sd / m) * 100
+}
+
+/** lineare Steigung je Woche (Least Squares über Tagesindex), mind. 7 Werte */
+export function slopePerWeek(values: (number | null)[]): number | null {
+  const p = values.map((v, i) => [i, v] as const).filter((x): x is readonly [number, number] => x[1] != null)
+  if (p.length < 7) return null
+  const mx = p.reduce((a, [x]) => a + x, 0) / p.length
+  const my = p.reduce((a, [, y]) => a + y, 0) / p.length
+  const num = p.reduce((a, [x, y]) => a + (x - mx) * (y - my), 0)
+  const den = p.reduce((a, [x]) => a + (x - mx) ** 2, 0)
+  return den ? (num / den) * 7 : null
+}

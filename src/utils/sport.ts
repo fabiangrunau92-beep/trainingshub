@@ -31,6 +31,9 @@ export interface SportStats {
   efPrev: number | null
   dist: Distribution
   total: number
+  /** Ø aerobe Entkopplung (Pw:HR) der Einheiten ≥ 60 min, letzte 4 Wochen; < 5 % = solide Grundlage (Friel) */
+  decoupling: number | null
+  cadence: number | null
 }
 
 const mean = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null)
@@ -60,7 +63,10 @@ export function sportStats(all: Activity[], sport: SportId, end: string, nWeeks 
         .map((a) => (a.ef != null ? a.ef : sport === 'run' && a.avgSpeed && a.avgHr ? (a.avgSpeed * 60) / a.avgHr : null))
         .filter((x): x is number => x != null && x > 0),
     )
-  return { weeks, perWeek: avg(last), prevWeek: avg(prev), ef: efOf(last), efPrev: efOf(prev), dist: distribution(last), total: acts.length }
+  return { weeks, perWeek: avg(last), prevWeek: avg(prev), ef: efOf(last), efPrev: efOf(prev), dist: distribution(last), total: acts.length,
+    decoupling: mean(last.filter((a) => (a.durationSec ?? 0) >= 3600 && a.decoupling != null).map((a) => a.decoupling as number)),
+    cadence: mean(last.map((a) => a.cadence).filter((x): x is number => x != null && x > 0)),
+  }
 }
 
 export interface Advice {
@@ -84,6 +90,10 @@ export function sportAdvice(s: SportStats, sport: SportId): Advice[] {
     const d = (s.ef - s.efPrev) / s.efPrev
     if (d > 0.02) out.push({ tone: 'good', t: `Effizienz +${Math.round(d * 100)} %: mehr Leistung pro Herzschlag.` })
     else if (d < -0.03) out.push({ tone: 'warn', t: `Effizienz −${Math.round(-d * 100)} %: Ermüdung, Hitze oder weniger Grundlage.` })
+  }
+  if (s.decoupling != null) {
+    if (s.decoupling < 5) out.push({ tone: 'good', t: `Entkopplung ${s.decoupling.toFixed(1).replace('.', ',')} % auf langen Einheiten – Grundlage stabil.` })
+    else out.push({ tone: 'tip', t: `Entkopplung ${s.decoupling.toFixed(1).replace('.', ',')} %: Puls driftet. Mehr lange lockere Einheiten bauen Grundlage.` })
   }
   if (s.prevWeek.h > 0 && s.perWeek.h > s.prevWeek.h * 1.3) out.push({ tone: 'warn', t: 'Umfang über 30 % gestiegen – langsamer steigern (max. ca. 10 %/Woche).' })
   return out

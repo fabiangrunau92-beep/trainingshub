@@ -34,7 +34,7 @@ const TABS: { id: TabId; label: string; color: string }[] = [
   { id: 'overview', label: 'Heute', color: colors.text },
   { id: 'sleep', label: 'Schlaf', color: colors.sleep },
   { id: 'recovery', label: 'Erholung', color: colors.recGreen },
-  { id: 'strain', label: 'Belastung', color: colors.strain },
+  { id: 'strain', label: 'Training', color: colors.strain },
   { id: 'age', label: 'Fitness', color: colors.strain2 },
 ]
 

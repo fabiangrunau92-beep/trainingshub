@@ -60,6 +60,11 @@ export interface Activity {
   ef?: number | null // Efficiency Factor
   elevationM?: number | null
   avgSpeed?: number | null // m/s
+  decoupling?: number | null // Pw:HR bzw. Pa:HR in %
+  cadence?: number | null
+  trimp?: number | null
+  vi?: number | null // Variabilitätsindex NP/AP
+  rpe?: number | null
 }
 
 export const BASELINE_DAYS = 30
