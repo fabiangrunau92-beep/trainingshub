@@ -14,6 +14,7 @@ import { SettingsPage } from './components/Settings'
 import { MorningBrief } from './components/extras/MorningBrief'
 import { NotifyScheduler } from './components/extras/NotifyScheduler'
 import { AppLock } from './components/extras/AppLock'
+import { LumoSplash } from './components/lumo/LumoSplash'
 import { initNative } from './native/native'
 import { autoBackup } from './native/backup'
 import { useBackup } from './store/securityStore'
@@ -176,6 +177,7 @@ export default function App() {
       {hasKey && <MorningBrief />}
       {hasKey && <NotifyScheduler />}
       <AppLock />
+      <LumoSplash />
       <AnimatePresence>
         {notice && (
           <motion.div

@@ -50,7 +50,7 @@ export function RecoveryFactors() {
             <li key={f.key} className="text-sm">
               <div className="mb-1 flex justify-between">
                 <span>{f.label} <span className="text-xs text-label">({Math.round(f.weight * 100)} %)</span></span>
-                <span className="num text-xs" style={{ color: pos ? colors.recGreen : colors.recRed }}>{pos ? 'hebt' : 'senkt'} · {pos ? '+' : '−'}{Math.abs(f.contribution).toFixed(2).replace('.', ',')} σ</span>
+                <span className="num text-xs" style={{ color: Math.abs(f.contribution) < 0.15 ? colors.label : pos ? colors.recGreen : colors.recRed }}>{Math.abs(f.contribution) < 0.15 ? 'kaum Einfluss' : `${Math.abs(f.contribution) < 0.5 ? 'leicht' : 'deutlich'} ${pos ? 'positiv' : 'negativ'}`}</span>
               </div>
               <div className="relative h-1.5 rounded-full bg-line" aria-hidden>
                 <div className="absolute top-0 h-full w-px bg-label" style={{ left: '50%' }} />

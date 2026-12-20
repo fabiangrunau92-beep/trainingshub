@@ -89,7 +89,8 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
   const showAmpel = hs.zone === 'danger' || hs.zone === 'high'
   return (
     <>
-    <div className="relative mb-3 h-36 overflow-hidden rounded-[var(--radius-card)] border border-line md:h-44">
+    <div className="mb-3 overflow-hidden rounded-[var(--radius-card)] border border-line bg-[var(--color-card)]">
+    <div className="relative h-32 overflow-hidden md:h-40">
       <Landscape mood={c.mood} />
       <svg viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
         {hs.scene === 'default' || hs.scene === 'peek' ? <Props id={id} /> : <SceneBack scene={hs.scene} night={night} />}
@@ -102,33 +103,36 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
         </motion.div>
       )}
       {showAmpel && (
-        <div className="absolute top-2 right-2 flex items-start gap-1.5">
-          <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }} title={hs.zone ? ACWR_TEXT[hs.zone] : ''}>
-            <Ampel zone={hs.zone} size={9} />
-          </motion.div>
-        </div>
+        <motion.div className="absolute top-2 right-2" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }} title={hs.zone ? ACWR_TEXT[hs.zone] : ''}>
+          <Ampel zone={hs.zone} size={9} />
+        </motion.div>
       )}
       {hs.bubble && (
-        <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className={`absolute ${showAmpel ? 'right-9' : 'right-2'} top-2 max-w-[48%] rounded-md bg-white/92 px-2 py-1 text-[11.5px] leading-snug font-semibold text-[#1C2030] shadow`}>
-          {hs.bubble}
-        </motion.p>
+        <motion.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.9 }} className="absolute top-2 left-2 max-w-[52%]">
+          <p className="relative rounded-md rounded-br-none bg-white/95 px-2.5 py-1.5 text-[12px] leading-snug font-semibold text-[#1C2030] shadow">
+            {hs.bubble}
+          </p>
+        </motion.div>
       )}
+    </div>
+    <div className="flex items-start justify-between gap-3 px-4 pt-2.5 pb-3">
+      <div className="min-w-0">
+        <h1 className="text-[22px] leading-tight font-extrabold tracking-tight">{title}</h1>
+        <p className="mt-0.5 text-[13px] leading-snug text-label">{sub}</p>
+      </div>
       {(w || sea.name) && (
-        <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-md bg-black/35 px-2 py-1 text-[11.5px] text-white backdrop-blur-sm">
+        <div className="mt-1 flex shrink-0 flex-col items-end gap-0.5 text-[11.5px] text-label">
           {w && (
-            <>
+            <span className="flex items-center gap-1">
               <SkyIcon s={w.sky} />
-              <span className="num">{Math.round(w.temp)} °C</span>
-              {w.rain >= 30 && <span className="text-white/75">· {Math.round(w.rain)} % Regen</span>}
-            </>
+              <span className="num text-text">{Math.round(w.temp)} °C</span>
+            </span>
           )}
-          {sea.name && <span className={w ? 'border-l border-white/30 pl-1.5' : ''}>{sea.name}</span>}
+          {w && w.rain >= 30 && <span>{Math.round(w.rain)} % Regen</span>}
+          {sea.name && <span>{sea.name}</span>}
         </div>
       )}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-4 pt-8 pb-3">
-        <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow">{title}</h1>
-        <p className="max-w-[56%] text-[13px] leading-snug text-white/85">{sub}</p>
-      </div>
+    </div>
     </div>
     <BadgeRow id={id} />
     </>

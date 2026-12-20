@@ -60,7 +60,8 @@ export function useHeroState(id: HeroKey): HeroState {
   const day = isoDay(date)
   return useMemo(() => {
     const seed = `${day}-${id}-${Math.floor(hour / 4)}`
-    const zone = a?.zone ?? null
+    const fz = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('zone') : null
+    const zone = (fz as AcwrZone | null) ?? a?.zone ?? null
     const rode = acts.some((x) => /Ride/.test(x.type))
     const ran = acts.some((x) => /Run/.test(x.type))
     const walked = acts.some((x) => /Walk/.test(x.type))
