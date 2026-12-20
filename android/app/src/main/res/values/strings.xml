@@ -4,4 +4,11 @@
     <string name="title_activity_main">Fitness Hub</string>
     <string name="package_name">io.github.fabiangrunau92.fitnesshub</string>
     <string name="custom_url_scheme">io.github.fabiangrunau92.fitnesshub</string>
+    <string name="widget_empty">Fitness Hub öffnen, um das Widget zu füllen</string>
+    <string name="widget_desc">Inhalt wählst du in der App unter Einstellungen → Widgets</string>
+    <string name="widget_s1">Fitness Hub · Klein 1</string>
+    <string name="widget_s2">Fitness Hub · Klein 2</string>
+    <string name="widget_m1">Fitness Hub · Mittel 1</string>
+    <string name="widget_m2">Fitness Hub · Mittel 2</string>
+    <string name="widget_l1">Fitness Hub · Groß</string>
 </resources>

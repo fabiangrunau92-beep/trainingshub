@@ -67,3 +67,35 @@ describe('Bestleistungen', () => {
     expect(clock(3725)).toBe('1:02:05')
   })
 })
+
+import { band, league } from './rank'
+describe('Liga', () => {
+  it('Band stufenlos', () => {
+    expect(band(2.6, [0, 2.0, 2.6, 3.2, 3.8, 4.4, 5.0, 5.8])).toBe(2)
+    expect(band(2.9, [0, 2.0, 2.6, 3.2, 3.8, 4.4, 5.0, 5.8])).toBeCloseTo(2.5)
+  })
+  it('2,8 W/kg + CTL 50 → Ambitionierter Hobbysportler', () => {
+    const l = league({ wkg: 2.8, ctl: 50, vo2: null, sex: 'M', age: 34 })!
+    expect(l.name).toBe('Ambitionierter Hobbysportler')
+    expect(l.markers).toHaveLength(2)
+  })
+  it('ohne Marker → null', () => {
+    expect(league({ wkg: null, ctl: null, vo2: null, sex: 'M', age: null })).toBeNull()
+  })
+})
+
+import { bedtime, deltaIfBed, toClock, toMin, usualWake } from './sleepPlan'
+describe('Schlafplan', () => {
+  const wake = ['', '06:00', '06:00', '06:00', '06:00', '06:00', '']
+  it('Arbeitstag: 06:00 − 8 h − 15 min = 21:45', () => {
+    const b = bedtime(wake, 1, 8, 0)
+    expect(toClock(b.bedMin)).toBe('21:45')
+    expect(deltaIfBed(b, toMin('22:45'))).toBeCloseTo(-1)
+    expect(deltaIfBed(b, toMin('21:45'))).toBeCloseTo(0)
+  })
+  it('freier Tag: ausschlafen nach Schuld, max +2 h', () => {
+    expect(usualWake(wake)).toBe(360)
+    expect(toClock(bedtime(wake, 6, 8, 5).wakeMin)).toBe('08:00')
+    expect(toClock(bedtime(wake, 0, 8, 0.5).wakeMin)).toBe('07:00')
+  })
+})

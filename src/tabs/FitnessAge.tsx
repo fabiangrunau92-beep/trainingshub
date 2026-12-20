@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useBody, useHealthspan } from '../api/queries'
 import { healthspanUncertainty } from '../utils/healthspan'
 import { Card } from '../components/Card'
+import { VerseLine } from '../components/Faith'
 import { CountUp } from '../components/CountUp'
 import { AgeBadge, Aurora } from '../components/Illustrations'
 import { de1 } from '../lib/format'
@@ -176,6 +177,7 @@ export function FitnessAge() {
 
   return (
     <div className="space-y-3">
+      <VerseLine t="Wisset ihr nicht, daß euer Leib ein Tempel des heiligen Geistes ist?" r="1. Korinther 6,19" />
       <div className="card relative overflow-hidden p-5 text-center">
         <Aurora color={col} />
         <div className="relative">

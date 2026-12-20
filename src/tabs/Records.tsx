@@ -3,6 +3,7 @@ import { Medal, Mountain, Trophy } from 'lucide-react'
 import { useIntervals, usePaceCurves, usePowerCurves } from '../api/queries'
 import type { PaceCurve, PowerCurve } from '../api/intervals'
 import { Card } from '../components/Card'
+import { VerseLine } from '../components/Faith'
 import { colors } from '../theme/tokens'
 import { clock, records, type Rec } from '../utils/records'
 
@@ -131,6 +132,7 @@ export function Records() {
           <RecList l={rec.run} />
         </Card>
       )}
+      <VerseLine t="Lasset uns laufen durch Geduld in dem Kampf, der uns verordnet ist." r="Hebräer 12,1" />
       {rec.all.length > 0 && (
         <Card title="Allgemein">
           <RecList l={rec.all} />

@@ -1,0 +1,76 @@
+import { useMemo, useState } from 'react'
+import { isoDay } from '../api/intervals'
+import { useBody, useDayMetrics, useIntervals, useLeague, useReadiness, useSeries, useWellnessDay } from '../api/queries'
+import { churchDay, nextFeast, seasonVerse } from '../lib/faith'
+import { PINK, useTonight } from '../lib/useTonight'
+import { verseFor } from '../lib/verses'
+import { useFaith } from '../store/faithStore'
+import { useSettings } from '../store/settingsStore'
+import { records } from '../utils/records'
+import { deltaIfBed, toClock } from '../utils/sleepPlan'
+import type { WidgetData } from './catalog'
+
+const avg = (v: (number | null)[]) => {
+  const l = v.filter((x): x is number => x != null)
+  return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null
+}
+
+/** alle Daten für die Widgets – immer für heute */
+export function useWidgetData(): WidgetData | null {
+  const [date] = useState(() => new Date())
+  const day = isoDay(date)
+  const { data } = useIntervals()
+  const m = useDayMetrics(date)
+  const body = useBody(date)
+  const rd = useReadiness(date)
+  const lg = useLeague(date)
+  const s7 = useSeries(date, 7)
+  const w = useWellnessDay(date)
+  const t = useTonight()
+  const thanks = useFaith((s) => s.thanks)
+  const stepGoal = useSettings((s) => s.manual.stepGoal) ?? 10000
+  return useMemo(() => {
+    if (!data) return null
+    const church = churchDay(day)
+    const dow = (date.getDay() + 6) % 7
+    const wk = s7.slice(-(dow + 1))
+    let bed: WidgetData['bed'] = null
+    if (t) {
+      const cells = Array.from({ length: 20 }, (_, i) => {
+        const d = deltaIfBed(t.b, (20 * 60 + i * 15) % 1440)
+        return d >= -0.01 ? '#4CC38A' : PINK + (d < -1.5 ? 'FF' : d < -0.75 ? 'BB' : '77')
+      })
+      const bm = t.b.bedMin < 720 ? t.b.bedMin + 1440 : t.b.bedMin
+      bed = { bed: toClock(t.b.bedMin), wake: toClock(t.b.wakeMin), free: t.b.free, cells, mark: bm >= 1200 && bm <= 1500 ? (bm - 1200) / 300 : null }
+    }
+    const ctl = data.wellness.filter((x) => x.date <= day).slice(-42).map((x) => x.ctl)
+    const lastThanks = [...thanks].reverse().find((x) => x.date === day)?.t ?? null
+    return {
+      date: day,
+      hour: date.getHours(),
+      m,
+      readiness: rd,
+      energy: body?.energy ?? null,
+      points: body?.points ? { points: body.points.points, week: body.points.week } : null,
+      fitAge: body?.fitAge ? { fitnessAge: body.fitAge.fitnessAge, delta: body.fitAge.delta } : null,
+      weight: body?.weight ?? null,
+      steps: w?.steps ?? null,
+      stepGoal,
+      league: lg.now,
+      records: records(data.activities, data.wellness),
+      bank: t?.bank ?? null,
+      bed,
+      verse: verseFor(day, m?.recovery ?? null),
+      church,
+      churchVerse: seasonVerse(church),
+      nextFeast: nextFeast(day),
+      thanks: lastThanks,
+      hrv7: s7.map((x) => x.hrv),
+      rhr7: s7.map((x) => x.restingHR),
+      strain7: s7.map((x) => x.strain),
+      rec7: s7.map((x) => x.recovery),
+      ctl42: ctl,
+      week: { rec: avg(wk.map((x) => x.recovery)), strain: wk.reduce((a, x) => a + x.strain, 0), sleepH: avg(wk.map((x) => (x.sleepSecs != null ? x.sleepSecs / 3600 : null))), active: wk.filter((x) => x.strain > 0).length },
+    }
+  }, [data, day, date, m, body, rd, lg, s7, w, t, thanks, stepGoal])
+}

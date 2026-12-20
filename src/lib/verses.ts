@@ -1,8 +1,21 @@
-/** Tagesverse, Luther 1912 (gemeinfrei). kind: rest = Ruhe, power = Kraft, day = allgemein */
+/** Tagesverse, Luther 1912 (gemeinfrei). Kurz-Auswahl hier, dazu ~250 Verse aus allen 66 Büchern (bible.ts) */
+import { BIBLE } from './bible'
+
+export type DailyKind = 'rest' | 'power' | 'day' | 'sabbath' | 'night'
 export interface Verse {
   t: string
   ref: string
-  kind: 'rest' | 'power' | 'day' | 'sabbath' | 'night'
+  /** Tagesarten oder Themen (thanks, hope, body, wisdom, love, courage) oder Kirchenjahr (advent1, easter …) */
+  kind: string
+}
+
+/** Themen, die je Tagesart mit ausgewählt werden */
+const POOL: Record<DailyKind, string[]> = {
+  rest: ['rest'],
+  power: ['power', 'courage'],
+  day: ['day', 'hope', 'wisdom', 'love', 'thanks', 'body'],
+  sabbath: ['sabbath', 'thanks', 'rest'],
+  night: ['night'],
 }
 
 export const VERSES: Verse[] = [
@@ -33,19 +46,34 @@ export const VERSES: Verse[] = [
   { kind: 'night', ref: 'Psalm 121,4', t: 'Siehe, der Hüter Israels schläft noch schlummert nicht.' },
 ]
 
-/** Abendvers für den Schlaf-Reiter */
-export const nightVerse = (dateIso: string): Verse => pick(VERSES.filter((v) => v.kind === 'night'), dateIso)
+/** alle Verse (Kurz-Auswahl zuerst, doppelte Stellen nur einmal) */
+export const ALL_VERSES: Verse[] = (() => {
+  const seen = new Set<string>()
+  return [...VERSES, ...BIBLE].filter((v) => {
+    const k = v.ref + v.kind
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+})()
 
-const pick = (pool: Verse[], dateIso: string) => {
-  const dayNo = Math.floor(Date.parse(dateIso + 'T12:00:00Z') / 864e5)
-  return pool[((dayNo % pool.length) + pool.length) % pool.length]
+export const poolOf = (kind: DailyKind) => ALL_VERSES.filter((v) => POOL[kind].includes(v.kind))
+
+/** Abendvers für den Schlaf-Reiter */
+export const nightVerse = (dateIso: string): Verse => pick(poolOf('night'), dateIso, 3)
+
+/** deterministisch je Tag, gestreut (Primzahl-Schritt), damit Nachbartage nicht im Buch nebeneinander liegen */
+export const pick = (pool: Verse[], dateIso: string, salt = 0) => {
+  const dayNo = Math.floor(Date.parse(dateIso + 'T12:00:00Z') / 864e5) + salt
+  const i = (dayNo * 97) % pool.length
+  return pool[(i + pool.length) % pool.length]
 }
 
 /** Vers des Tages: nach Zustand (Erholung) gefiltert, wechselt täglich */
 export function verseFor(dateIso: string, recovery: number | null): Verse {
   const sunday = new Date(dateIso + 'T12:00:00Z').getUTCDay() === 0
-  const kind: Verse['kind'] = sunday ? 'sabbath' : recovery == null ? 'day' : recovery < 40 ? 'rest' : recovery >= 67 ? 'power' : 'day'
-  return pick(VERSES.filter((v) => v.kind === kind), dateIso)
+  const kind: DailyKind = sunday ? 'sabbath' : recovery == null ? 'day' : recovery < 40 ? 'rest' : recovery >= 67 ? 'power' : 'day'
+  return pick(poolOf(kind), dateIso)
 }
 
 /** Stimmung nach Uhrzeit und Zustand */

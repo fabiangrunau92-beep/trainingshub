@@ -1,3 +1,4 @@
+import { WidgetSettings } from '../widgets/WidgetSettings'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Download, LayoutGrid, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
@@ -215,9 +216,13 @@ export function SettingsPage() {
               <Row label="Design">
                 <Segmented label="Design" value={theme} onChange={setTheme} options={[{ v: 'dark', t: 'Dunkel' }, { v: 'light', t: 'Hell' }, { v: 'system', t: 'Auto' }]} />
               </Row>
-              <Row label="Tagesvers" hint="Bibelvers auf der Startseite (Luther 1912)">
-                <Toggle on={verses} onChange={(v) => setFlag('verses', v)} label="Tagesvers" />
+              <Row label="Glaube" hint="Verse, Kirchenjahr, Segen, Stille, Dankbarkeit">
+                <Toggle on={verses} onChange={(v) => setFlag('verses', v)} label="Glaube" />
               </Row>
+            </Section>
+
+            <Section title="Widgets">
+              <WidgetSettings />
             </Section>
 
             <Section title="Bedienung">

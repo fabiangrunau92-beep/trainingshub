@@ -17,7 +17,7 @@ import { Records } from './Records'
 import { PowerCurveCard } from '../components/PowerCurve'
 
 type Sub = 'age' | 'points' | 'records' | SportId | 'steps'
-const LABEL: Record<Sub, string> = { points: 'Status', records: 'Bestleistungen', age: 'Fitness-Alter', ride: 'Radfahren', run: 'Laufen', steps: 'Schritte', strength: 'Kraft' }
+const LABEL: Record<Sub, string> = { points: 'Liga', records: 'Bestleistungen', age: 'Fitness-Alter', ride: 'Radfahren', run: 'Laufen', steps: 'Schritte', strength: 'Kraft' }
 const d1 = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('de-DE') : v.toFixed(1).replace('.', ','))
 const ICON = { good: CheckCircle2, tip: Lightbulb, warn: TriangleAlert }
 const ICOL = { good: colors.recGreen, tip: colors.strain2, warn: colors.recYellow }

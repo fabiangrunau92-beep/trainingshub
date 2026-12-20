@@ -14,6 +14,12 @@ interface SettingsState {
   setFlag: (k: 'haptics' | 'reduceMotion' | 'verses', v: boolean) => void
   theme: 'dark' | 'light' | 'system'
   setTheme: (t: 'dark' | 'light' | 'system') => void
+  /** Weckzeit je Wochentag (0 = So … 6 = Sa), 'HH:MM'; leer = frei/ausschlafen */
+  wake: string[]
+  setWake: (day: number, t: string) => void
+  /** Inhalt je Startbildschirm-Widget-Platz (s1, s2, m1, m2, l1) */
+  widgetKinds: Record<string, string>
+  setWidgetKind: (slot: string, kind: string) => void
 }
 
 /** Key aus alter v2-App übernehmen (localStorage 'th2-key', JSON-String) */
@@ -39,6 +45,10 @@ export const useSettings = create<SettingsState>()(
       reduceMotion: false,
       verses: true,
       theme: 'dark',
+      wake: ['', '06:00', '06:00', '06:00', '06:00', '06:00', ''],
+      widgetKinds: {},
+      setWidgetKind: (slot, kind) => set((s) => ({ widgetKinds: { ...s.widgetKinds, [slot]: kind } })),
+      setWake: (day, t) => set((s) => ({ wake: s.wake.map((x, i) => (i === day ? t : x)) })),
       setTheme: (theme) => set({ theme }),
       setFlag: (k, v) => set({ [k]: v }),
     }),

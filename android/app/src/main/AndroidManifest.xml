@@ -33,6 +33,41 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <receiver android:name=".WidgetS1" android:label="@string/widget_s1" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fh_widget_small" />
+        </receiver>
+
+        <receiver android:name=".WidgetS2" android:label="@string/widget_s2" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fh_widget_small" />
+        </receiver>
+
+        <receiver android:name=".WidgetM1" android:label="@string/widget_m1" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fh_widget_medium" />
+        </receiver>
+
+        <receiver android:name=".WidgetM2" android:label="@string/widget_m2" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fh_widget_medium" />
+        </receiver>
+
+        <receiver android:name=".WidgetL1" android:label="@string/widget_l1" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fh_widget_large" />
+        </receiver>
     </application>
 
     <!-- Permissions -->

@@ -4,6 +4,7 @@ import { isToday } from 'date-fns'
 import { useMemo } from 'react'
 import { useSettings } from '../store/settingsStore'
 import { addDaysIso, computeDay, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
+import { league, type League } from '../utils/rank'
 import { energy, energyParts, fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type EnergyParts, type FitnessAge, type FitnessPoints } from '../utils/fitness'
 import { readiness, type Readiness } from '../utils/readiness'
 import { insights, type Insight } from '../utils/insights'
@@ -337,4 +338,26 @@ export async function saveWeight(kg: number): Promise<void> {
   const { apiKey, athleteId } = useSettings.getState()
   await putWellness(apiKey, athleteId, isoDay(new Date()), { weight: kg })
   await queryClient.invalidateQueries({ queryKey: ['intervals'] })
+}
+
+/** Liga jetzt und vor 28 Tagen (Trend) */
+export function useLeague(date: Date): { now: League | null; before: League | null; measuredVo2: number | null } {
+  const { data } = useIntervals()
+  const { data: prof } = useProfile()
+  const manual = useSettings((s) => s.manual)
+  const day = isoDay(date)
+  return useMemo(() => {
+    if (!data) return { now: null, before: null, measuredVo2: null }
+    const sex = manual.sex ?? prof?.sex ?? 'M'
+    const birth = manual.birthYear ?? prof?.birthYear ?? null
+    const at = (d: string) => {
+      const last = <K extends keyof WellnessDay>(k: K) => [...data.wellness].reverse().find((w) => w.date <= d && w[k] != null)?.[k] ?? null
+      const weight = manual.weight ?? lastWeight(data.wellness, d) ?? prof?.weight ?? null
+      const eftp = (last('eftp') as number | null) ?? prof?.ftp ?? null
+      const vo2 = last('vo2max') as number | null
+      return { l: league({ wkg: eftp && weight ? eftp / weight : null, ctl: last('ctl') as number | null, vo2, sex, age: birth ? +d.slice(0, 4) - birth : null }), vo2 }
+    }
+    const now = at(day)
+    return { now: now.l, before: at(addDaysIso(day, -28)).l, measuredVo2: now.vo2 }
+  }, [data, prof, manual, day])
 }

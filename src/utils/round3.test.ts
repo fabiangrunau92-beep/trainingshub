@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { acwr, distribution, monotony } from './load'
 import { sportAdvice, sportStats, stepTarget } from './sport'
-import { VERSES, verseFor } from '../lib/verses'
+import { ALL_VERSES, VERSES, verseFor } from '../lib/verses'
 import { analyse, METRICS, periodStat } from '../lib/metricDefs'
 import type { Activity } from './biometricsEngine'
 import type { DailyRow } from '../api/queries'
@@ -55,10 +55,12 @@ describe('Sportarten', () => {
 
 describe('Tagesvers', () => {
   it('Sonntag = Ruhetag, sonst nach Erholung', () => {
-    expect(verseFor('2026-12-20', 90).kind).toBe('sabbath')
+    expect(['sabbath', 'thanks', 'rest']).toContain(verseFor('2026-12-20', 90).kind)
     expect(verseFor('2026-12-21', 20).kind).toBe('rest')
-    expect(verseFor('2026-12-21', 80).kind).toBe('power')
-    expect(verseFor('2026-12-21', 50).kind).toBe('day')
+    expect(['power', 'courage']).toContain(verseFor('2026-12-21', 80).kind)
+    expect(['day', 'hope', 'wisdom', 'love', 'thanks', 'body']).toContain(verseFor('2026-12-21', 50).kind)
+    expect(ALL_VERSES.length).toBeGreaterThan(200)
+    expect(new Set(ALL_VERSES.map((v) => v.ref.replace(/ \d.*$/, ''))).size).toBe(66)
     expect(verseFor('2026-12-21', 80)).toEqual(verseFor('2026-12-21', 80))
     expect(VERSES.every((v) => v.t.length > 10 && v.ref)).toBe(true)
   })

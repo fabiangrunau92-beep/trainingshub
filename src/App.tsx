@@ -1,3 +1,4 @@
+import { useWidgetSync } from './widgets/sync'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { useCallback, useEffect, useRef } from 'react'
 import { errorText, IntervalsError } from './api/intervals'
@@ -34,6 +35,7 @@ const SCREENS: Record<TabId, () => React.JSX.Element> = {
 }
 
 export default function App() {
+  useWidgetSync()
   const tab = useUi((s) => s.tab)
   const setTab = useUi((s) => s.setTab)
   // Wischgeste links/rechts = Tab wechseln (nicht in Wochenleiste, Diagrammen, Sheets)

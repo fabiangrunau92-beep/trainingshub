@@ -99,3 +99,69 @@ export function progress(days: WellnessDay[], acts: Activity[], date: string): P
     path,
   }
 }
+
+/* ------------------------------- Liga ------------------------------- */
+
+/**
+ * Liga = Einschätzung der aktuellen Fitness (nicht des Fortschritts):
+ *  • W/kg an der Schwelle (eFTP aus Intervals ÷ Gewicht) – Coggan-Leistungsprofil
+ *  • Trainingsfitness (CTL)
+ *  • VO₂max – nur gemessen (Uhr), da die Schätzung aus der FTP sonst doppelt zählt
+ * Jeder Marker wird stufenlos auf 0…7 abgebildet, gewichtet gemittelt (W/kg 0,45, CTL 0,3, VO₂max 0,25).
+ */
+export const LEAGUES = ['Einsteiger', 'Hobbysportler', 'Ambitionierter Hobbysportler', 'Amateur-Wettkämpfer', 'Leistungssportler', 'Elite', 'Profi'] as const
+
+const T_WKG = [0, 2.0, 2.6, 3.2, 3.8, 4.4, 5.0, 5.8]
+const T_CTL = [0, 15, 30, 50, 70, 90, 120, 160]
+const T_VO2 = [0, 35, 42, 48, 55, 62, 70, 80]
+
+/** Wert → 0…7 stufenlos */
+export function band(v: number, t: number[]): number {
+  for (let i = t.length - 2; i >= 0; i--) if (v >= t[i]) return Math.min(7, i + (v - t[i]) / (t[i + 1] - t[i]))
+  return 0
+}
+
+export interface LeagueInput {
+  wkg: number | null
+  ctl: number | null
+  vo2: number | null
+  sex: 'M' | 'F'
+  age: number | null
+}
+
+export interface LeagueMarker {
+  k: 'wkg' | 'ctl' | 'vo2'
+  name: string
+  value: number
+  score: number
+}
+
+export interface League {
+  score: number
+  league: number
+  name: string
+  next: string | null
+  pct: number
+  markers: LeagueMarker[]
+}
+
+export function league(i: LeagueInput): League | null {
+  const f = i.sex === 'F' ? 0.86 : 1
+  const ageAdj = i.age != null && i.age > 30 ? (i.age - 30) * 0.3 : 0
+  const m: (LeagueMarker & { w: number })[] = []
+  if (i.wkg != null && i.wkg > 0) m.push({ k: 'wkg', name: 'W/kg', value: i.wkg, score: band(i.wkg, T_WKG.map((x) => x * f)), w: 0.45 })
+  if (i.ctl != null) m.push({ k: 'ctl', name: 'Trainingsfitness', value: i.ctl, score: band(i.ctl, T_CTL), w: 0.3 })
+  if (i.vo2 != null && i.vo2 > 0) m.push({ k: 'vo2', name: 'VO₂max', value: i.vo2, score: band(i.vo2, T_VO2.map((x, j) => (j ? x * (i.sex === 'F' ? 0.85 : 1) - ageAdj : 0))), w: 0.25 })
+  if (!m.length) return null
+  const ws = m.reduce((s, x) => s + x.w, 0)
+  const score = Math.min(6.999, m.reduce((s, x) => s + x.score * x.w, 0) / ws)
+  const lg = Math.floor(score)
+  return {
+    score,
+    league: lg,
+    name: LEAGUES[lg],
+    next: LEAGUES[lg + 1] ?? null,
+    pct: score - lg,
+    markers: m.map(({ w: _w, ...x }) => x),
+  }
+}

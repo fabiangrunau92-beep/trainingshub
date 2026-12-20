@@ -1,9 +1,15 @@
 // oxlint-disable react/only-export-components -- Registry-Datei: Kacheln + Metadaten gehören zusammen
 import { motion } from 'framer-motion'
 import { Info, NotebookPen } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
-import { useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, useSeries, useWellnessDay } from '../api/queries'
+import { useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, useLeague, useSeries, useWellnessDay } from '../api/queries'
+import { BlessingTile, ChurchTile, GratitudeTile, PsalmTile, StilleTile } from '../components/Faith'
+import { SleepTimeline } from '../components/SleepPlan'
+import { useTonight } from '../lib/useTonight'
+import { Emblem } from '../tabs/Points'
+import { records } from '../utils/records'
+import { toClock } from '../utils/sleepPlan'
 import { ActivityList } from '../components/ActivityList'
 import { Card, Skeleton } from '../components/Card'
 import { InsightsCard, ReadinessCard } from '../components/Readiness'
@@ -419,6 +425,57 @@ function Activities() {
 
 /* -------------------------------- Registry -------------------------------- */
 
+function SleepPlanHome() {
+  const t = useTonight()
+  if (!t) return null
+  return (
+    <div className="card h-full p-3.5">
+      <div className="flex items-baseline justify-between">
+        <p className="label">Ins Bett um</p>
+        <p className="num text-xl">{toClock(t.b.bedMin)}</p>
+      </div>
+      <div className="mt-2">
+        <SleepTimeline compact />
+      </div>
+    </div>
+  )
+}
+
+function LeagueTile() {
+  const date = useUi((s) => s.date)
+  const { now } = useLeague(date)
+  const setTab = useUi((s) => s.setTab)
+  if (!now) return null
+  return (
+    <button type="button" onClick={() => setTab('age')} className="card flex h-full w-full items-center gap-2 p-3 text-left">
+      <Emblem r={{ id: now.league, name: now.name, min: 0, motto: '' }} size={44} />
+      <div className="min-w-0">
+        <p className="label">Liga</p>
+        <p className="text-sm leading-tight font-bold">{now.name}</p>
+        <p className="num text-[11px] text-label">{Math.round(now.score * 100)} Wertung</p>
+      </div>
+    </button>
+  )
+}
+
+function PeakTile() {
+  const { data } = useIntervals()
+  const r = useMemo(() => (data ? records(data.activities, data.wellness) : null), [data])
+  const peak = r?.form.peak
+  if (!peak) return null
+  const now = r.form.now ?? 0
+  return (
+    <div className="card h-full p-3.5">
+      <p className="label">Höchste Form</p>
+      <p className="num text-xl">{peak.v.toFixed(1).replace('.', ',')}</p>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
+        <div className="h-full rounded-full" style={{ width: `${Math.min(100, (now / peak.v) * 100)}%`, background: '#E3B05F' }} />
+      </div>
+      <p className="mt-0.5 text-[10px] text-label">jetzt {Math.round((now / peak.v) * 100)} % · {peak.date.slice(8, 10)}.{peak.date.slice(5, 7)}.{peak.date.slice(2, 4)}</p>
+    </div>
+  )
+}
+
 function useM() {
   return useDayMetrics(useUi((s) => s.date))
 }
@@ -453,5 +510,13 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   goal: { title: 'Tagesziel Belastung', desc: 'Fortschritt zum Ziel-Strain', sizes: ['full', 'half'], Comp: Goal },
   journal: { title: 'Journal', desc: 'heutiger Eintrag', sizes: ['half', 'full'], Comp: Journal },
   habits: { title: 'Einflüsse', desc: 'Journal-Analyse', sizes: ['full'], Comp: Habits },
+  church: { title: 'Kirchenjahr', desc: 'Zeit, Fest, Wochenspruch', sizes: ['full', 'half'], Comp: ChurchTile },
+  blessing: { title: 'Morgen-/Abendsegen', desc: 'Luthers Segen zur Tageszeit', sizes: ['full', 'half'], Comp: BlessingTile },
+  psalm: { title: 'Psalm der Woche', desc: 'jede Woche ein Psalm', sizes: ['full', 'half'], Comp: PsalmTile },
+  gratitude: { title: 'Dankbarkeit', desc: 'ein Satz am Tag', sizes: ['half', 'full'], Comp: GratitudeTile },
+  stille: { title: 'Stille-Minute', desc: 'Atemgebet, hebt die HRV', sizes: ['half', 'full'], Comp: StilleTile },
+  sleepPlan: { title: 'Schlafplan', desc: 'Zubettgehzeit mit Zeitleiste', sizes: ['full'], Comp: SleepPlanHome },
+  league: { title: 'Liga', desc: 'deine Fitness-Einstufung', sizes: ['half', 'full'], Comp: LeagueTile },
+  records: { title: 'Höchste Form', desc: 'Allzeit-Bestwert', sizes: ['half', 'full'], Comp: PeakTile },
   activities: { title: 'Aktivitäten', desc: 'Einheiten des Tages', sizes: ['full', 'half'], Comp: Activities },
 }
