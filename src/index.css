@@ -1,21 +1,21 @@
 @import 'tailwindcss';
 
-/* Design-Tokens Fitness Hub (OLED Dark) */
+/* Design-Tokens Fitness Hub (Nachtblau) */
 @theme {
-  --color-bg: #000000;
-  --color-card: #121316;
-  --color-line: #22252a;
+  --color-bg: #0C1322;
+  --color-card: #152036;
+  --color-line: #24314B;
   --color-text: #ffffff;
-  --color-label: #8e929b;
+  --color-label: #8E9AB3;
 
   --color-rec-green: #4CC38A;
   --color-rec-yellow: #E3B05F;
-  --color-rec-red: #E26A5E;
+  --color-rec-red: #E86FA8;
   --color-strain: #4E9FE0;
   --color-strain-2: #6BC3D3;
   --color-sleep: #9BB5DA;
 
-  --radius-card: 16px;
+  --radius-card: 10px;
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -25,7 +25,8 @@
   body,
   #root {
     height: 100%;
-    background: var(--color-bg);
+    background: radial-gradient(120% 60% at 50% -10%, #1A2B4D 0%, transparent 60%), var(--color-bg);
+    background-attachment: fixed;
     color: var(--color-text);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;

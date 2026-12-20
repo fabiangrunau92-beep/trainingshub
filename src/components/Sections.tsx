@@ -45,7 +45,7 @@ export function Sections({ page, title, items }: { page: string; title: string; 
       {ids.filter((id) => !hidden.includes(id)).map((id) => (
         <div key={id}>{byId[id].node}</div>
       ))}
-      <button type="button" onClick={() => (tick(), setOpen(true))} className="mx-auto flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-xs text-label">
+      <button type="button" onClick={() => (tick(), setOpen(true))} className="mx-auto flex min-h-10 items-center gap-1.5 rounded-md border border-line px-4 text-xs text-label">
         <SlidersHorizontal size={13} aria-hidden /> Seite anpassen
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={`${title} anpassen`}>

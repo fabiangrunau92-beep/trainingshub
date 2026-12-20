@@ -1,7 +1,7 @@
 import { WidgetSettings } from '../widgets/WidgetSettings'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Download, LayoutGrid, RefreshCw, Trash2, Upload, User, Target, Home, Link2, Palette, Smartphone, Hand, Database, Info as InfoI, type LucideIcon } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { queryClient, useProfile } from '../api/queries'
 import { tick } from '../lib/haptics'
 import { Segmented } from './Segmented'
@@ -12,6 +12,8 @@ import { useJournal, type JournalEntry } from '../store/journalStore'
 import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
 import { colors, easeOutExpo } from '../theme/tokens'
+
+export const APK_URL = 'https://github.com/fabiangrunau92-beep/trainingshub/releases/download/apk-fitness-hub-v3/FitnessHub-latest.apk'
 
 type Manual = ReturnType<typeof useSettings.getState>['manual']
 
@@ -27,8 +29,12 @@ const SEC: Record<string, [LucideIcon, string]> = {
   App: [InfoI, '#8A94A6'],
 }
 
+const ActiveSec = createContext('Profil')
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const active = useContext(ActiveSec)
   const [I, c] = SEC[title] ?? [InfoI, '#8A94A6']
+  if (active !== title) return null
   return (
     <section className="mb-4">
       <h2 className="mb-1.5 flex items-center gap-2 px-1 text-[11px] font-semibold tracking-wide text-label uppercase">
@@ -86,7 +92,8 @@ const avatarHue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(
 /** Einstellungen als eigene Seite (schiebt von rechts herein) */
 export function SettingsPage() {
   const { settingsOpen, setSettingsOpen, setHomeEditOpen, notify } = useUi()
-  const [widgetsOpen, setWidgetsOpen] = useState(false)
+  const [widgetsOpen, setWidgetsOpen] = useState(true)
+  const [sec, setSec] = useState('Profil')
   const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag } = useSettings()
   const { data: prof } = useProfile()
   const file = useRef<HTMLInputElement>(null)
@@ -147,19 +154,41 @@ export function SettingsPage() {
             </div>
           </header>
 
-          <div className="pb-safe mx-auto max-w-xl px-3 py-4">
-            <div className="mb-6 flex flex-col items-center">
+          <div className="pb-safe mx-auto flex max-w-xl gap-3 px-2 py-3">
+            <nav className="sticky top-16 w-[122px] shrink-0 self-start" aria-label="Einstellungsbereiche">
+              {Object.entries(SEC).map(([k, [I, c]]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => (tick(), setSec(k))}
+                  aria-current={sec === k ? 'page' : undefined}
+                  className={`mb-0.5 flex min-h-10 w-full items-center gap-1.5 rounded-md px-1.5 text-left text-[11.5px] ${sec === k ? 'bg-card font-semibold text-text' : 'text-label'}`}
+                >
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded" style={{ background: c + (sec === k ? '40' : '1f'), color: c }}>
+                    <I size={13} aria-hidden />
+                  </span>
+                  <span className="truncate">{k}</span>
+                </button>
+              ))}
+            </nav>
+            <ActiveSec.Provider value={sec}>
+            <div className="min-w-0 flex-1">
+            {sec === 'Profil' && (
+            <div className="mb-4 flex items-center gap-3 px-1">
               <motion.div
                 initial={{ scale: 0.8, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="mb-2 grid h-20 w-20 place-items-center rounded-full text-2xl font-bold"
+                className="grid h-14 w-14 shrink-0 place-items-center rounded-full text-lg font-bold"
                 style={{ background: `conic-gradient(from 200deg, hsl(${hue} 80% 55%), ${colors.recGreen}, hsl(${hue} 80% 55%))` }}
               >
-                <span className="grid h-[72px] w-[72px] place-items-center rounded-full bg-bg">{(name || 'FH').slice(0, 2).toUpperCase()}</span>
+                <span className="grid h-[50px] w-[50px] place-items-center rounded-full bg-bg">{(name || 'FH').slice(0, 2).toUpperCase()}</span>
               </motion.div>
-              <p className="text-lg font-semibold">{name || 'Dein Profil'}</p>
-              <p className="text-xs text-label">{[age && `${age} Jahre`, sex === 'F' ? 'weiblich' : 'männlich', apiKey ? 'mit Intervals.icu verbunden' : 'nicht verbunden'].filter(Boolean).join(' · ')}</p>
+              <div className="min-w-0">
+              <p className="text-base font-semibold">{name || 'Dein Profil'}</p>
+              <p className="text-[11px] leading-snug text-label">{[age && `${age} Jahre`, sex === 'F' ? 'weiblich' : 'männlich', apiKey ? 'mit Intervals.icu verbunden' : 'nicht verbunden'].filter(Boolean).join(' · ')}</p>
+              </div>
             </div>
+            )}
 
             <Section title="Profil">
               <Row label="Name" hint="für die Begrüßung">
@@ -175,9 +204,9 @@ export function SettingsPage() {
                 <NumField k="birthYear" placeholder={prof?.birthYear ? String(prof.birthYear) : '1990'} manual={manual} setManual={setManual} step="numeric" />
               </Row>
               <Row label="Geschlecht" hint="für Normwerte">
-                <div className="flex rounded-full border border-line p-0.5">
+                <div className="flex rounded-md border border-line p-0.5">
                   {(['M', 'F'] as const).map((s) => (
-                    <button key={s} type="button" aria-pressed={sex === s} onClick={() => (tick(), setManual({ ...manual, sex: s }))} className={`min-h-9 rounded-full px-3 text-xs font-semibold ${sex === s ? 'bg-text text-bg' : 'text-label'}`}>
+                    <button key={s} type="button" aria-pressed={sex === s} onClick={() => (tick(), setManual({ ...manual, sex: s }))} className={`min-h-9 rounded px-3 text-xs font-semibold ${sex === s ? 'bg-text text-bg' : 'text-label'}`}>
                       {s === 'M' ? 'Mann' : 'Frau'}
                     </button>
                   ))}
@@ -289,8 +318,17 @@ export function SettingsPage() {
               <Row label="Nach Update suchen" onClick={() => void initUpdater(notify, true)}>
                 <RefreshCw size={18} className="text-label" />
               </Row>
+              <a href={APK_URL} target="_blank" rel="noreferrer" className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2 active:bg-line/60">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-medium">App-Datei (APK) herunterladen</span>
+                  <span className="block text-[10.5px] leading-snug text-label">immer die neueste Version · nur bei neuen Widgets/nativen Teilen nötig</span>
+                </span>
+                <Download size={18} className="text-label" />
+              </a>
             </Section>
             <p className="px-2 pb-6 text-center text-[11px] text-label">Fitness Hub · eigene Berechnungen, keine medizinische Beratung.</p>
+            </div>
+            </ActiveSec.Provider>
           </div>
         </motion.div>
       )}

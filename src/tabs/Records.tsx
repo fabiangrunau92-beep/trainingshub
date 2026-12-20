@@ -73,7 +73,7 @@ export function Records() {
   return (
     <div className="space-y-3">
       {peak && (
-        <div className="relative overflow-hidden rounded-2xl border p-4" style={{ borderColor: '#E3B05F66', background: 'radial-gradient(120% 90% at 90% 0%, #E3B05F33, transparent 60%), var(--color-card)' }}>
+        <div className="relative overflow-hidden rounded-xl border p-4" style={{ borderColor: '#E3B05F66', background: 'radial-gradient(120% 90% at 90% 0%, #E3B05F33, transparent 60%), var(--color-card)' }}>
           <div className="flex items-center gap-3">
             <Trophy size={40} style={{ color: '#E3B05F' }} aria-hidden />
             <div className="flex-1">

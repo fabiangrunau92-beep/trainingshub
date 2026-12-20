@@ -7,7 +7,7 @@ import { useWidgetData } from './useWidgetData'
 
 interface WidgetBridge {
   save(o: { slot: string; png: string }): Promise<void>
-  placed(): Promise<{ slots: string[] }>
+  placed(): Promise<{ slots: string[]; aspect?: Record<string, number> }>
 }
 const Bridge = registerPlugin<WidgetBridge>('WidgetBridge')
 
@@ -20,15 +20,18 @@ export function useWidgetSync() {
     let live = true
     const t = setTimeout(async () => {
       let placed: string[] = SLOTS.map((s) => s.id)
+      let aspect: Record<string, number> = {}
       try {
-        placed = (await Bridge.placed()).slots
+        const r = await Bridge.placed()
+        placed = r.slots
+        aspect = r.aspect ?? {}
       } catch {
         return // alte APK ohne Widget-Funktion
       }
       for (const s of SLOTS) {
         if (!live || !placed.includes(s.id)) continue
         const k = kindById(kinds[s.id] ?? DEFAULT_KINDS[s.id])
-        const png = toPng(s.size, k.build(d, s.size)).replace(/^data:image\/png;base64,/, '')
+        const png = toPng(s.size, k.build(d, s.size), aspect[s.id]).replace(/^data:image\/png;base64,/, '')
         await Bridge.save({ slot: s.id, png }).catch(() => {})
       }
     }, 800)

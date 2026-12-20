@@ -37,7 +37,7 @@ export interface Spec {
 const SANS = 'system-ui, -apple-system, Roboto, "Segoe UI", sans-serif'
 const SERIF = '"Noto Serif", Georgia, serif'
 const TXT = '#F2F4F7'
-const LBL = '#9AA2AE'
+const LBL = '#B4C0D8'
 
 function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   c.beginPath()
@@ -56,18 +56,18 @@ function background(c: CanvasRenderingContext2D, w: number, h: number, s: Spec) 
   const g = c.createLinearGradient(0, 0, w, h)
   const bg = s.bg ?? 'plain'
   const stops: Record<string, [string, string]> = {
-    plain: ['#16191E', '#0E1013'],
-    night: ['#141B33', '#0A0C16'],
-    dawn: ['#3A2A3F', '#1A1F33'],
-    dusk: ['#2B2140', '#121522'],
-    glow: ['#1B1F26', '#0E1013'],
+    plain: ['#2A3F6B', '#16223D'],
+    night: ['#23305E', '#111A36'],
+    dawn: ['#5A3F6E', '#2A3560'],
+    dusk: ['#45306A', '#1C2448'],
+    glow: ['#334C80', '#1A2746'],
   }
   g.addColorStop(0, stops[bg][0])
   g.addColorStop(1, stops[bg][1])
   c.fillStyle = g
   c.fillRect(0, 0, w, h)
   const rg = c.createRadialGradient(w * 0.85, 0, 0, w * 0.85, 0, Math.max(w, h) * 0.8)
-  rg.addColorStop(0, s.accent + '44')
+  rg.addColorStop(0, s.accent + '66')
   rg.addColorStop(1, s.accent + '00')
   c.fillStyle = rg
   c.fillRect(0, 0, w, h)
@@ -448,11 +448,25 @@ function art(c: CanvasRenderingContext2D, a: Art, cx: number, cy: number, s: num
 
 /* ------------------------------- Layout ------------------------------- */
 
-export function draw(canvas: HTMLCanvasElement, size: WSize, s: Spec) {
+/** Zeichenfläche passend zum echten Seitenverhältnis des Widgets (vom Startbildschirm gemeldet) */
+export function dims(size: WSize, aspect?: number | null): [number, number] {
   const [w, h] = PX[size]
-  canvas.width = w
-  canvas.height = h
+  if (!aspect || !Number.isFinite(aspect)) return [w, h]
+  const base = w / h
+  const a = Math.min(base * 1.6, Math.max(base / 1.6, aspect))
+  return a >= base ? [Math.round(h * a), h] : [w, Math.round(w / a)]
+}
+
+/** Auflösungsfaktor: scharf auch auf hochauflösenden Displays */
+const SCALE = 2
+
+export function draw(canvas: HTMLCanvasElement, size: WSize, s: Spec, aspect?: number | null) {
+  const [w, h] = dims(size, aspect)
+  canvas.width = w * SCALE
+  canvas.height = h * SCALE
   const c = canvas.getContext('2d')!
+  c.setTransform(SCALE, 0, 0, SCALE, 0, 0)
+  c.imageSmoothingQuality = 'high'
   c.clearRect(0, 0, w, h)
   background(c, w, h, s)
   const P = size === 'small' ? 30 : 36
@@ -565,8 +579,8 @@ export function draw(canvas: HTMLCanvasElement, size: WSize, s: Spec) {
   }
 }
 
-export function toPng(size: WSize, s: Spec): string {
+export function toPng(size: WSize, s: Spec, aspect?: number | null): string {
   const cv = document.createElement('canvas')
-  draw(cv, size, s)
+  draw(cv, size, s, aspect)
   return cv.toDataURL('image/png')
 }

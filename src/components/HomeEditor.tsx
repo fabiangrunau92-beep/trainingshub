@@ -48,7 +48,7 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
             type="button"
             aria-pressed={value === o.v}
             onClick={() => (tick(), onChange(o.v))}
-            className={`flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${value === o.v ? 'border-text bg-text text-bg' : 'border-line'}`}
+            className={`flex min-h-10 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold ${value === o.v ? 'border-text bg-text text-bg' : 'border-line'}`}
           >
             {o.color && <span className="h-3 w-3 rounded-full" style={{ background: o.color }} />}
             {o.t}

@@ -11,7 +11,7 @@ function Preview({ size, kind }: { size: WSize; kind: string }) {
     if (ref.current && d) draw(ref.current, size, kindById(kind).build(d, size))
   }, [d, size, kind])
   const [w, h] = PX[size]
-  return <canvas ref={ref} className="rounded-2xl" style={{ width: size === 'small' ? 96 : 200, aspectRatio: `${w} / ${h}` }} aria-label="Vorschau" />
+  return <canvas ref={ref} className="rounded-xl" style={{ width: size === 'small' ? 96 : 200, aspectRatio: `${w} / ${h}` }} aria-label="Vorschau" />
 }
 
 /** Einstellungen → Widgets: Inhalt je Platz wählen, mit Vorschau */

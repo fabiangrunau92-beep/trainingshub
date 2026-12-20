@@ -11,7 +11,7 @@ export function SubTabs<T extends string>({ value, options, onChange }: { value:
           type="button"
           aria-selected={value === o.v}
           onClick={() => (tick(), onChange(o.v))}
-          className={`min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold ${value === o.v ? 'border-text bg-text text-bg' : 'border-line text-label'}`}
+          className={`min-h-9 shrink-0 rounded-md border px-3.5 text-xs font-semibold ${value === o.v ? 'border-text bg-text text-bg' : 'border-line text-label'}`}
         >
           {o.t}
         </button>

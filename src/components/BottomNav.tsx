@@ -60,7 +60,7 @@ export function BottomNav() {
               className="relative flex flex-col items-center justify-center gap-0.5"
             >
               {active && (
-                <motion.span layoutId="tab-pill" className="absolute top-1.5 h-8 w-12 rounded-full" style={{ background: color, opacity: 0.14 }} transition={{ duration: 0.35, ease: easeOutExpo }} />
+                <motion.span layoutId="tab-pill" className="absolute top-1.5 h-8 w-12 rounded-lg" style={{ background: color, opacity: 0.14 }} transition={{ duration: 0.35, ease: easeOutExpo }} />
               )}
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke={active ? color : colors.label} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className="relative mt-1.5" aria-hidden>
                 {G[id]}

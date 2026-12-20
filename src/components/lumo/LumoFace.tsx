@@ -1,11 +1,136 @@
 import { motion } from 'framer-motion'
 import type { LumoMood } from '../../lib/lumo'
+import type { Extra, Outfit } from '../../lib/lumoOutfit'
 
-/** Lumo: kleines Schaf mit Stirnband (eigene Figur, SVG) */
-export function LumoFace({ mood = 'happy', size = 72 }: { mood?: LumoMood; size?: number }) {
+const PINK = '#E86FA8'
+const GOLD = '#E3B05F'
+
+function OutfitArt({ o, sleepy }: { o: Outfit; sleepy: boolean }) {
+  switch (o) {
+    case 'helmet':
+      return (
+        <g>
+          <path d="M27 47 Q27 20 50 19 Q73 20 73 47 Q50 38 27 47Z" fill="#4E9FE0" />
+          <path d="M38 24 l3 12 M50 21 v13 M62 24 l-3 12" stroke="#0C1322" strokeWidth="3" strokeLinecap="round" opacity="0.55" />
+          <path d="M33 47 Q36 70 44 72 M67 47 Q64 70 56 72" stroke="#2A3550" strokeWidth="2" fill="none" />
+          <path d="M70 43 l9 1 -2 4z" fill="#3B7FC0" />
+        </g>
+      )
+    case 'nightcap':
+      return (
+        <g>
+          <path d="M30 42 Q48 30 70 40 Q74 24 88 16 Q70 16 52 24 Q38 30 30 42Z" fill="#7D8CE8" />
+          <path d="M29 42 Q50 32 71 40 L71 45 Q50 37 29 47Z" fill="#F6F1E7" />
+          <circle cx="88" cy="17" r="5" fill="#F6F1E7" />
+          {sleepy && <circle cx="62" cy="27" r="1.5" fill="#fff" opacity="0.7" />}
+        </g>
+      )
+    case 'cap':
+      return (
+        <g>
+          <path d="M30 44 Q31 25 50 24 Q69 25 70 44Z" fill="#E86FA8" />
+          <path d="M66 41 Q80 40 88 45 Q78 47 66 46Z" fill="#C2508A" />
+          <circle cx="50" cy="24" r="2.5" fill="#C2508A" />
+        </g>
+      )
+    case 'towel':
+      return (
+        <g>
+          <path d="M31 40 Q50 31 69 40 L69 46 Q50 37 31 46Z" fill="#6BC3D3" />
+          <path d="M30 72 Q50 82 70 72 L72 80 Q50 90 28 80Z" fill="#F6F1E7" stroke="#D9CFBB" strokeWidth="1" />
+          <path d="M62 78 l4 14 h-8z" fill="#F6F1E7" stroke="#D9CFBB" strokeWidth="1" />
+        </g>
+      )
+    case 'medal':
+      return (
+        <g>
+          <path d="M31 40 Q50 31 69 40 L69 46 Q50 37 31 46Z" fill={GOLD} />
+          <path d="M42 72 L50 84 L58 72" stroke={PINK} strokeWidth="4" fill="none" />
+          <circle cx="50" cy="87" r="7" fill={GOLD} stroke="#B98A3C" strokeWidth="1.5" />
+          <path d="M50 83.5 l1.2 2.4 2.6 .4 -1.9 1.8 .5 2.6 -2.4 -1.3 -2.4 1.3 .5 -2.6 -1.9 -1.8 2.6 -.4z" fill="#fff" />
+        </g>
+      )
+    default:
+      return (
+        <g>
+          <path d="M31 40 Q50 31 69 40 L69 46 Q50 37 31 46Z" fill="#4CC38A" />
+          <path d="M68 41 l10 -4 l-3 7z" fill="#4CC38A" />
+        </g>
+      )
+  }
+}
+
+function ExtraArt({ e }: { e: Extra }) {
+  switch (e) {
+    case 'sunglasses':
+      return (
+        <g>
+          <rect x="37" y="49" width="12" height="8" rx="3" fill="#10131A" />
+          <rect x="51" y="49" width="12" height="8" rx="3" fill="#10131A" />
+          <path d="M49 52 h2" stroke="#10131A" strokeWidth="2" />
+          <path d="M39 51 l3 -1" stroke="#fff" strokeWidth="1" opacity="0.6" />
+        </g>
+      )
+    case 'party':
+      return (
+        <g>
+          <path d="M42 24 L50 2 L58 24Z" fill={GOLD} />
+          <path d="M45 16 l10 -3 M43.5 21 l13 -3" stroke={PINK} strokeWidth="2" />
+          <circle cx="50" cy="3" r="3" fill={PINK} />
+        </g>
+      )
+    case 'bowtie':
+      return <path d="M50 76 l-9 -5 v10z M50 76 l9 -5 v10z" fill={PINK} />
+    case 'headphones':
+      return (
+        <g>
+          <path d="M26 50 Q26 18 50 18 Q74 18 74 50" stroke="#2A3550" strokeWidth="4" fill="none" />
+          <rect x="20" y="44" width="10" height="16" rx="4" fill={PINK} />
+          <rect x="70" y="44" width="10" height="16" rx="4" fill={PINK} />
+        </g>
+      )
+    case 'flower':
+      return (
+        <g transform="translate(26 34)">
+          {[0, 72, 144, 216, 288].map((a) => (
+            <ellipse key={a} cx="0" cy="-5" rx="3" ry="5" fill={PINK} transform={`rotate(${a})`} />
+          ))}
+          <circle r="2.6" fill={GOLD} />
+        </g>
+      )
+    case 'scarf':
+      return (
+        <g>
+          <path d="M31 72 Q50 82 69 72 L70 79 Q50 89 30 79Z" fill={PINK} />
+          <path d="M60 79 l3 13 h-7 l-1 -12z" fill="#C2508A" />
+          <path d="M36 75 v5 M44 77 v6 M52 78 v6" stroke="#fff" strokeWidth="1.5" opacity="0.6" />
+        </g>
+      )
+    case 'balloon':
+      return (
+        <g>
+          <path d="M86 40 Q84 60 74 72" stroke="#8E9AB3" strokeWidth="1" fill="none" />
+          <ellipse cx="87" cy="30" rx="8" ry="10" fill={PINK} />
+          <path d="M84 26 q2 -3 5 -2" stroke="#fff" strokeWidth="1.5" fill="none" opacity="0.7" />
+        </g>
+      )
+    case 'bottle':
+      return (
+        <g>
+          <rect x="78" y="58" width="9" height="20" rx="3" fill="#4E9FE0" />
+          <rect x="80" y="54" width="5" height="5" rx="1" fill="#2A3550" />
+          <rect x="78" y="64" width="9" height="5" fill="#fff" opacity="0.5" />
+        </g>
+      )
+    default:
+      return null
+  }
+}
+
+/** Lumo: kleines Schaf (eigene Figur, SVG) mit Outfit je Bereich und täglichem Überraschungs-Accessoire */
+export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra = 'none' }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra }) {
   const eyesClosed = mood === 'sleepy'
   const tired = mood === 'tired'
-  const band = mood === 'sleepy' ? '#7D8CE8' : '#4CC38A'
   const puffs: [number, number, number][] = [
     [50, 30, 17], [33, 36, 15], [67, 36, 15], [26, 52, 15], [74, 52, 15], [32, 68, 15], [68, 68, 15], [50, 74, 17], [50, 52, 24],
   ]
@@ -15,45 +140,37 @@ export function LumoFace({ mood = 'happy', size = 72 }: { mood?: LumoMood; size?
       height={size}
       viewBox="0 0 100 100"
       aria-hidden
+      overflow="visible"
       animate={mood === 'cheer' ? { y: [0, -6, 0] } : mood === 'sleepy' ? { rotate: [0, -3, 0] } : { y: [0, -2, 0] }}
       transition={{ duration: mood === 'cheer' ? 0.9 : 3, repeat: Infinity, ease: 'easeInOut' }}
     >
-      {/* Beine */}
       <rect x="36" y="80" width="7" height="14" rx="3.5" fill="#3B3F4A" />
       <rect x="57" y="80" width="7" height="14" rx="3.5" fill="#3B3F4A" />
-      {/* Wolle */}
       {puffs.map(([x, y, r], i) => (
         <circle key={i} cx={x} cy={y} r={r} fill="#F6F1E7" stroke="#E4DCCB" strokeWidth="1" />
       ))}
-      {/* Ohren */}
       <ellipse cx="29" cy="46" rx="9" ry="5" fill="#4A4F5C" transform={`rotate(${tired || eyesClosed ? 30 : -15} 29 46)`} />
       <ellipse cx="71" cy="46" rx="9" ry="5" fill="#4A4F5C" transform={`rotate(${tired || eyesClosed ? -30 : 15} 71 46)`} />
-      {/* Gesicht */}
       <ellipse cx="50" cy="55" rx="17" ry="20" fill="#4A4F5C" />
-      {/* Stirnband */}
-      <path d="M31 40 Q50 31 69 40 L69 46 Q50 37 31 46Z" fill={band} />
-      <path d="M68 41 l10 -4 l-3 7z" fill={band} />
-      {/* Augen */}
+      <OutfitArt o={outfit} sleepy={eyesClosed} />
       {eyesClosed ? (
         <>
           <path d="M40 54 q4 3 8 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
           <path d="M52 54 q4 3 8 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
         </>
       ) : (
-        <>
+        <motion.g animate={{ scaleY: [1, 1, 0.1, 1] }} transition={{ duration: 4, repeat: Infinity, times: [0, 0.9, 0.95, 1] }} style={{ transformOrigin: '50px 53px' }}>
           <ellipse cx="44" cy="53" rx="4.2" ry={tired ? 2.5 : 5} fill="#fff" />
           <ellipse cx="56" cy="53" rx="4.2" ry={tired ? 2.5 : 5} fill="#fff" />
           <circle cx={mood === 'think' ? 45 : 44.5} cy={mood === 'think' ? 51 : 54} r="2.2" fill="#1C1F26" />
           <circle cx={mood === 'think' ? 57 : 56.5} cy={mood === 'think' ? 51 : 54} r="2.2" fill="#1C1F26" />
           {tired && <path d="M39 49 l9 2 M61 49 l-9 2" stroke="#4A4F5C" strokeWidth="2.5" />}
-        </>
+        </motion.g>
       )}
-      {/* Wangen */}
-      <circle cx="38" cy="62" r="3" fill="#E86FA8" opacity="0.45" />
-      <circle cx="62" cy="62" r="3" fill="#E86FA8" opacity="0.45" />
-      {/* Mund */}
+      <circle cx="38" cy="62" r="3" fill={PINK} opacity="0.45" />
+      <circle cx="62" cy="62" r="3" fill={PINK} opacity="0.45" />
       {mood === 'cheer' ? <path d="M43 64 q7 8 14 0z" fill="#fff" /> : tired ? <path d="M45 67 q5 -3 10 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" /> : mood === 'think' ? <path d="M46 66 h8" stroke="#fff" strokeWidth="2" strokeLinecap="round" /> : <path d="M44 64 q6 5 12 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />}
-      {/* Extras */}
+      <ExtraArt e={extra} />
       {tired && <path d="M68 28 q4 6 0 8 q-4 -2 0 -8z" fill="#9BB5DA" />}
       {mood === 'sleepy' && (
         <motion.text x="74" y="24" fontSize="12" fontWeight="700" fill="#9BB5DA" animate={{ opacity: [0, 1, 0], y: [26, 18, 12] }} transition={{ duration: 2.4, repeat: Infinity }}>
@@ -62,7 +179,7 @@ export function LumoFace({ mood = 'happy', size = 72 }: { mood?: LumoMood; size?
       )}
       {mood === 'cheer' &&
         [[16, 22], [84, 20], [88, 60]].map(([x, y], i) => (
-          <motion.path key={i} d={`M${x} ${y - 4} l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z`} fill="#E3B05F" animate={{ scale: [0.6, 1.2, 0.6] }} transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.3 }} style={{ transformOrigin: `${x}px ${y}px` }} />
+          <motion.path key={i} d={`M${x} ${y - 4} l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z`} fill={GOLD} animate={{ scale: [0.6, 1.2, 0.6] }} transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.3 }} style={{ transformOrigin: `${x}px ${y}px` }} />
         ))}
     </motion.svg>
   )

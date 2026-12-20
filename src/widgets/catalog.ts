@@ -48,12 +48,12 @@ export interface WidgetData {
   week: { rec: number | null; strain: number; sleepH: number | null; active: number }
 }
 
-const C = { green: '#4CC38A', yellow: '#E3B05F', red: '#E26A5E', pink: '#E86FA8', blue: '#4E9FE0', cyan: '#6BC3D3', sleep: '#9BB5DA', violet: '#8E6FC4', gold: '#E3B05F' }
+const C = { green: '#4CC38A', yellow: '#E3B05F', red: '#E86FA8', pink: '#E86FA8', blue: '#4E9FE0', cyan: '#6BC3D3', sleep: '#9BB5DA', violet: '#8E6FC4', gold: '#E3B05F' }
 const recCol = (p: number | null) => (p == null ? '#9AA2AE' : p >= 67 ? C.green : p >= 34 ? C.yellow : C.red)
 const r0 = (v: number | null | undefined) => (v == null ? '–' : String(Math.round(v)))
 const d1 = (v: number) => v.toFixed(1).replace('.', ',')
 const hm = (h: number | null) => (h == null ? '–' : `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`)
-const zoneTxt = (l: WLeague) => (l.zone === 'up' ? 'Aufstieg nah' : l.zone === 'down' ? 'Abstiegszone' : `${l.inLeague.toFixed(1).replace('.', ',')}/10 in Stufe`)
+const zoneTxt = (l: WLeague) => (l.zone === 'up' ? 'Nächste Stufe nah' : l.zone === 'down' ? 'Stufe wackelt' : `${l.inLeague.toFixed(1).replace('.', ',')}/10 in Stufe`)
 const sgn = (v: number | null) => (v == null || Math.abs(v) < 0.1 ? '' : `${v > 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(1).replace('.', ',')}`)
 const leagueSpec = (d: WidgetData, k: Domain): Spec => {
   const l = d.leagues[k]
@@ -173,17 +173,17 @@ export const KINDS: Kind[] = [
     }),
   },
   {
-    id: 'matchday', title: 'Spieltag & Form', group: 'Training', sizes: ['small', 'medium'],
+    id: 'matchday', title: 'Wochenvergleich & Form', group: 'Training', sizes: ['small', 'medium'],
     build: (d) => {
       const l = d.leagues.fitness
       const best = LEAGUE_DOMAINS.map((k) => [k, d.leagues[k]] as const).filter((x) => x[1]).sort((a, b) => (b[1]!.points - a[1]!.points))[0]
       return {
         accent: C.gold,
-        label: 'Spieltag · Form',
+        label: 'Form · 5 Wochen',
         art: 'star',
-        big: l ? l.form.slice(-5).join(' ') || '–' : '–',
-        sub: l ? `${l.points} Punkte in 10 Wochen` : 'keine Daten',
-        sub2: best ? `Tabellenführer: ${DOMAIN_LABEL[best[0]]} (${best[1]!.points} P.)` : undefined,
+        big: l ? l.form.slice(-5).map((x) => (x === 'S' ? '▲' : x === 'U' ? '●' : '▼')).join(' ') || '–' : '–',
+        sub: l ? `${l.points} Fortschrittspunkte in 10 Wochen` : 'keine Daten',
+        sub2: best ? `Stärkster Bereich: ${DOMAIN_LABEL[best[0]]}` : undefined,
       }
     },
   },

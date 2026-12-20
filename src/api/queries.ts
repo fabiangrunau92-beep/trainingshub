@@ -372,7 +372,7 @@ export interface DomainStanding {
   history: { date: string; score: number }[]
 }
 
-/** Ligen aller Bereiche: Stand heute, vor 7 Tagen, Spieltage der letzten 10 Wochen */
+/** Ligen aller Bereiche: Stand heute, vor 7 Tagen, Wochenvergleich der letzten 10 Wochen */
 export function useStandings(date: Date): Record<Domain, DomainStanding> | null {
   const rowsAll = useDaily(date, 140)
   const { data } = useIntervals()

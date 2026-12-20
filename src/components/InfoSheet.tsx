@@ -293,23 +293,43 @@ export function InfoSheet() {
             {i.quality && i.quality.level !== 'high' ? ` · Daten ${QUALITY_LABEL[i.quality.level].toLowerCase()}` : ''}
           </p>
           {i.facts.length > 0 && (
-            <dl className="mb-4 divide-y divide-line rounded-xl border border-line">
-              {i.facts.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3 px-3 py-2.5 text-sm">
-                  <dt className="text-label">{k}</dt>
-                  <dd className="num text-right">{v}</dd>
-                </div>
-              ))}
+            <dl className="mb-4 divide-y divide-line rounded-lg border border-line">
+              {i.facts.map(([k, v]) => {
+                const sc = /^(\d+(?:[.,]\d+)?)\s*\/\s*100$/.exec(v)
+                const p = sc ? Math.min(100, Number(sc[1].replace(',', '.'))) : null
+                return (
+                  <div key={k} className="px-3 py-2">
+                    <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                      <dt className="min-w-0 text-label">{k}</dt>
+                      <dd className="num shrink-0 text-right whitespace-nowrap">
+                        {sc ? (
+                          <>
+                            {sc[1]}
+                            <span className="text-[10px] font-medium text-label">/100</span>
+                          </>
+                        ) : (
+                          v
+                        )}
+                      </dd>
+                    </div>
+                    {p != null && (
+                      <div className="mt-1 h-1 rounded bg-line">
+                        <div className="h-full rounded" style={{ width: `${p}%`, background: p >= 67 ? colors.recGreen : p >= 34 ? colors.recYellow : colors.recRed }} />
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
             </dl>
           )}
           <h3 className="label mb-2">Was bedeutet das?</h3>
-          <div className="space-y-2 text-sm leading-relaxed text-text/85">
+          <div className="space-y-1.5 border-l-2 pl-3 text-[13px] leading-snug text-text/85" style={{ borderColor: i.color }}>
             {i.text.map((t) => (
               <p key={t}>{t}</p>
             ))}
           </div>
           {ANALYSIS[info!] && (
-            <button type="button" className="mt-5 min-h-12 w-full rounded-xl border border-line font-semibold active:bg-line" onClick={() => openAnalysis(ANALYSIS[info!]!)}>
+            <button type="button" className="mt-5 min-h-12 w-full rounded-lg font-semibold text-bg active:opacity-80" style={{ background: i.color }} onClick={() => openAnalysis(ANALYSIS[info!]!)}>
               Tiefenanalyse
             </button>
           )}

@@ -3,7 +3,7 @@
     android:id="@+id/fh_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/fh_widget_bg">
+    android:background="@android:color/transparent">
 
     <ImageView
         android:id="@+id/fh_widget_image"
@@ -21,5 +21,6 @@
         android:text="@string/widget_empty"
         android:textColor="#B0B6C0"
         android:textSize="13sp"
+        android:background="@drawable/fh_widget_bg"
         android:visibility="gone" />
 </FrameLayout>

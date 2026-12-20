@@ -214,7 +214,7 @@ export function rideParts(acts: Activity[], end: string, ftp: number | null, wei
   return ftp && weight ? out : []
 }
 
-/* ------------------------------- Spieltage ------------------------------ */
+/* ------------------------------- Wochenvergleich------------------------------ */
 
 export interface Match {
   week: string
@@ -224,7 +224,7 @@ export interface Match {
 }
 
 /**
- * Wöchentlicher Spieltag: Wertung am Wochenende vs. Vorwoche. Sieg ab +1 Punkt, Niederlage ab −1.
+ * Wochenvergleich: Wertung am Wochenende vs. Vorwoche. Sieg ab +1 Punkt, Niederlage ab −1.
  * `scoreAt(date)` liefert die Wertung zu einem Datum.
  */
 export function matches(scoreAt: (d: string) => number | null, end: string, weeks = 10): Match[] {

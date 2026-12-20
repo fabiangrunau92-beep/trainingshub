@@ -7,6 +7,7 @@ import { activityLoad, strainFromLoad } from '../utils/biometricsEngine'
 import { colors } from '../theme/tokens'
 import { RouteMap } from './RouteMap'
 import { ZoneBars } from './ZoneBars'
+import { compareActivity } from '../utils/actCompare'
 import { Sheet } from './Sheet'
 
 const de2 = (v: number) => v.toFixed(2).replace('.', ',')
@@ -21,6 +22,7 @@ export function WorkoutSheet() {
   const a = data?.activities.find((x) => x.id === workoutId) ?? null
   const load = a ? activityLoad(a) : null
   const sz = useSportZones(a?.type)
+  const cmp = a ? compareActivity(a, data?.activities ?? []) : null
   const hasPower = !!a?.powerZoneSecs?.some((s) => s > 0)
   const [pick, setMode] = useState<'hr' | 'pw' | null>(null)
   // mit Leistungsmesser standardmäßig Watt: Leistung ist bei Rad-Einheiten die verlässlichere Zonengrundlage
@@ -63,6 +65,34 @@ export function WorkoutSheet() {
               </div>
             ))}
           </dl>
+          {cmp && cmp.items.length > 0 && (
+            <div className="mb-4 rounded-lg border border-line p-3">
+              <div className="mb-2 flex items-baseline justify-between">
+                <h3 className="label">Vergleich</h3>
+                <span className="text-[10px] text-label">mit Ø der letzten {cmp.n} {typeDe(a.type)}-Einheiten</span>
+              </div>
+              {cmp.headline && <p className="mb-2 text-[13px] font-semibold">{cmp.headline}</p>}
+              <ul className="space-y-1.5">
+                {cmp.items.map((i) => {
+                  const c = i.good === true ? colors.recGreen : i.good === false ? colors.recRed : colors.strain
+                  const w = Math.min(50, Math.abs(i.rel) * 100)
+                  return (
+                    <li key={i.k} className="grid grid-cols-[76px_1fr_52px] items-center gap-2 text-[11px]">
+                      <span className="text-label">{i.label}</span>
+                      <span className="relative h-1.5 rounded-sm bg-line">
+                        <span className="absolute top-[-2px] left-1/2 h-[10px] w-px bg-label/70" />
+                        <span className="absolute inset-y-0 rounded-sm" style={{ background: c, width: `${w}%`, left: i.rel >= 0 ? '50%' : `${50 - w}%` }} />
+                      </span>
+                      <span className="num text-right whitespace-nowrap" style={{ color: c }}>
+                        {i.rel >= 0 ? '+' : '−'}
+                        {Math.round(Math.abs(i.rel) * 100)} %
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
           <div className="mb-2 flex items-center justify-between">
             <h3 className="label">{showPw ? 'Leistungszonen' : 'Herzfrequenz-Zonen'}</h3>
             {hasPower && <Segmented label="Zonenart" value={mode} onChange={setMode} options={[{ v: 'hr', t: 'Puls' }, { v: 'pw', t: 'Watt' }]} />}

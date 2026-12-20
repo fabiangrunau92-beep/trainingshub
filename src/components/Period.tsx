@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useDaily, useIntervals } from '../api/queries'
+import { useDaily, useIntervals, type DailyRow } from '../api/queries'
+import { drivers, percentileOfLast, periodCompare } from '../utils/drivers'
 import { analyse, METRICS, periodStat, type MetricId } from '../lib/metricDefs'
 import { useUi, type Period } from '../store/uiStore'
 import { colors } from '../theme/tokens'
@@ -94,6 +95,138 @@ export function AnalysisSheet() {
   )
 }
 
+const PINK = '#E86FA8'
+
+/** Min–Max-Spanne mit Ø und letztem Wert, dazu Streuung, Trend, Anzahl */
+function RangeBar({ a, f, color }: { a: NonNullable<ReturnType<typeof analyse>>; f: (v: number) => string; color: string }) {
+  const span = a.max - a.min || 1
+  const pos = (v: number) => `${((v - a.min) / span) * 100}%`
+  return (
+    <Card>
+      <div className="flex items-baseline justify-between">
+        <span className="label">Spanne</span>
+        <span className="num text-sm">Ø {f(a.mean)}</span>
+      </div>
+      <div className="relative mt-3 mb-1 h-2 rounded bg-line">
+        <div className="absolute inset-y-0 rounded" style={{ left: pos(Math.max(a.min, a.mean - a.sd)), right: `calc(100% - ${pos(Math.min(a.max, a.mean + a.sd))})`, background: color, opacity: 0.45 }} />
+        <div className="absolute -top-1 h-4 w-0.5 bg-text" style={{ left: pos(a.mean) }} />
+      </div>
+      <div className="flex justify-between text-[10px] text-label">
+        <span className="num">{f(a.min)}</span>
+        <span>Normalbereich ± 1 SD</span>
+        <span className="num">{f(a.max)}</span>
+      </div>
+      <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line pt-2 text-center">
+        <div>
+          <p className="num text-sm">±{f(a.sd)}</p>
+          <p className="text-[10px] text-label">Streuung</p>
+        </div>
+        <div>
+          <p className="num text-sm">
+            {a.slopeWeek >= 0 ? '+' : '−'}
+            {f(Math.abs(a.slopeWeek))}
+          </p>
+          <p className="text-[10px] text-label">Trend / Woche</p>
+        </div>
+        <div>
+          <p className="num text-sm">{a.n}</p>
+          <p className="text-[10px] text-label">Tage mit Wert</p>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+/** Zeiträume gegeneinander + Lage des letzten Werts */
+function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
+  const def = METRICS[id]
+  const items = [
+    { t: '7 Tage vs. Vorwoche', len: 7 },
+    { t: '30 Tage vs. Vormonat', len: 30 },
+    { t: '90 Tage vs. davor', len: 90 },
+  ].filter((x) => rows.length >= x.len * 2)
+  const pct = percentileOfLast(rows, def.get)
+  const res = items.map((x) => ({ ...x, ...periodCompare(rows, def.get, x.len) })).filter((x) => x.now != null && x.prev != null)
+  if (!res.length && pct == null) return null
+  const good = (d: number) => (def.better === 'down' ? d < 0 : d > 0)
+  return (
+    <Card title="Vergleich">
+      <ul className="space-y-2">
+        {res.map((x) => {
+          const d = x.now! - x.prev!
+          const rel = x.prev ? d / Math.abs(x.prev) : 0
+          const c = Math.abs(rel) < 0.01 ? colors.label : good(d) ? colors.recGreen : PINK
+          return (
+            <li key={x.t} className="grid grid-cols-[1fr_auto_56px] items-center gap-2 text-xs">
+              <span className="text-label">{x.t}</span>
+              <span className="num whitespace-nowrap">
+                {def.fmt(x.prev!)} → {def.fmt(x.now!)}
+              </span>
+              <span className="num rounded px-1.5 py-0.5 text-center text-[11px] whitespace-nowrap" style={{ background: c + '22', color: c }}>
+                {d >= 0 ? '+' : '−'}
+                {Math.abs(rel * 100).toFixed(0)} %
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {pct != null && (
+        <div className="mt-3 border-t border-line pt-2">
+          <div className="flex justify-between text-[11px]">
+            <span className="text-label">Letzter Wert im Zeitraum</span>
+            <span className="num">{def.better === 'down' ? 100 - pct : pct}. Perzentil</span>
+          </div>
+          <div className="relative mt-1.5 h-1.5 rounded bg-gradient-to-r from-[#E86FA8] via-[#E3B05F] to-[#4CC38A]">
+            <div className="absolute -top-1 h-3.5 w-1 rounded bg-text" style={{ left: `calc(${def.better === 'down' ? 100 - pct : pct}% - 2px)` }} />
+          </div>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+const SKIP: Partial<Record<MetricId, string[]>> = { load: ['load', 'load2', 'tsb'], strain: ['load', 'load2', 'tsb'], ctl: ['load', 'load2', 'tsb'], tsb: ['tsb', 'load', 'load2'], sleepH: ['sleep'], steps: ['steps'] }
+
+/** Einflussfaktoren: wie stark hängt die Metrik an Training, Schlaf, Form, Schritten */
+function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
+  const def = METRICS[id]
+  const list = useMemo(() => drivers(rows, def.get, SKIP[id]), [rows, def, id])
+  const shown = list.filter((d) => Math.abs(d.r) >= 0.1).slice(0, 4)
+  if (!shown.length) return null
+  const max = Math.max(...shown.map((d) => Math.abs(d.diff)), 1e-9)
+  const good = (d: number) => (def.better === 'down' ? d < 0 : d > 0)
+  return (
+    <Card title={`Was beeinflusst ${def.label}?`}>
+      <ul className="space-y-2.5">
+        {shown.map((d) => {
+          const c = good(d.diff) ? colors.recGreen : PINK
+          const w = (Math.abs(d.diff) / max) * 50
+          return (
+            <li key={d.key}>
+              <div className="flex justify-between text-xs">
+                <span>{d.label}</span>
+                <span className="num whitespace-nowrap" style={{ color: c }}>
+                  {d.diff >= 0 ? '+' : '−'}
+                  {def.fmt(Math.abs(d.diff))}
+                  {def.unit ? ` ${def.unit}` : ''}
+                </span>
+              </div>
+              <div className="relative mt-1 h-1.5 rounded bg-line">
+                <div className="absolute top-0 left-1/2 h-full w-px bg-label/60" />
+                <div className="absolute inset-y-0 rounded" style={{ background: c, width: `${w}%`, left: d.diff >= 0 ? '50%' : `${50 - w}%` }} />
+              </div>
+              <p className="mt-0.5 text-[10px] text-label">
+                {d.hiLabel} vs. ruhige Tage · Zusammenhang {Math.abs(d.r) >= 0.5 ? 'stark' : Math.abs(d.r) >= 0.3 ? 'mittel' : 'schwach'} (r = {d.r.toFixed(2).replace('.', ',')}, n = {d.n})
+              </p>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-2 text-[10px] text-label">Oberes vs. unteres Drittel des Faktors · Zusammenhang, keine Ursache</p>
+    </Card>
+  )
+}
+
 function AnalysisBody({ id }: { id: MetricId }) {
   const date = useUi((s) => s.date)
   const [range, setRange] = useState(90)
@@ -108,27 +241,15 @@ function AnalysisBody({ id }: { id: MetricId }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-label">{def.src}</span>
+        <span className="rounded border border-line px-2 py-0.5 text-[11px] text-label">{def.src}</span>
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }]} />
       </div>
       <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r) }))} color={def.color} unit={def.unit} height={150} />
       {a ? (
         <>
-          <dl className="grid grid-cols-3 gap-2 text-center">
-            {[
-              ['Ø', f(a.mean)],
-              ['Min', f(a.min)],
-              ['Max', f(a.max)],
-              ['Streuung', f(a.sd)],
-              ['Trend/Woche', `${a.slopeWeek >= 0 ? '+' : '−'}${def.fmt(Math.abs(a.slopeWeek))}`],
-              ['Tage', String(a.n)],
-            ].map(([k, v]) => (
-              <div key={k} className="rounded-xl border border-line px-1 py-2">
-                <dt className="text-[10px] text-label">{k}</dt>
-                <dd className="num text-sm">{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <RangeBar a={a} f={f} color={def.color} />
+          <Compare id={id} rows={rows} />
+          <Drivers id={id} rows={rows} />
           <Card title="Nach Wochentag">
             <div className="h-24">
               <ResponsiveContainer>

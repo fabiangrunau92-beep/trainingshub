@@ -172,7 +172,7 @@ export function Fitness() {
             type="button"
             aria-selected={sub === s}
             onClick={() => (tick(), setSub(s))}
-            className={`min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold ${sub === s ? 'border-text bg-text text-bg' : 'border-line text-label'}`}
+            className={`min-h-9 shrink-0 rounded-md border px-3.5 text-xs font-semibold ${sub === s ? 'border-text bg-text text-bg' : 'border-line text-label'}`}
           >
             {LABEL[s]}
           </button>

@@ -29,22 +29,31 @@ export function BodyAnalysis() {
   }
   const hHard = after(true)
   const hEasy = after(false)
-  const items: { k: string; v: string; good: boolean | null }[] = []
-  if (cv != null) items.push({ k: 'HRV-Stabilität (CV 7 T.)', v: `${f1(cv)} %${cvPrev != null ? ` · vorher ${f1(cvPrev)} %` : ''}`, good: cvPrev != null ? cv <= cvPrev : null })
-  if (hrvS != null) items.push({ k: 'HRV-Trend 4 Wo.', v: `${sign(hrvS)}${f1(Math.abs(hrvS))} ms/Woche`, good: hrvS >= 0 })
-  if (rhrS != null) items.push({ k: 'Ruhepuls-Trend 4 Wo.', v: `${sign(rhrS)}${f1(Math.abs(rhrS))} bpm/Woche`, good: rhrS <= 0 })
-  if (wS != null) items.push({ k: 'Gewicht 4 Wo.', v: `${sign(wS)}${f1(Math.abs(wS))} kg/Woche`, good: null })
-  if (hHard != null && hEasy != null) items.push({ k: 'HRV nach harten Tagen', v: `${sign(hHard - hEasy)}${Math.round(Math.abs(hHard - hEasy))} ms vs. locker`, good: hHard >= hEasy * 0.95 })
+  const items: { k: string; n: string; u: string; sub?: string; good: boolean | null }[] = []
+  if (cv != null) items.push({ k: 'HRV-Stabilität (CV 7 T.)', n: f1(cv), u: '%', sub: cvPrev != null ? `vorher ${f1(cvPrev)} %` : undefined, good: cvPrev != null ? cv <= cvPrev : null })
+  if (hrvS != null) items.push({ k: 'HRV-Trend 4 Wo.', n: `${sign(hrvS)}${f1(Math.abs(hrvS))}`, u: 'ms/Wo.', good: hrvS >= 0 })
+  if (rhrS != null) items.push({ k: 'Ruhepuls-Trend 4 Wo.', n: `${sign(rhrS)}${f1(Math.abs(rhrS))}`, u: 'bpm/Wo.', good: rhrS <= 0 })
+  if (wS != null) items.push({ k: 'Gewicht 4 Wo.', n: `${sign(wS)}${f1(Math.abs(wS))}`, u: 'kg/Wo.', good: null })
+  if (hHard != null && hEasy != null) items.push({ k: 'HRV nach harten Tagen', n: `${sign(hHard - hEasy)}${Math.round(Math.abs(hHard - hEasy))}`, u: 'ms', sub: 'vs. lockere Tage', good: hHard >= hEasy * 0.95 })
   if (!items.length) return null
   return (
     <Card title="Körperanalyse">
-      <ul className="space-y-1.5 text-sm">
-        {items.map((i) => (
-          <li key={i.k} className="flex justify-between gap-2">
-            <span className="text-label">{i.k}</span>
-            <span className="num" style={{ color: i.good == null ? undefined : i.good ? colors.recGreen : colors.recYellow }}>{i.v}</span>
-          </li>
-        ))}
+      <ul className="divide-y divide-line">
+        {items.map((i) => {
+          const c = i.good == null ? undefined : i.good ? colors.recGreen : colors.recYellow
+          return (
+            <li key={i.k} className="grid grid-cols-[1fr_auto_52px] items-baseline gap-x-1.5 py-1.5">
+              <span className="text-[13px] text-label">
+                {i.k}
+                {i.sub && <span className="block text-[10px]">{i.sub}</span>}
+              </span>
+              <span className="num text-right text-sm" style={{ color: c }}>
+                {i.n}
+              </span>
+              <span className="text-[10px] text-label">{i.u}</span>
+            </li>
+          )
+        })}
       </ul>
       <p className="mt-2 text-[10px] text-label">Berechnet aus Intervals</p>
     </Card>

@@ -58,10 +58,10 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
   if (ctx === 'league' || ctx === 'fitness' || (ctx === 'home' && f.league && f.league.zone !== 'mid')) {
     const lg = f.league
     if (lg) {
-      if (lg.zone === 'up') L.push(`${lg.domain}: Du stehst oben in „${lg.name}“ – der Aufstieg ist nah. Halte die Woche konstant, dann klappt es.`, `Aufstiegsplatz in ${lg.domain}! Ein, zwei gute Tage reichen für die nächste Stufe.`)
-      else if (lg.zone === 'down') L.push(`${lg.domain}: Unten in „${lg.name}“. Kein Drama – Regelmäßigkeit bringt dich schnell wieder hoch.`, `Abstiegsgefahr in ${lg.domain}. Ein ruhiger, konsequenter Wochenplan dreht das.`)
+      if (lg.zone === 'up') L.push(`${lg.domain}: Du stehst oben in „${lg.name}“ – die nächste Stufe ist nah. Halte die Woche konstant, dann klappt es.`, `${lg.domain}: kurz vor der nächsten Stufe! Ein, zwei gute Tage reichen für die nächste Stufe.`)
+      else if (lg.zone === 'down') L.push(`${lg.domain}: Unten in „${lg.name}“. Kein Drama – Regelmäßigkeit bringt dich schnell wieder hoch.`, `${lg.domain}: Die Stufe wackelt. Ein ruhiger, konsequenter Wochenplan dreht das.`)
       else L.push(`${lg.domain}: Solide in „${lg.name}“.${lg.delta != null ? ` ${lg.delta >= 0 ? '+' : '−'}${f1(Math.abs(lg.delta))} Punkte zur Vorwoche.` : ''}`)
-      if (f.matchStreak) L.push(`Deine letzten Spieltage: ${f.matchStreak}. ${/S{2,}$/.test(f.matchStreak) ? 'Serie läuft!' : 'Die Form kommt mit der Routine.'}`)
+      if (f.matchStreak) L.push(`Deine letzten Wochen: ${f.matchStreak.replace(/S/g, '▲').replace(/U/g, '●').replace(/N/g, '▼')}. ${/S{2,}$/.test(f.matchStreak) ? 'Die Serie läuft!' : 'Die Form kommt mit der Routine.'}`)
     }
     const up = lg?.zone === 'up' || (lg?.delta ?? 0) > 0
     return { themes: up ? ['joy', 'effort', 'thanks'] : ['patience', 'hope', 'humility'], mood: up ? 'cheer' : 'think', lines: L.length ? L : ['Noch zu wenig Daten für eine Einstufung – jede Einheit zählt.'] }

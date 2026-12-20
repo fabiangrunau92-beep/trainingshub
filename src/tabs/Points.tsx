@@ -37,7 +37,7 @@ export function Points() {
           { id: 'league', title: 'Gesamtfitness', node: <LeagueCard d="fitness" big /> },
           { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="league" /> },
           { id: 'table', title: 'Alle Ligen', node: <LeagueTable /> },
-          { id: 'season', title: 'Saisontabelle', node: <SeasonTable /> },
+          { id: 'season', title: 'Wochenvergleich', node: <SeasonTable /> },
           p && { id: 'streaks', title: 'Serien', node: (
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-line p-2 text-center">
@@ -46,7 +46,7 @@ export function Points() {
               <p className="text-[10px] text-label">Tage in Folge</p>
             </div>
             <div className="rounded-xl border border-line p-2 text-center">
-              <Flame size={16} className="mx-auto" style={{ color: '#E26A5E' }} aria-hidden />
+              <Flame size={16} className="mx-auto" style={{ color: '#E86FA8' }} aria-hidden />
               <p className="num text-lg">{p.weekStreak}</p>
               <p className="text-[10px] text-label">Wochen ≥ 3 Einheiten</p>
             </div>

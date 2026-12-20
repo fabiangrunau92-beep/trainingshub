@@ -1,4 +1,5 @@
 import { Sections } from '../components/Sections'
+import { WeekSummary } from '../components/WeekSummary'
 import { useState } from 'react'
 import { PeriodView } from '../components/Period'
 import { LeagueCard } from '../components/League'
@@ -84,6 +85,7 @@ export function Strain() {
           page="training"
           title="Training"
           items={[
+            { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },
             { id: 'main', title: 'Belastung', node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
             { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="training" compact /> },
             { id: 'league', title: 'Liga Trainingssteuerung', node: <LeagueCard d="training" /> },

@@ -39,7 +39,7 @@ export interface SportStats {
 const mean = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null)
 
 /** Montag der Woche von iso */
-const monday = (iso: string) => {
+export const monday = (iso: string) => {
   const d = new Date(iso + 'T12:00:00Z')
   return addDaysIso(iso, -((d.getUTCDay() + 6) % 7))
 }

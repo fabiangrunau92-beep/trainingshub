@@ -167,7 +167,7 @@ export function StilleSheet({ open, onClose }: { open: boolean; onClose: () => v
           <>
             <div className="flex gap-2">
               {[1, 2, 5].map((m) => (
-                <button key={m} type="button" onClick={() => setMin(m)} className={`min-h-9 rounded-full border px-4 text-xs font-semibold ${min === m ? 'border-text bg-text text-bg' : 'border-line text-label'}`}>
+                <button key={m} type="button" onClick={() => setMin(m)} className={`min-h-9 rounded-md border px-4 text-xs font-semibold ${min === m ? 'border-text bg-text text-bg' : 'border-line text-label'}`}>
                   {m} min
                 </button>
               ))}

@@ -17,6 +17,12 @@ public abstract class FhWidget extends AppWidgetProvider {
 
     protected abstract String slot();
 
+    /** Größe geändert: App beim nächsten Start neu zeichnen lassen; bis dahin Bild weiter zeigen */
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle o) {
+        m.updateAppWidget(id, views(c, slot()));
+    }
+
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         for (int id : ids) m.updateAppWidget(id, views(c, slot()));

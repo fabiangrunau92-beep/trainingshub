@@ -2,8 +2,29 @@ import { motion } from 'framer-motion'
 import { hm } from '../lib/format'
 
 /** Farbverlauf für beliebig viele Zonen (grau → blau → grün → gelb → orange → rot → violett) */
-const PALETTE = ['#8E929B', '#4E9FE0', '#4CC38A', '#D8C46E', '#E3B05F', '#E26A5E', '#A68BE0']
+const PALETTE = ['#8E929B', '#4E9FE0', '#4CC38A', '#D8C46E', '#E3B05F', '#E86FA8', '#A68BE0']
 const zoneColor = (i: number, n: number) => PALETTE[Math.round((i / Math.max(1, n - 1)) * (Math.min(n, PALETTE.length) - 1))] ?? PALETTE[PALETTE.length - 1]
+
+/** Intervals-Zonennamen (englisch) → deutsch */
+const DE: Record<string, string> = {
+  recovery: 'Regeneration',
+  'active recovery': 'Aktive Erholung',
+  aerobic: 'Aerob',
+  endurance: 'Grundlage',
+  tempo: 'Tempo',
+  'sweet spot': 'Sweet Spot',
+  subthreshold: 'Unter Schwelle',
+  threshold: 'Schwelle',
+  superthreshold: 'Über Schwelle',
+  'aerobic capacity': 'Aerobe Kapazität',
+  'vo2 max': 'VO₂max',
+  vo2max: 'VO₂max',
+  anaerobic: 'Anaerob',
+  'anaerobic capacity': 'Anaerobe Kapazität',
+  neuromuscular: 'Neuromuskulär',
+  'neuromuscular power': 'Neuromuskulär',
+}
+const de = (n: string | undefined) => (n ? (DE[n.trim().toLowerCase()] ?? n) : '')
 
 interface Props {
   secs: number[] | null
@@ -40,15 +61,15 @@ export function ZoneBars({ secs, bounds, names, unit = 'bpm', ftp }: Props) {
             <div className="mb-0.5 flex items-baseline justify-between gap-2">
               <span className="truncate">
                 <span className="num mr-1.5" style={{ color: zoneColor(i, n) }}>Z{i + 1}</span>
-                <span className="text-text/85">{names?.[i] ?? ''}</span>
+                <span className="text-text/85">{de(names?.[i])}</span>
                 {bounds?.length ? <span className="ml-1.5 text-[10px] text-label">{range(i, bounds, unit, ftp)}</span> : null}
               </span>
               <span className="num shrink-0">
                 {hm(s)} <span className="font-normal text-label">· {Math.round(p)} %</span>
               </span>
             </div>
-            <span className="block h-2.5 overflow-hidden rounded-full bg-line">
-              <motion.span className="block h-full rounded-full" style={{ background: zoneColor(i, n) }} initial={{ width: 0 }} animate={{ width: `${p}%` }} transition={{ duration: 0.8, delay: i * 0.04 }} />
+            <span className="block h-2 overflow-hidden rounded-sm bg-line">
+              <motion.span className="block h-full rounded-sm" style={{ background: zoneColor(i, n) }} initial={{ width: 0 }} animate={{ width: `${p}%` }} transition={{ duration: 0.8, delay: i * 0.04 }} />
             </span>
           </li>
         )

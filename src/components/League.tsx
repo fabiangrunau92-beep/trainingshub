@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronDown } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import { Sheet } from './Sheet'
 import { useStandings, type DomainStanding } from '../api/queries'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
@@ -41,26 +42,29 @@ function Form({ s }: { s: DomainStanding }) {
     <div className="flex items-center gap-1">
       {last.map((m) => (
         <span key={m.week} className="grid h-5 w-5 place-items-center rounded text-[9px] font-bold text-bg" style={{ background: m.result === 'S' ? colors.recGreen : m.result === 'U' ? '#9AA2AE' : PINK }} title={`Woche bis ${m.week}`}>
-          {m.result}
+          {m.result === 'S' ? '▲' : m.result === 'U' ? '●' : '▼'}
         </span>
       ))}
-      <span className="ml-1 text-[10px] text-label">{s.points} Pkt.</span>
+      <span className="ml-1 text-[10px] whitespace-nowrap text-label">{s.points} Pkt.</span>
     </div>
   )
 }
 
-/** Fortschritt innerhalb der Stufe mit Ab-/Aufstiegszone */
-function TierBar({ v, color }: { v: number; color: string }) {
+/** Fortschritt innerhalb der Stufe (XP-Leiste) */
+function TierBar({ v, color, h = 8 }: { v: number; color: string; h?: number }) {
   return (
-    <div className="relative h-2 rounded-full bg-line">
-      <div className="absolute inset-y-0 left-0 w-[20%] rounded-l-full" style={{ background: PINK, opacity: 0.25 }} />
-      <div className="absolute inset-y-0 right-0 w-[20%] rounded-r-full" style={{ background: colors.recGreen, opacity: 0.25 }} />
-      <motion.div className="absolute inset-y-0 left-0 rounded-full" style={{ background: color }} initial={{ width: 0 }} animate={{ width: `${Math.max(3, v * 10)}%` }} transition={{ duration: 0.9 }} />
+    <div className="relative overflow-hidden rounded-sm bg-line" style={{ height: h }}>
+      <motion.div className="absolute inset-y-0 left-0" style={{ background: `linear-gradient(90deg, ${color}aa, ${color})`, boxShadow: `0 0 10px ${color}` }} initial={{ width: 0 }} animate={{ width: `${Math.max(3, v * 10)}%` }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
+      {Array.from({ length: 9 }, (_, i) => (
+        <div key={i} className="absolute inset-y-0 w-px bg-bg/60" style={{ left: `${(i + 1) * 10}%` }} />
+      ))}
     </div>
   )
 }
 
-/** Liga-Karte eines Bereichs (aufklappbar: Bausteine + Stufenleiter) */
+const f1 = (v: number) => v.toFixed(1).replace('.', ',')
+
+/** Liga-Karte: tippen öffnet die Detailansicht */
 export function LeagueCard({ d, big = false }: { d: Domain; big?: boolean }) {
   const date = useUi((s) => s.date)
   const all = useStandings(date)
@@ -71,59 +75,160 @@ export function LeagueCard({ d, big = false }: { d: Domain; big?: boolean }) {
   const c = LEAGUE_COLORS[n.league]
   const delta = s.week ? n.score - s.week.score : null
   const names = tierNames(d)
+  const toNext = n.league < TIERS - 1 ? tierMin(n.league + 1) - n.score : 0
   return (
-    <div className="card overflow-hidden" style={{ background: `radial-gradient(120% 100% at 100% 0%, ${c}22, transparent 60%), var(--color-card)` }}>
-      <button type="button" onClick={() => (tick(), setOpen(!open))} className="flex w-full items-center gap-3 p-3 text-left" aria-expanded={open}>
-        <TierBadge tier={n.league} size={big ? 64 : 48} />
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold tracking-[0.14em] text-label uppercase">Liga · {DOMAIN_LABEL[d]}</p>
-          <p className={`${big ? 'text-lg' : 'text-[15px]'} leading-tight font-bold`}>{n.name}</p>
-          <div className="mt-1 flex items-center gap-2 text-[11px]">
-            <span className="num">{n.score.toFixed(1).replace('.', ',')}</span>
-            {delta != null && Math.abs(delta) >= 0.1 && (
-              <span style={{ color: delta > 0 ? colors.recGreen : PINK }}>
-                {delta > 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(1).replace('.', ',')}
-              </span>
-            )}
-            {n.zone !== 'mid' && <span className="rounded px-1.5 py-px text-[9px] font-semibold" style={{ background: (n.zone === 'up' ? colors.recGreen : PINK) + '33', color: n.zone === 'up' ? colors.recGreen : PINK }}>{n.zone === 'up' ? 'Aufstieg nah' : 'Abstiegszone'}</span>}
+    <>
+      <button
+        type="button"
+        onClick={() => (tick(), setOpen(true))}
+        className="card relative block w-full overflow-hidden p-3 text-left active:scale-[0.99]"
+        style={{ background: `linear-gradient(135deg, ${c}30, transparent 55%), var(--color-card)`, borderColor: c + '55' }}
+        aria-label={`Liga ${DOMAIN_LABEL[d]}: ${n.name}, Details öffnen`}
+      >
+        <div className="flex items-center gap-3">
+          <motion.div initial={{ scale: 0.7, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 12 }} style={{ filter: `drop-shadow(0 0 10px ${c}88)` }}>
+            <TierBadge tier={n.league} size={big ? 68 : 52} />
+          </motion.div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold tracking-[0.14em] uppercase" style={{ color: c }}>
+              {DOMAIN_LABEL[d]} · Stufe {n.league + 1}/{TIERS}
+            </p>
+            <p className={`${big ? 'text-lg' : 'text-[15px]'} truncate leading-tight font-extrabold`}>{n.name}</p>
+            <div className="mt-0.5 flex items-center gap-2 text-[11px]">
+              <span className="num">{f1(n.score)} Pkt.</span>
+              {delta != null && Math.abs(delta) >= 0.1 && (
+                <span className="num" style={{ color: delta > 0 ? colors.recGreen : PINK }}>
+                  {delta > 0 ? '▲' : '▼'} {f1(Math.abs(delta))}
+                </span>
+              )}
+              {n.zone !== 'mid' && (
+                <span className="rounded-sm px-1.5 py-px text-[9px] font-semibold" style={{ background: (n.zone === 'up' ? colors.recGreen : PINK) + '33', color: n.zone === 'up' ? colors.recGreen : PINK }}>
+                  {n.zone === 'up' ? 'Nächste Stufe nah' : 'Stufe wackelt'}
+                </span>
+              )}
+            </div>
+          </div>
+          <ChevronRight size={16} className="text-label" aria-hidden />
+        </div>
+        <div className="mt-2.5">
+          <TierBar v={n.inLeague} color={c} />
+          <div className="mt-1.5 flex items-center justify-between">
+            <Form s={s} />
+            <span className="num text-[10px] text-label">{n.league < TIERS - 1 ? `noch ${f1(toNext)} bis ${names[n.league + 1]}` : 'höchste Stufe'}</span>
           </div>
         </div>
-        <ChevronDown size={16} className={`text-label transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
-      <div className="px-3 pb-3">
-        <TierBar v={n.inLeague} color={c} />
-        <div className="mt-1.5 flex items-center justify-between">
-          <Form s={s} />
-          <span className="text-[10px] text-label">{n.league < TIERS - 1 ? `nächste: ${names[n.league + 1]}` : 'höchste Stufe'}</span>
+      <Sheet open={open} onClose={() => setOpen(false)} title={`Liga · ${DOMAIN_LABEL[d]}`}>
+        {open && <LeagueDetail s={s} />}
+      </Sheet>
+    </>
+  )
+}
+
+/** Detailansicht: Abzeichen, XP, Verlauf, Werte wie Spieler-Attribute, Stufenleiter */
+function LeagueDetail({ s }: { s: DomainStanding }) {
+  const n = s.now!
+  const c = LEAGUE_COLORS[n.league]
+  const names = tierNames(s.d)
+  const hist = s.history
+  const lo = Math.max(0, Math.min(...hist.map((h) => h.score), n.score) - 4)
+  const hi = Math.min(100, Math.max(...hist.map((h) => h.score), n.score) + 4)
+  const W = 300
+  const H = 90
+  const x = (i: number) => (i / Math.max(1, hist.length - 1)) * W
+  const y = (v: number) => H - ((v - lo) / (hi - lo || 1)) * H
+  const path = hist.map((h, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(h.score).toFixed(1)}`).join(' ')
+  const weakest = [...n.parts].sort((a, b) => a.v * a.w - b.v * b.w)[0]
+  return (
+    <div className="space-y-4">
+      <div className="relative -mx-4 -mt-4 flex flex-col items-center overflow-hidden px-4 pt-6 pb-4" style={{ background: `radial-gradient(70% 90% at 50% 0%, ${c}55, transparent 70%)` }}>
+        <motion.div initial={{ scale: 0.4, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 140, damping: 10 }} style={{ filter: `drop-shadow(0 0 18px ${c})` }}>
+          <TierBadge tier={n.league} size={110} />
+        </motion.div>
+        <p className="mt-2 text-xl font-extrabold">{n.name}</p>
+        <p className="text-[11px] text-label">
+          Stufe {n.league + 1} von {TIERS} · <span className="num text-text">{f1(n.score)}</span> von 100 Punkten
+        </p>
+        <div className="mt-3 w-full">
+          <TierBar v={n.inLeague} color={c} h={10} />
+          <div className="mt-1 flex justify-between text-[10px] text-label">
+            <span>{names[n.league]}</span>
+            <span>{n.league < TIERS - 1 ? names[n.league + 1] : '★'}</span>
+          </div>
         </div>
       </div>
-      {open && (
-        <div className="space-y-3 border-t border-line px-3 py-3">
-          <ul className="space-y-1.5">
-            {n.parts.map((p) => (
-              <li key={p.k}>
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-label">{p.label}</span>
-                  <span className="num">{p.raw}</span>
-                </div>
-                <div className="mt-0.5 h-1 rounded-full bg-line">
-                  <div className="h-full rounded-full" style={{ width: `${Math.max(2, Math.min(1, Math.max(0, p.v)) * 100)}%`, background: c }} />
-                </div>
-              </li>
+
+      {hist.length > 2 && (
+        <div>
+          <p className="label mb-1.5">Verlauf 13 Wochen</p>
+          <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }} aria-label="Punkteverlauf">
+            {Array.from({ length: TIERS + 1 }, (_, i) => tierMin(i))
+              .filter((t) => t > lo && t < hi)
+              .map((t, k, l) => (
+                <g key={t}>
+                  <line x1="0" x2={W} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeDasharray="3 4" />
+                  {(l.length <= 4 || k % Math.ceil(l.length / 4) === 0) && (
+                    <text x={4} y={y(t) - 2} fontSize="8" fill="var(--color-label)">
+                      {names[Math.round((t * TIERS) / 100)] ?? ''}
+                    </text>
+                  )}
+                </g>
+              ))}
+            <motion.path d={path} fill="none" stroke={c} strokeWidth="2" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
+            {hist.map((h, i) => (
+              <circle key={h.date} cx={x(i)} cy={y(h.score)} r={i === hist.length - 1 ? 3.5 : 2} fill={c} />
             ))}
-          </ul>
-          <ol className="grid grid-cols-2 gap-x-3 gap-y-1">
-            {names.map((nm, i) => (
-              <li key={nm} className={`flex items-center gap-1.5 rounded-md px-1 text-[10px] ${i === n.league ? 'bg-line font-bold' : i > n.league ? 'text-label' : ''}`}>
-                <TierBadge tier={i} size={16} dim={i > n.league} />
-                <span className="truncate">{nm}</span>
-                <span className="ml-auto text-label">{Math.round(tierMin(i))}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="text-[10px] text-label">Wertung aus 28 Tagen · Spieltag = Woche gegen Vorwoche (S ≥ +1, N ≤ −1)</p>
+          </svg>
         </div>
       )}
+
+      <div>
+        <p className="label mb-1.5">Deine Werte</p>
+        <ul className="space-y-2">
+          {n.parts.map((p) => (
+            <li key={p.k} className="grid grid-cols-[1fr_auto] items-center gap-x-2">
+              <span className="text-xs">{p.label}</span>
+              <span className="num text-xs">{p.raw}</span>
+              <div className="col-span-2 mt-0.5 flex gap-0.5">
+                {Array.from({ length: 10 }, (_, i) => (
+                  <div key={i} className="h-1.5 flex-1 rounded-[1px]" style={{ background: i < Math.round(Math.max(0, Math.min(1, p.v)) * 10) ? c : 'var(--color-line)' }} />
+                ))}
+              </div>
+              <span className="col-span-2 text-[10px] text-label">Gewicht {Math.round(p.w * 100)} %</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {weakest && n.league < TIERS - 1 && (
+        <div className="rounded-lg border p-3 text-xs leading-snug" style={{ borderColor: c + '66', background: c + '14' }}>
+          <span className="font-semibold">So steigst du auf: </span>
+          „{weakest.label}“ hat den größten Hebel – hier bringt jeder Fortschritt am meisten Punkte.
+        </div>
+      )}
+
+      <div>
+        <p className="label mb-1.5">Wochenform</p>
+        <Form s={s} />
+      </div>
+
+      <div>
+        <p className="label mb-1.5">Alle Stufen</p>
+        <ol className="space-y-1">
+          {names
+            .map((nm, i) => ({ nm, i }))
+            .reverse()
+            .map(({ nm, i }) => (
+              <li key={nm} className={`flex items-center gap-2 rounded-md px-2 py-1 text-xs ${i === n.league ? 'font-bold' : i > n.league ? 'text-label' : ''}`} style={i === n.league ? { background: c + '26' } : undefined}>
+                <TierBadge tier={i} size={22} dim={i > n.league} />
+                <span className="flex-1 truncate">{nm}</span>
+                <span className="num text-[10px] text-label">ab {Math.round(tierMin(i))}</span>
+                {i < n.league && <span className="text-[10px] text-rec-green">✓</span>}
+              </li>
+            ))}
+        </ol>
+        <p className="mt-2 text-[10px] text-label">Wertung aus 28 Tagen · Wochenform: ▲ besser (≥ +1), ● gleich, ▼ schlechter (≤ −1)</p>
+      </div>
     </div>
   )
 }
@@ -132,18 +237,23 @@ export function LeagueCard({ d, big = false }: { d: Domain; big?: boolean }) {
 export function LeagueTable() {
   const date = useUi((s) => s.date)
   const all = useStandings(date)
+  const [open, setOpen] = useState<Domain | null>(null)
   if (!all) return null
   const ds: Domain[] = ['run', 'ride', 'training', 'recovery', 'sleep']
   return (
     <div className="card p-3">
       <p className="label mb-2">Alle Ligen</p>
-      <ul className="space-y-1.5">
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? `Liga · ${DOMAIN_LABEL[open]}` : ''}>
+        {open && all[open].now && <LeagueDetail s={all[open]} />}
+      </Sheet>
+      <ul className="space-y-1">
         {ds.map((d) => {
           const s = all[d]
           if (!s.now) return null
           const delta = s.week ? s.now.score - s.week.score : 0
           return (
-            <li key={d} className="flex items-center gap-2">
+            <li key={d}>
+              <button type="button" onClick={() => (tick(), setOpen(d))} className="flex min-h-11 w-full items-center gap-2 rounded-md px-1 text-left active:bg-line/60">
               <TierBadge tier={s.now.league} size={26} />
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] text-label">{DOMAIN_LABEL[d]}</p>
@@ -153,6 +263,7 @@ export function LeagueTable() {
               <span className="w-8 text-right text-[10px]" style={{ color: delta > 0.1 ? colors.recGreen : delta < -0.1 ? PINK : undefined }}>
                 {delta > 0.1 ? '▲' : delta < -0.1 ? '▼' : '•'}
               </span>
+              </button>
             </li>
           )
         })}
@@ -161,7 +272,7 @@ export function LeagueTable() {
   )
 }
 
-/** Saisontabelle: Spieltage der letzten 10 Wochen je Bereich (S 3 · U 1 · N 0) */
+/** Wochenvergleich: letzte 10 Wochen je Bereich (▲ 3 · ● 1 · ▼ 0 Fortschrittspunkte) */
 export function SeasonTable() {
   const date = useUi((s) => s.date)
   const all = useStandings(date)
@@ -175,17 +286,17 @@ export function SeasonTable() {
   return (
     <div className="card p-3">
       <div className="mb-2 flex items-baseline justify-between">
-        <p className="label">Saisontabelle</p>
-        <p className="text-[10px] text-label">10 Spieltage · Woche gegen Vorwoche</p>
+        <p className="label">Wochenvergleich</p>
+        <p className="text-[10px] text-label">10 Wochen, je gegen Vorwoche</p>
       </div>
       <table className="w-full text-xs">
         <thead>
           <tr className="text-[10px] text-label">
             <th className="w-5 text-left font-normal">#</th>
             <th className="text-left font-normal">Bereich</th>
-            <th className="w-6 font-normal">S</th>
-            <th className="w-6 font-normal">U</th>
-            <th className="w-6 font-normal">N</th>
+            <th className="w-6 font-normal" title="besser">▲</th>
+            <th className="w-6 font-normal" title="gleich">●</th>
+            <th className="w-6 font-normal" title="schlechter">▼</th>
             <th className="w-8 text-right font-normal">Pkt</th>
           </tr>
         </thead>

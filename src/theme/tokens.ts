@@ -7,7 +7,7 @@ export const colors = {
   label: 'var(--color-label)',
   recGreen: '#4CC38A',
   recYellow: '#E3B05F',
-  recRed: '#E26A5E',
+  recRed: '#E86FA8',
   strain: '#4E9FE0',
   strain2: '#6BC3D3',
   sleep: '#9BB5DA',

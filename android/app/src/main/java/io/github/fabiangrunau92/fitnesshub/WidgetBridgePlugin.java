@@ -3,6 +3,7 @@ package io.github.fabiangrunau92.fitnesshub;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.Bundle;
 import android.util.Base64;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -61,12 +62,21 @@ public class WidgetBridgePlugin extends Plugin {
     public void placed(PluginCall call) {
         AppWidgetManager m = AppWidgetManager.getInstance(getContext());
         JSArray arr = new JSArray();
+        JSObject aspect = new JSObject();
         for (String s : SLOTS) {
             int[] ids = m.getAppWidgetIds(new ComponentName(getContext(), providerFor(s)));
-            if (ids != null && ids.length > 0) arr.put(s);
+            if (ids != null && ids.length > 0) {
+                arr.put(s);
+                // Hochformat: Breite = MIN_WIDTH, Höhe = MAX_HEIGHT (dp)
+                Bundle o = m.getAppWidgetOptions(ids[0]);
+                int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+                int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+                if (w > 0 && h > 0) aspect.put(s, (double) w / (double) h);
+            }
         }
         JSObject r = new JSObject();
         r.put("slots", arr);
+        r.put("aspect", aspect);
         call.resolve(r);
     }
 }

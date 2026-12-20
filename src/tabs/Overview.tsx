@@ -95,7 +95,7 @@ export function Overview() {
           <button
             type="button"
             onClick={() => (tick(), setEdit((v) => !v))}
-            className={`grid h-9 place-items-center rounded-full border px-3 text-xs font-semibold active:bg-line ${edit ? 'border-text bg-text text-bg' : 'border-line'}`}
+            className={`grid h-9 place-items-center rounded-md border px-3 text-xs font-semibold active:bg-line ${edit ? 'border-text bg-text text-bg' : 'border-line'}`}
             aria-label={edit ? 'Bearbeiten beenden' : 'Startseite bearbeiten'}
           >
             {edit ? <Check size={15} /> : <Pencil size={14} />}
@@ -124,7 +124,7 @@ export function Overview() {
               <Tile key={w.id} w={w} edit={edit} />
             ))}
             {edit && (
-              <button type="button" onClick={() => (tick(), setHomeEditOpen(true))} className="col-span-1 flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-line text-xs text-label active:bg-line/50">
+              <button type="button" onClick={() => (tick(), setHomeEditOpen(true))} className="col-span-1 flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-xs text-label active:bg-line/50">
                 <Plus size={18} /> Kachel
               </button>
             )}
