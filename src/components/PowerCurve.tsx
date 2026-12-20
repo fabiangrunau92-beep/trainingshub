@@ -1,3 +1,4 @@
+import { Grid, Tile } from './RecordTile'
 import { ChartBox } from './ChartBox'
 import { useMemo } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -67,26 +68,15 @@ export function PowerCurveCard({ weight }: { weight: number | null }) {
         </p>
       </Card>
       <Card title="Bestwerte">
-        <ul className="space-y-1.5 text-sm">
+        <Grid>
           {BEST.map(([sec, l]) => {
             const b = at(call, sec)
             const now = at(c42, sec)
             const a = b?.act ? byId.get(b.act) : undefined
-            return (
-              <li key={sec} className="grid grid-cols-[3.2rem_1fr_auto] items-baseline gap-2">
-                <span className="text-label">{l}</span>
-                <span className="num">
-                  {b ? `${Math.round(b.w)} W` : '–'}
-                  {b && weight ? <span className="ml-1 text-[11px] text-label">{(b.w / weight).toFixed(1).replace('.', ',')} W/kg</span> : null}
-                </span>
-                <span className="text-right text-[11px] text-label">
-                  {a ? `${a.date.slice(8, 10)}.${a.date.slice(5, 7)}.${a.date.slice(2, 4)}` : ''}
-                  {b && now ? ` · jetzt ${Math.round((now.w / b.w) * 100)} %` : ''}
-                </span>
-              </li>
-            )
+            if (!b) return null
+            return <Tile key={sec} k={l} v={String(Math.round(b.w))} unit="W" sub={weight ? `${(b.w / weight).toFixed(1).replace('.', ',')} W/kg` : undefined} now={now && now !== b ? Math.round((now.w / b.w) * 100) : null} date={a?.date} color={colors.strain} />
           })}
-        </ul>
+        </Grid>
         <p className="mt-2 text-[11px] text-label">Intervals</p>
       </Card>
     </>

@@ -1,3 +1,5 @@
+import { EXTRA2 } from './extras2'
+import type { Extra2 } from '../../lib/lumoOutfit'
 import { motion, type TargetAndTransition } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import type { LumoMood } from '../../lib/lumo'
@@ -183,7 +185,7 @@ function ExtraArt({ e }: { e: Extra }) {
         </g>
       )
     default:
-      return null
+      return e in EXTRA2 ? <>{EXTRA2[e as Extra2]}</> : null
   }
 }
 
@@ -230,9 +232,7 @@ function AmbientArt({ a }: { a: Ambient }) {
   )
 }
 
-type Gesture = 'idle' | 'hop' | 'wiggle' | 'tilt' | 'spin' | 'look' | 'stretch'
-const GESTURES: Gesture[] = ['hop', 'wiggle', 'tilt', 'look', 'hop', 'stretch', 'spin']
-const GESTURE_ANIM: Record<Gesture, TargetAndTransition> = {
+const GESTURE_ANIM = {
   idle: {},
   hop: { y: [0, -12, 0, -5, 0], scaleY: [1, 0.92, 1.05, 0.97, 1] },
   wiggle: { rotate: [0, -8, 8, -6, 6, 0] },
@@ -240,7 +240,42 @@ const GESTURE_ANIM: Record<Gesture, TargetAndTransition> = {
   spin: { rotate: [0, 360], scale: [1, 0.9, 1] },
   look: {},
   stretch: { scaleX: [1, 1.12, 0.94, 1], scaleY: [1, 0.9, 1.08, 1] },
-}
+  // 30 neue Bewegungen
+  roll: { x: [0, 16, 0], rotate: [0, 360, 360] },
+  rollBack: { x: [0, -16, 0], rotate: [0, -360, -360] },
+  backflip: { y: [0, -22, -22, 0], rotate: [0, -180, -360, -360] },
+  frontflip: { y: [0, -22, -22, 0], rotate: [0, 180, 360, 360] },
+  twirl: { rotate: [0, 720], scale: [1, 0.85, 1] },
+  doubleHop: { y: [0, -10, 0, -16, 0], scaleY: [1, 0.9, 1.06, 0.9, 1] },
+  bounceBall: { y: [0, -18, 0, -10, 0, -4, 0], scaleY: [1, 1.05, 0.85, 1.03, 0.9, 1, 1] },
+  shiver: { x: [0, -2, 2, -2, 2, -1, 1, 0] },
+  moonwalk: { x: [0, -10, -20, -10, 0], rotate: [0, -4, 0, -4, 0] },
+  nod: { y: [0, 3, 0, 3, 0], rotate: [0, 3, 0, 3, 0] },
+  headShake: { rotate: [0, -6, 6, -6, 6, 0], x: [0, -1, 1, -1, 1, 0] },
+  squash: { scaleY: [1, 0.7, 1.15, 1], scaleX: [1, 1.25, 0.9, 1] },
+  dance: { rotate: [0, -10, 10, -10, 10, 0], y: [0, -4, 0, -4, 0, 0] },
+  sway: { rotate: [0, 5, -5, 5, 0], x: [0, 3, -3, 3, 0] },
+  tiptoe: { scaleY: [1, 1.12, 1.12, 1], y: [0, -3, -3, 0] },
+  sneeze: { scale: [1, 1.06, 1.06, 0.92, 1], x: [0, 0, 0, -6, 0] },
+  hiccup: { y: [0, -6, 0, 0, -6, 0] },
+  wobble: { skewX: [0, 10, -10, 6, -6, 0] },
+  zoom: { scale: [1, 1.3, 1] },
+  shrink: { scale: [1, 0.6, 0.6, 1] },
+  sidestepL: { x: [0, -12, -12, 0] },
+  sidestepR: { x: [0, 12, 12, 0] },
+  hopLeft: { x: [0, -8, -16, -8, 0], y: [0, -10, 0, -10, 0] },
+  hopRight: { x: [0, 8, 16, 8, 0], y: [0, -10, 0, -10, 0] },
+  dizzy: { rotate: [0, 15, -15, 12, -12, 0], x: [0, 4, -4, 3, -3, 0] },
+  float: { y: [0, -14, -14, 0], rotate: [0, -3, 3, 0] },
+  sprint: { y: [0, -2, 0, -2, 0, -2, 0, -2, 0], x: [0, 1, 0, -1, 0, 1, 0, -1, 0] },
+  bow: { scaleY: [1, 0.85, 0.85, 1], y: [0, 4, 4, 0], rotate: [0, 6, 6, 0] },
+  yawn: { scaleY: [1, 1.1, 1.1, 0.95, 1], scaleX: [1, 0.95, 0.95, 1.05, 1] },
+  jelly: { scaleX: [1, 1.15, 0.9, 1.05, 0.98, 1], scaleY: [1, 0.85, 1.1, 0.96, 1.02, 1] },
+  pendulum: { rotate: [0, 20, -20, 14, -14, 6, 0] },
+} satisfies Record<string, TargetAndTransition>
+type Gesture = keyof typeof GESTURE_ANIM
+const GESTURES = (Object.keys(GESTURE_ANIM) as Gesture[]).filter((g) => g !== 'idle')
+const LONG: Gesture[] = ['twirl', 'bounceBall', 'moonwalk', 'dizzy', 'pendulum', 'jelly', 'dance', 'hopLeft', 'hopRight', 'sprint']
 
 /** zufällige kleine Bewegungen alle paar Sekunden; Tippen = Überraschungssprung */
 function useGesture(enabled: boolean): [Gesture, () => void] {
@@ -251,14 +286,14 @@ function useGesture(enabled: boolean): [Gesture, () => void] {
     const next = () => {
       t = setTimeout(() => {
         setG(GESTURES[Math.floor(Math.random() * GESTURES.length)])
-        setTimeout(() => setG('idle'), 1600)
+        setTimeout(() => setG('idle'), 2000)
         next()
       }, 4500 + Math.random() * 7000)
     }
     next()
     return () => clearTimeout(t)
   }, [enabled])
-  return [g, () => setG((x) => (x === 'spin' ? 'hop' : 'spin'))]
+  return [g, () => setG(GESTURES[Math.floor(Math.random() * GESTURES.length)])]
 }
 
 /** Lumo: kleines Schaf (eigene Figur, SVG) mit Outfit je Bereich und täglichem Überraschungs-Accessoire */
@@ -283,7 +318,7 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
       style={lively ? { cursor: 'pointer', pointerEvents: 'auto' } : undefined}
     >
       <AmbientArt a={ambient} />
-      <motion.g key={g} animate={GESTURE_ANIM[g]} transition={{ duration: g === 'spin' ? 0.9 : 1.1, ease: 'easeInOut' }} style={{ transformOrigin: '50px 92px', transformBox: 'view-box' }}>
+      <motion.g key={g} animate={GESTURE_ANIM[g]} transition={{ duration: g === 'spin' ? 0.9 : LONG.includes(g) ? 1.8 : 1.1, ease: 'easeInOut' }} style={{ transformOrigin: '50px 92px', transformBox: 'view-box' }}>
       <rect x="36" y="80" width="7" height="14" rx="3.5" fill="#3B3F4A" />
       <rect x="57" y="80" width="7" height="14" rx="3.5" fill="#3B3F4A" />
       {puffs.map(([x, y, r], i) => (

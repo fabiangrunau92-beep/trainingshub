@@ -44,3 +44,32 @@ export async function readSleeps(days = 30): Promise<SleepSession[]> {
   }
   return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date))
 }
+
+/** Datencheck: wie viele Werte je Typ in den letzten 7 Tagen ankamen */
+export const PROBE_TYPES = [
+  ['sleep', 'Schlaf'],
+  ['heartRate', 'Puls'],
+  ['restingHeartRate', 'Ruhepuls'],
+  ['heartRateVariability', 'HRV'],
+  ['steps', 'Schritte'],
+  ['weight', 'Gewicht'],
+  ['respiratoryRate', 'Atemfrequenz'],
+  ['oxygenSaturation', 'Sauerstoff'],
+] as const
+export type ProbeType = (typeof PROBE_TYPES)[number][0]
+
+export async function probeHealth(days = 7): Promise<Partial<Record<ProbeType, number>>> {
+  const { Health } = await import('@capgo/capacitor-health')
+  const end = new Date()
+  const start = new Date(end.getTime() - days * 86400000)
+  const out: Partial<Record<ProbeType, number>> = {}
+  for (const [t] of PROBE_TYPES) {
+    try {
+      const { samples } = await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: 1000 })
+      out[t] = samples.length
+    } catch {
+      out[t] = -1
+    }
+  }
+  return out
+}

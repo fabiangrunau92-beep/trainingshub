@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { BatteryCharging, Bell, BellRing, HeartPulse, Lock } from 'lucide-react'
 import { tick } from '../../lib/haptics'
-import { connectHealth, healthAvailable, readSleeps } from '../../native/health'
+import { connectHealth, healthAvailable, PROBE_TYPES } from '../../native/health'
+import { syncHealth } from '../../native/healthSync'
 import { FhNative, isNative } from '../../native/native'
 import { permission, testNotification } from '../../native/notify'
 import { useHealth } from '../../store/healthStore'
@@ -92,45 +93,76 @@ export function NotifySettings() {
   )
 }
 
-/** Einstellungen → Verbindungen: Health Connect */
+/** Einstellungen → Verbindungen: Health Connect mit Datencheck */
 export function HealthConnectRow() {
   const h = useHealth()
   const notify = useUi((s) => s.notify)
   const [avail, setAvail] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
   useEffect(() => {
     void healthAvailable().then(setAvail)
   }, [])
   const sync = async () => {
+    setBusy(true)
     try {
-      const l = await readSleeps(30)
-      h.setSleeps(l)
-      h.setSync(Date.now())
-      notify(`${l.length} Nächte mit Uhrzeiten übernommen`)
+      const n = await syncHealth()
+      notify(n ? `${n} Nächte mit Uhrzeiten übernommen` : 'Verbunden, aber noch keine Schlafdaten')
     } catch {
       notify('Health Connect: keine Freigabe')
     }
+    setBusy(false)
   }
+  const ago = h.lastSync ? Math.round((Date.now() - h.lastSync) / 60000) : null
+  const agoTxt = ago == null ? 'noch nie' : ago < 2 ? 'gerade eben' : ago < 120 ? `vor ${ago} Minuten` : ago < 2880 ? `vor ${Math.round(ago / 60)} Stunden` : `vor ${Math.round(ago / 1440)} Tagen`
+  const probed = Object.keys(h.probe).length > 0
+  const none = probed && PROBE_TYPES.every(([k]) => (h.probe[k] ?? 0) <= 0)
   return (
-    <Line t="Health Connect" d={avail === false ? 'auf diesem Gerät nicht verfügbar (nur in der App)' : h.enabled ? `verbunden · ${h.sleeps.length} Nächte mit Uhrzeit` : 'Schlafzeiten, Puls, HRV vom Handy (Zepp, Samsung …)'}>
-      {avail !== false && (
-        <button
-          type="button"
-          onClick={async () => {
-            tick()
-            try {
-              await connectHealth()
-              h.setEnabled(true)
+    <div>
+      <Line t="Health Connect" d={avail === false ? 'auf diesem Gerät nicht verfügbar (nur in der App)' : h.enabled ? `verbunden · zuletzt abgeglichen ${agoTxt}` : 'Schlafzeiten, Puls, HRV vom Handy (Zepp, Samsung …)'}>
+        {avail !== false && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              tick()
+              if (!h.enabled) {
+                try {
+                  await connectHealth()
+                  h.setEnabled(true)
+                } catch {
+                  return notify('Verbindung abgelehnt')
+                }
+              }
               await sync()
-            } catch {
-              notify('Verbindung abgelehnt')
-            }
-          }}
-          className="flex min-h-9 items-center gap-1.5 rounded-md border border-line px-3 text-sm"
-        >
-          <HeartPulse size={15} /> {h.enabled ? 'Abgleichen' : 'Verbinden'}
-        </button>
+            }}
+            className="flex min-h-9 items-center gap-1.5 rounded-md border border-line px-3 text-sm disabled:opacity-50"
+          >
+            <HeartPulse size={15} /> {busy ? 'Lädt …' : h.enabled ? 'Abgleichen' : 'Verbinden'}
+          </button>
+        )}
+      </Line>
+      {h.enabled && probed && (
+        <div className="mb-2 rounded-md bg-white/5 p-3">
+          <p className="mb-2 text-sm font-medium">Angekommen in den letzten 7 Tagen</p>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+            {PROBE_TYPES.map(([k, label]) => {
+              const v = h.probe[k] ?? 0
+              return (
+                <div key={k} className="flex items-center justify-between gap-2">
+                  <span className="text-label">{label}</span>
+                  <span className={v > 0 ? 'text-rec-green' : 'text-label'}>{v > 0 ? `${v} Werte` : v < 0 ? 'nicht freigegeben' : 'keine'}</span>
+                </div>
+              )
+            })}
+          </div>
+          <p className="mt-2 text-sm text-label">
+            {none
+              ? 'Noch nichts angekommen. In der Zepp-App unter Profil → Mit Drittanbietern verbinden → Health Connect alles freigeben, dann hier abgleichen.'
+              : 'Genutzt werden Einschlaf- und Aufwachzeiten für den Schlafplan. Puls, HRV und Gewicht kommen weiter aus Intervals.'}
+          </p>
+        </div>
       )}
-    </Line>
+    </div>
   )
 }
 

@@ -1,3 +1,4 @@
+import { Grid, Tile } from '../components/RecordTile'
 import { useMemo } from 'react'
 import { Medal, Mountain, Trophy } from 'lucide-react'
 import { useIntervals, usePaceCurves, usePowerCurves } from '../api/queries'
@@ -38,32 +39,6 @@ function powBest(c: PowerCurve | undefined, s: number) {
   const i = c.secs.indexOf(s)
   return i >= 0 && c.watts[i] > 0 ? { w: c.watts[i], act: c.activityId[i] } : null
 }
-
-/** Rekord-Kachel: Bezeichnung, großer Wert, Datum, optional Anteil „jetzt“ */
-function Tile({ k, v, unit, date, sub, color, now }: { k: string; v: string; unit?: string; date?: string; sub?: string; color: string; now?: number | null }) {
-  return (
-    <li className="relative overflow-hidden rounded-md border border-line bg-bg/30 p-2.5">
-      <span className="absolute inset-x-0 top-0 h-0.5" style={{ background: color }} />
-      <p className="text-[11.5px] leading-tight text-label">{k}</p>
-      <p className="num mt-0.5 text-xl leading-tight">
-        {v}
-        {unit && <span className="ml-1 text-xs text-label">{unit}</span>}
-      </p>
-      {sub && <p className="num text-[11px]" style={{ color }}>{sub}</p>}
-      {now != null && (
-        <div className="mt-1.5">
-          <div className="h-1 rounded-sm bg-line">
-            <div className="h-full rounded-sm" style={{ width: `${Math.min(100, now)}%`, background: color }} />
-          </div>
-          <p className="mt-0.5 text-[10.5px] text-label">jetzt {now} %</p>
-        </div>
-      )}
-      {date && <p className="mt-1 text-[10.5px] text-label">{dmy(date)}</p>}
-    </li>
-  )
-}
-
-const Grid = ({ children }: { children: React.ReactNode }) => <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">{children}</ul>
 
 const split = (s: string): [string, string] => {
   const m = s.match(/^(.*?)\s([a-zA-Z/%]+)$/)

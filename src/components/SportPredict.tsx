@@ -137,7 +137,7 @@ export function RideAnalysis() {
     <Card title="Fahrzeiten">
       <div className="mb-3 grid grid-cols-3 gap-2 text-center">
         {[
-          ['eFTP', `${ftp}`, 'W'],
+          ['eFTP', `${Math.round(ftp)}`, 'W'],
           ['Gewicht', f1(kg + bike), 'kg ges.'],
           ['W/kg', f2(ftp / kg), ''],
         ].map(([l, v, u]) => (

@@ -19,6 +19,9 @@ interface HealthState {
   setSleeps: (l: SleepSession[]) => void
   lastSync: number
   setSync: (t: number) => void
+  /** Werte je Typ der letzten 7 Tage (-1 = keine Freigabe) */
+  probe: Record<string, number>
+  setProbe: (p: Record<string, number>) => void
 }
 
 export const useHealth = create<HealthState>()(
@@ -31,6 +34,8 @@ export const useHealth = create<HealthState>()(
       setSleeps: (sleeps) => set({ sleeps, lastSleep: sleeps.at(-1) ?? null }),
       lastSync: 0,
       setSync: (lastSync) => set({ lastSync }),
+      probe: {},
+      setProbe: (probe) => set({ probe }),
     }),
     { name: 'fh-health', version: 1 },
   ),
