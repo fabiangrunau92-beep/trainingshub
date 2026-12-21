@@ -30,7 +30,7 @@ export function ActivityList({ acts }: { acts: Activity[] }) {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{a.name || typeDe(a.type)}</span>
                       <span className="block text-xs text-label">
-                        {typeDe(a.type)} · {a.start.slice(11, 16)} · {hm(a.durationSec)} h{a.avgHr ? ` · Ø ${Math.round(a.avgHr)} bpm` : ''}
+                        {typeDe(a.type)} · {a.start.slice(11, 16)} · {hm(a.durationSec)} h{a.avgHr ? ` · Ø ${Math.round(a.avgHr)} bpm` : a.hrIssue ? ' · Puls unplausibel ⚠' : ''}
                       </span>
                       {cmp.headline && (
                         <span className="mt-0.5 flex items-center gap-1 text-xs" style={{ color: tone }}>

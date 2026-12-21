@@ -1,3 +1,4 @@
+import { markHrIssues } from '../utils/hrQuality'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import { QueryClient, useQuery } from '@tanstack/react-query'
 import { isToday } from 'date-fns'
@@ -42,7 +43,17 @@ export function useIntervals() {
     queryKey,
     queryFn: ({ signal }) => fetchIntervals(key, athleteId, signal, queryClient.getQueryData<IntervalsData>(queryKey)),
     enabled: !!key,
+    select: cleanHr,
   })
+}
+
+/** Puls-Ausreißer markieren und aus Puls-Trends nehmen (Cache bleibt roh, Ergebnis gemerkt je Datenstand) */
+let hrMemo: [IntervalsData | null, IntervalsData | null] = [null, null]
+function cleanHr(d: IntervalsData): IntervalsData {
+  if (hrMemo[0] === d) return hrMemo[1]!
+  const out = { ...d, activities: markHrIssues(d.activities) }
+  hrMemo = [d, out]
+  return out
 }
 
 /** Pace-Kurven Lauf aus Intervals */

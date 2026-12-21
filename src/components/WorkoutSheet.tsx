@@ -33,15 +33,16 @@ export function WorkoutSheet() {
   const showPw = hasPower && mode === 'pw'
   // Puls unplausibel niedrig für die Leistung (IF ≥ 0,65, Ø-Puls < 65 % LTHR): Messung vermutlich lückenhaft
   const lthr = sz?.lthr ?? null
-  const hrSuspect = !!(a?.intensity && a.intensity >= 65 && a.avgHr && lthr && a.avgHr < 0.65 * lthr)
+  const hrSuspect = !!a?.hrIssue || !!(a?.intensity && a.intensity >= 65 && a.avgHr && lthr && a.avgHr < 0.65 * lthr)
+  const raw = a?.hrRaw
   const stats: [string, string][] = a
     ? [
         ['Strain', load != null ? de1(strainFromLoad(load)) : '–'],
         ['Dauer', `${hm(a.durationSec)} h`],
         ['Distanz', a.distanceM ? `${de1(a.distanceM / 1000)} km` : '–'],
         ['Load', load != null ? String(Math.round(load)) : '–'],
-        ['Ø Puls', a.avgHr ? `${Math.round(a.avgHr)} bpm` : '–'],
-        ['Max Puls', a.maxHr ? `${Math.round(a.maxHr)} bpm` : '–'],
+        ['Ø Puls', a.avgHr ? `${Math.round(a.avgHr)} bpm` : raw?.avgHr ? `${Math.round(raw.avgHr)} bpm ⚠` : '–'],
+        ['Max Puls', a.maxHr ? `${Math.round(a.maxHr)} bpm` : raw?.maxHr ? `${Math.round(raw.maxHr)} bpm ⚠` : '–'],
         ['Kalorien', a.kcal ? `${Math.round(a.kcal)} kcal` : '–'],
         ['Fitnesspunkte', load != null ? `+${de1(load / 42)}` : '–'],
         ...(([
@@ -132,10 +133,17 @@ export function WorkoutSheet() {
           ) : (
             <ZoneBars secs={a.hrZoneSecs} bounds={a.hrZones ?? sz?.hrZones} names={sz?.hrZoneNames} unit="bpm" />
           )}
-          {hrSuspect && !showPw && (
+          {a.hrIssue ? (
             <p className="mt-2 text-xs" style={{ color: colors.recYellow }}>
-              Pulsdaten lückenhaft – Watt-Zonen nutzen.
+              ⚠ Pulssignal vermutlich abgebrochen. {a.hrIssue}. Pulswerte dieser Einheit zählen nicht in Trends und Analysen, Watt und Load schon.
             </p>
+          ) : (
+            hrSuspect &&
+            !showPw && (
+              <p className="mt-2 text-xs" style={{ color: colors.recYellow }}>
+                Pulsdaten lückenhaft, Watt-Zonen nutzen.
+              </p>
+            )
           )}
           <p className="mt-2 text-[11px] text-label">Intervals</p>
         </>

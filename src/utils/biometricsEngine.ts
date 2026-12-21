@@ -92,6 +92,10 @@ export interface Activity {
   feel?: number | null
   /** Ø Temperatur der Uhr in °C */
   avgTemp?: number | null
+  /** Puls-Ausreißer erkannt (utils/hrQuality): Grund; Pulswerte sind dann aus Trends genommen */
+  hrIssue?: string | null
+  /** Original-Pulswerte bei Ausreißer, nur zur Anzeige in der Einheit */
+  hrRaw?: { avgHr: number | null; maxHr: number | null; ef: number | null } | null
 }
 
 export const BASELINE_DAYS = 30
