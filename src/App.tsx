@@ -1,3 +1,4 @@
+import { Tour } from './coach/Tour'
 import { useWidgetSync } from './widgets/sync'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
@@ -177,6 +178,7 @@ export default function App() {
       <JournalSheet />
       <WorkoutSheet />
       <InfoSheet />
+      <Tour />
       <AnalysisSheet />
       <HomeEditor />
       <SettingsPage />

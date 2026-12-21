@@ -332,6 +332,18 @@ function AnalysisBody({ id }: { id: MetricId }) {
   const rows = useDaily(date, range < 0 ? allDays : range)
   const def = METRICS[id]
   const a = analyse(def, rows)
+  const openWorkout = useUi((s) => s.openWorkout)
+  const openAnalysis = useUi((s) => s.openAnalysis)
+  const notify = useUi((s) => s.notify)
+  // Kurve antippen = Training des Tages (das längste, wenn mehrere)
+  const pickDay = (i: number) => {
+    const d = rows[i]?.date
+    if (!d) return
+    const acts = (data?.activities ?? []).filter((x) => x.date === d).sort((x, y) => (y.durationSec ?? 0) - (x.durationSec ?? 0))
+    if (!acts.length) return notify(`${short(d)}: kein Training an diesem Tag`)
+    openAnalysis(null)
+    openWorkout(acts[0].id)
+  }
   const f = (v: number) => `${def.fmt(v)}${def.unit ? ' ' + def.unit : ''}`
   const wd = a?.weekday.map((v, i) => ({ d: WD[i], v })) ?? []
   return (
@@ -341,7 +353,8 @@ function AnalysisBody({ id }: { id: MetricId }) {
         <span className="rounded border border-line px-2 py-0.5 text-xs text-label">{def.src}</span>
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }]} />
       </div>
-      <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r), band: a ? ([a.mean - a.sd, a.mean + a.sd] as [number, number]) : null }))} color={def.color} unit={def.unit} height={170} />
+      <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r), band: a ? ([a.mean - a.sd, a.mean + a.sd] as [number, number]) : null }))} color={def.color} unit={def.unit} height={170} onPick={pickDay} />
+      <p className="-mt-1 text-[11px] text-label">Tippe auf einen Tag in der Kurve, um das Training dieses Tages zu öffnen.</p>
       {a ? (
         <>
           <RangeBar a={a} f={f} color={def.color} />

@@ -13,7 +13,7 @@ export interface TrendPoint {
 const r1 = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',')
 
 /** Linie mit optionalem Normalbereich (μ ± σ). Quermodus: Ø-Linie, 7-Tage-Schnitt, Hoch/Tief, feinere Achsen. */
-export function TrendChart({ data, color, unit, height = 160 }: { data: TrendPoint[]; color: string; unit: string; height?: number }) {
+export function TrendChart({ data, color, unit, height = 160, onPick }: { data: TrendPoint[]; color: string; unit: string; height?: number; onPick?: (i: number) => void }) {
   const wide = useWide()
   const d = useMemo(() => {
     const vals = data.map((x) => x.value).filter((v): v is number => v != null)
@@ -33,7 +33,7 @@ export function TrendChart({ data, color, unit, height = 160 }: { data: TrendPoi
   return (
     <div style={{ height: wide ? Math.round(height * 1.6) : height }} role="img" aria-label={`Verlauf in ${unit}`}>
       <ResponsiveContainer>
-        <ComposedChart data={d.rows} margin={{ top: wide ? 18 : 6, right: wide ? 44 : 6, bottom: wide ? 8 : 0, left: wide ? -6 : -18 }}>
+        <ComposedChart data={d.rows} onClick={onPick ? (e: { activeTooltipIndex?: number | string | null }) => e?.activeTooltipIndex != null && onPick(Number(e.activeTooltipIndex)) : undefined} margin={{ top: wide ? 18 : 6, right: wide ? 44 : 6, bottom: wide ? 8 : 0, left: wide ? -6 : -18 }}>
           <CartesianGrid stroke={colors.line} vertical={wide} strokeDasharray={wide ? '2 4' : undefined} />
           <XAxis dataKey="label" tick={{ fill: colors.label, fontSize: fs }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={wide ? 6 : 18} />
           <YAxis tick={{ fill: colors.label, fontSize: fs }} tickLine={false} axisLine={false} domain={['auto', 'auto']} width={44} tickCount={wide ? 8 : 5} tickFormatter={(v: number) => r1(v)} />

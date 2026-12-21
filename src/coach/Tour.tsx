@@ -1,0 +1,61 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { useState } from 'react'
+import { LumoFace } from '../components/lumo/LumoFace'
+import { tick } from '../lib/haptics'
+import type { LumoMood } from '../lib/lumo'
+
+const KEY = 'fh-tour-v1'
+const STEPS: { t: string; d: string; mood: LumoMood }[] = [
+  { t: 'Hallo, ich bin Lumo, dein Trainerschaf', d: 'Ich ordne jeden deiner Werte ein, immer im Vergleich mit dir selbst. Alles läuft auf deinem Handy, auch ohne Internet.', mood: 'cheer' },
+  { t: 'Kachel antippen = Analyse', d: 'Erst kommt meine Einschätzung mit Tipps, dann die Kurven über 30, 90 und 365 Tage. Tippst du auf einen Tag in der Kurve, öffnet sich das Training dieses Tages.', mood: 'happy' },
+  { t: 'Seiten nach deinem Geschmack', d: 'Unten auf jeder Seite steht „Seite anpassen“. Dort ziehst du Abschnitte am Griff an ihren Platz oder blendest sie aus. Auf der Startseite geht das über den Stift.', mood: 'think' },
+  { t: 'Ich wachse mit dir', d: 'Je fitter du wirst, desto sportlicher sehe ich aus: 12 Stufen. Wirst du krank oder machst Pause, merke ich das auch. Los geht’s!', mood: 'cheer' },
+]
+
+/** Kurze Führung beim ersten Start (einmalig, überspringbar) */
+export function Tour() {
+  const [step, setStep] = useState(() => {
+    try {
+      return localStorage.getItem(KEY) ? -1 : 0
+    } catch {
+      return -1
+    }
+  })
+  const done = () => {
+    try {
+      localStorage.setItem(KEY, '1')
+    } catch {
+      /* egal */
+    }
+    setStep(-1)
+  }
+  const s = STEPS[step]
+  return (
+    <AnimatePresence>
+      {s && (
+        <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label="Kurze Führung">
+          <motion.div key={step} className="card w-full max-w-sm p-5 text-center" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+            <div className="flex justify-center">
+              <LumoFace size={96} mood={s.mood} />
+            </div>
+            <p className="mt-2 text-lg font-bold">{s.t}</p>
+            <p className="mt-1.5 text-[14px] leading-snug text-label">{s.d}</p>
+            <div className="mt-4 flex justify-center gap-1.5" aria-hidden>
+              {STEPS.map((_, i) => (
+                <span key={i} className={`h-1.5 rounded-full ${i === step ? 'w-5 bg-text' : 'w-1.5 bg-line'}`} />
+              ))}
+            </div>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => (tick(), done())} className="min-h-11 flex-1 rounded-lg border border-line text-sm text-label">
+                Überspringen
+              </button>
+              <button type="button" onClick={() => (tick(), step + 1 < STEPS.length ? setStep(step + 1) : done())} className="min-h-11 flex-1 rounded-lg bg-text text-sm font-semibold text-bg">
+                {step + 1 < STEPS.length ? 'Weiter' : 'Los geht’s'}
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}

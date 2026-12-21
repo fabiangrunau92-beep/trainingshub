@@ -4,6 +4,8 @@ import { persist } from 'zustand/middleware'
 export type WidgetId =
   | 'hero'
   | 'advice'
+  | 'today'
+  | 'weekstory'
   | 'verse'
   | 'blessing'
   | 'psalm'
@@ -79,6 +81,7 @@ export interface HomePrefs {
 
 export const DEFAULT_WIDGETS: WidgetItem[] = [
   { id: 'hero', size: 'full' },
+  { id: 'today', size: 'full' },
   { id: 'lumo', size: 'full' },
   { id: 'advice', size: 'full' },
   { id: 'phase', size: 'full' },
@@ -91,6 +94,7 @@ export const DEFAULT_WIDGETS: WidgetItem[] = [
   { id: 'energy', size: 'half' },
   { id: 'points', size: 'half' },
   { id: 'week', size: 'full' },
+  { id: 'weekstory', size: 'full' },
   { id: 'hrv', size: 'half' },
   { id: 'rhr', size: 'half' },
   { id: 'sleepDur', size: 'half' },
@@ -145,7 +149,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 10,
+      version: 11,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         const st = p as { widgets?: WidgetItem[] }
@@ -184,6 +188,16 @@ export const useHome = create<HomeState>()(
         }
         // v10: keine Bibeltext-Kacheln mehr auf der Startseite (Gedanke steckt in Lumos Tagessatz)
         if (v < 10 && st?.widgets) st.widgets = st.widgets.filter((x) => !['verse', 'blessing', 'psalm'].includes(x.id))
+        // v11: Heute-Leiste nach den Ringen, Wochengeschichte nach der Woche
+        if (v < 11 && st?.widgets) {
+          const ins = (id: WidgetId, after: WidgetId) => {
+            if (st.widgets!.some((x) => x.id === id)) return
+            const i = st.widgets!.findIndex((x) => x.id === after)
+            st.widgets!.splice(i < 0 ? st.widgets!.length : i + 1, 0, { id, size: 'full' })
+          }
+          ins('today', 'hero')
+          ins('weekstory', 'week')
+        }
         return st as never
       },
       merge: (p, c) => ({ ...c, ...(p as object), prefs: { ...DEFAULT_PREFS, ...((p as { prefs?: object })?.prefs ?? {}) } }),
