@@ -145,7 +145,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 9,
+      version: 10,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         const st = p as { widgets?: WidgetItem[] }
@@ -182,6 +182,8 @@ export const useHome = create<HomeState>()(
           st.widgets = st.widgets.filter((x) => x.id !== 'verse').map((x) => ({ ...x, size: 'full' as WidgetSize }))
           if (!st.widgets.some((x) => x.id === 'advice')) st.widgets.splice(Math.max(0, st.widgets.findIndex((x) => x.id === 'lumo') + 1), 0, { id: 'advice', size: 'full' })
         }
+        // v10: keine Bibeltext-Kacheln mehr auf der Startseite (Gedanke steckt in Lumos Tagessatz)
+        if (v < 10 && st?.widgets) st.widgets = st.widgets.filter((x) => !['verse', 'blessing', 'psalm'].includes(x.id))
         return st as never
       },
       merge: (p, c) => ({ ...c, ...(p as object), prefs: { ...DEFAULT_PREFS, ...((p as { prefs?: object })?.prefs ?? {}) } }),

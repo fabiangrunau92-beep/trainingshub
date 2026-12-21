@@ -6,6 +6,12 @@ import { useSettings } from '../../store/settingsStore'
 import { useUi } from '../../store/uiStore'
 import { LumoFace } from './LumoFace'
 import { useLumo } from './useLumo'
+import { useDayMetrics } from '../../api/queries'
+import { useSuggestion } from '../extras/hooks'
+import { wisdomFor, type Theme } from '../../lib/lumoWisdom'
+import { daySentence } from '../../coach/daySentence'
+import type { LumoMood } from '../../lib/lumo'
+import type { Extra, Outfit } from '../../lib/lumoOutfit'
 
 /** Lumo kompakt: Figur + Sprechblase (Gedanke + Analyse), wechselt einmal am Tag */
 export function LumoCard({ ctx, compact }: { ctx: LumoContext; compact?: boolean }) {
@@ -17,6 +23,7 @@ export function LumoCard({ ctx, compact }: { ctx: LumoContext; compact?: boolean
   const day = isoDay(useUi((s) => s.date))
   const look = useLumoLook(ctx, day)
   if (!l || !on) return null
+  if (ctx === 'home') return <DayLine name={name} faith={faith} mood={l.mood} outfit={look.outfit} extra={look.extra} />
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="card flex items-center gap-2.5 px-2.5 py-2">
       <div className="shrink-0">
@@ -33,6 +40,35 @@ export function LumoCard({ ctx, compact }: { ctx: LumoContext; compact?: boolean
           {l.analysis}
         </p>
       </div>
+    </motion.div>
+  )
+}
+
+/** Startseite: Lumos Tagessatz (Lage, Grund, was tun) mit christlichem Gedanken darin statt eigener Verszeile */
+function DayLine({ name, faith, mood, outfit, extra }: { name: string; faith: boolean; mood: LumoMood; outfit: Outfit; extra: Extra }) {
+  const date = useUi((s) => s.date)
+  const m = useDayMetrics(date)
+  const sug = useSuggestion(date)
+  const day = isoDay(date)
+  const r = m?.recovery
+  const th: Theme[] = r == null ? ['hope', 'thanks'] : r >= 67 ? ['effort', 'joy'] : r >= 34 ? ['discipline', 'patience'] : ['rest', 'patience']
+  const w = faith ? wisdomFor(day, th, 11) : null
+  const d = daySentence(m, sug, w)
+  return (
+    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="card flex items-start gap-2.5 px-3 py-2.5">
+      <div className="shrink-0">
+        <LumoFace mood={mood} size={56} outfit={outfit} extra={extra} />
+      </div>
+      <p className="min-w-0 flex-1 text-[13.5px] leading-snug">
+        <span className="font-semibold">{name}: </span>
+        {d.lage} {d.grund && <span className="text-label">{d.grund} </span>}
+        {d.tun && <span className="font-medium">{d.tun} </span>}
+        {d.gedanke && (
+          <span className="font-serif text-text/85 italic">
+            {d.gedanke} <span className="text-[11px] not-italic text-label">(frei nach {w!.ref})</span>
+          </span>
+        )}
+      </p>
     </motion.div>
   )
 }

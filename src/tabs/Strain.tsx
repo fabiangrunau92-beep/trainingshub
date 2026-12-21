@@ -1,3 +1,4 @@
+import { TrainingCoach, TrainingFeed } from '../coach/TrainingCoach'
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { Sections } from '../components/Sections'
@@ -101,7 +102,8 @@ export function Strain() {
           page="training"
           title="Training"
           items={[
-            { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="training" compact /> },
+            { id: 'coach', title: 'Trainerschaf', node: <TrainingCoach /> },
+            { id: 'feed', title: 'Letzte Trainings', node: <TrainingFeed /> },
             { id: 'advice', title: 'Verbessern', node: <PageAdvice id="strain" /> },
             { id: 'suggest', title: 'Vorschlag für heute', node: <SuggestionCard /> },
             { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },

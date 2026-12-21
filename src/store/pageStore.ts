@@ -36,9 +36,15 @@ export const usePages = create<PageState>()(
   ),
 )
 
-/** gespeicherte Reihenfolge auf aktuelle Abschnitte anwenden (neue hinten anhängen, entfernte ignorieren) */
+/** gespeicherte Reihenfolge auf aktuelle Abschnitte anwenden (entfernte ignorieren) */
 export function arrange(ids: string[], layout: PageLayout | undefined): string[] {
   if (!layout?.order.length) return ids
-  const known = layout.order.filter((x) => ids.includes(x))
-  return [...known, ...ids.filter((x) => !known.includes(x))]
+  const out = layout.order.filter((x) => ids.includes(x))
+  // neue Abschnitte an ihrer Standardstelle einfügen (vor dem nächsten bekannten Nachfolger), nicht hinten
+  ids.forEach((id, i) => {
+    if (out.includes(id)) return
+    const next = ids.slice(i + 1).find((x) => out.includes(x))
+    out.splice(next ? out.indexOf(next) : out.length, 0, id)
+  })
+  return out
 }

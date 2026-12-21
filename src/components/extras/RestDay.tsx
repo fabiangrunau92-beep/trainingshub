@@ -1,3 +1,4 @@
+import { wisdomFor } from '../../lib/lumoWisdom'
 /**
  * Ruhetag als Zeit mit Gott (automatischer Ruhetag):
  * stille Startseite ohne Zahlen, Gebetsspaziergang statt Training, Dankbarkeitsfrage, sanfter Handy-Pause-Hinweis.
@@ -6,7 +7,6 @@ import { useEffect, useState } from 'react'
 import { Footprints, Heart } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
 import { tick } from '../../lib/haptics'
-import { EVENING, MORNING } from '../../lib/faith'
 import { useFaith } from '../../store/faithStore'
 import { useUi } from '../../store/uiStore'
 import { JesusWalk } from '../lumo/JesusWalk'
@@ -92,7 +92,7 @@ function Thanks() {
 export function RestDayView({ why, show }: { why: string; show: () => void }) {
   const [now] = useState(() => new Date())
   const evening = now.getHours() >= 17
-  const blessing = (evening ? EVENING : MORNING).split('. ').slice(0, 2).join('. ') + '.'
+  const thought = wisdomFor(isoDay(now), ['rest', 'thanks'], 5)
   return (
     <div className="space-y-3">
       <div className="card relative overflow-hidden p-4" style={{ background: 'linear-gradient(160deg, #E3B05F22, transparent 60%), var(--color-card)' }}>
@@ -104,8 +104,9 @@ export function RestDayView({ why, show }: { why: string; show: () => void }) {
         <div className="mt-3 flex justify-center">
           <JesusWalk size={140} />
         </div>
-        <p className="mt-3 font-serif text-[15px] leading-snug text-text/90 italic">{blessing}</p>
-        <p className="mt-1 text-xs text-label">Luthers {evening ? 'Abend' : 'Morgen'}segen</p>
+        <p className="mt-3 text-[14px] leading-snug text-text/90">
+          {evening ? 'Lass den Tag los.' : 'Nimm dir heute Zeit.'} <span className="font-serif italic">{thought.t}</span> <span className="text-[11px] text-label">(frei nach {thought.ref})</span>
+        </p>
       </div>
       <div className="card flex items-start gap-3 p-4">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-rec-green/15 text-rec-green">
