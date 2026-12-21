@@ -29,6 +29,9 @@ interface UiState {
   setSettingsOpen: (o: boolean) => void
   setHomeEditOpen: (o: boolean) => void
   openInfo: (k: InfoKey | null) => void
+  /** Erklärung direkt (aus der Analyse heraus), ohne Umleitung zur Analyse */
+  infoDirect: boolean
+  openInfoDirect: (k: InfoKey) => void
   setDate: (d: Date) => void
   setJournalOpen: (open: boolean) => void
   openWorkout: (id: string | null) => void
@@ -64,7 +67,9 @@ export const useUi = create<UiState>((set) => ({
   homeEditOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   setHomeEditOpen: (homeEditOpen) => set({ homeEditOpen }),
-  openInfo: (info) => set({ info }),
+  openInfo: (info) => set({ info, infoDirect: false }),
+  infoDirect: false,
+  openInfoDirect: (info) => set({ info, infoDirect: true, analysis: null }),
   setDate: (d) => set({ date: startOfDay(d) > startOfDay(new Date()) ? startOfDay(new Date()) : startOfDay(d) }),
   setJournalOpen: (journalOpen) => set({ journalOpen }),
   openWorkout: (workoutId) => set({ workoutId }),

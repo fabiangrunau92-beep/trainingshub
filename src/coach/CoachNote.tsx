@@ -1,3 +1,7 @@
+import { ChevronRight } from 'lucide-react'
+import { METRICS as ANALYSABLE, type MetricId } from '../lib/metricDefs'
+import { tick } from '../lib/haptics'
+import { useUi } from '../store/uiStore'
 import { LumoFace } from '../components/lumo/LumoFace'
 import type { LumoMood } from '../lib/lumo'
 import { colors } from '../theme/tokens'
@@ -14,7 +18,7 @@ export function CoachView({ j, compact }: { j: Judgement | null; compact?: boole
   const tone = LEVEL_TONE[j.level]
   const c = TONE[tone]
   return (
-    <div className="mt-1.5 flex items-start gap-1.5" onClick={(e) => e.stopPropagation()}>
+    <div className="mt-1.5 flex items-start gap-1.5">
       <div className="-mt-0.5 shrink-0">
         <LumoFace size={compact ? 24 : 28} mood={MOOD[tone]} lively={false} />
       </div>
@@ -37,7 +41,7 @@ export function CoachList({ items }: { items: { k: string; v: number | null | un
   const list = items.filter((i) => i.v != null)
   if (!list.length) return null
   return (
-    <div className="mt-3 space-y-2.5 border-t border-line pt-2.5" onClick={(e) => e.stopPropagation()}>
+    <div className="mt-3 space-y-1 border-t border-line pt-2" onClick={(e) => e.stopPropagation()}>
       {list.map((i) => (
         <CoachRow key={i.k} {...i} />
       ))}
@@ -47,13 +51,18 @@ export function CoachList({ items }: { items: { k: string; v: number | null | un
 
 function CoachRow({ k, v, show }: { k: string; v: number | null | undefined; show?: string }) {
   const j = useJudge(k, v)
+  const open = useUi((s) => s.openAnalysis)
   if (!j) return null
+  const a = k in ANALYSABLE ? (k as MetricId) : null
   return (
-    <div>
-      <p className="text-[13px] font-semibold">
-        {METRICS[k]?.label ?? k} <span className="num font-normal text-label">{show}</span>
+    <button type="button" disabled={!a} onClick={() => a && (tick(), open(a))} className="block w-full rounded-md px-1 py-1 text-left enabled:active:bg-line/50">
+      <p className="flex items-center justify-between text-[13px] font-semibold">
+        <span>
+          {METRICS[k]?.label ?? k} <span className="num font-normal text-label">{show}</span>
+        </span>
+        {a && <ChevronRight size={14} className="text-label" aria-hidden />}
       </p>
       <CoachView j={j} compact />
-    </div>
+    </button>
   )
 }

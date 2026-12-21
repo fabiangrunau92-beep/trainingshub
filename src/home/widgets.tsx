@@ -1,5 +1,8 @@
+import { AdviceCard, usePageAdvice } from '../components/extras/Advice'
 import { wisdomFor } from '../lib/lumoWisdom'
-import { CoachNote } from '../coach/CoachNote'
+import { RowTile } from '../coach/RowTile'
+import type { MetricId } from '../lib/metricDefs'
+import { addDaysIso, type WellnessDay } from '../utils/biometricsEngine'
 import { useShallow } from 'zustand/react/shallow'
 // oxlint-disable react/only-export-components -- Registry-Datei: Kacheln + Metadaten gehören zusammen
 import { HcCard, useHc } from '../components/extras/HcCard'
@@ -27,9 +30,8 @@ import { InsightsCard, ReadinessCard } from '../components/Readiness'
 import { moodFor, verseFor } from '../lib/verses'
 import { Landscape } from '../components/Landscape'
 import { CountUp } from '../components/CountUp'
-import { AgeBadge, Aurora, BatteryScene, FlameScene, HeartScene, MoonScene, SummitScene } from '../components/Illustrations'
+import { AgeBadge, Aurora, BatteryScene, FlameScene, HeartScene, MoonScene } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
-import { Sparkline } from '../components/Sparkline'
 import { de1, hm, hoursDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useHome, type Accent, type WidgetId, type WidgetSize } from '../store/homeStore'
@@ -59,41 +61,50 @@ function useAccent(): string {
 }
 
 /** Serie fürs gewählte Trendfenster + Ø der 30 Tage davor */
-function useTrend(f: (d: DayMetrics) => number | null): [(number | null)[], number | null] {
-  const date = useUi((s) => s.date)
-  const range = useHome((s) => s.prefs.trendRange)
-  const s = useSeries(date, 31)
-  return [s.slice(-range).map(f), avg(s.slice(0, -1).map(f))]
-}
 
 /* -------------------------------- Bausteine -------------------------------- */
 
-function MetricTile({ title, info, value, fmt, unit, f, color, better, k }: { k?: string; title: string; info: InfoKey; value: number | null; fmt?: (v: number) => string; unit: string; f: (d: DayMetrics) => number | null; color: string; better: 'up' | 'down' | null }) {
-  const openInfo = useUi((s) => s.openInfo)
-  const showDeltas = useHome((s) => s.prefs.showDeltas)
-  const [series, base] = useTrend(f)
-  const delta = value != null && base != null ? value - base : null
-  const flat = delta == null || Math.abs(delta) < 0.05
-  const good = flat || better == null ? null : better === 'up' ? delta! > 0 : delta! < 0
-  const fm = fmt ?? ((v: number) => String(Math.round(v * 10) / 10).replace('.', ','))
-  return (
-    <Card title={title} onClick={() => (tick(), openInfo(info))} action={infoIcon} className="h-full">
-      <div className="flex items-baseline gap-1">
-        <span className="num text-2xl">{value == null ? '–' : <CountUp value={value} format={fm} />}</span>
-        {value != null && unit && <span className="text-xs text-label">{unit}</span>}
-      </div>
-      {showDeltas && !k && (
-        <p className="mb-1 text-xs" style={{ color: good == null ? colors.label : good ? colors.recGreen : colors.recRed }}>
-          {delta == null ? 'kein Vergleich' : flat ? 'wie der 30-Tage-Schnitt' : `${delta > 0 ? '+' : '−'}${String(Math.abs(Math.round(delta * 10) / 10)).replace('.', ',')} zum 30-Tage-Schnitt`}
-        </p>
-      )}
-      <Sparkline values={series} color={color} />
-      {k && <CoachNote k={k} v={value} compact />}
-    </Card>
-  )
+function MetricTile({ title, info, value, fmt, unit, f, color, k, a }: { k?: string; a?: MetricId; title: string; info: InfoKey; value: number | null; fmt?: (v: number) => string; unit: string; f: (d: DayMetrics) => number | null; color: string; better?: 'up' | 'down' | null }) {
+  const date = useUi((s) => s.date)
+  const s = useSeries(date, 30)
+  const series = useMemo(() => s.map(f), [s, f])
+  return <RowTile title={title} value={value} unit={unit} fmt={fmt} k={k} series={series} color={color} analysis={a} info={info} />
+}
+
+const ctlOf = (w: WellnessDay) => w.ctl
+const weightOf = (w: WellnessDay) => w.weight
+const stepsOf = (w: WellnessDay) => w.steps
+const tsbOf = (w: WellnessDay) => (w.ctl != null && w.atl != null ? w.ctl - w.atl : null)
+
+/** 30-Tage-Verlauf eines Wellness-Felds */
+function useWell(f: (w: WellnessDay) => number | null | undefined) {
+  const date = useUi((s) => s.date)
+  const q = useIntervals()
+  return useMemo(() => {
+    const day = isoDay(date)
+    const by = new Map((q.data?.wellness ?? []).map((w) => [w.date, w]))
+    const out: (number | null)[] = []
+    for (let i = 29; i >= 0; i--) {
+      const w = by.get(addDaysIso(day, -i))
+      out.push(w ? (f(w) ?? null) : null)
+    }
+    return out
+  }, [q.data, date, f])
 }
 
 /* --------------------------------- Widgets --------------------------------- */
+
+/** Verbessern-Karte für den ganzen Tag: Erholung, Schlaf und Training zusammen */
+function HomeAdvice() {
+  const a = usePageAdvice('recovery')
+  const b = usePageAdvice('sleep')
+  const c = usePageAdvice('strain')
+  const list = useMemo(() => {
+    const seen = new Set<string>()
+    return [...a, ...b, ...c].filter((x) => !seen.has(x.t) && (seen.add(x.t), true))
+  }, [a, b, c])
+  return <AdviceCard list={list} max={4} />
+}
 
 function Hero() {
   const date = useUi((s) => s.date)
@@ -246,23 +257,10 @@ function Energy() {
 
 function Points() {
   const date = useUi((s) => s.date)
-  const openInfo = useUi((s) => s.openInfo)
   const b = useBody(date)
-  const q = useIntervals()
-  const ctl = (q.data?.wellness ?? []).filter((w) => w.date <= isoDay(date)).slice(-42).map((w) => w.ctl)
-  return (
-    <Card title="Fitnesspunkte" onClick={() => (tick(), openInfo('points'))} action={infoIcon} className="h-full">
-      <div className="flex items-center justify-between">
-        <span className="num text-2xl">{b?.points ? <CountUp value={b.points.points} format={de1} /> : '–'}</span>
-        <SummitScene size={60} progress={b?.points ? b.points.points / Math.max(1, b.points.peak) : 0.5} />
-      </div>
-      <p className="mt-1 text-xs" style={{ color: b?.points && b.points.earned7 > 0 ? colors.recGreen : colors.label }}>
-        {b?.points ? `+${de1(b.points.earned7)} gesammelt · ${b.points.week == null ? '' : `${b.points.week >= 0 ? '+' : '−'}${de1(Math.abs(b.points.week))} netto`}` : '–'}
-      </p>
-      <Sparkline values={ctl} color={colors.strain2} height={22} />
-      <CoachNote k="ctl" v={q.data?.wellness.find((w) => w.date === isoDay(date))?.ctl} compact />
-    </Card>
-  )
+  const w = useWellnessDay(date)
+  const series = useWell(ctlOf)
+  return <RowTile title="Fitnesspunkte" value={w?.ctl ?? null} k="ctl" series={series} color={colors.strain2} analysis="ctl" info="points" extra={b?.points ? `+${de1(b.points.earned7)} in 7 Tagen` : undefined} />
 }
 
 function FitAge() {
@@ -285,19 +283,9 @@ function FitAge() {
 
 function Weight() {
   const date = useUi((s) => s.date)
-  const openInfo = useUi((s) => s.openInfo)
   const b = useBody(date)
-  const q = useIntervals()
-  return (
-    <Card title="Gewicht" onClick={() => (tick(), openInfo('weight'))} action={infoIcon} className="h-full">
-      <div className="flex items-baseline gap-1">
-        <span className="num text-2xl">{b?.weight != null ? <CountUp value={b.weight} format={de1} /> : '–'}</span>
-        {b?.weight != null && <span className="text-xs text-label">kg</span>}
-      </div>
-      <Sparkline values={(q.data?.wellness ?? []).filter((w) => w.date <= isoDay(date)).slice(-30).map((w) => w.weight)} color={colors.text} />
-      <CoachNote k="weight" v={b?.weight} compact />
-    </Card>
-  )
+  const series = useWell(weightOf)
+  return <RowTile title="Gewicht" value={b?.weight ?? null} unit="kg" k="weight" series={series} color={colors.text} analysis="weight" info="weight" />
 }
 
 function Steps() {
@@ -306,18 +294,8 @@ function Steps() {
   const goal = useSettings((s) => s.manual.stepGoal) ?? 10000
   const hc = useHc(date)
   const v = Math.max(w?.steps ?? 0, hc?.day?.steps ?? 0) || null
-  return (
-    <Card title="Schritte" className="h-full">
-      <div className="flex items-center gap-3">
-        <Ring progress={v != null ? Math.min(1, v / goal) : null} color={colors.recGreen} value={v != null ? `${Math.round((v / goal) * 100)}%` : '–'} label="" size={64} stroke={6} />
-        <div>
-          <p className="num text-xl">{v != null ? <CountUp value={v} format={(x) => Math.round(x).toLocaleString('de-DE')} /> : '–'}</p>
-          <p className="text-xs text-label">Ziel {goal.toLocaleString('de-DE')}</p>
-        </div>
-      </div>
-      <CoachNote k="steps" v={v} compact />
-    </Card>
-  )
+  const series = useWell(stepsOf)
+  return <RowTile title="Schritte" value={v} fmt={(x) => Math.round(x).toLocaleString('de-DE')} k="steps" series={series} color={colors.recGreen} analysis="steps" extra={`Ziel ${goal.toLocaleString('de-DE')}`} />
 }
 
 function SleepNeed() {
@@ -341,15 +319,8 @@ function Form() {
   const date = useUi((s) => s.date)
   const w = useWellnessDay(date)
   const tsb = w?.ctl != null && w?.atl != null ? w.ctl - w.atl : null
-  const label = tsb == null ? 'keine Daten' : tsb > 5 ? 'frisch' : tsb > -10 ? 'ausgeglichen' : tsb > -30 ? 'im Training' : 'überlastet'
-  const c = tsb == null ? colors.label : tsb > 5 ? colors.recGreen : tsb > -10 ? colors.text : tsb > -30 ? colors.recYellow : colors.recRed
-  return (
-    <Card title="Form (TSB)" className="h-full">
-      <p className="num text-2xl" style={{ color: c }}>{tsb != null ? Math.round(tsb) : '–'}</p>
-      <p className="text-xs text-label">{label} · Fitness {w?.ctl != null ? Math.round(w.ctl) : '–'} / Ermüdung {w?.atl != null ? Math.round(w.atl) : '–'}</p>
-      <CoachNote k="tsb" v={tsb} compact />
-    </Card>
-  )
+  const series = useWell(tsbOf)
+  return <RowTile title="Form" value={tsb} fmt={(x) => String(Math.round(x))} k="tsb" series={series} color={colors.recYellow} analysis="tsb" />
 }
 
 function StrainChart() {
@@ -508,6 +479,7 @@ export interface WidgetDef {
 
 export const WIDGETS: Record<WidgetId, WidgetDef> = {
   hero: { title: 'Ringe', desc: 'Schlaf, Erholung, Belastung', sizes: ['full'], Comp: Hero },
+  advice: { title: 'Verbessern', desc: 'Achtung, Tipps und was gut läuft', sizes: ['full'], Comp: HomeAdvice },
   readiness: { title: 'Trainingsbereitschaft', desc: 'intensiv, normal, reduziert oder Pause', sizes: ['full', 'half'], Comp: ReadinessCard },
   insights: { title: 'Hinweise', desc: 'Zusammenhänge aus HRV, Schlaf, Last', sizes: ['full', 'half'], Comp: () => <InsightsCard empty /> },
   verse: { title: 'Tagesvers', desc: 'Bibelvers passend zum Tag', sizes: ['full', 'half'], Comp: VerseTile },
@@ -516,10 +488,10 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   energy: { title: 'Energie-Akku', desc: 'geschätzte Energie über den Tag', sizes: ['half', 'full'], Comp: Energy },
   points: { title: 'Fitnesspunkte', desc: 'sammeln und verlieren', sizes: ['half', 'full'], Comp: Points },
   fitAge: { title: 'Fitness-Alter', desc: 'biologisches Alter und Tempo', sizes: ['half', 'full'], Comp: FitAge },
-  hrv: { title: 'HRV', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile k="hrv" title="HRV" info="hrv" value={m?.hrv ?? null} unit="ms" f={(d) => d.hrv} color={colors.recGreen} better="up" /> } },
-  rhr: { title: 'Ruhepuls', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile k="rhr" title="Ruhepuls" info="rhr" value={m?.restingHR ?? null} unit="bpm" f={(d) => d.restingHR} color={colors.recRed} better="down" /> } },
+  hrv: { title: 'HRV', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile a="hrv" k="hrv" title="HRV" info="hrv" value={m?.hrv ?? null} unit="ms" f={(d) => d.hrv} color={colors.recGreen} better="up" /> } },
+  rhr: { title: 'Ruhepuls', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile a="rhr" k="rhr" title="Ruhepuls" info="rhr" value={m?.restingHR ?? null} unit="bpm" f={(d) => d.restingHR} color={colors.recRed} better="down" /> } },
   resp: { title: 'Atemfrequenz', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile k="respiration" title="Atemfrequenz" info="resp" value={m?.respiration ?? null} unit="/min" f={(d) => d.respiration} color={colors.strain2} better={null} /> } },
-  sleepDur: { title: 'Schlafdauer', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile k="sleepH" title="Schlafdauer" info="sleepDur" value={m?.sleepSecs != null ? m.sleepSecs / 3600 : null} fmt={(v) => hm(v * 3600)} unit="h" f={(d) => (d.sleepSecs != null ? d.sleepSecs / 3600 : null)} color={colors.sleep} better="up" /> } },
+  sleepDur: { title: 'Schlafdauer', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile a="sleepH" k="sleepH" title="Schlafdauer" info="sleepDur" value={m?.sleepSecs != null ? m.sleepSecs / 3600 : null} fmt={(v) => hm(v * 3600)} unit="h" f={(d) => (d.sleepSecs != null ? d.sleepSecs / 3600 : null)} color={colors.sleep} better="up" /> } },
   spo2: { title: 'SpO2', desc: 'Sauerstoffsättigung', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile k="spO2" title="SpO2" info="spo2" value={m?.spO2 ?? null} unit="%" f={(d) => d.spO2} color={colors.sleep} better={null} /> } },
   sleepNeed: { title: 'Schlafbedarf', desc: 'für heute Nacht', sizes: ['full', 'half'], Comp: SleepNeed },
   weight: { title: 'Gewicht', desc: 'letzte Messung, 30-T.-Verlauf', sizes: ['half', 'full'], Comp: Weight },

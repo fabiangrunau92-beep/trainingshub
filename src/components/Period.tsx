@@ -4,7 +4,12 @@ import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import { useDaily, useIntervals, type DailyRow } from '../api/queries'
 import { drivers, percentileOfLast, periodCompare } from '../utils/drivers'
 import { analyse, METRICS, periodStat, type MetricId } from '../lib/metricDefs'
-import { useUi, type Period } from '../store/uiStore'
+import { useUi, type InfoKey, type Period } from '../store/uiStore'
+import { useJudge } from '../coach/useCoach'
+import { LEVEL_TONE } from '../coach/judge'
+import { LumoFace } from './lumo/LumoFace'
+import { AdviceCard, usePageAdvice } from './extras/Advice'
+import type { HeroKey } from './lumo/HeroScene'
 import { colors } from '../theme/tokens'
 import { Card } from './Card'
 import { BAR_TIP } from './chartTip'
@@ -228,9 +233,99 @@ function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
   )
 }
 
+const INFO_OF: Partial<Record<MetricId, InfoKey>> = { recovery: 'recovery', sleepPct: 'sleep', strain: 'strain', hrv: 'hrv', rhr: 'rhr', sleepH: 'sleepDur', weight: 'weight', ctl: 'points' }
+const ADVICE_OF: Partial<Record<MetricId, HeroKey>> = { recovery: 'recovery', hrv: 'recovery', rhr: 'recovery', sleepH: 'sleep', sleepPct: 'sleep', sleepScore: 'sleep', strain: 'strain', load: 'strain', ctl: 'strain', tsb: 'strain' }
+const TONE_C = { good: colors.recGreen, ok: colors.strain2, warn: colors.recYellow, bad: colors.recRed, info: colors.label } as const
+const MOOD_OF = { good: 'cheer', ok: 'happy', warn: 'think', bad: 'tired', info: 'calm' } as const
+
+/** Trainerschaf zuerst: Urteil, Fazit in Sätzen, Kennzahlen wie bei Strava, dann Tipps */
+function CoachTop({ id }: { id: MetricId }) {
+  const date = useUi((s) => s.date)
+  const openInfoDirect = useUi((s) => s.openInfoDirect)
+  const year = useDaily(date, 366)
+  const def = METRICS[id]
+  const f = (v: number) => `${def.fmt(v)}${def.unit ? ' ' + def.unit : ''}`
+  const v = year.length ? def.get(year[year.length - 1]) : null
+  const j = useJudge(id, v)
+  const advice = usePageAdvice(ADVICE_OF[id] ?? 'recovery')
+  const x = useMemo(() => {
+    const vals = year.map((r) => ({ d: r.date, v: def.get(r) }))
+    const avgOf = (n: number) => {
+      const l = vals.slice(-n).map((r) => r.v).filter((q): q is number => q != null)
+      return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null
+    }
+    const up = def.better !== 'down'
+    const last30 = vals.slice(-30).filter((r): r is { d: string; v: number } => r.v != null)
+    const best = last30.length ? last30.reduce((a, b) => ((up ? b.v > a.v : b.v < a.v) ? b : a)) : null
+    const m30 = avgOf(31)
+    let streak = 0
+    if (m30 != null && def.better)
+      for (let i = vals.length - 1; i >= 0; i--) {
+        const q = vals[i].v
+        if (q == null || (up ? q <= m30 : q >= m30)) break
+        streak++
+      }
+    const yl = vals.map((r) => r.v).filter((q): q is number => q != null)
+    const rank = v != null && def.better && yl.length >= 30 ? 1 + yl.filter((q) => (up ? q > v : q < v)).length : null
+    return { a7: avgOf(7), a30: avgOf(30), a90: avgOf(90), best, streak, rank, n: yl.length }
+  }, [year, def, v])
+  const tone = j ? LEVEL_TONE[j.level] : 'info'
+  const c = TONE_C[tone]
+  const facts = [
+    x.best && `Bester Wert der letzten 30 Tage: ${f(x.best.v)} am ${short(x.best.d)}`,
+    x.streak >= 2 && `Seit ${x.streak} Tagen ${def.better === 'down' ? 'unter' : 'über'} deinem Schnitt, eine gute Serie.`,
+    x.rank != null && x.rank <= 10 && `Einer deiner ${x.rank === 1 ? 'besten' : `${x.rank} besten`} Tage im letzten Jahr.`,
+    x.rank != null && x.rank > 10 && `Platz ${x.rank} von ${x.n} Tagen im letzten Jahr.`,
+  ].filter((q): q is string => !!q)
+  return (
+    <div className="space-y-3">
+      <Card>
+        <div className="flex items-start gap-3">
+          <div className="shrink-0">
+            <LumoFace size={48} mood={MOOD_OF[tone]} lively={false} />
+          </div>
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-baseline gap-2">
+              <span className="num text-3xl">{v != null ? def.fmt(v) : '–'}</span>
+              {v != null && def.unit && <span className="text-sm text-label">{def.unit}</span>}
+              {j && (
+                <span className="rounded-sm px-1.5 py-px text-[12px] font-bold" style={{ background: `color-mix(in srgb, ${c} 22%, transparent)`, color: c }}>
+                  {j.chip}
+                </span>
+              )}
+            </p>
+            <p className="mt-1 text-[13.5px] leading-snug">{j?.text ?? 'Für diesen Tag gibt es keinen Wert.'}</p>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-2.5 text-center">
+          {([['Ø 7 Tage', x.a7], ['Ø 30 Tage', x.a30], ['Ø 90 Tage', x.a90]] as const).map(([k, q]) => (
+            <div key={k}>
+              <p className="num text-base">{q != null ? def.fmt(q) : '–'}</p>
+              <p className="text-[11px] text-label">{k}</p>
+            </div>
+          ))}
+        </div>
+        {facts.length > 0 && (
+          <ul className="mt-2.5 space-y-1 text-[13px] leading-snug text-label">
+            {facts.map((q) => (
+              <li key={q}>• {q}</li>
+            ))}
+          </ul>
+        )}
+        {INFO_OF[id] && (
+          <button type="button" onClick={() => openInfoDirect(INFO_OF[id]!)} className="mt-2.5 text-[13px] font-semibold text-strain underline-offset-2 active:underline">
+            Was bedeutet der Wert?
+          </button>
+        )}
+      </Card>
+      {ADVICE_OF[id] && <AdviceCard list={advice} />}
+    </div>
+  )
+}
+
 function AnalysisBody({ id }: { id: MetricId }) {
   const date = useUi((s) => s.date)
-  const [range, setRange] = useState(90)
+  const [range, setRange] = useState(30)
   const { data } = useIntervals()
   const first = data?.wellness[0]?.date
   const allDays = first ? Math.max(30, Math.ceil((date.getTime() - Date.parse(first)) / 86400000) + 1) : 365
@@ -241,11 +336,12 @@ function AnalysisBody({ id }: { id: MetricId }) {
   const wd = a?.weekday.map((v, i) => ({ d: WD[i], v })) ?? []
   return (
     <div className="space-y-3">
+      <CoachTop id={id} />
       <div className="flex items-center justify-between">
         <span className="rounded border border-line px-2 py-0.5 text-xs text-label">{def.src}</span>
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }]} />
       </div>
-      <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r) }))} color={def.color} unit={def.unit} height={150} />
+      <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r), band: a ? ([a.mean - a.sd, a.mean + a.sd] as [number, number]) : null }))} color={def.color} unit={def.unit} height={170} />
       {a ? (
         <>
           <RangeBar a={a} f={f} color={def.color} />

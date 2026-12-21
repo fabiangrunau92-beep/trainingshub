@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 
 export type WidgetId =
   | 'hero'
+  | 'advice'
   | 'verse'
   | 'blessing'
   | 'psalm'
@@ -79,13 +80,13 @@ export interface HomePrefs {
 export const DEFAULT_WIDGETS: WidgetItem[] = [
   { id: 'hero', size: 'full' },
   { id: 'lumo', size: 'full' },
+  { id: 'advice', size: 'full' },
   { id: 'phase', size: 'full' },
   { id: 'readiness', size: 'full' },
   { id: 'review', size: 'full' },
   { id: 'sabbath', size: 'full' },
   { id: 'suggest', size: 'full' },
   { id: 'insights', size: 'full' },
-  { id: 'verse', size: 'full' },
   { id: 'tip', size: 'full' },
   { id: 'energy', size: 'half' },
   { id: 'points', size: 'half' },
@@ -144,7 +145,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 8,
+      version: 9,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         const st = p as { widgets?: WidgetItem[] }
@@ -175,6 +176,11 @@ export const useHome = create<HomeState>()(
         if (v < 8 && st?.widgets && !st.widgets.some((x) => x.id === 'phase')) {
           const at = Math.max(0, st.widgets.findIndex((x) => x.id === 'lumo') + 1)
           st.widgets.splice(at, 0, { id: 'phase', size: 'full' })
+        }
+        // v9: alles quer in voller Breite, Verbessern-Karte nach Lumo, Vers-Kachel raus (Weisheit steckt in Lumos Tagessatz)
+        if (v < 9 && st?.widgets) {
+          st.widgets = st.widgets.filter((x) => x.id !== 'verse').map((x) => ({ ...x, size: 'full' as WidgetSize }))
+          if (!st.widgets.some((x) => x.id === 'advice')) st.widgets.splice(Math.max(0, st.widgets.findIndex((x) => x.id === 'lumo') + 1), 0, { id: 'advice', size: 'full' })
         }
         return st as never
       },

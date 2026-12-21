@@ -30,7 +30,8 @@ function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
   const def = WIDGETS[w.id]
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: w.id, disabled: !edit })
   if (!def) return null
-  const size = def.sizes.includes(w.size) ? w.size : def.sizes[0]
+  // alle Kacheln quer in voller Breite (Fold/Tablet: zwei nebeneinander)
+  const size = 'full'
   return (
     <div
       ref={setNodeRef}
@@ -48,7 +49,7 @@ function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
           <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => (tick(), remove(w.id))} className="absolute -top-1.5 -left-1.5 z-10 grid h-7 w-7 place-items-center rounded-full border border-line bg-card text-label" aria-label={`${def.title} entfernen`}>
             <X size={14} />
           </button>
-          {def.sizes.length > 1 && (
+          {false && (
             <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => (tick(), resize(w.id))} className="absolute -top-1.5 -right-1.5 z-10 grid h-7 w-7 place-items-center rounded-full border border-line bg-card text-label" aria-label={`${def.title} Größe ändern`}>
               {size === 'full' ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
             </button>
@@ -131,7 +132,7 @@ export function Overview() {
       {!quiet && (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
         <SortableContext items={widgets.map((w) => w.id)} strategy={rectSortingStrategy}>
-          <div className={`grid grid-flow-row-dense grid-cols-2 md:grid-cols-4 ${gap}`}>
+          <div className={`grid grid-flow-row-dense grid-cols-2 pb-20 md:grid-cols-4 ${gap}`}>
             {widgets.map((w) => (
               <Tile key={w.id} w={w} edit={edit} />
             ))}

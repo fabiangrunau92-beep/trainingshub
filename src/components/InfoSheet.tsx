@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useBody, useDayMetrics, useReadiness } from '../api/queries'
 import { LEVEL_LABEL, type Readiness } from '../utils/readiness'
 import { QUALITY_LABEL, SOURCE_LABEL, type QualityInfo, type Source } from '../utils/quality'
@@ -277,7 +277,12 @@ export function InfoSheet() {
   const m = useDayMetrics(date)
   const b = useBody(date)
   const r = useReadiness(date)
-  const i = info ? build(info, m, b, r) : null
+  const direct = useUi((s) => s.infoDirect)
+  // Antippen = zuerst Trainerschaf-Analyse; die Erklärung gibt es dort per Knopf
+  useEffect(() => {
+    if (info && ANALYSIS[info] && !direct) openAnalysis(ANALYSIS[info]!)
+  }, [info, direct, openAnalysis])
+  const i = info && !(ANALYSIS[info] && !direct) ? build(info, m, b, r) : null
   return (
     <Sheet open={!!i} onClose={() => openInfo(null)} title={i?.title ?? ''}>
       {i && (
@@ -331,7 +336,7 @@ export function InfoSheet() {
           </div>
           {ANALYSIS[info!] && (
             <button type="button" className="mt-5 min-h-12 w-full rounded-lg font-semibold text-bg active:opacity-80" style={{ background: i.color }} onClick={() => openAnalysis(ANALYSIS[info!]!)}>
-              Tiefenanalyse
+              Zurück zur Analyse
             </button>
           )}
         </div>
