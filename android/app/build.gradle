@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "io.github.fabiangrunau92.fitnesshub"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // jede CI-APK bekommt eine höhere Nummer → Live-Updater setzt nach Neuinstallation auf das eingebaute (neueste) Web-Bundle zurück
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger() + 1)
+        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // nur 64-Bit-ARM (alle aktuellen Handys inkl. Fold): spart ~45 MB native Bibliotheken
         ndk { abiFilters 'arm64-v8a' }
