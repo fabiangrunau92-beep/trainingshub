@@ -150,7 +150,7 @@ export function HealthConnectRow() {
               return (
                 <div key={k} className="flex items-center justify-between gap-2">
                   <span className="text-label">{label}</span>
-                  <span className={v > 0 ? 'text-rec-green' : 'text-label'}>{v > 0 ? `${v} Werte` : v < 0 ? 'nicht freigegeben' : 'keine'}</span>
+                  <span className={v > 0 ? 'text-rec-green' : 'text-label'}>{v > 0 ? (k === 'heartRate' ? 'kommt an' : `${v >= 200 ? '200+' : v} Werte`) : v < 0 ? 'nicht freigegeben' : 'keine'}</span>
                 </div>
               )
             })}

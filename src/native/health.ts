@@ -65,7 +65,8 @@ export async function probeHealth(days = 7): Promise<Partial<Record<ProbeType, n
   const out: Partial<Record<ProbeType, number>> = {}
   for (const [t] of PROBE_TYPES) {
     try {
-      const { samples } = await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: 1000 })
+      // Puls kommt als Serien mit tausenden Einzelwerten → nur wenige Datensätze lesen (sonst Speicherüberlauf, App stürzt ab)
+      const { samples } = await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: t === 'heartRate' ? 3 : 200 })
       out[t] = samples.length
     } catch {
       out[t] = -1
@@ -97,7 +98,7 @@ export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
   const out: Record<string, HcDay> = {}
   const get = async (t: ProbeType) => {
     try {
-      return (await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: 10000 })).samples
+      return (await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: 2000 })).samples
     } catch {
       return []
     }
@@ -115,12 +116,24 @@ export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
       }
     })
   }
-  await acc('steps', 'steps', 'sum')
+  // Schritte und Puls: von Health Connect pro Tag zusammengefasst (Rohdaten wären zu groß → Absturz)
+  const agg = async (t: 'steps' | 'heartRate', key: keyof HcDay, how: 'sum' | 'min') => {
+    try {
+      const { samples } = await Health.queryAggregated({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: how })
+      for (const s of samples) {
+        const v = s.values?.[how] ?? s.value
+        if (Number.isFinite(v) && v > 0) (out[dayOf(s.startDate)] ??= {})[key] = Math.round(v)
+      }
+    } catch {
+      /* Typ nicht freigegeben */
+    }
+  }
+  await agg('steps', 'steps', 'sum')
+  await agg('heartRate', 'hrMin', 'min')
   await acc('restingHeartRate', 'rhr', 'avg')
   await acc('heartRateVariability', 'hrv', 'avg')
   await acc('oxygenSaturation', 'spo2', 'avg')
   await acc('respiratoryRate', 'resp', 'avg')
   await acc('weight', 'weight', 'last')
-  await acc('heartRate', 'hrMin', 'min')
   return out
 }
