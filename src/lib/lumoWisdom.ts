@@ -122,3 +122,13 @@ export const WISDOM: { t: string; th: Theme; ref?: string }[] = [
   { th: 'night', t: 'Wenn ich mich zu Bette lege, denke ich an dich. Ein guter letzter Gedanke ist der beste Einschlafhelfer.', ref: 'Psalm 63,7' },
   { th: 'night', t: 'Sorget nicht für den andern Morgen. Der Wecker klingelt früh genug.', ref: 'Matthäus 6,34' },
 ]
+
+/** Bibelweisheit des Tages in eigenen, heutigen Worten (nur Einträge mit Bibelstelle, „frei nach …“) */
+export function wisdomFor(date: string, themes: Theme[], salt = 0): { t: string; ref: string } {
+  const pool = WISDOM.filter((w) => w.ref && themes.includes(w.th))
+  const all = pool.length ? pool : WISDOM.filter((w) => w.ref)
+  let h = salt * 31
+  for (const ch of date + themes.join()) h = (h * 33 + ch.charCodeAt(0)) >>> 0
+  const w = all[h % all.length]
+  return { t: w.t, ref: w.ref! }
+}

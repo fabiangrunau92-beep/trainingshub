@@ -1,3 +1,4 @@
+import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { Sections } from '../components/Sections'
 import { WeekSummary } from '../components/WeekSummary'
@@ -11,7 +12,7 @@ import { useIntervals } from '../api/queries'
 import { SPORT_RE } from '../utils/sport'
 import { SportView } from './Fitness'
 import { LoadScience } from '../components/LoadScience'
-import { useDayActivities, useDayMetrics, useSportZones } from '../api/queries'
+import { useDayActivities, useDayMetrics, useSportZones, useWellnessDay } from '../api/queries'
 import { ActivityList } from '../components/ActivityList'
 import { Card } from '../components/Card'
 import { SuggestionCard } from '../components/extras/SuggestionCard'
@@ -28,6 +29,8 @@ function StrainDay() {
   const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
   const acts = useDayActivities(date)
+  const w = useWellnessDay(date)
+  const dayLoad = acts.reduce((x, a) => x + (a.load ?? 0), 0)
   const zones = acts.reduce<number[]>((z, a) => {
     a.hrZoneSecs?.forEach((s, i) => (z[i] = (z[i] ?? 0) + s))
     return z
@@ -61,6 +64,17 @@ function StrainDay() {
           )}
           {!t && <p className="mt-3 text-sm text-label">Ziel-Strain braucht einen Erholungswert.</p>}
         </div>
+        <CoachList
+          items={[
+            { k: 'strain', v: m && m.strain > 0 ? m.strain : null, show: m ? de1(m.strain) : '' },
+            { k: 'load', v: dayLoad || null, show: String(Math.round(dayLoad)) },
+            { k: 'ctl', v: w?.ctl, show: w?.ctl != null ? String(Math.round(w.ctl)) : '' },
+            { k: 'atl', v: w?.atl, show: w?.atl != null ? String(Math.round(w.atl)) : '' },
+            { k: 'tsb', v: w?.ctl != null && w?.atl != null ? w.ctl - w.atl : null, show: w?.ctl != null && w?.atl != null ? String(Math.round(w.ctl - w.atl)) : '' },
+            { k: 'rampRate', v: w?.rampRate, show: w?.rampRate != null ? de1(w.rampRate) : '' },
+            { k: 'eftp', v: w?.eftp, show: w?.eftp != null ? `${Math.round(w.eftp)} W` : '' },
+          ]}
+        />
       </Card>
       <Card title="Herzfrequenz-Zonen heute">
         <ZoneBars secs={zones.length ? Array.from(zones, (x) => x ?? 0) : null} bounds={acts.find((a) => a.hrZones)?.hrZones ?? sz?.hrZones} names={sz?.hrZoneNames} unit="bpm" />

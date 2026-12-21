@@ -8,9 +8,10 @@ import { LumoFace } from './LumoFace'
 import { useLumo } from './useLumo'
 
 /** Lumo kompakt: Figur + Sprechblase (Gedanke + Analyse), wechselt einmal am Tag */
-export function LumoCard({ ctx }: { ctx: LumoContext; compact?: boolean }) {
+export function LumoCard({ ctx, compact }: { ctx: LumoContext; compact?: boolean }) {
   const l = useLumo(ctx, 0)
-  const faith = useSettings((s) => s.verses)
+  // in Reitern mit Seitenkopf steht die Weisheit schon oben
+  const faith = useSettings((s) => s.verses) && !compact
   const on = useSettings((s) => s.lumo)
   const name = useSettings((s) => s.lumoName) || 'Lumo'
   const day = isoDay(useUi((s) => s.date))

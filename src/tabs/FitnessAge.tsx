@@ -243,7 +243,7 @@ export function FitnessAge() {
       ))}
       <LabsCard />
       <VaccineCard />
-      <VerseLine t="Wisset ihr nicht, daß euer Leib ein Tempel des heiligen Geistes ist?" r="1. Korinther 6,19" />
+      <VerseLine th={['body', 'discipline']} />
     </div>
   )
 }

@@ -1,10 +1,11 @@
+import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { ChartBox } from '../components/ChartBox'
 import { Sections } from '../components/Sections'
 import { LeagueCard } from '../components/League'
 import { LumoCard } from '../components/lumo/LumoCard'
 import { useSettings } from '../store/settingsStore'
-import { nightVerse } from '../lib/verses'
+import { wisdomFor } from '../lib/lumoWisdom'
 import { isoDay } from '../api/intervals'
 import { PeriodView } from '../components/Period'
 import { BAR_TIP } from '../components/chartTip'
@@ -92,7 +93,7 @@ function SleepDay() {
     : []
 
   const versesOn = useSettings((s) => s.verses)
-  const nv = nightVerse(isoDay(date))
+  const nv = wisdomFor(isoDay(date), ['night', 'rest'])
   return (
     <div className="space-y-3">
       <Sections
@@ -124,6 +125,14 @@ function SleepDay() {
             )}
           </div>
         </div>
+        <CoachList
+          items={[
+            { k: 'sleepPct', v: m?.sleepPct, show: m?.sleepPct != null ? `${Math.round(m.sleepPct)} %` : '' },
+            { k: 'sleepH', v: m?.sleepSecs != null ? m.sleepSecs / 3600 : null, show: `${hm(m?.sleepSecs)} h` },
+            { k: 'sleepScore', v: w?.sleepScore, show: w?.sleepScore != null ? String(Math.round(w.sleepScore)) : '' },
+            { k: 'avgSleepingHR', v: w?.avgSleepingHR, show: w?.avgSleepingHR != null ? `${Math.round(w.avgSleepingHR)} bpm` : '' },
+          ]}
+        />
       </Card>
           ) },
           bank && bank.measured > 0 && { id: 'bank', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
@@ -177,9 +186,9 @@ function SleepDay() {
         </ChartBox>
       </Card>
           ) },
-          versesOn && { id: 'verse', title: 'Nachtvers', node: (
+          versesOn && { id: 'verse', title: 'Nachtgedanke', node: (
         <p className="px-2 pt-1 text-center font-serif text-xs italic text-label">
-          „{nv.t}“ <span className="not-italic">– {nv.ref}</span>
+          „{nv.t}“ <span className="not-italic">frei nach {nv.ref}</span>
         </p>
           ) },
         ]}

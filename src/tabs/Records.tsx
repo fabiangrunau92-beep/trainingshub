@@ -140,7 +140,7 @@ export function Records() {
           <RecList l={rec.run} color={colors.recGreen} />
         </Card>
       )}
-      <VerseLine t="Lasset uns laufen durch Geduld in dem Kampf, der uns verordnet ist." r="Hebräer 12,1" />
+      <VerseLine th={['patience', 'effort']} />
     </div>
   )
 }

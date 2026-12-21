@@ -1,3 +1,4 @@
+import { wisdomFor, type Theme } from '../lib/lumoWisdom'
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { isoDay } from '../api/intervals'
@@ -234,10 +235,14 @@ export function StilleTile() {
   )
 }
 
-/** dezente Verszeile passend zur Seite (abschaltbar) */
-export function VerseLine({ t, r }: { t: string; r: string }) {
+/** dezente Schlusszeile: Bibelweisheit in heutigen Worten, wie in einer Predigt (abschaltbar) */
+export function VerseLine({ th }: { th: Theme[] }) {
   const on = useSettings((s) => s.verses)
+  const day = isoDay(useUi((s) => s.date))
   if (!on) return null
+  const w = wisdomFor(day, th, 3)
+  const t = w.t
+  const r = `frei nach ${w.ref}`
   return (
     <figure className="mx-auto max-w-md px-4 pt-3 pb-1 text-center">
       <div className="mx-auto mb-2 flex items-center gap-2 text-label/60" aria-hidden>

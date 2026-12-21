@@ -1,3 +1,4 @@
+import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { HcCard } from '../components/extras/HcCard'
 import { Sections } from '../components/Sections'
@@ -54,6 +55,15 @@ function RecoveryDay() {
             <p><span className="label block">Ruhepuls</span><span className="num text-lg">{m?.restingHR != null ? Math.round(m.restingHR) : '–'} bpm</span> <span className="text-xs text-label">{zTxt(m?.rhrZ ?? null)}</span></p>
           </div>
         </div>
+        <CoachList
+          items={[
+            { k: 'recovery', v: m?.recovery, show: m?.recovery != null ? `${Math.round(m.recovery)} %` : '' },
+            { k: 'hrv', v: m?.hrv, show: m?.hrv != null ? `${Math.round(m.hrv)} ms` : '' },
+            { k: 'rhr', v: m?.restingHR, show: m?.restingHR != null ? `${Math.round(m.restingHR)} bpm` : '' },
+            { k: 'respiration', v: m?.respiration, show: m?.respiration != null ? `${m.respiration.toFixed(1).replace('.', ',')} /min` : '' },
+            { k: 'spO2', v: m?.spO2, show: m?.spO2 != null ? `${Math.round(m.spO2)} %` : '' },
+          ]}
+        />
       </Card>
           ) },
           { id: 'factors', title: 'Einflussfaktoren', node: <RecoveryFactors /> },

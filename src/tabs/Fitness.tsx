@@ -1,3 +1,7 @@
+import { addDaysIso } from '../utils/biometricsEngine'
+import { CoachView } from '../coach/CoachNote'
+import { judge } from '../coach/judge'
+import { WEEKLY } from '../coach/metrics'
 import { AdviceCard } from '../components/extras/Advice'
 import { ChartBox } from '../components/ChartBox'
 import { useEffect, useMemo, useState } from 'react'
@@ -52,6 +56,20 @@ export function SportView({ sport }: { sport: SportId }) {
   const b = useBody(date)
   const end = isoDay(date)
   const s = useMemo(() => sportStats(data?.activities ?? [], sport, end), [data, sport, end])
+  const coach = useMemo(() => {
+    const y = sportStats(data?.activities ?? [], sport, end, 52)
+    const old = y.weeks.slice(0, -4)
+    const from = addDaysIso(end, -365)
+    const acts = (data?.activities ?? []).filter((a) => SPORT_RE[sport].test(a.type) && a.date >= from && a.date < addDaysIso(end, -28))
+    const j = (k: string, v: number | null, h: (number | null)[]) => ({ k, j: judge(WEEKLY[k], v, h) })
+    return [
+      j('wkN', s.perWeek.n, old.map((w) => w.n)),
+      j('wkH', s.perWeek.h, old.map((w) => w.h)),
+      ...(sport !== 'strength' ? [j('wkKm', s.perWeek.km, old.map((w) => w.km))] : []),
+      ...(sport !== 'strength' ? [j('ef', s.ef, acts.map((a) => a.ef ?? null))] : []),
+      ...(sport !== 'strength' ? [j('decoupling', s.decoupling, acts.filter((a) => (a.durationSec ?? 0) >= 3600).map((a) => a.decoupling ?? null))] : []),
+    ]
+  }, [data, sport, end, s])
   const advice = sportAdvice(s, sport)
   const weeks = s.weeks.map((w) => ({ l: `${w.start.slice(8, 10)}.${w.start.slice(5, 7)}`, h: Math.round(w.h * 10) / 10 }))
   return (
@@ -71,6 +89,19 @@ export function SportView({ sport }: { sport: SportId }) {
         {sport !== 'strength' && s.decoupling != null && <Kpi k="Entkopplung" v={s.decoupling} unit="%" />}
         {sport !== 'strength' && s.cadence != null && <Kpi k={sport === 'ride' ? 'Ø Trittfrequenz' : 'Ø Schrittfrequenz'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : 'spm'} />}
       </div>
+      <Card title="Trainerschaf">
+        <div className="space-y-2.5">
+          {coach.map(({ k, j }) =>
+            j ? (
+              <div key={k}>
+                <p className="text-[13px] font-semibold">{WEEKLY[k].label}</p>
+                <CoachView j={j} compact />
+              </div>
+            ) : null,
+          )}
+        </div>
+        <p className="mt-2 text-[11px] text-label">Letzte 4 Wochen im Vergleich mit deinen Wochen im Jahr davor</p>
+      </Card>
       <AdviceList list={advice} />
       {sport === 'ride' && <PowerCurveCard weight={b?.weight ?? null} />}
       <Card title="Umfang pro Woche">

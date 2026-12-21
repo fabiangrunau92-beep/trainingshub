@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useDaily, useIntervals, useStandings } from '../../api/queries'
-import { pick, poolOf } from '../../lib/verses'
+import { wisdomFor } from '../../lib/lumoWisdom'
 import { useSettings } from '../../store/settingsStore'
 import { colors } from '../../theme/tokens'
 import { LEAGUE_COLORS } from '../../utils/leagues'
@@ -210,8 +210,8 @@ function Story({ year, onClose }: { year: number; onClose: () => void }) {
   const slides = useYearSlides(year)
   const verses = useSettings((s) => s.verses)
   const [i, setI] = useState(0)
-  const verse = useMemo(() => pick(poolOf('power'), `${year}-12-31`, 7), [year])
-  const all = verses ? [...slides, { k: 'v', big: '', title: verse.t, sub: verse.ref, color: '#E9E4D4' }] : slides
+  const verse = useMemo(() => wisdomFor(`${year}-12-31`, ['thanks', 'hope']), [year])
+  const all = verses ? [...slides, { k: 'v', big: '', title: verse.t, sub: `frei nach ${verse.ref}`, color: '#E9E4D4' }] : slides
   if (!slides.length) return <p className="p-4 text-sm text-label">Für {year} liegen noch keine Aktivitäten vor.</p>
   const s = all[Math.min(i, all.length - 1)]
   const go = (d: number) => setI((v) => Math.max(0, Math.min(all.length - 1, v + d)))

@@ -95,7 +95,7 @@ export function Points() {
             </div>
           </Card>
           ) },
-          { id: 'verse', title: 'Vers', node: <VerseLine t="Laufet nun also, daß ihr es ergreifet!" r="1. Korinther 9,24" /> },
+          { id: 'verse', title: 'Vers', node: <VerseLine th={['effort', 'discipline']} /> },
         ]}
       />
     </div>

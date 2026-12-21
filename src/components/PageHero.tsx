@@ -1,3 +1,5 @@
+import { wisdomFor, type Theme } from '../lib/lumoWisdom'
+import { useSettings } from '../store/settingsStore'
 import { motion } from 'framer-motion'
 import { useState } from 'react'
 import { isoDay } from '../api/intervals'
@@ -21,6 +23,8 @@ const CFG: Record<HeroId, { mood: SceneMood; ctx: LumoContext; mood2: 'sleepy' |
   strain: { mood: 'dawn', ctx: 'training', mood2: 'happy' },
   age: { mood: 'day', ctx: 'league', mood2: 'cheer' },
 }
+
+const WIS: Record<HeroId, Theme[]> = { sleep: ['night', 'rest'], recovery: ['rest', 'patience', 'hope'], strain: ['effort', 'discipline'], age: ['body', 'humility', 'joy'] }
 
 /** Szenen-Vordergrund je Bereich (eigene Vektorgrafik) */
 function Props({ id }: { id: HeroId }) {
@@ -79,6 +83,8 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
   const wet = w && (w.sky === 'rain' || w.sky === 'storm')
   const ambient: Ambient = w ? (wet ? (w.sky === 'storm' ? 'storm' : 'rain') : w.sky === 'snow' ? 'snow' : sea.ambient === 'snow' && w.temp > 3 ? 'none' : sea.ambient) : sea.ambient
   const hs = useHeroState(id)
+  const faith = useSettings((s) => s.verses)
+  const wis = wisdomFor(day, WIS[id])
   const reduce = !!useReducedMotion()
   const lumoPos = lumoSpot(hs.scene, id === 'age' ? 'right-[11%] bottom-[34%]' : id === 'sleep' ? 'right-[12%] bottom-[22%]' : 'right-[18%] bottom-[8%]')
   const [hr] = useState(() => new Date().getHours())
@@ -90,7 +96,7 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
   return (
     <>
     <div className="mb-3 overflow-hidden rounded-[var(--radius-card)] border border-line bg-[var(--color-card)]">
-    <div className="relative h-32 overflow-hidden md:h-40">
+    <div className="relative h-24 overflow-hidden md:h-32">
       <Landscape mood={c.mood} />
       <svg viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
         {hs.scene === 'default' || hs.scene === 'peek' ? <Props id={id} /> : <SceneBack scene={hs.scene} night={night} />}
@@ -115,10 +121,16 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
         </motion.div>
       )}
     </div>
-    <div className="flex items-start justify-between gap-3 px-4 pt-2.5 pb-3">
+    <div className="flex items-start justify-between gap-3 px-3.5 pt-2 pb-2.5">
       <div className="min-w-0">
-        <h1 className="text-[22px] leading-tight font-extrabold tracking-tight">{title}</h1>
-        <p className="mt-0.5 text-[13px] leading-snug text-label">{sub}</p>
+        <h1 className="text-[20px] leading-tight font-extrabold tracking-tight">{title}</h1>
+        {faith ? (
+          <p className="mt-0.5 font-serif text-[13px] leading-snug italic">
+            „{wis.t}“ <span className="text-[11px] not-italic text-label">frei nach {wis.ref}</span>
+          </p>
+        ) : (
+          <p className="mt-0.5 text-[13px] leading-snug text-label">{sub}</p>
+        )}
       </div>
       {(w || sea.name) && (
         <div className="mt-1 flex shrink-0 flex-col items-end gap-0.5 text-[11.5px] text-label">
