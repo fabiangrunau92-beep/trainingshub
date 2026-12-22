@@ -26,3 +26,10 @@
 -keep class ee.forgr.capacitor_updater.** { *; }
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
 -dontwarn **
+
+# WorkManager/Room (Hintergrund-Abruf): R8 entfernte den Konstruktor von WorkDatabase_Impl →
+# Absturz direkt beim Start (InitializationProvider), gefunden vom Emulator-Starttest 22.12.
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.room.** { *; }
+-dontwarn androidx.room.paging.**
