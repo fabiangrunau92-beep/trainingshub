@@ -17,6 +17,7 @@ const iso = (i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)
 const W = Array.from({ length: 60 }, (_, k) => { const i = 59 - k; return { id: iso(i), hrv: 48 + 6 * Math.sin(i), restingHR: 52 + 2 * Math.cos(i), sleepSecs: i === 0 ? null : 26000 + 3000 * Math.sin(i), sleepScore: 80, steps: 9000 + 3000 * Math.sin(i / 3), ctl: 40 + k * 0.3, atl: 45, weight: k % 4 ? null : 77.4, rampRate: 1.2, sportInfo: [{ type: 'Ride', eftp: 213 }], sleepQuality: 2 } })
 const A = Array.from({ length: 40 }, (_, k) => { const run = k % 3 === 0, str = k % 3 === 2; return { id: 'a' + k, start_date_local: iso(k * 2) + 'T17:00:00', type: str ? 'WeightTraining' : run ? 'Run' : 'Ride', name: str ? 'Kraft' : run ? 'Lauf am Abend mit langem Namen' : 'Grundlage', moving_time: run ? 1900 + 20 * (k % 5) : 3600, elapsed_time: 3700, distance: str ? 0 : run ? 6000 + 200 * (k % 4) : 30000, average_speed: run ? 6000 / 1900 : 8.3, average_cadence: 85, icu_training_load: 50 + k, icu_hr_zone_times: [600, 1500, 900, 300, 120, 60, 20], icu_hr_zones: [130, 145, 155, 165, 172, 178, 190], icu_ftp: 250, average_watts: run ? null : 190, average_heartrate: 145, max_heartrate: 180 } })
 const SIZES = [
+  { w: 344, z: 1.16, nokey: true }, { w: 411, z: 1.16, nokey: true },
   { w: 344, z: 1.16 }, { w: 360, z: 1 }, { w: 390, z: 1 }, { w: 390, z: 1.16 }, { w: 320, z: 1 }, { w: 884, z: 1 },
 ]
 const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness']
@@ -30,7 +31,7 @@ const audit = () => {
   const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth) return true } return false }
   const clipped = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'hidden' || o === 'clip') && p.getBoundingClientRect().right <= vw + 1) return true } return false }
   const name = (el) => (el.innerText || el.getAttribute('aria-label') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 50)
-  const hiddenAnc = (el) => el.closest('[aria-hidden="true"], svg, .recharts-wrapper, [data-layout-skip]')
+  const hiddenAnc = (el) => el.closest('[aria-hidden="true"], svg, .recharts-wrapper, [data-layout-skip], .sr-only')
   const root = document.querySelector('[role="dialog"]:not([aria-hidden="true"])') || document.body
   const els = [...root.querySelectorAll('*')].filter((e) => vis(e) && !hiddenAnc(e))
   for (const el of els) {
@@ -77,12 +78,12 @@ const audit = () => {
 
 const b = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined })
 const report = []
-for (const { w, z } of SIZES) for (const theme of ['dark', 'light']) {
+for (const { w, z, nokey } of SIZES) for (const theme of ['dark', 'light']) {
   if (theme === 'light' && w !== 390) continue
   const p = await b.newPage({ viewport: { width: w, height: 900 }, hasTouch: true, isMobile: w < 700, deviceScaleFactor: 1 })
   await p.route('https://intervals.icu/**', (r) => { const u = r.request().url(); r.fulfill({ json: u.includes('wellness') ? W : u.includes('activities') ? A : u.includes('curves') ? { list: [] } : u.includes('sport-settings') ? [] : { icu_date_of_birth: '1992-05-01', sex: 'M', icu_weight: 77 } }) })
   await p.route(/open-meteo/, (r) => r.fulfill({ json: {} }))
-  await p.addInitScript(([z, theme]) => { localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme }, version: 1 })); localStorage.setItem('fh-tour-v1', '1') }, [z, theme])
+  await p.addInitScript(([z, theme, nokey]) => { localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme }, version: 1 })); localStorage.setItem('fh-tour-v1', '1') }, [z, theme, nokey])
   await p.goto(URL0); await p.waitForTimeout(2000)
   const check = async (where) => {
     await p.waitForTimeout(700)

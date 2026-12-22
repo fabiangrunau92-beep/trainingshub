@@ -31,9 +31,9 @@ export function ApiKeyCard({ hint }: { hint?: string }) {
           value={val}
           onChange={(e) => setVal(e.target.value)}
           placeholder="API-Key"
-          className="num min-h-11 flex-1 rounded-xl border border-line bg-bg px-3 text-sm outline-none focus:border-text"
+          className="num min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-bg px-3 text-sm outline-none focus:border-text"
         />
-        <button type="submit" className="flex min-h-11 items-center gap-1.5 rounded-xl bg-text px-4 text-sm font-semibold text-bg">
+        <button type="submit" className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-text px-4 text-sm font-semibold text-bg">
           <KeyRound size={16} /> Speichern
         </button>
       </form>
