@@ -8,14 +8,14 @@ const wd = (date: string, p: Partial<WellnessDay> = {}): WellnessDay => ({ date,
 const END = '2026-12-20'
 
 describe('Schlafkonto', () => {
-  it('7 h statt 8 h jede Nacht → Schuld, neueste Nacht voll gewichtet', () => {
+  it('7 h statt 8 h jede Nacht → genau die 7 gezeigten Nächte zählen', () => {
     const days = Array.from({ length: 14 }, (_, i) => wd(addDaysIso(END, -i), { sleepSecs: 7 * 3600 }))
     const b = sleepBank(days, [], END)
-    expect(b.measured).toBe(14)
+    expect(b.measured).toBe(7)
     expect(b.week).toBe(-7)
-    expect(b.balanceH).toBeLessThan(-7)
-    expect(b.balanceH).toBeGreaterThan(-14)
+    expect(b.balanceH).toBe(-7)
     expect(b.level).toBe('hoch')
+    expect(b.span).toBe('Mo 14.12. bis So 20.12.')
   })
   it('Überschuss max. +1 h je Nacht, fehlende Nächte zählen nicht', () => {
     const b = sleepBank([wd(END, { sleepSecs: 11 * 3600 })], [], END)

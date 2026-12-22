@@ -70,12 +70,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Row({ label, hint, children, onClick }: { label: string; hint?: string; children?: ReactNode; onClick?: () => void }) {
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`flex min-h-12 w-full items-center gap-3 px-3.5 py-2 text-left ${onClick ? 'active:bg-line/60' : ''}`}>
-      <span className="min-w-0 flex-1">
+    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`flex min-h-12 w-full flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2 text-left ${onClick ? 'active:bg-line/60' : ''}`}>
+      <span className="min-w-[7.5rem] flex-1">
         <span className="block text-[13px] font-medium">{label}</span>
         {hint && <span className="block text-[11.5px] leading-snug text-label">{hint}</span>}
       </span>
-      {children}
+      {children && <span className="ml-auto max-w-full shrink-0">{children}</span>}
       {onClick && !children && <ChevronRight size={18} className="text-label" />}
     </Tag>
   )

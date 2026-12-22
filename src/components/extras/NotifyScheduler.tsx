@@ -92,7 +92,8 @@ export function NotifyScheduler() {
       void replaceAll(plan, n.exact).catch(() => {})
       // Hintergrund: Morgen-Hinweis mit echten Werten, falls die App nicht geöffnet wird
       const morning = n.on && n.kinds.morning
-      void configureBackground(morning, key, athlete, [
+      // Abruf läuft immer (Daten für den nächsten Start), Hinweise nur wenn gewünscht
+      void configureBackground(!!key, key, athlete, !morning ? [] : [
         { id: 'morning', nid: 150, path: 'wellness/today', need: ['sleepSecs'], fromHour: 5, toHour: 11, once: 'day', channel: CH.morning, title: 'Guten Morgen', body: 'Schlaf {sleepSecs:hm} h · HRV {hrv} ms · Ruhepuls {restingHR} – tippe für deinen Morgen-Check.', url: 'fitnesshub://open/morning' },
       ])
     }, 1500)

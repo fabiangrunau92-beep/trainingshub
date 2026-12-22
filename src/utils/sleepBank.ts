@@ -2,15 +2,14 @@
  * Schlafkonto (Schlafschuld wie bei WHOOP, eigene transparente Formel).
  * Bedarf je Nacht = 8 h + 0,05 h × Strain des Vortags (wie sleepNeed, ohne Schuld-Rückkopplung).
  * Saldo je Nacht = Schlaf − Bedarf; Überschuss zählt max. +1 h (Schlaf lässt sich kaum „vorsparen“,
- * Rupp 2009 zeigt nur begrenzten Puffer). Konto = Summe der letzten 14 Nächte, ältere Nächte
- * zählen weniger (Halbwertszeit 7 Tage), weil sich Schuld durch Erholungsschlaf abbaut
- * (Van Dongen 2003: kumulative Defizite über ~2 Wochen).
+ * Rupp 2009 zeigt nur begrenzten Puffer). Konto = einfache Summe der letzten 7 Nächte
+ * (Van Dongen 2003: Defizite summieren sich über Tage). Bewusst ohne Gewichtung, damit der Wert
+ * nachvollziehbar ist: genau die 7 Nächte, die die App darunter zeigt. Überall derselbe Wert.
  * Nächte ohne Messung zählen nicht (keine erfundenen Daten).
  */
 import { addDaysIso, dayStrain, SLEEP_BASE_H, type Activity, type WellnessDay } from './biometricsEngine'
 
-export const BANK_NIGHTS = 14
-const HALF_LIFE = 7
+export const BANK_NIGHTS = 7
 const MAX_SURPLUS_H = 1
 
 export interface BankNight {
@@ -22,7 +21,7 @@ export interface BankNight {
 
 export interface SleepBank {
   nights: BankNight[]
-  /** gewichteter Saldo in h (negativ = Schuld) */
+  /** Saldo der letzten 7 Nächte in h (negativ = Schuld) */
   balanceH: number
   /** ungewichtete Summe 7 Nächte */
   week: number
@@ -30,7 +29,13 @@ export interface SleepBank {
   /** Nächte zum Ausgleich bei +1 h je Nacht */
   payback: number
   level: 'gut' | 'leicht' | 'deutlich' | 'hoch'
+  /** Zeitraum zum Anzeigen, z. B. „Mi 16.12. bis Di 22.12.“ */
+  span: string
 }
+
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
+const dm = (iso: string) => `${WD[new Date(iso + 'T12:00:00Z').getUTCDay()]} ${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
+export const spanLabel = (a: string, b: string) => `${dm(a)} bis ${dm(b)}`
 
 /** baseH: Grundbedarf bzw. eigenes Schlafziel (Einstellungen) */
 export function sleepBank(days: WellnessDay[], acts: Activity[], date: string, n = BANK_NIGHTS, baseH = SLEEP_BASE_H): SleepBank {
@@ -48,9 +53,8 @@ export function sleepBank(days: WellnessDay[], acts: Activity[], date: string, n
   let week = 0
   nights.forEach((x, idx) => {
     if (x.deltaH == null) return
-    const age = n - 1 - idx
-    balanceH += x.deltaH * Math.pow(0.5, age / HALF_LIFE)
-    if (age < 7) week += x.deltaH
+    balanceH += x.deltaH
+    if (n - 1 - idx < 7) week += x.deltaH
   })
   const debt = Math.max(0, -balanceH)
   const level = debt < 1 ? 'gut' : debt < 3 ? 'leicht' : debt < 6 ? 'deutlich' : 'hoch'
@@ -61,5 +65,6 @@ export function sleepBank(days: WellnessDay[], acts: Activity[], date: string, n
     measured: nights.filter((x) => x.deltaH != null).length,
     payback: Math.ceil(debt / MAX_SURPLUS_H),
     level,
+    span: spanLabel(nights[0].date, nights[nights.length - 1].date),
   }
 }

@@ -29,7 +29,7 @@ export const METRICS: Record<MetricId, MetricDef> = {
   sleepH: { id: 'sleepH', label: 'Schlafdauer', unit: 'h', color: colors.sleep, agg: 'avg', better: 'up', get: (r) => r.sleepH, fmt: (v) => hm(v * 3600), src: 'Intervals' },
   sleepPct: { id: 'sleepPct', label: 'Schlafleistung', unit: '%', color: colors.sleep, agg: 'avg', better: 'up', get: (r) => r.sleepPct, fmt: d0, src: 'Berechnet' },
   sleepScore: { id: 'sleepScore', label: 'Schlafscore', unit: '', color: colors.sleep, agg: 'avg', better: 'up', get: (r) => r.sleepScore, fmt: d0, src: 'Intervals' },
-  strain: { id: 'strain', label: 'Strain', unit: '', color: colors.strain, agg: 'avg', better: null, get: (r) => r.strain, fmt: d1, src: 'Berechnet' },
+  strain: { id: 'strain', label: 'Tageslast', unit: '', color: colors.strain, agg: 'avg', better: null, get: (r) => r.strain, fmt: d1, src: 'Berechnet' },
   load: { id: 'load', label: 'Trainingslast', unit: '', color: colors.strain, agg: 'sum', better: null, get: (r) => r.load, fmt: d0, src: 'Intervals' },
   steps: { id: 'steps', label: 'Schritte', unit: '', color: colors.strain2, agg: 'avg', better: 'up', get: (r) => r.steps, fmt: d0, src: 'Intervals' },
   weight: { id: 'weight', label: 'Gewicht', unit: 'kg', color: colors.text, agg: 'avg', better: null, get: (r) => r.weight, fmt: d1, src: 'Intervals' },

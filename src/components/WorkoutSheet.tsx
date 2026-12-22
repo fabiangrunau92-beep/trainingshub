@@ -9,6 +9,8 @@ import { colors } from '../theme/tokens'
 import { RouteMap } from './RouteMap'
 import { ZoneBars } from './ZoneBars'
 import { compareActivity } from '../utils/actCompare'
+import { workoutStory } from '../utils/workoutStory'
+import { LumoFace } from './lumo/LumoFace'
 import { Sheet } from './Sheet'
 import { ShareButton } from './extras/ShareStudio'
 import { heatPenaltyPct, heatHrBpm, carbsPerHour } from '../utils/science'
@@ -26,6 +28,7 @@ export function WorkoutSheet() {
   const load = a ? activityLoad(a) : null
   const sz = useSportZones(a?.type)
   const cmp = a ? compareActivity(a, data?.activities ?? []) : null
+  const story = a ? workoutStory(a, data?.activities ?? []) : null
   const hasPower = !!a?.powerZoneSecs?.some((s) => s > 0)
   const [pick, setMode] = useState<'hr' | 'pw' | null>(null)
   // mit Leistungsmesser standardmäßig Watt: Leistung ist bei Rad-Einheiten die verlässlichere Zonengrundlage
@@ -37,10 +40,10 @@ export function WorkoutSheet() {
   const raw = a?.hrRaw
   const stats: [string, string][] = a
     ? [
-        ['Strain', load != null ? de1(strainFromLoad(load)) : '–'],
+        ['Last dieser Einheit', load != null ? de1(strainFromLoad(load)) : '–'],
         ['Dauer', `${hm(a.durationSec)} h`],
         ['Distanz', a.distanceM ? `${de1(a.distanceM / 1000)} km` : '–'],
-        ['Load', load != null ? String(Math.round(load)) : '–'],
+        ['Trainingslast', load != null ? String(Math.round(load)) : '–'],
         ['Ø Puls', a.avgHr ? `${Math.round(a.avgHr)} bpm` : raw?.avgHr ? `${Math.round(raw.avgHr)} bpm ⚠` : '–'],
         ['Max Puls', a.maxHr ? `${Math.round(a.maxHr)} bpm` : raw?.maxHr ? `${Math.round(raw.maxHr)} bpm ⚠` : '–'],
         ['Kalorien', a.kcal ? `${Math.round(a.kcal)} kcal` : '–'],
@@ -87,22 +90,39 @@ export function WorkoutSheet() {
           {(a.durationSec ?? 0) >= 5400 && (
             <p className="mb-2 text-[12px] text-label">Verpflegung für diese Dauer: {carbsPerHour((a.durationSec ?? 0) / 60).g.join('–')} g Kohlenhydrate pro Stunde ({carbsPerHour((a.durationSec ?? 0) / 60).note}).</p>
           )}
+          {story && (
+            <div className="mb-3 rounded-lg border border-line p-3" style={{ borderLeft: `3px solid ${story.tone === 'good' ? colors.recGreen : story.tone === 'warn' ? colors.recYellow : colors.strain2}` }}>
+              <div className="flex items-start gap-2.5">
+                <div className="shrink-0">
+                  <LumoFace size={40} mood={story.tone === 'good' ? 'cheer' : story.tone === 'warn' ? 'think' : 'happy'} lively={false} />
+                </div>
+                <div className="min-w-0">
+                  <p className="label">Trainerschaf</p>
+                  <p className="mt-0.5 text-[14px] leading-snug font-semibold">{story.title}</p>
+                </div>
+              </div>
+              <div className="mt-2 space-y-1.5 text-[13px] leading-snug text-label">
+                {story.lines.map((l) => (
+                  <p key={l}>{l}</p>
+                ))}
+              </div>
+            </div>
+          )}
           <RouteMap id={a.id} />
           <dl className="mb-4 grid grid-cols-3 gap-1.5">
             {stats.filter(([, v]) => v !== '–').map(([k, v]) => (
               <div key={k} className="rounded-lg border border-line px-2 py-1.5">
-                <dt className="truncate text-[11px] text-label">{k}</dt>
+                <dt className="text-[11px] leading-tight break-words hyphens-auto text-label">{k}</dt>
                 <dd className="num text-sm">{v}</dd>
               </div>
             ))}
           </dl>
           {cmp && cmp.items.length > 0 && (
             <div className="mb-4 rounded-lg border border-line p-3">
-              <div className="mb-2 flex items-baseline justify-between">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
                 <h3 className="label">Vergleich</h3>
-                <span className="text-[11px] text-label">mit Ø der letzten {cmp.n} {typeDe(a.type)}-Einheiten</span>
+                <span className="text-right text-[11px] text-label">mit Schnitt der letzten {cmp.n} Einheiten</span>
               </div>
-              {cmp.headline && <p className="mb-2 text-[13px] font-semibold">{cmp.headline}</p>}
               <ul className="space-y-1.5">
                 {cmp.items.map((i) => {
                   const c = i.good === true ? colors.recGreen : i.good === false ? colors.recRed : colors.strain

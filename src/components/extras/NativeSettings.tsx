@@ -19,12 +19,12 @@ function Sw({ on, set, label }: { on: boolean; set: (v: boolean) => void; label:
 }
 
 const Line = ({ t, d, children }: { t: string; d?: string; children?: React.ReactNode }) => (
-  <div className="flex min-h-12 items-center gap-3 px-3.5 py-2">
-    <span className="min-w-0 flex-1">
+  <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2">
+    <span className="min-w-[9rem] flex-1">
       <span className="block text-[13px] font-medium">{t}</span>
       {d && <span className="block text-[11.5px] leading-snug text-label">{d}</span>}
     </span>
-    {children}
+    {children && <span className="ml-auto shrink-0">{children}</span>}
   </div>
 )
 
@@ -118,7 +118,7 @@ export function HealthConnectRow() {
   const none = probed && PROBE_TYPES.every(([k]) => (h.probe[k] ?? 0) <= 0)
   return (
     <div>
-      <Line t="Health Connect" d={avail === false ? 'auf diesem Gerät nicht verfügbar (nur in der App)' : h.enabled ? `verbunden · zuletzt abgeglichen ${agoTxt}` : 'Schlafzeiten, Puls, HRV vom Handy (Zepp, Samsung …)'}>
+      <Line t="Health Connect" d={avail === false ? 'auf diesem Gerät nicht verfügbar (nur in der App)' : h.enabled ? `verbunden · Abgleich ${agoTxt}` : 'Schlafzeiten, Puls, HRV vom Handy (Zepp, Samsung …)'}>
         {avail !== false && (
           <button
             type="button"
@@ -144,13 +144,13 @@ export function HealthConnectRow() {
       {h.enabled && probed && (
         <div className="mb-2 rounded-md bg-white/5 p-3">
           <p className="mb-2 text-sm font-medium">Angekommen in den letzten 7 Tagen</p>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+          <div className="divide-y divide-line text-sm">
             {PROBE_TYPES.map(([k, label]) => {
               const v = h.probe[k] ?? 0
               return (
-                <div key={k} className="flex items-center justify-between gap-2">
-                  <span className="text-label">{label}</span>
-                  <span className={v > 0 ? 'text-rec-green' : 'text-label'}>{v > 0 ? (k === 'heartRate' ? 'kommt an' : `${v >= 200 ? '200+' : v} Werte`) : v < 0 ? 'nicht freigegeben' : 'keine'}</span>
+                <div key={k} className="flex items-center justify-between gap-3 py-1.5">
+                  <span className="min-w-0 truncate text-label">{label}</span>
+                  <span className={`shrink-0 whitespace-nowrap ${v > 0 ? 'text-rec-green' : 'text-label'}`}>{v > 0 ? (k === 'heartRate' ? 'kommt an' : `${v >= 200 ? '200+' : v} Werte`) : v < 0 ? 'nicht freigegeben' : 'keine'}</span>
                 </div>
               )
             })}

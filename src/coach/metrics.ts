@@ -20,7 +20,7 @@ export const METRICS: Record<string, MetricDef> = Object.fromEntries(
     M('ctl', 'Fitness', '', 'up', 0, 'Deine Fitness ist hoch wie selten, die Arbeit der letzten Wochen trägt.', 'Fitness auf deinem gewohnten Niveau.', 'Weniger Fitness als sonst. Regelmäßigkeit bringt sie schneller zurück als einzelne harte Tage.'),
     M('atl', 'Ermüdung', '', 'mid', 0, 'Hohe Ermüdung aus den letzten Tagen. Plane bald einen lockeren Tag.', 'Ermüdung im gewohnten Rahmen.', 'Wenig Ermüdung, du bist frisch und belastbar.'),
     M('tsb', 'Form', '', 'mid', 0, 'Du bist sehr frisch. Ideal vor einem Wettkampf, sonst ruhig wieder mehr trainieren.', 'Form im gewohnten Bereich zwischen Aufbau und Frische.', 'Sehr müde im Vergleich zu sonst. Achte auf Schlaf und plane Erholung ein.'),
-    M('strain', 'Belastung', '', 'mid', 1, 'Ein harter Tag für deine Verhältnisse. Morgen Erholung einplanen.', 'Gewohnte Tagesbelastung.', 'Ein ruhiger Tag, gut für die Erholung.'),
+    M('strain', 'Tageslast', '', 'mid', 1, 'Ein harter Tag für deine Verhältnisse. Morgen Erholung einplanen.', 'Gewohnte Tagesbelastung.', 'Ein ruhiger Tag, gut für die Erholung.'),
     M('load', 'Trainingslast', '', 'mid', 0, 'Mehr Last als üblich. Das baut Form auf, wenn die Erholung mitkommt.', 'Übliche Last.', 'Wenig Last heute.'),
     M('eftp', 'eFTP', 'W', 'up', 0, 'Deine geschätzte Schwellenleistung ist stark wie selten.', 'Schwellenleistung auf gewohntem Niveau.', 'Schwellenleistung unter deinem Schnitt. Nach Pausen ist das normal und kommt schnell wieder.'),
     M('vo2max', 'VO2max', '', 'up', 1, 'Starke Ausdauerleistung im Vergleich zu deinem Verlauf.', 'Gewohnte Ausdauerleistung.', 'Etwas weniger als sonst. Lange lockere Einheiten und Intervalle heben sie wieder.'),

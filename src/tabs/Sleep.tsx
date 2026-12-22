@@ -9,12 +9,12 @@ import { wisdomFor } from '../lib/lumoWisdom'
 import { isoDay } from '../api/intervals'
 import { PeriodView } from '../components/Period'
 import { BAR_TIP } from '../components/chartTip'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useDayMetrics, useIntervals, useSeries, useWellnessDay } from '../api/queries'
-import { sleepBank, type SleepBank } from '../utils/sleepBank'
+import { useDayMetrics, useSeries, useWellnessDay } from '../api/queries'
+import { type SleepBank } from '../utils/sleepBank'
 import { SleepPlanCard } from '../components/SleepPlan'
-import { PINK } from '../lib/useTonight'
+import { PINK, useTonight } from '../lib/useTonight'
 import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
 import { Aurora, MoonScene } from '../components/Illustrations'
@@ -31,6 +31,7 @@ function SleepBankCard({ b }: { b: SleepBank }) {
   const debt = Math.max(0, -b.balanceH)
   const col = LVL_COL[b.level]
   const last7 = b.nights.slice(-7)
+  const okN = last7.filter((n) => n.deltaH != null && n.deltaH >= -0.25).length
   const WDS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
   return (
     <Card className="overflow-hidden">
@@ -43,11 +44,13 @@ function SleepBankCard({ b }: { b: SleepBank }) {
             <span className="ml-1 text-base text-label">h</span>
           </p>
           <p className="mt-1 text-xs text-label">{debt >= 0.1 ? (debt < 1 ? 'fast ausgeglichen' : debt < 3 ? 'leicht im Minus' : debt < 6 ? 'deutlich im Minus' : 'stark im Minus') : 'im Plus – gut gemacht'}</p>
+          <p className="mt-0.5 text-xs text-label">Letzte 7 Nächte · {b.span}</p>
         </div>
         <svg width="74" height="74" viewBox="0 0 74 74" aria-hidden>
           <circle cx="37" cy="37" r="31" fill="none" stroke="var(--color-line)" strokeWidth="7" />
-          <circle cx="37" cy="37" r="31" fill="none" stroke={debt >= 0.1 ? col : colors.recGreen} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${Math.max(4, Math.min(1, 1 - debt / 8) * 195)} 195`} transform="rotate(-90 37 37)" />
-          <text x="37" y="42" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--color-text)">{Math.round(Math.max(0, Math.min(1, 1 - debt / 8)) * 100)}%</text>
+          <circle cx="37" cy="37" r="31" fill="none" stroke={debt >= 0.1 ? col : colors.recGreen} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${Math.max(4, (okN / 7) * 195)} 195`} transform="rotate(-90 37 37)" />
+          <text x="37" y="38" textAnchor="middle" fontSize="16" fontWeight="700" fill="var(--color-text)">{okN}/7</text>
+          <text x="37" y="51" textAnchor="middle" fontSize="8.5" fill="var(--color-label)">im Soll</text>
         </svg>
       </div>
       <div className="mt-4 grid grid-cols-7 gap-1 text-center">
@@ -73,9 +76,7 @@ function SleepDay() {
   const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
   const w = useWellnessDay(date)
-  const { data } = useIntervals()
-  const iso = isoDay(date)
-  const bank = useMemo(() => (data ? sleepBank(data.wellness, data.activities, iso) : null), [data, iso])
+  const bank = useTonight()?.bank ?? null
   const [range, setRange] = useState(7)
   const series = useSeries(date, range)
   const bars = series.map((d) => ({ label: short(d.date), h: d.sleepSecs != null ? d.sleepSecs / 3600 : 0, need: d.need.totalH, pct: d.sleepPct }))

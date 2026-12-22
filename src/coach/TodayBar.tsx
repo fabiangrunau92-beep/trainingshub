@@ -26,7 +26,7 @@ export function TodayBar() {
   const steps = [
     { I: Moon, t: 'Schlaf', v: m?.sleepSecs ? `${hm(m.sleepSecs)} h` : '–', done: m?.sleepSecs != null, c: colors.sleep, go: () => openAnalysis('sleepPct') },
     { I: HeartPulse, t: 'Erholung', v: m?.recovery != null ? `${m.recovery} %` : '–', done: m?.recovery != null, c: m?.recovery != null ? recoveryColor(m.recovery) : colors.label, go: () => openAnalysis('recovery') },
-    { I: Dumbbell, t: 'Training', v: trained ? `Strain ${de1(m?.strain ?? 0)}` : sug ? sug.title : '–', done: trained, c: colors.strain, go: () => setTab('strain') },
+    { I: Dumbbell, t: 'Training', v: trained ? `Tageslast ${de1(m?.strain ?? 0)}` : sug ? sug.title : '–', done: trained, c: colors.strain, go: () => setTab('strain') },
     { I: BedDouble, t: 'Abend', v: t ? `Bett ${toClock(t.b.bedMin)}` : '–', done: today && t != null && hour * 60 >= t.b.bedMin, c: colors.sleep, go: () => setTab('sleep') },
   ]
   return (
@@ -46,7 +46,7 @@ export function TodayBar() {
                 {s.done && !active ? <Check size={16} /> : <s.I size={16} />}
               </motion.span>
               <span className={`text-[11px] ${active ? 'font-bold text-text' : 'text-label'}`}>{s.t}</span>
-              <span className="w-full truncate text-[11.5px] font-semibold">{s.v}</span>
+              <span className="w-full text-[11.5px] leading-tight font-semibold break-words">{s.v}</span>
             </button>
           )
         })}

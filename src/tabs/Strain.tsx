@@ -50,7 +50,7 @@ function StrainDay() {
             color={colors.strain}
             value="–"
             count={m ? { n: m.strain, fmt: de1 } : undefined}
-            label="Tages-Strain (0–21)"
+            label="Tageslast (0–21)"
             size={180}
             stroke={13}
             band={t ? [t[0] / 21, t[1] / 21] : null}
@@ -63,7 +63,7 @@ function StrainDay() {
               <span className="text-label">{state}</span>
             </p>
           )}
-          {!t && <p className="mt-3 text-sm text-label">Ziel-Strain braucht einen Erholungswert.</p>}
+          {!t && <p className="mt-3 text-sm text-label">Ziel-Tageslast braucht einen Erholungswert.</p>}
         </div>
         <CoachList
           items={[

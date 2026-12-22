@@ -22,8 +22,8 @@ export function coachTip(m: DayMetrics | null, isToday: boolean): CoachTip {
   const done = isToday && rest ? ` Mit ${f1(m.strain)} bist du schon im Zielbereich.` : ''
 
   if (m.zone === 'green')
-    return { title: `Bereit für Belastung${prov}`, text: `Erholung ${m.recovery} %. Ziel-Strain ${f1(lo)}–${f1(hi)}: guter Tag für Intervalle oder eine lange Einheit.${done}${sleepLine}` }
+    return { title: `Bereit für Belastung${prov}`, text: `Erholung ${m.recovery} %. Ziel-Tageslast ${f1(lo)}–${f1(hi)}: guter Tag für Intervalle oder eine lange Einheit.${done}${sleepLine}` }
   if (m.zone === 'yellow')
-    return { title: `Moderat trainieren${prov}`, text: `Erholung ${m.recovery} %. Ziel-Strain ${f1(lo)}–${f1(hi)}: Grundlage oder Technik, harte Intervalle eher verschieben.${done}${sleepLine}` }
-  return { title: `Erholung priorisieren${prov}`, text: `Erholung ${m.recovery} %. Ziel-Strain unter ${f1(hi)}: lockere Bewegung, Mobilität, früh schlafen.${sleepLine}` }
+    return { title: `Moderat trainieren${prov}`, text: `Erholung ${m.recovery} %. Ziel-Tageslast ${f1(lo)}–${f1(hi)}: Grundlage oder Technik, harte Intervalle eher verschieben.${done}${sleepLine}` }
+  return { title: `Erholung priorisieren${prov}`, text: `Erholung ${m.recovery} %. Ziel-Tageslast unter ${f1(hi)}: lockere Bewegung, Mobilität, früh schlafen.${sleepLine}` }
 }

@@ -16,6 +16,11 @@ import { useAcwr } from './smartHooks'
 import { useIllnessFlag } from './Phase'
 import { useNowWeather } from './hooks'
 
+const hmS = (h: number) => {
+  const m = Math.round(h * 60)
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
+}
+
 export interface AdviceItem {
   tone: 'warn' | 'tip' | 'good'
   t: string
@@ -82,6 +87,12 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
     }
     if (id === 'recovery') {
       if (ill) out.push({ tone: 'warn', t: 'Ruhepuls hoch und HRV tief zugleich – typisches Infektzeichen. Heute kein intensives Training.' })
+      // Tageslage zuerst, damit die Karte nie leer ist
+      const rec = last.recovery
+      if (rec == null) out.push({ tone: 'tip', t: 'Für heute ist noch kein Erholungswert da. Die App holt die Daten von selbst, sobald deine Uhr sie an Intervals geschickt hat.' })
+      else if (!ill && rec >= 67) out.push({ tone: 'good', t: `Erholung ${Math.round(rec)} %: ein grüner Tag. Wenn eine harte Einheit ansteht, dann heute.` })
+      else if (!ill && rec >= 34) out.push({ tone: 'tip', t: `Erholung ${Math.round(rec)} %: mittlerer Tag. Ruhige Grundlage oder Technik statt Intervalle.` })
+      else if (!ill) out.push({ tone: 'warn', t: `Erholung nur ${Math.round(rec)} %: heute locker bewegen, früh schlafen, viel trinken.` })
       const h = mean((r) => r.hrv)
       if (last.hrv != null && h && last.hrv < h * 0.88) out.push({ tone: 'warn', t: `HRV ${Math.round(((h - last.hrv) / h) * 100)} % unter deinem Schnitt: locker bewegen, viel trinken, früh schlafen.` })
       else if (last.hrv != null && h && last.hrv > h * 1.08) out.push({ tone: 'good', t: 'HRV über deinem Schnitt – gute Grundlage für eine harte Einheit.' })
@@ -93,8 +104,10 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
     if (id === 'sleep') {
       if (t) {
         const debt = Math.max(0, -t.bank.balanceH)
-        if (debt >= 3) out.push({ tone: 'warn', t: `${de1(debt)} h Schlafschuld. Heute ab ${toClock(t.b.bedMin)} ins Bett – das baut ca. ${Math.round(t.b.paybackMin)} Minuten ab.` })
-        else out.push({ tone: 'good', t: 'Schlafkonto ausgeglichen. Gleiche Bettzeit halten.' })
+        // derselbe Wert wie Schlafkonto-Karte und Lumo (letzte 7 Nächte)
+        if (debt >= 3) out.push({ tone: 'warn', t: `Schlafkonto −${hmS(debt)} h in den letzten 7 Nächten. Heute ab ${toClock(t.b.bedMin)} ins Bett – das baut ca. ${Math.round(t.b.paybackMin)} Minuten ab.` })
+        else if (debt >= 1) out.push({ tone: 'tip', t: `Schlafkonto −${hmS(debt)} h in den letzten 7 Nächten. Heute ab ${toClock(t.b.bedMin)} ins Bett, dann ist es in wenigen Nächten weg.` })
+        else out.push({ tone: 'good', t: 'Schlafkonto der letzten 7 Nächte ausgeglichen. Gleiche Bettzeit halten.' })
         const bed = new Date(now)
         bed.setHours(0, 0, 0, 0)
         const caf = caffeineAt(doses, bed.getTime() + t.b.bedMin * 60000)

@@ -112,9 +112,9 @@ export function LeagueCard({ d, big = false }: { d: Domain; big?: boolean }) {
         </div>
         <div className="mt-2.5">
           <TierBar v={n.inLeague} color={c} />
-          <div className="mt-1.5 flex items-center justify-between">
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <Form s={s} />
-            <span className="num text-[11px] text-label">{n.league < TIERS - 1 ? `noch ${f1(toNext)} bis ${names[n.league + 1]}` : 'höchste Stufe'}</span>
+            <span className="num ml-auto text-right text-[11px] text-label">{n.league < TIERS - 1 ? `noch ${f1(toNext)} bis ${names[n.league + 1]}` : 'höchste Stufe'}</span>
           </div>
         </div>
       </button>

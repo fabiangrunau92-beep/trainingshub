@@ -36,7 +36,7 @@ export function compareActivity(a: Activity, all: Activity[], n = 10): { items: 
     { k: 'hr', label: 'Ø Puls', f: (x) => x.avgHr, better: null },
     { k: 'watts', label: 'Ø Leistung', f: (x) => x.avgWatts, better: 'up' },
     { k: 'ef', label: 'Effizienz', f: (x) => x.ef, better: 'up' },
-    { k: 'load', label: 'Belastung', f: (x) => x.load, better: null },
+    { k: 'load', label: 'Last', f: (x) => x.load, better: null },
   ]
   const items: CmpItem[] = []
   for (const d of defs) {

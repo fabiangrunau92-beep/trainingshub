@@ -16,6 +16,7 @@ import { MorningBrief } from './components/extras/MorningBrief'
 import { NotifyScheduler } from './components/extras/NotifyScheduler'
 import { AppLock } from './components/extras/AppLock'
 import { useHealthAutoSync } from './native/healthSync'
+import { useAutoRefresh } from './native/autoRefresh'
 import { useLumoBodySync } from './store/lumoStore'
 import { useRestPhonePause } from './components/extras/RestDay'
 import { LumoSplash } from './components/lumo/LumoSplash'
@@ -59,6 +60,7 @@ const INTRO: Partial<Record<TabId, [string, string]>> = {
 export default function App() {
   useWidgetSync()
   useHealthAutoSync()
+  useAutoRefresh()
   useLumoBodySync()
   useRestPhonePause()
   const tab = useUi((s) => s.tab)

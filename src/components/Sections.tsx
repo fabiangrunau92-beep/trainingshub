@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Reorder, useDragControls } from 'framer-motion'
-import { Check, Eye, EyeOff, GripVertical, Pencil, RotateCcw } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Eye, EyeOff, GripVertical, Pencil, RotateCcw } from 'lucide-react'
 import { tick } from '../lib/haptics'
 import { arrange, usePages } from '../store/pageStore'
 
@@ -10,21 +10,29 @@ export interface Section {
   node: ReactNode
 }
 
-/** Abschnitt im Bearbeiten-Modus: echter Inhalt (verkleinert, gesperrt), Griff zum Ziehen, Auge zum Ausblenden – wie auf der Startseite */
-function EditItem({ s, page, hidden }: { s: Section; page: string; hidden: boolean }) {
+/** Abschnitt im Bearbeiten-Modus: Leiste mit Name, Pfeilen (hoch/runter), Griff zum Ziehen und Auge über der verkleinerten Vorschau */
+function EditItem({ s, page, hidden, move, first, last }: { s: Section; page: string; hidden: boolean; move: (d: -1 | 1) => void; first: boolean; last: boolean }) {
   const ctrl = useDragControls()
   const toggle = usePages((x) => x.toggle)
+  const btn = 'grid h-9 w-9 shrink-0 place-items-center rounded-md border border-line bg-card text-label active:bg-line disabled:opacity-30'
   return (
-    <Reorder.Item value={s.id} dragListener={false} dragControls={ctrl} className="relative" whileDrag={{ scale: 1.02, zIndex: 20 }}>
-      <div className="absolute -top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1">
-        <button type="button" aria-label={`${s.title} verschieben`} onPointerDown={(e) => (tick(), ctrl.start(e))} className="grid h-8 w-12 touch-none place-items-center rounded-full border border-line bg-card text-label shadow">
-          <GripVertical size={15} className="rotate-90" />
+    <Reorder.Item value={s.id} dragListener={false} dragControls={ctrl} className="relative rounded-[var(--radius-card)] border border-dashed border-line p-1.5" whileDrag={{ scale: 1.02, zIndex: 20 }}>
+      <div className="mb-1.5 flex items-center gap-1.5">
+        <button type="button" aria-label={`${s.title} verschieben`} onPointerDown={(e) => (tick(), ctrl.start(e))} className={`${btn} touch-none`}>
+          <GripVertical size={16} />
+        </button>
+        <span className={`min-w-0 flex-1 truncate text-[13px] font-semibold ${hidden ? 'text-label line-through' : ''}`}>{s.title}</span>
+        <button type="button" disabled={first} onClick={() => (tick(), move(-1))} className={btn} aria-label={`${s.title} nach oben`}>
+          <ChevronUp size={16} />
+        </button>
+        <button type="button" disabled={last} onClick={() => (tick(), move(1))} className={btn} aria-label={`${s.title} nach unten`}>
+          <ChevronDown size={16} />
+        </button>
+        <button type="button" onClick={() => (tick(), toggle(page, s.id))} className={btn} aria-label={hidden ? `${s.title} einblenden` : `${s.title} ausblenden`} aria-pressed={!hidden}>
+          {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
         </button>
       </div>
-      <button type="button" onClick={() => (tick(), toggle(page, s.id))} className="absolute -top-2 -right-1 z-10 grid h-8 w-8 place-items-center rounded-full border border-line bg-card text-label shadow" aria-label={hidden ? `${s.title} einblenden` : `${s.title} ausblenden`} aria-pressed={!hidden}>
-        {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
-      </button>
-      <div className={`pointer-events-none max-h-44 overflow-hidden rounded-[var(--radius-card)] select-none ${hidden ? 'opacity-35 grayscale' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}`}>
+      <div className={`pointer-events-none max-h-32 overflow-hidden rounded-[var(--radius-card)] select-none ${hidden ? 'opacity-35 grayscale' : ''}`} aria-hidden>
         {s.node}
       </div>
     </Reorder.Item>
@@ -44,12 +52,30 @@ export function Sections({ page, items }: { page: string; title?: string; items:
   )
   const byId = Object.fromEntries(list.map((x) => [x.id, x]))
   const hidden = layout?.hidden ?? []
+  const toggleEdit = () => (tick(), setEdit(!edit))
   return (
     <>
+      <div className="flex justify-end">
+        <button type="button" onClick={toggleEdit} className={`flex min-h-9 items-center gap-1.5 rounded-md border px-3 text-xs ${edit ? 'border-text bg-text font-semibold text-bg' : 'border-line text-label'}`}>
+          {edit ? <Check size={13} aria-hidden /> : <Pencil size={13} aria-hidden />} {edit ? 'Fertig' : 'Anordnen'}
+        </button>
+      </div>
       {edit ? (
-        <Reorder.Group axis="y" values={ids} onReorder={(o) => setOrder(page, o)} className="space-y-4 pt-2">
-          {ids.map((id) => (
-            <EditItem key={id} s={byId[id]} page={page} hidden={hidden.includes(id)} />
+        <Reorder.Group axis="y" values={ids} onReorder={(o) => setOrder(page, o)} className="space-y-2.5">
+          {ids.map((id, i) => (
+            <EditItem
+              key={id}
+              s={byId[id]}
+              page={page}
+              hidden={hidden.includes(id)}
+              first={i === 0}
+              last={i === ids.length - 1}
+              move={(d) => {
+                const o = [...ids]
+                ;[o[i], o[i + d]] = [o[i + d], o[i]]
+                setOrder(page, o)
+              }}
+            />
           ))}
         </Reorder.Group>
       ) : (
@@ -60,7 +86,7 @@ export function Sections({ page, items }: { page: string; title?: string; items:
         </div>
       )}
       <div className="mt-3 flex justify-center gap-2">
-        <button type="button" onClick={() => (tick(), setEdit(!edit))} className={`flex min-h-10 items-center gap-1.5 rounded-md border px-4 text-xs ${edit ? 'border-text bg-text font-semibold text-bg' : 'border-line text-label'}`}>
+        <button type="button" onClick={toggleEdit} className={`flex min-h-10 items-center gap-1.5 rounded-md border px-4 text-xs ${edit ? 'border-text bg-text font-semibold text-bg' : 'border-line text-label'}`}>
           {edit ? <Check size={13} aria-hidden /> : <Pencil size={13} aria-hidden />} {edit ? 'Fertig' : 'Seite anpassen'}
         </button>
         {edit && (

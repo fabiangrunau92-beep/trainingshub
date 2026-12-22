@@ -1,0 +1,123 @@
+/**
+ * Darstellungs-Prüfung vor jedem Push: alle Reiter, Unterreiter und Einstellungen bei mehreren
+ * Breiten und Schriftgrößen. Meldet
+ *  - Elemente, die rechts aus dem Bildschirm ragen
+ *  - abgeschnittenen Text (scrollWidth > clientWidth bei overflow hidden)
+ *  - sich überlappende Texte
+ *  - Zahlen/kurze Wörter, die mitten im Wort umbrechen (eine Zeile mit 1–3 Zeichen)
+ * Aufruf: node scripts/layout-check.mjs [url]   (Vorschau: npx vite preview --port 4173)
+ * Daten werden gemockt, Ergebnis landet in /tmp/layout-report.json; Exit-Code 1 bei Fehlern.
+ */
+import { createRequire } from 'module'
+const req = createRequire(import.meta.url)
+let pw
+try { pw = req('playwright') } catch { pw = createRequire('/usr/local/lib/node_modules/')('playwright') }
+const URL0 = process.argv[2] || 'http://localhost:4173/'
+const iso = (i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)
+const W = Array.from({ length: 60 }, (_, k) => { const i = 59 - k; return { id: iso(i), hrv: 48 + 6 * Math.sin(i), restingHR: 52 + 2 * Math.cos(i), sleepSecs: i === 0 ? null : 26000 + 3000 * Math.sin(i), sleepScore: 80, steps: 9000 + 3000 * Math.sin(i / 3), ctl: 40 + k * 0.3, atl: 45, weight: k % 4 ? null : 77.4, rampRate: 1.2, sportInfo: [{ type: 'Ride', eftp: 213 }], sleepQuality: 2 } })
+const A = Array.from({ length: 40 }, (_, k) => { const run = k % 3 === 0, str = k % 3 === 2; return { id: 'a' + k, start_date_local: iso(k * 2) + 'T17:00:00', type: str ? 'WeightTraining' : run ? 'Run' : 'Ride', name: str ? 'Kraft' : run ? 'Lauf am Abend mit langem Namen' : 'Grundlage', moving_time: run ? 1900 + 20 * (k % 5) : 3600, elapsed_time: 3700, distance: str ? 0 : run ? 6000 + 200 * (k % 4) : 30000, average_speed: run ? 6000 / 1900 : 8.3, average_cadence: 85, icu_training_load: 50 + k, icu_hr_zone_times: [600, 1500, 900, 300, 120, 60, 20], icu_hr_zones: [130, 145, 155, 165, 172, 178, 190], icu_ftp: 250, average_watts: run ? null : 190, average_heartrate: 145, max_heartrate: 180 } })
+const SIZES = [
+  { w: 344, z: 1.16 }, { w: 360, z: 1 }, { w: 390, z: 1 }, { w: 390, z: 1.16 }, { w: 320, z: 1 }, { w: 884, z: 1 },
+]
+const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness']
+const SUBS = { Training: ['Übersicht', 'Laufen', 'Radfahren'], Fitness: ['Rang', 'Ziele', 'Bestleistungen', 'Fitness-Alter', 'Schritte', 'Kraft'] }
+const SETTINGS = ['Ich', 'Aussehen', 'Extras', 'System']
+
+const audit = () => {
+  const vw = document.documentElement.clientWidth
+  const out = []
+  const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity !== 0 }
+  const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth) return true } return false }
+  const clipped = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'hidden' || o === 'clip') && p.getBoundingClientRect().right <= vw + 1) return true } return false }
+  const name = (el) => (el.innerText || el.getAttribute('aria-label') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 50)
+  const hiddenAnc = (el) => el.closest('[aria-hidden="true"], svg, .recharts-wrapper, [data-layout-skip]')
+  const root = document.querySelector('[role="dialog"]:not([aria-hidden="true"])') || document.body
+  const els = [...root.querySelectorAll('*')].filter((e) => vis(e) && !hiddenAnc(e))
+  for (const el of els) {
+    const r = el.getBoundingClientRect()
+    if (r.right > vw + 1 && !inScroller(el) && r.left < vw && !clipped(el)) out.push({ kind: 'ragt raus', el: name(el), px: Math.round(r.right - vw) })
+    const cs = getComputedStyle(el)
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+    if (own && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2 && !inScroller(el)) out.push({ kind: 'abgeschnitten', el: name(el), px: el.scrollWidth - el.clientWidth })
+  }
+  // Text-Überlappung: Textknoten-Rechtecke gegeneinander
+  const boxes = []
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+    const t = n.textContent.trim()
+    if (!t || !n.parentElement || !vis(n.parentElement) || hiddenAnc(n.parentElement)) continue
+    if (n.parentElement.closest('[data-overlay], .absolute.inset-0')) continue
+    const rg = document.createRange(); rg.selectNodeContents(n)
+    // sichtbaren Teil nehmen: Text in Elementen mit overflow hidden wird am Rand abgeschnitten
+    let clip = null
+    for (let p = n.parentElement; p && p !== root; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { clip = p.getBoundingClientRect(); break }
+    const rects = [...rg.getClientRects()].map((q) => clip ? new DOMRect(Math.max(q.left, clip.left), Math.max(q.top, clip.top), Math.min(q.right, clip.right) - Math.max(q.left, clip.left), Math.min(q.bottom, clip.bottom) - Math.max(q.top, clip.top)) : q).filter((q) => q.width > 2 && q.height > 2)
+    for (const q of rects) boxes.push({ t: t.slice(0, 30), q, el: n.parentElement })
+    // ein Wort/Zahl über mehrere Zeilen zerrissen
+    if (rects.length > 1 && !/\s/.test(t) && t.length <= 14 && getComputedStyle(n.parentElement).hyphens !== 'auto') out.push({ kind: 'Wort umgebrochen', el: t })
+  }
+  // Kopf- und Navigationsleiste liegen fest über dem Inhalt: dort scrollt Text absichtlich darunter
+  const fixedOf = (el) => { for (let p = el; p; p = p.parentElement) { const ps = getComputedStyle(p).position; if (ps === 'fixed' || ps === 'sticky') return p } return null }
+  for (const bx of boxes) bx.fx = fixedOf(bx.el)
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], b = boxes[j]
+    if (a.fx !== b.fx) continue
+    if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue
+    const ox = Math.min(a.q.right, b.q.right) - Math.max(a.q.left, b.q.left)
+    const oy = Math.min(a.q.bottom, b.q.bottom) - Math.max(a.q.top, b.q.top)
+    if (ox > 3 && oy > 4) {
+      // überdeckt ein Element das andere absichtlich (z. B. Sheet/Overlay)? Dann prüft elementFromPoint
+      const cx = Math.max(a.q.left, b.q.left) + ox / 2, cy = Math.max(a.q.top, b.q.top) + oy / 2
+      const top = document.elementFromPoint(cx, cy)
+      if (top && (a.el.contains(top) || b.el.contains(top) || top.contains(a.el) || top.contains(b.el))) out.push({ kind: 'Text überlappt', el: `${a.t} ⟷ ${b.t}` })
+    }
+  }
+  return out
+}
+
+const b = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined })
+const report = []
+for (const { w, z } of SIZES) for (const theme of ['dark', 'light']) {
+  if (theme === 'light' && w !== 390) continue
+  const p = await b.newPage({ viewport: { width: w, height: 900 }, hasTouch: true, isMobile: w < 700, deviceScaleFactor: 1 })
+  await p.route('https://intervals.icu/**', (r) => { const u = r.request().url(); r.fulfill({ json: u.includes('wellness') ? W : u.includes('activities') ? A : u.includes('curves') ? { list: [] } : u.includes('sport-settings') ? [] : { icu_date_of_birth: '1992-05-01', sex: 'M', icu_weight: 77 } }) })
+  await p.route(/open-meteo/, (r) => r.fulfill({ json: {} }))
+  await p.addInitScript(([z, theme]) => { localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme }, version: 1 })); localStorage.setItem('fh-tour-v1', '1') }, [z, theme])
+  await p.goto(URL0); await p.waitForTimeout(2000)
+  const check = async (where) => {
+    await p.waitForTimeout(700)
+    // ganze Seite durchlaufen, damit verzögert gerenderte Abschnitte geprüft werden
+    for (let y = 0; y < 8; y++) {
+      const issues = await p.evaluate(audit)
+      for (const i of issues) report.push({ w, z, theme, where, ...i })
+      const more = await p.evaluate(() => { const s = [...document.querySelectorAll('main, [role="dialog"] *')].find((e) => e.scrollHeight > e.clientHeight + 10 && getComputedStyle(e).overflowY !== 'visible') || document.scrollingElement; const before = s.scrollTop; s.scrollBy(0, innerHeight * 0.85); return s.scrollTop !== before })
+      if (!more) break
+      await p.waitForTimeout(250)
+    }
+    await p.evaluate(() => { document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0 }) })
+  }
+  for (const t of TABS) {
+    await p.getByRole('tab', { name: t, exact: true }).first().click().catch(() => {})
+    await check(t)
+    for (const s of SUBS[t] ?? []) {
+      const ok = await p.getByRole('tab', { name: s, exact: true }).first().click({ timeout: 1500 }).then(() => true).catch(() => false)
+      if (ok) await check(`${t} › ${s}`)
+    }
+  }
+  await p.getByRole('button', { name: 'Einstellungen' }).first().click().catch(() => {})
+  await p.waitForTimeout(600)
+  for (const s of SETTINGS) {
+    await p.getByRole('button', { name: s, exact: true }).first().click().catch(() => {})
+    await check(`Einstellungen › ${s}`)
+  }
+  await p.close()
+}
+await b.close()
+const uniq = [...new Map(report.map((r) => [`${r.w}/${r.z}/${r.theme}|${r.where}|${r.kind}|${r.el}`, r])).values()]
+const fs = await import('fs')
+fs.writeFileSync('/tmp/layout-report.json', JSON.stringify(uniq, null, 1))
+const by = {}
+for (const r of uniq) (by[`${r.kind} · ${r.el}`] ??= []).push(`${r.where} @${r.w}${r.z !== 1 ? '×' + r.z : ''}${r.theme === 'light' ? ' hell' : ''}`)
+for (const [k, v] of Object.entries(by)) console.log(`${k}\n    ${[...new Set(v)].slice(0, 6).join(' | ')}${v.length > 6 ? ` (+${v.length - 6})` : ''}`)
+console.log(`\n${uniq.length} Befunde`)
+process.exit(uniq.length ? 1 : 0)

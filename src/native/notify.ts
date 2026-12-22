@@ -99,7 +99,7 @@ export async function configureBackground(on: boolean, key: string, athlete: str
   if (!isNative()) return
   const { FhNative } = await import('./native')
   try {
-    await FhNative.setBackground({ on, cfg: on ? JSON.stringify({ auth: btoa('API_KEY:' + key), athlete: athlete || '0', rules }) : undefined })
+    await FhNative.setBackground({ on, cfg: on ? JSON.stringify({ auth: btoa('API_KEY:' + key), athlete: athlete || '0', snap: true, rules }) : undefined })
   } catch {
     /* alte APK */
   }

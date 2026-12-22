@@ -72,7 +72,7 @@ export function Trends() {
       </Card>
 
       <Card title="Belastung und Erholung">
-        <ChartBox h={190} label="Strain als Balken, Erholung als Linie">
+        <ChartBox h={190} label="Tageslast als Balken, Erholung als Linie">
           <ResponsiveContainer>
             <ComposedChart data={sr} margin={{ top: 6, right: 0, bottom: 0, left: -24 }}>
               <CartesianGrid stroke={colors.line} vertical={false} />
@@ -81,8 +81,8 @@ export function Trends() {
               <YAxis yAxisId="r" orientation="right" {...axis} domain={[0, 100]} ticks={[0, 33, 67, 100]} width={30} />
               <Tooltip {...tip} />
               <Legend wrapperStyle={{ fontSize: 11, color: colors.label }} />
-              <Bar yAxisId="s" dataKey="strain" name="Strain" fill={colors.strain} radius={[3, 3, 0, 0]} />
-              <Line yAxisId="r" dataKey="recovery" name="Erholung %" stroke={colors.recGreen} strokeWidth={2} dot={false} connectNulls />
+              <Bar yAxisId="s" dataKey="strain" name="Tageslast" fill={colors.strain} radius={[3, 3, 0, 0]} />
+              <Line yAxisId="r" dataKey="recovery" name="Erholung %" stroke={colors.recGreen} strokeWidth={2} dot={{ r: 1.5, fill: colors.recGreen }} />
             </ComposedChart>
           </ResponsiveContainer>
         </ChartBox>

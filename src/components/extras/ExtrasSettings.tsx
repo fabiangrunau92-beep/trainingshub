@@ -129,7 +129,7 @@ export function Wardrobe() {
   return (
     <div className="px-3.5 py-3">
       <p className="mb-2 text-[11.5px] text-label">Neue Teile mit jeder höheren Stufe in einem Bereich. Deine beste Stufe: {top + 1} von 12.</p>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2">
         {items.map((e) => {
           const need = e ? EXTRA_TIER[e] : 0
           const open = top >= need
@@ -144,7 +144,7 @@ export function Wardrobe() {
               aria-pressed={on}
             >
               <LumoFace size={48} outfit="headband" extra={e ?? 'none'} />
-              <span className="mt-0.5 w-full truncate text-center text-[11px] leading-tight">{EXTRA_LABEL[e ?? 'none']}</span>
+              <span className="mt-0.5 w-full text-center text-[11px] leading-tight break-words hyphens-auto">{EXTRA_LABEL[e ?? 'none']}</span>
               {!open && (
                 <span className="absolute top-1 right-1 flex items-center gap-0.5 text-[10px] text-label">
                   <Lock size={10} /> {need + 1}

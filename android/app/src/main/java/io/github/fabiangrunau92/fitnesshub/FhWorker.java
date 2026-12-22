@@ -12,7 +12,9 @@ import android.util.Base64;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.NetworkType;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.Worker;
@@ -52,7 +54,9 @@ public class FhWorker extends Worker {
             wm.cancelUniqueWork("fh-bg");
             return;
         }
-        PeriodicWorkRequest r = new PeriodicWorkRequest.Builder(FhWorker.class, 30, TimeUnit.MINUTES).build();
+        // akkusparend: nur mit Netz und nicht bei niedrigem Akku; Android bündelt die Läufe
+        Constraints cs = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build();
+        PeriodicWorkRequest r = new PeriodicWorkRequest.Builder(FhWorker.class, 30, TimeUnit.MINUTES, 10, TimeUnit.MINUTES).setConstraints(cs).build();
         wm.enqueueUniquePeriodicWork("fh-bg", ExistingPeriodicWorkPolicy.UPDATE, r);
     }
 
@@ -65,6 +69,7 @@ public class FhWorker extends Worker {
         if (cfgS == null) return Result.success();
         try {
             JSONObject cfg = new JSONObject(cfgS);
+            snapshot(sp, cfg);
             JSONArray rules = cfg.optJSONArray("rules");
             if (rules == null) return Result.success();
             String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
@@ -89,6 +94,68 @@ public class FhWorker extends Worker {
             return Result.success();
         }
         return Result.success();
+    }
+
+    /**
+     * Daten der letzten 3 Tage holen und für die App ablegen (bg_snap), damit sie beim Öffnen
+     * sofort aktuell ist. Nachts nie; morgens alle 30 min, solange der Schlaf von heute fehlt; sonst stündlich.
+     */
+    private void snapshot(SharedPreferences sp, JSONObject cfg) {
+        if (!cfg.optBoolean("snap", false)) return;
+        Calendar cal = Calendar.getInstance();
+        int hour = cal.get(Calendar.HOUR_OF_DAY);
+        if (hour < 5) return;
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        String today = f.format(cal.getTime());
+        long last = sp.getLong("bg_snap_at", 0);
+        boolean sleepMissing = !today.equals(sp.getString("bg_sleep_day", ""));
+        long gap = System.currentTimeMillis() - last;
+        if (gap < 25 * 60000L) return;
+        if (!(sleepMissing && hour < 13) && gap < 55 * 60000L) return;
+        cal.add(Calendar.DAY_OF_YEAR, -2);
+        String q = "oldest=" + f.format(cal.getTime()) + "&newest=" + today;
+        String auth = cfg.optString("auth");
+        String ath = cfg.optString("athlete", "0");
+        String w = fetchRaw(auth, ath, "wellness?" + q);
+        String a = fetchRaw(auth, ath, "activities?" + q);
+        if (w == null || a == null) return;
+        try {
+            JSONArray wa = new JSONArray(w);
+            for (int k = 0; k < wa.length(); k++) {
+                JSONObject o = wa.getJSONObject(k);
+                if (today.equals(o.optString("id")) && !o.isNull("sleepSecs") && o.has("sleepSecs")) sp.edit().putString("bg_sleep_day", today).apply();
+            }
+            JSONObject snap = new JSONObject();
+            snap.put("at", System.currentTimeMillis());
+            snap.put("wellness", wa);
+            snap.put("activities", new JSONArray(a));
+            sp.edit().putString("bg_snap", snap.toString()).putLong("bg_snap_at", System.currentTimeMillis()).apply();
+        } catch (Exception e) {
+            // ungültige Antwort: beim nächsten Lauf erneut
+        }
+    }
+
+    private String fetchRaw(String auth, String athlete, String path) {
+        HttpURLConnection con = null;
+        try {
+            URL u = new URL("https://intervals.icu/api/v1/athlete/" + athlete + "/" + path);
+            con = (HttpURLConnection) u.openConnection();
+            con.setConnectTimeout(15000);
+            con.setReadTimeout(20000);
+            con.setRequestProperty("Authorization", "Basic " + auth);
+            con.setRequestProperty("Accept", "application/json");
+            if (con.getResponseCode() != 200) return null;
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream()))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (con != null) con.disconnect();
+        }
     }
 
     private JSONObject fetch(String auth, String athlete, String path) {

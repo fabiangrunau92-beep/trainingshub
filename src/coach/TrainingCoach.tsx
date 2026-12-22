@@ -12,7 +12,7 @@ import { de1, hm, typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
-import { compareActivity } from '../utils/actCompare'
+import { workoutStory } from '../utils/workoutStory'
 import { activityLoad, addDaysIso, strainFromLoad } from '../utils/biometricsEngine'
 import { LEVEL_TONE } from './judge'
 import { TONE_COLOR } from './RowTile'
@@ -99,8 +99,8 @@ export function TrainingFeed({ n = 8 }: { n?: number }) {
         <ul className="-mx-2 divide-y divide-line">
           {list.map((a) => {
             const load = activityLoad(a)
-            const cmp = compareActivity(a, all ?? [])
-            const tone = cmp.items.some((i) => i.good === true) ? colors.recGreen : cmp.items.some((i) => i.good === false) ? colors.recRed : colors.label
+            const st = workoutStory(a, all ?? [])
+            const tone = st?.tone === 'good' ? colors.recGreen : st?.tone === 'warn' ? colors.recYellow : colors.label
             return (
               <li key={a.id}>
                 <button type="button" onClick={() => (tick(), openWorkout(a.id))} className="flex w-full items-center gap-3 px-2 py-2.5 text-left active:bg-line/60">
@@ -109,11 +109,11 @@ export function TrainingFeed({ n = 8 }: { n?: number }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-semibold">{a.name || typeDe(a.type)}</span>
-                    <span className="block truncate text-xs text-label">
+                    <span className="block text-xs leading-snug text-label">
                       {dayLabel(a.date, today)} · {typeDe(a.type)} · {hm(a.durationSec)} h{a.distanceM ? ` · ${de1(a.distanceM / 1000)} km` : ''}
                       {a.hrIssue ? ' · Puls unplausibel ⚠' : ''}
                     </span>
-                    {cmp.headline && <span className="mt-0.5 block text-xs leading-snug" style={{ color: tone }}>{cmp.headline}</span>}
+                    {st && <span className="mt-0.5 block text-xs leading-snug" style={{ color: tone === colors.label ? undefined : tone }}>{st.title}</span>}
                   </span>
                   <ChevronRight size={16} className="shrink-0 text-label" />
                 </button>

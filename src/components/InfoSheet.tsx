@@ -73,7 +73,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         ],
         text: [
           'Schlafleistung = geschlafene Zeit geteilt durch deinen Bedarf, höchstens 100 %.',
-          'Der Bedarf startet bei 8 Stunden. Je anstrengender der Vortag war, desto mehr kommt dazu (0,05 h pro Strain-Punkt), ebenso ein Teil der Schlafschuld der letzten 3 Nächte. Maximal 10 Stunden.',
+          'Der Bedarf startet bei 8 Stunden. Je anstrengender der Vortag war, desto mehr kommt dazu (0,05 h pro Tageslast-Punkt), ebenso ein Teil der Schlafschuld der letzten 3 Nächte. Maximal 10 Stunden.',
           'Ab 85 % zählt die Nacht als ausreichend.',
         ],
         tab: 'sleep',
@@ -82,7 +82,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
       return {
         source: 'B',
         quality: m?.quality.strain,
-        title: 'Belastung (Strain)',
+        title: 'Tageslast',
         art: <FlameScene />,
         value: m ? de1(m.strain) : '–',
         unit: '/ 21',
@@ -92,7 +92,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['Skala', '0 leicht · 10 mittel · 14+ hart · 18+ sehr hart'],
         ],
         text: [
-          'Strain fasst die Herz-Kreislauf-Belastung des Tages auf einer Skala von 0 bis 21 zusammen. Die Skala ist logarithmisch: je höher du schon bist, desto mehr Training braucht der nächste Punkt.',
+          'Die Tageslast sagt, wie stark dein Herz-Kreislauf heute gefordert war, egal durch welchen Sport: 0 ist ein Ruhetag, um 10 eine lockere Stunde, ab 14 eine harte Einheit, ab 18 sehr hart. Die Skala geht bis 21. Die Skala ist logarithmisch: je höher du schon bist, desto mehr Training braucht der nächste Punkt.',
           'Berechnung: 6,2 × ln(1 + Last ÷ 22). Die Last kommt aus Intervals.icu, sonst aus der Zeit in den Herzfrequenz-Zonen.',
           'Das Ziel richtet sich nach deiner Erholung: grün 14–18, gelb 8–13,9, rot unter 8.',
         ],
@@ -188,7 +188,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['Abzug wache Stunden', b?.energyParts ? `− ${Math.round(-b.energyParts.awake)} %` : '–'],
         ],
         text: [
-          'Der Akku startet morgens mit deiner Erholung. Jeder Strain-Punkt zieht 2,5 % ab, jede wache Stunde 1,2 %. Für vergangene Tage siehst du den Stand am Abend.',
+          'Der Akku startet morgens mit deiner Erholung. Jeder Tageslast-Punkt zieht 2,5 % ab, jede wache Stunde 1,2 %. Für vergangene Tage siehst du den Stand am Abend.',
         ],
       }
     case 'weight':
@@ -215,7 +215,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
               ['Echtes Alter', `${b.fitAge.age} Jahre`],
               ['VO2max', `${de1(b.vo2.best ?? 0)} ml/kg/min (${b.vo2.list.some((e) => e.key === 'watch') ? 'gemessen' : 'geschätzt'})`],
               ['Schnitt für dein Alter', `${de1(b.fitAge.norm)} ml/kg/min`],
-              ['Perzentil', `${b.fitAge.percentile}.`],
+              ['Im Vergleich', `besser als ${b.fitAge.percentile} % deiner Altersgruppe`],
               ...b.vo2.list.map((e) => [e.name, `${de1(e.value)} · ${e.formula}`] as [string, string]),
             ]
           : [['Es fehlt', b?.missing.join(', ') || 'Daten']],

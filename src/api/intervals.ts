@@ -204,6 +204,23 @@ export function dedupeActivities(list: Activity[]): Activity[] {
 }
 
 /**
+ * Im Hintergrund (nativer WorkManager) geholte Rohdaten der letzten Tage in den Cache einfügen.
+ * Tage im Ausschnitt ersetzen den Cache; ältere bleiben.
+ */
+export function mergeSnap(prev: IntervalsData, rawW: unknown, rawA: unknown, at: number): IntervalsData {
+  const nw = (Array.isArray(rawW) ? rawW : []).map(toWellness).filter((x): x is WellnessDay => x != null)
+  const na = (Array.isArray(rawA) ? rawA : []).map(toActivity).filter((x): x is Activity => x != null)
+  if (!nw.length && !na.length) return prev
+  const from = [...nw.map((x) => x.date), ...na.map((x) => x.date)].sort()[0]
+  return {
+    ...prev,
+    wellness: [...prev.wellness.filter((x) => x.date < from || !nw.some((y) => y.date === x.date)), ...nw].sort((x, y) => x.date.localeCompare(y.date)),
+    activities: dedupeActivities([...prev.activities.filter((x) => x.date < from), ...na]),
+    fetchedAt: Math.max(prev.fetchedAt, at),
+  }
+}
+
+/**
  * Komplette Historie laden. Mit `prev` (Cache) nur die letzten REHISTORY_START Tage holen und
  * einfügen; einmal täglich Komplettabruf.
  */

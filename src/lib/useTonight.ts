@@ -3,7 +3,7 @@ import { isoDay } from '../api/intervals'
 import { useDayMetrics, useIntervals } from '../api/queries'
 import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
-import { addDaysIso, sleepDebtH, sleepNeed } from '../utils/biometricsEngine'
+import { addDaysIso, SLEEP_BASE_H, sleepDebtH, sleepNeed } from '../utils/biometricsEngine'
 import { sleepBank } from '../utils/sleepBank'
 import { bedtime } from '../utils/sleepPlan'
 
@@ -21,7 +21,8 @@ export function useTonight() {
     if (!data || !m) return null
     const tomorrow = addDaysIso(day, 1)
     const need = sleepNeed(m.strain, sleepDebtH(data.wellness, tomorrow))
-    const bank = sleepBank(data.wellness, data.activities, day, 14, goalH ?? 8)
+    // eine Quelle für Schlafkonto-Tab, Lumo und Verbessern-Karte
+    const bank = sleepBank(data.wellness, data.activities, day, 7, goalH ?? SLEEP_BASE_H)
     const wd = new Date(tomorrow + 'T12:00:00Z').getUTCDay()
     // Ziel aus den Einstellungen hat Vorrang, sonst berechneter Bedarf
     const targetH = goalH ?? need.totalH

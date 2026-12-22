@@ -180,7 +180,7 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
         <div className="mt-3 border-t border-line pt-2">
           <div className="flex justify-between text-xs">
             <span className="text-label">Letzter Wert im Zeitraum</span>
-            <span className="num">{def.better === 'down' ? 100 - pct : pct}. Perzentil</span>
+            <span className="num">besser als {def.better === 'down' ? 100 - pct : pct} % der Tage</span>
           </div>
           <div className="relative mt-1.5 h-1.5 rounded bg-gradient-to-r from-[#E86FA8] via-[#E3B05F] to-[#4CC38A]">
             <div className="absolute -top-1 h-3.5 w-1 rounded bg-text" style={{ left: `calc(${def.better === 'down' ? 100 - pct : pct}% - 2px)` }} />
@@ -344,6 +344,9 @@ function AnalysisBody({ id }: { id: MetricId }) {
     openAnalysis(null)
     openWorkout(acts[0].id)
   }
+  // beginnen die Werte erst innerhalb des Zeitraums, bringen längere Zeiträume nichts Neues
+  const firstIdx = rows.findIndex((r) => def.get(r) != null)
+  const ranges = [{ v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }].filter((o) => firstIdx <= 0 || range < 0 || (o.v > 0 && o.v <= range))
   const f = (v: number) => `${def.fmt(v)}${def.unit ? ' ' + def.unit : ''}`
   const wd = a?.weekday.map((v, i) => ({ d: WD[i], v })) ?? []
   return (
@@ -351,7 +354,7 @@ function AnalysisBody({ id }: { id: MetricId }) {
       <CoachTop id={id} />
       <div className="flex items-center justify-between">
         <span className="rounded border border-line px-2 py-0.5 text-xs text-label">{def.src}</span>
-        <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }]} />
+        <Segmented label="Zeitraum" value={range} onChange={setRange} options={ranges} />
       </div>
       <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r), band: a ? ([a.mean - a.sd, a.mean + a.sd] as [number, number]) : null }))} color={def.color} unit={def.unit} height={170} onPick={pickDay} />
       <p className="-mt-1 text-[11px] text-label">Tippe auf einen Tag in der Kurve, um das Training dieses Tages zu öffnen.</p>

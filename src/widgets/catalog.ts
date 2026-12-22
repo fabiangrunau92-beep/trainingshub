@@ -145,8 +145,8 @@ export const KINDS: Kind[] = [
       bar: d.acwr ? { p: Math.min(1, d.acwr.ratio / 2), color: ACWR_C[d.acwr.zone], marks: [0.4, 0.65, 0.75], left: 'locker', right: 'zu viel' } : undefined,
       chart: { v: d.strain7, color: C.blue, kind: 'bars', labels: d.days, fmt: (n) => d1(n) },
       stats: [
-        { k: 'Strain heute', v: d.m ? d1(d.m.strain) : '–', color: C.blue },
-        { k: 'Strain 7 Tage', v: d1(d.strain7.reduce((a, b) => a + b, 0)), color: C.cyan },
+        { k: 'Tageslast heute', v: d.m ? d1(d.m.strain) : '–', color: C.blue },
+        { k: 'Tageslast 7 Tage', v: d1(d.strain7.reduce((a, b) => a + b, 0)), color: C.cyan },
       ],
     }),
   },
@@ -193,7 +193,7 @@ export const KINDS: Kind[] = [
         return top + (d.week.active >= 6 ? 'Viel Training, ein Ruhetag tut gut.' : d.week.active <= 2 ? 'Ruhige Woche bisher.' : 'Gute Mischung aus Last und Pause.')
       })(),
       stats: [
-        { k: 'Strain gesamt', v: d1(d.week.strain), color: C.blue },
+        { k: 'Tageslast gesamt', v: d1(d.week.strain), color: C.blue },
         { k: 'Ø Erholung', v: d.week.rec != null ? `${Math.round(d.week.rec)} %` : '–', color: recCol(d.week.rec) },
         { k: 'Ø Schlaf', v: `${hm(d.week.sleepH)} h`, color: C.sleep },
         { k: 'Fitness', v: d.points ? d1(d.points.points) : '–', color: C.cyan },
@@ -210,7 +210,7 @@ export const KINDS: Kind[] = [
       stats: [
         { k: 'Erholung', v: d.m?.recovery != null ? `${Math.round(d.m.recovery)} %` : '–', color: recCol(d.m?.recovery ?? null), p: d.m?.recovery != null ? d.m.recovery / 100 : undefined },
         { k: 'Schlaf', v: sleepH(d) != null ? `${hm(sleepH(d))} h` : '–', color: C.sleep, p: d.m?.sleepPct != null ? d.m.sleepPct / 100 : undefined },
-        { k: 'Strain', v: d.m ? d1(d.m.strain) : '–', color: C.blue, p: d.m ? d.m.strain / 21 : undefined },
+        { k: 'Tageslast', v: d.m ? d1(d.m.strain) : '–', color: C.blue, p: d.m ? d.m.strain / 21 : undefined },
         { k: 'HRV', v: d.m?.hrv != null ? `${r0(d.m.hrv)} ms` : '–', color: hrvT(d)?.color ?? C.green },
         { k: 'Ampel', v: d.acwr ? ACWR_T[d.acwr.zone] : '–', color: d.acwr ? ACWR_C[d.acwr.zone] : undefined },
         { k: 'Ins Bett', v: d.bed?.bed ?? '–', color: C.violet },
@@ -239,8 +239,8 @@ export const KINDS: Kind[] = [
     },
   },
   {
-    id: 'strain', title: 'Strain', group: 'Training', sizes: ['small', 'medium'],
-    build: (d) => ({ accent: C.blue, label: 'Strain', time: d.time, big: d.m ? d1(d.m.strain) : '–', unit: 'von 21', insight: `7 Tage zusammen ${d1(d.strain7.reduce((a, b) => a + b, 0))}`, chart: { v: d.strain7, color: C.blue, kind: 'bars', labels: d.days, fmt: (n) => d1(n) } }),
+    id: 'strain', title: 'Tageslast', group: 'Training', sizes: ['small', 'medium'],
+    build: (d) => ({ accent: C.blue, label: 'Tageslast', time: d.time, big: d.m ? d1(d.m.strain) : '–', unit: 'von 21', insight: `7 Tage zusammen ${d1(d.strain7.reduce((a, b) => a + b, 0))}`, chart: { v: d.strain7, color: C.blue, kind: 'bars', labels: d.days, fmt: (n) => d1(n) } }),
   },
   {
     id: 'energy', title: 'Energie-Akku', group: 'Körper', sizes: ['small', 'medium'],

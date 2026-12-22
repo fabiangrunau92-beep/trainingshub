@@ -224,7 +224,7 @@ function Week() {
   const sleep = avg(week.map((d) => d.sleepSecs))
   const items: [string, string, string][] = [
     ['Ø Erholung', rec != null ? `${Math.round(rec)} %` : '–', rec != null ? recoveryColor(rec) : colors.label],
-    ['Σ Strain', de1(week.reduce((a, d) => a + d.strain, 0)), colors.strain],
+    ['Σ Tageslast', de1(week.reduce((a, d) => a + d.strain, 0)), colors.strain],
     ['Ø Schlaf', sleep != null ? `${hm(sleep)} h` : '–', colors.sleep],
     ['Aktive Tage', `${week.filter((d) => d.strain > 0).length}/${week.length}`, colors.text],
   ]
@@ -342,7 +342,7 @@ function StrainChart() {
           </div>
         ))}
       </div>
-      <p className="mt-1 text-[11px] text-label">Balken = Strain · Punkt = Erholung</p>
+      <p className="mt-1 text-[11px] text-label">Balken = Tageslast · Punkt = Erholung</p>
     </Card>
   )
 }
@@ -488,7 +488,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   insights: { title: 'Hinweise', desc: 'Zusammenhänge aus HRV, Schlaf, Last', sizes: ['full', 'half'], Comp: () => <InsightsCard empty /> },
   verse: { title: 'Tagesvers', desc: 'Bibelvers passend zum Tag', sizes: ['full', 'half'], Comp: VerseTile },
   tip: { title: 'Tagestipp', desc: 'Empfehlung aus Erholung und Schlaf', sizes: ['full', 'half'], Comp: Tip },
-  week: { title: 'Wochenbilanz', desc: 'Ø Erholung, Σ Strain, Schlaf', sizes: ['full', 'half'], Comp: Week },
+  week: { title: 'Wochenbilanz', desc: 'Ø Erholung, Σ Tageslast, Schlaf', sizes: ['full', 'half'], Comp: Week },
   energy: { title: 'Energie-Akku', desc: 'geschätzte Energie über den Tag', sizes: ['half', 'full'], Comp: Energy },
   points: { title: 'Fitnesspunkte', desc: 'sammeln und verlieren', sizes: ['half', 'full'], Comp: Points },
   fitAge: { title: 'Fitness-Alter', desc: 'biologisches Alter und Tempo', sizes: ['half', 'full'], Comp: FitAge },
@@ -503,7 +503,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   hc: { title: 'Vom Handy', desc: 'Sauerstoff, Atmung, Puls aus Health Connect', sizes: ['full'], Comp: HcCard },
   form: { title: 'Form (TSB)', desc: 'frisch oder müde', sizes: ['half', 'full'], Comp: Form },
   strainChart: { title: '7-Tage-Diagramm', desc: 'Belastung und Erholung', sizes: ['full'], Comp: StrainChart },
-  goal: { title: 'Tagesziel Belastung', desc: 'Fortschritt zum Ziel-Strain', sizes: ['full', 'half'], Comp: Goal },
+  goal: { title: 'Ziel-Tageslast', desc: 'Fortschritt zur Ziel-Tageslast', sizes: ['full', 'half'], Comp: Goal },
   journal: { title: 'Journal', desc: 'heutiger Eintrag', sizes: ['half', 'full'], Comp: Journal },
   habits: { title: 'Einflüsse', desc: 'Journal-Analyse', sizes: ['full'], Comp: Habits },
   blessing: { title: 'Morgen-/Abendsegen', desc: 'Luthers Segen zur Tageszeit', sizes: ['full', 'half'], Comp: BlessingTile },

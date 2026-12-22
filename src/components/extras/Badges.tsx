@@ -69,9 +69,8 @@ export function useBadges(id: HeroKey): B[] {
       else if (t && t.bank.balanceH >= 0) out.push({ t: 'Schlafkonto im Plus', tone: 'good' })
     }
     if (id === 'strain' || id === 'age') {
-      if (a?.zone === 'danger') out.push({ t: 'Ampel rot', tone: 'bad' })
-      else if (a?.zone === 'high') out.push({ t: 'Last steigt flott', tone: 'warn' })
-      else if (a?.zone === 'low') out.push({ t: 'Unterfordert', tone: 'info' })
+      // rot/gelb zeigt die Ampel im Seitenkopf schon – kein doppelter Hinweis
+      if (a?.zone === 'low') out.push({ t: 'Unterfordert', tone: 'info' })
       let on = 0
       for (let i = rows.length - 1; i >= 0 && rows[i].load > 0; i--) on++
       let off = 0

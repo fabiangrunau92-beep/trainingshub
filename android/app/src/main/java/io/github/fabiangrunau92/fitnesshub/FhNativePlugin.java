@@ -151,6 +151,15 @@ public class FhNativePlugin extends Plugin {
         call.resolve();
     }
 
+    /** Im Hintergrund geholte Daten (FhWorker.snapshot) an die App geben */
+    @PluginMethod
+    public void bgSnap(PluginCall call) {
+        SharedPreferences sp = getContext().getSharedPreferences(FhWorker.PREFS, Context.MODE_PRIVATE);
+        JSObject r = new JSObject();
+        r.put("snap", sp.getString("bg_snap", null));
+        call.resolve(r);
+    }
+
     /** Sofort-Benachrichtigung aus der Web-Schicht (z. B. Rang-Aufstieg) */
     @PluginMethod
     public void notifyNow(PluginCall call) {

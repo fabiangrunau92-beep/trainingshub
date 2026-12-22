@@ -35,7 +35,7 @@ function Kpi({ k, v, prev, unit = '' }: { k: string; v: number | null; prev?: nu
   const delta = v != null && prev != null && prev > 0 ? (v - prev) / prev : null
   return (
     <div className="rounded-xl border border-line px-2 py-2">
-      <p className="text-[11px] text-label">{k}</p>
+      <p className="text-[11px] leading-tight break-words hyphens-auto text-label">{k}</p>
       <p className="num text-base">
         {v != null ? d1(v) : '–'}
         <span className="ml-0.5 text-[11px] text-label">{unit}</span>
@@ -75,9 +75,9 @@ export function SportView({ sport }: { sport: SportId }) {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-3 gap-2">
-        <Kpi k="Einheiten/Woche" v={s.perWeek.n} prev={s.prevWeek.n} />
-        <Kpi k="Stunden/Woche" v={s.perWeek.h} prev={s.prevWeek.h} unit="h" />
-        {sport === 'strength' ? <Kpi k="Gesamt" v={s.total} /> : <Kpi k="km/Woche" v={s.perWeek.km} prev={s.prevWeek.km} unit="km" />}
+        <Kpi k="Einheiten" v={s.perWeek.n} prev={s.prevWeek.n} />
+        <Kpi k="Stunden" v={s.perWeek.h} prev={s.prevWeek.h} unit="h" />
+        {sport === 'strength' ? <Kpi k="Gesamt" v={s.total} /> : <Kpi k="Kilometer" v={s.perWeek.km} prev={s.prevWeek.km} unit="km" />}
         {sport === 'ride' && (
           <>
             <Kpi k="eFTP" v={b?.eftp ?? null} unit="W" />
@@ -89,6 +89,7 @@ export function SportView({ sport }: { sport: SportId }) {
         {sport !== 'strength' && s.decoupling != null && <Kpi k="Entkopplung" v={s.decoupling} unit="%" />}
         {sport !== 'strength' && s.cadence != null && <Kpi k={sport === 'ride' ? 'Ø Trittfrequenz' : 'Ø Schrittfrequenz'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : 'spm'} />}
       </div>
+      <p className="-mt-1 text-[11px] text-label">Einheiten, Stunden und Kilometer: Schnitt pro Woche der letzten 4 Wochen, Prozent im Vergleich zu den 4 Wochen davor.</p>
       <Card title="Trainerschaf">
         <div className="space-y-2.5">
           {coach.map(({ k, j }) =>
@@ -156,7 +157,7 @@ function StepsView() {
       <div className="grid grid-cols-3 gap-2">
         <Kpi k="Ø 30 Tage" v={a?.mean ?? null} />
         <Kpi k="Ziel erreicht" v={hit != null ? hit * 100 : null} unit="%" />
-        <Kpi k="Trend/Woche" v={a?.slopeWeek ?? null} />
+        <Kpi k="Trend pro Woche" v={a?.slopeWeek ?? null} />
       </div>
       <AdviceList list={advice} />
       <Card title="Nach Wochentag">
@@ -183,7 +184,7 @@ export function Fitness() {
   const subs: Sub[] = ['points', 'goals', 'records', 'age', 'steps', ...(has('strength') ? (['strength'] as Sub[]) : [])]
   return (
     <div className="space-y-3">
-      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5" data-noswipe role="tablist" aria-label="Bereich">
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Bereich">
         {subs.map((s) => (
           <button
             key={s}

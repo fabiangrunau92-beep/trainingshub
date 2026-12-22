@@ -36,7 +36,10 @@ export interface LumoLine {
 
 const f1 = (v: number) => v.toFixed(1).replace('.', ',')
 const pick = <T,>(l: T[], seed: number) => l[((seed % l.length) + l.length) % l.length]
-const hm = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
+const hm = (h: number) => {
+  const m = Math.round(h * 60)
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
+}
 
 /** Lage → Themen + Stimmung + Analyse-Sätze (mehrere Varianten je Lage) */
 function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood; lines: string[] } {
@@ -50,9 +53,9 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
       if (diff >= -0.25) L.push(`Letzte Nacht ${hm(f.sleepH)} h – Ziel erreicht. So sieht Erholung aus, die man messen kann.`, `${hm(f.sleepH)} h Schlaf. Dein Körper hatte Zeit für Reparatur und Speicher auffüllen.`)
       else L.push(`Letzte Nacht ${hm(f.sleepH)} h, also ${hm(-diff)} h unter deinem Ziel. Heute 30 min früher ins Bett gleicht das spürbar aus.`, `Dir fehlten ${hm(-diff)} h zum Ziel. Schon eine halbe Stunde mehr verbessert Reaktionszeit und Stimmung messbar.`)
     }
-    if (debt >= 3) L.push(`Dein Schlafkonto steht bei −${hm(debt)} h. Schulden über mehrere Nächte bremsen HRV und Leistung – lieber zwei frühe Abende als ein langer Samstag.`)
-    else if (debt >= 1) L.push(`Kleines Minus im Schlafkonto (−${hm(debt)} h). Zwei Abende je 30 min früher – und es ist weg.`)
-    else L.push('Dein Schlafkonto ist ausgeglichen. Regelmäßige Zeiten halten es so – die innere Uhr liebt Routine.')
+    if (debt >= 3) L.push(`Dein Schlafkonto der letzten 7 Nächte steht bei −${hm(debt)} h. Schulden über mehrere Nächte bremsen HRV und Leistung – lieber zwei frühe Abende als ein langer Samstag.`)
+    else if (debt >= 1) L.push(`Kleines Minus im Schlafkonto der letzten 7 Nächte (−${hm(debt)} h). Zwei Abende je 30 min früher – und es ist weg.`)
+    else L.push('Dein Schlafkonto der letzten 7 Nächte ist ausgeglichen. Regelmäßige Zeiten halten es so – die innere Uhr liebt Routine.')
     return { themes: debt >= 2 ? ['night', 'rest', 'discipline'] : ['night', 'thanks', 'rest'], mood: night ? 'sleepy' : debt >= 2 ? 'tired' : 'calm', lines: L }
   }
   if (ctx === 'league' || ctx === 'fitness' || (ctx === 'home' && f.league && f.league.zone !== 'mid')) {
