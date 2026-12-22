@@ -8,12 +8,19 @@ import { LumoFace } from './components/lumo/LumoFace'
 import { BODY_NAMES } from './store/lumoStore'
 import { persistMaxAge, persister, queryClient } from './api/queries'
 import './index.css'
+import { ErrorBoundary } from './components/ErrorBoundary'
+
+// Fehler außerhalb von React sichtbar machen (landen in logcat als Capacitor/Console)
+window.addEventListener('error', (e) => console.error('FH-ERROR', e.message, e.filename, e.lineno))
+window.addEventListener('unhandledrejection', (e) => console.error('FH-REJECT', String((e.reason as Error)?.stack ?? e.reason)))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <ErrorBoundary>
     <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: persistMaxAge }}>
       {location.search.includes('wall') ? <WidgetWall /> : location.search.includes('lumos') ? <div className="grid grid-cols-6 gap-2 bg-bg p-4">{BODY_NAMES.map((n, i) => <div key={n} className="flex flex-col items-center gap-1"><LumoFace size={140} stage={i} lively={false} /><span className="text-center text-sm text-text">{i + 1}. {n}</span></div>)}</div> : <App />}
     </PersistQueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>,
 )
 

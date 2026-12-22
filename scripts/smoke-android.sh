@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Starttest im Emulator: installieren, starten, Testschlüssel per Deep Link, alle Reiter antippen,
+# danach Absturz (FATAL), JS-Fehler (FH-CRASH/FH-ERROR/Uncaught) und Bildschirminhalt prüfen.
+set -u
+APK="$1"; PKG=io.github.fabiangrunau92.fitnesshub
+mkdir -p smoke
+adb wait-for-device
+adb install -r "$APK" || { echo "Installation fehlgeschlagen"; exit 1; }
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity
+sleep 25
+adb exec-out screencap -p > smoke/1-start.png
+adb shell am start -W -a android.intent.action.VIEW -d "fitnesshub://setup/smoketest-key" $PKG
+sleep 20
+adb exec-out screencap -p > smoke/2-key.png
+# Reiter unten antippen (Bildschirm 1080 breit, Leiste ganz unten)
+read W H < <(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1 \2/')
+for i in 0 1 2 3 4; do
+  adb shell input tap $(( W * (2 * i + 1) / 10 )) $(( H - H / 22 ))
+  sleep 6
+  adb exec-out screencap -p > smoke/3-tab$i.png
+done
+# Hintergrund und zurück (Rückkehr-Abruf)
+adb shell input keyevent KEYCODE_HOME; sleep 4
+adb shell am start -W -n $PKG/.MainActivity; sleep 10
+adb exec-out screencap -p > smoke/4-resume.png
+adb logcat -d > smoke/logcat.txt
+grep -E "Capacitor/Console|chromium" smoke/logcat.txt > smoke/console.txt || true
+fail=0
+if ! adb shell pidof $PKG >/dev/null; then echo "App läuft nicht mehr"; fail=1; fi
+if grep -E "FATAL EXCEPTION|AndroidRuntime: (java|Caused)" smoke/logcat.txt; then echo "Nativer Absturz"; fail=1; fi
+if grep -E "FH-CRASH|FH-ERROR|FH-REJECT|Uncaught" smoke/logcat.txt | grep -v "smoketest" ; then echo "JS-Fehler"; fail=1; fi
+# schwarzer Bildschirm? (PNG fast nur eine Farbe → sehr klein)
+for f in smoke/2-key.png smoke/4-resume.png; do
+  s=$(stat -c %s "$f"); echo "$f $s Bytes"
+  [ "$s" -lt 40000 ] && { echo "Bildschirm leer: $f"; fail=1; }
+done
+exit $fail

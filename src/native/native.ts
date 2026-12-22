@@ -65,6 +65,8 @@ export function route(url: string) {
   if (host === 'widget') go(widgetTarget(arg))
   else if (host === 'tile') go(new Date().getHours() < 14 ? 'morning' : 'sleep')
   else if (host === 'tab' || host === 'open') go(arg)
+  // nur für den automatischen Starttest: Schlüssel setzen, solange noch keiner hinterlegt ist
+  else if (host === 'setup' && arg && !useSettings.getState().apiKey) useSettings.getState().setApiKey(decodeURIComponent(arg))
 }
 
 /** Geteilter Inhalt: Text → Journal-Notiz vorschlagen; Dateien → Hinweis (Import folgt per Update) */
