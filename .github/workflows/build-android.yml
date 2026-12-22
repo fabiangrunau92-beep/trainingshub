@@ -63,7 +63,10 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+      # eigener Kanal: der Live-Updater im Emulator findet kein Release und testet genau diesen Build
       - run: npm ci && npm run build && npx cap sync android
+        env:
+          GITHUB_REF_NAME: smoketest
       - name: Release-APK für x86_64
         working-directory: android
         env:
