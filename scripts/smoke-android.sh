@@ -29,7 +29,8 @@ grep -E "Capacitor/Console|chromium" smoke/logcat.txt > smoke/console.txt || tru
 fail=0
 if ! adb shell pidof $PKG >/dev/null; then echo "App läuft nicht mehr"; fail=1; fi
 if grep -E "FATAL EXCEPTION|AndroidRuntime: (java|Caused)" smoke/logcat.txt; then echo "Nativer Absturz"; fail=1; fi
-if grep -E "FH-CRASH|FH-ERROR|FH-REJECT|Uncaught" smoke/logcat.txt | grep -v "smoketest" ; then echo "JS-Fehler"; fail=1; fi
+echo "--- Konsole der App (Ausschnitt) ---"; grep -E "Capacitor/Console" smoke/logcat.txt | tail -40
+if grep -E "FH-CRASH|FH-ERROR|FH-REJECT" smoke/logcat.txt || grep -E "Capacitor/Console.*Uncaught" smoke/logcat.txt; then echo "JS-Fehler"; fail=1; fi
 # schwarzer Bildschirm? (PNG fast nur eine Farbe → sehr klein)
 for f in smoke/2-key.png smoke/4-resume.png; do
   s=$(stat -c %s "$f"); echo "$f $s Bytes"
