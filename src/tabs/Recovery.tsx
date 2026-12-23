@@ -1,6 +1,7 @@
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { HcCard } from '../components/extras/HcCard'
+import { LearnCard } from '../components/extras/LearnCard'
 import { Sections } from '../components/Sections'
 import { LeagueCard } from '../components/League'
 import { LumoCard } from '../components/lumo/LumoCard'
@@ -67,6 +68,7 @@ function RecoveryDay() {
       </Card>
           ) },
           { id: 'factors', title: 'Einflussfaktoren', node: <RecoveryFactors /> },
+          { id: 'learn', title: 'Lernt dich kennen', node: <LearnCard /> },
           { id: 'hc', title: 'Vom Handy', node: <HcCard /> },
           { id: 'readiness', title: 'Bereitschaft', node: <ReadinessCard /> },
           { id: 'patterns', title: 'Muster', node: <PatternsCard /> },

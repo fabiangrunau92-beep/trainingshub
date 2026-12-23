@@ -71,6 +71,7 @@ export function CaffeineTile() {
     const bedMin = t?.b.bedMin ?? 22 * 60 + 30
     let bed = d.getTime() + bedMin * 60000
     if (bed < now - 3 * 3600000) bed += 86400000
+    if (t?.bedAt) bed = t.bedAt
     return { level: caffeineAt(doses, now), atBed: caffeineAt(doses, bed), last: lastCoffeeBefore(bed, 80, doses), bed }
   }, [doses, now, t])
   const ok = r.atBed < CAF_SLEEP_MG

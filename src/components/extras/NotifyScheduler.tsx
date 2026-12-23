@@ -8,7 +8,7 @@ import { useExtras } from '../../store/extrasStore'
 import { useNotify } from '../../store/notifyStore'
 import { useSettings } from '../../store/settingsStore'
 import { CHALLENGES, evalChallenge } from '../../utils/challenges'
-import { bedtime, toClock, toMin } from '../../utils/sleepPlan'
+import { bedtime, toClock, toMin, usualWake } from '../../utils/sleepPlan'
 import { useAutoRest } from './hooks'
 
 const at = (base: Date, dayOffset: number, min: number) => {
@@ -94,10 +94,10 @@ export function NotifyScheduler() {
       const morning = n.on && n.kinds.morning
       // Abruf läuft immer (Daten für den nächsten Start), Hinweise nur wenn gewünscht
       void configureBackground(!!key, key, athlete, !morning ? [] : [
-        { id: 'morning', nid: 150, path: 'wellness/today', need: ['sleepSecs'], fromHour: 5, toHour: 11, once: 'day', channel: CH.morning, title: 'Guten Morgen', body: 'Schlaf {sleepSecs:hm} h · HRV {hrv} ms · Ruhepuls {restingHR} – tippe für deinen Morgen-Check.', url: 'fitnesshub://open/morning' },
-      ])
+        { id: 'morning', nid: 150, path: 'wellness/today', need: ['sleepSecs'], fromHour: 5, toHour: 13, once: 'day', channel: CH.morning, title: 'Guten Morgen', body: 'Schlaf {sleepSecs:hm} h · HRV {hrv} ms · Ruhepuls {restingHR} – tippe für deinen Morgen-Check.', url: 'fitnesshub://open/morning' },
+      ], usualWake(wake) + 45)
     }, 1500)
     return () => clearTimeout(id)
-  }, [plan, n.exact, n.on, n.kinds.morning, key, athlete])
+  }, [plan, n.exact, n.on, n.kinds.morning, key, athlete, wake])
   return null
 }

@@ -8,6 +8,8 @@ import { colors } from '../theme/tokens'
 import { toClock } from '../utils/sleepPlan'
 import { useHealth } from '../store/healthStore'
 import { Card } from './Card'
+import { useShifts } from '../store/shiftStore'
+import { KIND_LABEL, minOfDay, NAP_MIN, PREP_MIN } from '../utils/shifts'
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const norm = (m: number) => (m < 12 * 60 ? m + 1440 : m)
@@ -74,6 +76,8 @@ export function SleepPlanCard() {
   if (!t) return null
   const { b, wd } = t
   const debt = Math.max(0, -t.bank.balanceH)
+  const { night, next, known, today } = t.shift
+  if (night && today) return <NightCard t={t} />
   return (
     <Card title="Heute Nacht" action={<BedDouble size={14} className="text-label" aria-hidden />}>
       <div className="mb-3 grid grid-cols-3 gap-2 text-center">
@@ -91,6 +95,21 @@ export function SleepPlanCard() {
         </div>
       </div>
       <SleepTimeline />
+      {known && (
+        <p className="mt-3 text-[12.5px] leading-snug text-label">
+          {next && !b.free ? (
+            <>
+              {KIND_LABEL[next.kind]} {WD[wd]} ab <b className="num text-text">{toClock(minOfDay(next.start))}</b> laut Kalender – Aufstehen {PREP_MIN} min vorher.
+            </>
+          ) : next ? (
+            <>
+              {KIND_LABEL[next.kind]} {WD[wd]} erst ab <b className="num text-text">{toClock(minOfDay(next.start))}</b> – du kannst normal ausschlafen.
+            </>
+          ) : (
+            <>{WD[wd]} steht kein Dienst im Kalender – freier Morgen.</>
+          )}
+        </p>
+      )}
       <p className="mt-3 border-l-2 border-rec-green/60 pl-2.5 text-[13px] leading-snug">
         {debt >= 0.25 ? (
           <>
@@ -107,12 +126,42 @@ export function SleepPlanCard() {
   )
 }
 
+type Tonight = NonNullable<ReturnType<typeof useTonight>>
+/** Nachtdienst heute: Vorschlaf vorher, danach bald und dunkel schlafen */
+function NightCard({ t }: { t: Tonight }) {
+  const s = t.shift.today!
+  const n = t.shift.night!
+  return (
+    <Card title="Nachtdienst heute" action={<BedDouble size={14} className="text-label" aria-hidden />}>
+      <div className="mb-3 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-md bg-line/50 py-1.5">
+          <p className="text-[11px] text-label">Vorschlaf</p>
+          <p className="num text-2xl">{toClock(n.napMin)}</p>
+        </div>
+        <div className="rounded-md bg-rec-green/10 py-1.5">
+          <p className="text-[11px] text-label">Danach ins Bett</p>
+          <p className="num text-2xl text-rec-green">{toClock(n.bedMin)}</p>
+        </div>
+        <div className="rounded-md bg-line/50 py-1.5">
+          <p className="text-[11px] text-label">Schlafen bis</p>
+          <p className="num text-2xl">{toClock(n.wakeMin)}</p>
+        </div>
+      </div>
+      <p className="border-l-2 border-rec-green/60 pl-2.5 text-[13px] leading-snug">
+        Dienst {toClock(minOfDay(s.start))} bis {toClock(minOfDay(s.end))} laut Kalender. Vor dem Dienst bis zu {NAP_MIN} min hinlegen, das hält nachts wacher. Nach dem Dienst
+        direkt heim, Sonnenbrille auf dem Weg, Zimmer dunkel und kühl – dann {hm(n.needMin * 60)} h am Stück.
+      </p>
+    </Card>
+  )
+}
+
 /** Einstellungen: übliche Aufstehzeit und freie Tage (ersetzt Weckzeiten je Tag) */
 export function WakeSettings() {
   const wake = useSettings((s) => s.wake)
   const setAll = useSettings((s) => s.setWakeAll)
   const work = wake.find(Boolean) || '06:00'
   const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !wake[d])
+  const cal = useShifts((s) => s.granted && s.shifts.length > 0)
   const apply = (time: string, freeDays: number[]) => setAll([0, 1, 2, 3, 4, 5, 6].map((d) => (freeDays.includes(d) ? '' : time)))
   return (
     <div className="space-y-2 px-3.5 py-3">
@@ -123,6 +172,7 @@ export function WakeSettings() {
         </span>
         <input type="time" value={work} onChange={(e) => apply(e.target.value || '06:00', free)} className="num min-h-10 rounded-md border border-line bg-bg px-2 text-sm" aria-label="Normale Aufstehzeit" />
       </div>
+      {cal && <p className="text-[11.5px] leading-snug text-label">Deine Dienste aus dem Kalender haben Vorrang: Aufstehzeit und freie Tage richten sich danach.</p>}
       <p className="text-[13px] font-medium">Freie Tage <span className="text-[11.5px] font-normal text-label">· hier schlägt die App die Ausschlafzeit vor</span></p>
       <div className="flex flex-wrap gap-1">
         {[1, 2, 3, 4, 5, 6, 0].map((d) => (

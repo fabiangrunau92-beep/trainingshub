@@ -23,6 +23,7 @@ interface FhNativePlugin {
   openSettings(o: { what: 'battery' | 'notifications' | 'app' | 'exactAlarm' }): Promise<void>
   setBackground(o: { on: boolean; cfg?: string }): Promise<void>
   bgSnap(): Promise<{ snap: string | null }>
+  calendarEvents(o: { back?: number; ahead?: number; ask?: boolean }): Promise<{ granted: boolean; events: { title: string; begin: number; end: number; allDay?: boolean; cal?: string }[] }>
   notifyNow(o: { id?: number; channel?: string; title: string; body: string; url?: string }): Promise<void>
   info(): Promise<{ sdk: number; model: string; maker: string; nativeVersion: number }>
   addListener(e: 'shareReceived', fn: (s: SharePayload) => void): Promise<PluginListenerHandle>

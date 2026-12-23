@@ -11,6 +11,8 @@ import { colors } from '../../theme/tokens'
 import { monotony } from '../../utils/load'
 import { CAF_SLEEP_MG, caffeineAt, durability, heatPenaltyPct, heatHrBpm } from '../../utils/science'
 import { toClock } from '../../utils/sleepPlan'
+import { useShifts } from '../../store/shiftStore'
+import { afterNightStats, KIND_LABEL, minOfDay } from '../../utils/shifts'
 import type { HeroKey } from '../lumo/HeroScene'
 import { useAcwr } from './smartHooks'
 import { useIllnessFlag } from './Phase'
@@ -73,6 +75,7 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
   const ill = useIllnessFlag()
   const w = useNowWeather()
   const doses = useSmart((s) => s.caffeine)
+  const shifts = useShifts((s) => s.shifts)
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
   const [now] = useState(() => Date.now())
   const end = isoDay(date)
@@ -91,8 +94,16 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       const rec = last.recovery
       if (rec == null) out.push({ tone: 'tip', t: 'Für heute ist noch kein Erholungswert da. Die App holt die Daten von selbst, sobald deine Uhr sie an Intervals geschickt hat.' })
       else if (!ill && rec >= 67) out.push({ tone: 'good', t: `Erholung ${Math.round(rec)} %: ein grüner Tag. Wenn eine harte Einheit ansteht, dann heute.` })
+      else if (t?.shift.afterNight) void 0 // eigener Hinweis unten
       else if (!ill && rec >= 34) out.push({ tone: 'tip', t: `Erholung ${Math.round(rec)} %: mittlerer Tag. Ruhige Grundlage oder Technik statt Intervalle.` })
       else if (!ill) out.push({ tone: 'warn', t: `Erholung nur ${Math.round(rec)} %: heute locker bewegen, früh schlafen, viel trinken.` })
+      // Nach dem Nachtdienst: niedriger Wert ist erwartbar (innere Uhr verschoben) – Vergleich nur mit eigenen Tagen nach Nachtdiensten
+      if (t?.shift.afterNight) {
+        const byDay = new Map(rows.map((x) => [x.date, x.recovery]))
+        const st = afterNightStats(shifts, (d) => byDay.get(d) ?? null, end)
+        const cmp = st.n >= 2 && st.avg != null && rec != null ? ` Nach deinen letzten ${st.n} Nachtdiensten lag sie im Schnitt bei ${Math.round(st.avg)} %${rec >= st.avg ? ' – heute also eher besser.' : ' – heute etwas darunter.'}` : ''
+        out.unshift({ tone: 'tip', t: `Nach dem Nachtdienst: Schlaf gegen die innere Uhr senkt HRV und hebt den Ruhepuls, auch ohne Überlastung.${cmp} Heute Schlaf nachholen, Training nur locker.` })
+      }
       const h = mean((r) => r.hrv)
       if (last.hrv != null && h && last.hrv < h * 0.88) out.push({ tone: 'warn', t: `HRV ${Math.round(((h - last.hrv) / h) * 100)} % unter deinem Schnitt: locker bewegen, viel trinken, früh schlafen.` })
       else if (last.hrv != null && h && last.hrv > h * 1.08) out.push({ tone: 'good', t: 'HRV über deinem Schnitt – gute Grundlage für eine harte Einheit.' })
@@ -105,12 +116,14 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       if (t) {
         const debt = Math.max(0, -t.bank.balanceH)
         // derselbe Wert wie Schlafkonto-Karte und Lumo (letzte 7 Nächte)
-        if (debt >= 3) out.push({ tone: 'warn', t: `Schlafkonto −${hmS(debt)} h in den letzten 7 Nächten. Heute ab ${toClock(t.b.bedMin)} ins Bett – das baut ca. ${Math.round(t.b.paybackMin)} Minuten ab.` })
+        if (debt >= 3) out.push({ tone: 'warn', t: `Schlafkonto −${hmS(debt)} h in den letzten 7 Nächten. ${t.b.paybackMin > 0 ? `Heute ab ${toClock(t.b.bedMin)} ins Bett – das baut ca. ${Math.round(t.b.paybackMin)} Minuten ab.` : t.b.sleepInMin > 0 ? `Morgen ist frei: bis zu ${t.b.sleepInMin} Minuten länger schlafen, mehr verschiebt die innere Uhr.` : `Heute spätestens ${toClock(t.b.latestMin)} ins Bett.`}` })
         else if (debt >= 1) out.push({ tone: 'tip', t: `Schlafkonto −${hmS(debt)} h in den letzten 7 Nächten. Heute ab ${toClock(t.b.bedMin)} ins Bett, dann ist es in wenigen Nächten weg.` })
         else out.push({ tone: 'good', t: 'Schlafkonto der letzten 7 Nächte ausgeglichen. Gleiche Bettzeit halten.' })
         const bed = new Date(now)
         bed.setHours(0, 0, 0, 0)
-        const caf = caffeineAt(doses, bed.getTime() + t.b.bedMin * 60000)
+        const caf = caffeineAt(doses, t.bedAt ?? bed.getTime() + t.b.bedMin * 60000)
+        const n = t.shift.today
+        if (t.shift.night && n) out.push({ tone: 'tip', t: `${KIND_LABEL[n.kind]} bis ${toClock(minOfDay(n.end))}: danach gleich schlafen. Letzter Kaffee etwa 6 Stunden vor Dienstende, sonst kommt der Tagschlaf schwer.` })
         if (caf >= CAF_SLEEP_MG) out.push({ tone: 'warn', t: `Zur Bettzeit noch ≈ ${Math.round(caf)} mg Koffein im Blut – kein Kaffee mehr heute.` })
       }
       const w7 = rows.slice(-7).map((x) => x.sleepH).filter((x): x is number => x != null)
@@ -138,7 +151,7 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       if (c0 != null && last.ctl != null && last.ctl - c0 > 8) out.push({ tone: 'warn', t: `Fitness steigt ${de1(last.ctl - c0)} Punkte pro Woche – über 8 wird es riskant.` })
     }
     return out
-  }, [rows, id, a, t, ill, w, doses, goal, now, data, end])
+  }, [rows, id, a, t, ill, w, doses, goal, now, data, end, shifts])
 }
 
 export function PageAdvice({ id }: { id: HeroKey }) {

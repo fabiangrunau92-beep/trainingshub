@@ -167,9 +167,11 @@ export function changes(defs: { key: string; label: string; now: number | null; 
  * - Bereitschaft sehr niedrig (< 33 bzw. Stufe „Ruhe“)
  * - ≥ 6 Trainingstage am Stück: mind. 1 Ruhetag je Woche (Meeusen et al. 2013, ECSS/ACSM-Konsens Übertraining)
  */
-export function autoRest(o: { daily: number[]; zone: AcwrZone | null; tsb: number | null; readiness: number | null; level?: string | null }): { rest: boolean; why: string; streak: number } {
+export function autoRest(o: { daily: number[]; zone: AcwrZone | null; tsb: number | null; readiness: number | null; level?: string | null; afterNight?: boolean }): { rest: boolean; why: string; streak: number } {
   let streak = 0
   for (let i = o.daily.length - 2; i >= 0 && o.daily[i] > 0; i--) streak++
+  // Tagschlaf nach Nachtdienst ist kürzer und flacher; Training verschiebt den Schlaf weiter (Åkerstedt 2003)
+  if (o.afterNight) return { rest: true, why: 'Nach dem Nachtdienst: heute Schlaf nachholen statt Training, höchstens ein lockerer Spaziergang.', streak }
   if (o.zone === 'danger') return { rest: true, why: 'Belastungsampel rot: Die Last ist zuletzt deutlich schneller gestiegen als gewohnt.', streak }
   if (o.tsb != null && o.tsb < -30) return { rest: true, why: `Form bei ${Math.round(o.tsb)}: Die Ermüdung ist sehr hoch.`, streak }
   if (o.level === 'rest' || (o.readiness != null && o.readiness < 33)) return { rest: true, why: 'Bereitschaft sehr niedrig: Dein Körper braucht heute Erholung.', streak }

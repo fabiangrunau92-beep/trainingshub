@@ -1,3 +1,4 @@
+import { useTonight } from '../../lib/useTonight'
 import { motion } from 'framer-motion'
 import { isoDay } from '../../api/intervals'
 import type { LumoContext } from '../../lib/lumo'
@@ -53,7 +54,8 @@ function DayLine({ name, faith, mood, outfit, extra }: { name: string; faith: bo
   const r = m?.recovery
   const th: Theme[] = r == null ? ['hope', 'thanks'] : r >= 67 ? ['effort', 'joy'] : r >= 34 ? ['discipline', 'patience'] : ['rest', 'patience']
   const w = faith ? wisdomFor(day, th, 11) : null
-  const d = daySentence(m, sug, w)
+  const t = useTonight()
+  const d = daySentence(m, sug, w, t ? { afterNight: t.shift.afterNight, today: t.shift.today } : undefined)
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="card flex items-start gap-2.5 px-3 py-2.5">
       <div className="shrink-0">

@@ -84,7 +84,7 @@ for (const { w, z, nokey } of SIZES) for (const theme of ['dark', 'light']) {
   await p.route('https://intervals.icu/**', (r) => { const u = r.request().url(); r.fulfill({ json: u.includes('wellness') ? W : u.includes('activities') ? A : u.includes('curves') ? { list: [] } : u.includes('sport-settings') ? [] : { icu_date_of_birth: '1992-05-01', sex: 'M', icu_weight: 77 } }) })
   await p.route(/open-meteo/, (r) => r.fulfill({ json: {} }))
   await p.addInitScript(([z, theme, nokey]) => { localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme }, version: 1 })); localStorage.setItem('fh-tour-v1', '1') }, [z, theme, nokey])
-  await p.goto(URL0); await p.waitForTimeout(2000)
+  console.log("▶", w, z, theme, nokey ? "ohne Key" : ""); await p.goto(URL0); await p.waitForTimeout(2000)
   const check = async (where) => {
     await p.waitForTimeout(700)
     // ganze Seite durchlaufen, damit verzögert gerenderte Abschnitte geprüft werden
@@ -99,7 +99,7 @@ for (const { w, z, nokey } of SIZES) for (const theme of ['dark', 'light']) {
   }
   for (const t of TABS) {
     await p.getByRole('tab', { name: t, exact: true }).first().click().catch(() => {})
-    await check(t)
+    console.log("  ", t); await check(t)
     for (const s of SUBS[t] ?? []) {
       const ok = await p.getByRole('tab', { name: s, exact: true }).first().click({ timeout: 1500 }).then(() => true).catch(() => false)
       if (ok) await check(`${t} › ${s}`)

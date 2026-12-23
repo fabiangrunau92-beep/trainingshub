@@ -8,6 +8,9 @@ import { permission, testNotification } from '../../native/notify'
 import { useHealth } from '../../store/healthStore'
 import { NOTIFY_INFO, useNotify, type NotifyKind } from '../../store/notifyStore'
 import { useSecurity } from '../../store/securityStore'
+import { useShifts } from '../../store/shiftStore'
+import { syncShifts } from '../../native/shiftSync'
+import { KIND_LABEL, localDay } from '../../utils/shifts'
 import { useUi } from '../../store/uiStore'
 
 function Sw({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) {
@@ -167,6 +170,41 @@ export function HealthConnectRow() {
 }
 
 /** Einstellungen → Sicherheit: App-Sperre per Fingerabdruck/Gesicht */
+/** Dienste aus dem Handy-Kalender: Status und einmal Freigabe */
+export function ShiftRow() {
+  const s = useShifts()
+  const [busy, setBusy] = useState(false)
+  const today = localDay(Date.now())
+  const next = s.shifts.find((x) => x.day >= today)
+  const d = !isNative()
+    ? 'nur in der App'
+    : s.granted
+      ? s.shifts.length
+        ? `${s.shifts.filter((x) => x.day >= today).length} kommende Dienste erkannt${next ? ` · nächster: ${KIND_LABEL[next.kind]} ${next.day.slice(8, 10)}.${next.day.slice(5, 7)}.` : ''}`
+        : 'verbunden · keine Dienste im Kalender gefunden'
+      : 'liest Früh-, Spät-, Z- und Nachtdienste aus deinem Kalender'
+  return (
+    <Line t="Dienste aus Kalender" d={d}>
+      {isNative() && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            tick()
+            setBusy(true)
+            if (s.granted === false) s.set({ asked: false })
+            await syncShifts(true)
+            setBusy(false)
+          }}
+          className="min-h-10 rounded-md border border-line px-3 text-xs font-semibold"
+        >
+          {s.granted ? 'Neu lesen' : 'Freigeben'}
+        </button>
+      )}
+    </Line>
+  )
+}
+
 export function LockRow() {
   const s = useSecurity()
   const notify = useUi((x) => x.notify)

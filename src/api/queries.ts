@@ -5,6 +5,7 @@ import { isToday } from 'date-fns'
 import { useMemo } from 'react'
 import { useSettings } from '../store/settingsStore'
 import { dayOf } from './dayCache'
+import { useCalib } from '../store/calibStore'
 import { addDaysIso, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 import { league, type League } from '../utils/rank'
 import { fitnessParts, matches, pointsOf, recoveryParts, rideParts, runParts, sleepParts, standing, trainingParts, type Domain, type Match, type Row as LRow, type Standing } from '../utils/leagues'
@@ -97,19 +98,21 @@ export function usePowerCurves() {
 export function useDayMetrics(date: Date): DayMetrics | null {
   const { data } = useIntervals()
   const day = isoDay(date)
-  return useMemo(() => (data ? dayOf(data, day) : null), [data, day])
+  const ver = useCalib((s) => s.ver)
+  return useMemo(() => (data ? dayOf(data, day) : null), [data, day, ver]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Kennzahlen für `days` Tage bis einschließlich `date` (älteste zuerst) */
 export function useSeries(date: Date, days: number): DayMetrics[] {
   const { data } = useIntervals()
   const end = isoDay(date)
+  const ver = useCalib((s) => s.ver)
   return useMemo(() => {
     if (!data) return []
     const out: DayMetrics[] = []
     for (let i = days - 1; i >= 0; i--) out.push(dayOf(data, addDaysIso(end, -i)))
     return out
-  }, [data, end, days])
+  }, [data, end, days, ver]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Aktivitäten eines Tages (neueste zuerst) */
@@ -316,6 +319,7 @@ export interface DailyRow {
 export function useDaily(date: Date, days: number): DailyRow[] {
   const { data } = useIntervals()
   const end = isoDay(date)
+  const ver = useCalib((s) => s.ver)
   return useMemo(() => {
     if (!data) return []
     const wBy = new Map(data.wellness.map((w) => [w.date, w]))
@@ -344,7 +348,7 @@ export function useDaily(date: Date, days: number): DailyRow[] {
       })
     }
     return out
-  }, [data, end, days])
+  }, [data, end, days, ver]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** GPS-Strecke einer Aktivität (lazy, lange gecacht) */

@@ -4,6 +4,8 @@ import { isoDay } from '../../api/intervals'
 import { useBody, useDaily, useIntervals, useReadiness } from '../../api/queries'
 import { useExtras } from '../../store/extrasStore'
 import { SPORT_RE } from '../../utils/sport'
+import { useShifts } from '../../store/shiftStore'
+import { nightEndingOn } from '../../utils/shifts'
 import { autoRest, ewmaAcwr } from '../../utils/science'
 import { suggest, type Suggestion } from '../../utils/suggest'
 import { bestWindow, forecast, sky, type Sky } from '../../utils/weather'
@@ -12,12 +14,15 @@ import { bestWindow, forecast, sky, type Sky } from '../../utils/weather'
 export function useAutoRest(date: Date): { rest: boolean; why: string; streak: number } | null {
   const rd = useReadiness(date)
   const rows = useDaily(date, 60)
+  const shifts = useShifts((s) => s.shifts)
+  const day = isoDay(date)
   return useMemo(() => {
     if (!rows.length) return null
     const daily = rows.map((r) => r.load)
     const a = ewmaAcwr(daily)
-    return autoRest({ daily, zone: a?.zone ?? null, tsb: rows.at(-1)?.tsb ?? null, readiness: rd?.score ?? null, level: rd?.level ?? null })
-  }, [rows, rd])
+    const afterNight = nightEndingOn(shifts, day) != null
+    return autoRest({ daily, zone: a?.zone ?? null, tsb: rows.at(-1)?.tsb ?? null, readiness: rd?.score ?? null, level: rd?.level ?? null, afterNight })
+  }, [rows, rd, shifts, day])
 }
 
 /** Trainingsvorschlag für ein Datum */

@@ -16,7 +16,7 @@ export async function syncHealth(): Promise<number> {
 export function useHealthAutoSync() {
   useEffect(() => {
     const { enabled, lastSync } = useHealth.getState()
-    if (!enabled || Date.now() - lastSync < 2 * 3600000) return
+    if (!enabled || Date.now() - lastSync < 6 * 3600000) return
     const t = setTimeout(() => void syncHealth().catch(() => undefined), 4000)
     return () => clearTimeout(t)
   }, [])

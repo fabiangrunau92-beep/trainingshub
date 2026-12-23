@@ -3,7 +3,7 @@
  * Statt jedes Mal die ganze Historie (seit 2010) zu durchsuchen, wird ein 60-Tage-Fenster
  * per Binärsuche ausgeschnitten und das Ergebnis je Datensatz + Tag gemerkt.
  */
-import { addDaysIso, computeDay, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
+import { addDaysIso, computeDay, recoveryWeightsVersion, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 
 interface Index {
   w: WellnessDay[]
@@ -39,14 +39,15 @@ function index(data: { wellness: WellnessDay[]; activities: Activity[] }): Index
 
 export function dayOf(data: { wellness: WellnessDay[]; activities: Activity[] }, date: string): DayMetrics {
   const ix = index(data)
-  let m = ix.memo.get(date)
+  const key = `${date}|${recoveryWeightsVersion()}`
+  let m = ix.memo.get(key)
   if (!m) {
     const from = addDaysIso(date, -LOOKBACK)
     const to = addDaysIso(date, 1)
     const w = ix.w.slice(lower(ix.wd, from), lower(ix.wd, to))
     const a = ix.a.slice(lower(ix.ad, from), lower(ix.ad, to))
     m = computeDay(w, a, date)
-    ix.memo.set(date, m)
+    ix.memo.set(key, m)
   }
   return m
 }

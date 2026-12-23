@@ -13,7 +13,7 @@ import { useJournal, type JournalEntry } from '../store/journalStore'
 import { useSettings } from '../store/settingsStore'
 import { useExtras } from '../store/extrasStore'
 import { BodyPicker, PlaceSearch, Wardrobe } from './extras/ExtrasSettings'
-import { HealthConnectRow, LockRow, NotifySettings } from './extras/NativeSettings'
+import { HealthConnectRow, LockRow, NotifySettings, ShiftRow } from './extras/NativeSettings'
 import { WakeSettings } from './SleepPlan'
 import { openUi } from '../native/bus'
 import { useBackup } from '../store/securityStore'
@@ -329,6 +329,7 @@ export function SettingsPage() {
 
             <Section title="Verbindung">
               <HealthConnectRow />
+              <ShiftRow />
               <Row label="Intervals.icu" hint={apiKey ? `API-Key …${apiKey.slice(-4)}` : 'nicht verbunden'} onClick={() => setKeyEdit((v) => !v)} />
               {keyEdit && (
                 <form

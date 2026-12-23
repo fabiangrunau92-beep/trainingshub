@@ -17,6 +17,8 @@ import { NotifyScheduler } from './components/extras/NotifyScheduler'
 import { AppLock } from './components/extras/AppLock'
 import { useHealthAutoSync } from './native/healthSync'
 import { useAutoRefresh } from './native/autoRefresh'
+import { useShiftSync } from './native/shiftSync'
+import { useCalibration } from './native/calibSync'
 import { useLumoBodySync } from './store/lumoStore'
 import { useRestPhonePause } from './components/extras/RestDay'
 import { LumoSplash } from './components/lumo/LumoSplash'
@@ -61,6 +63,8 @@ export default function App() {
   useWidgetSync()
   useHealthAutoSync()
   useAutoRefresh()
+  useShiftSync()
+  useCalibration()
   useLumoBodySync()
   useRestPhonePause()
   const tab = useUi((s) => s.tab)
@@ -162,6 +166,8 @@ export default function App() {
                     transition={{ duration: on ? 0.18 : 0, ease: easeOutExpo }}
                     aria-hidden={!on}
                   >
+                    {/* Akku: ausgeblendete Reiter ohne Dauer-Animationen (Bewegung erst wieder, wenn sichtbar) */}
+                    <MotionConfig reducedMotion={on && !reduceMotion ? 'user' : 'always'}>
                     {INTRO[t] && heroes && <Hero id={t as HeroId} title={INTRO[t]![0]} sub={INTRO[t]![1]} />}
                     {INTRO[t] && !heroes && (
                       <div className="mb-3 px-1">
@@ -170,6 +176,7 @@ export default function App() {
                       </div>
                     )}
                     <S />
+                    </MotionConfig>
                   </motion.div>
                 )
               })}

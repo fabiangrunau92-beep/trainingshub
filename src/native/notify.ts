@@ -95,11 +95,12 @@ export async function testNotification() {
 }
 
 /** Hintergrund-Abruf (nativer WorkManager) mit Regeln versorgen – Regeln sind live änderbar */
-export async function configureBackground(on: boolean, key: string, athlete: string, rules: object[]) {
+/** einmal am Tag morgens (Minute des Tages), Fabian 23.12.: kein Abruf rund um die Uhr */
+export async function configureBackground(on: boolean, key: string, athlete: string, rules: object[], morningMin = 7 * 60) {
   if (!isNative()) return
   const { FhNative } = await import('./native')
   try {
-    await FhNative.setBackground({ on, cfg: on ? JSON.stringify({ auth: btoa('API_KEY:' + key), athlete: athlete || '0', snap: true, rules }) : undefined })
+    await FhNative.setBackground({ on, cfg: on ? JSON.stringify({ auth: btoa('API_KEY:' + key), athlete: athlete || '0', snap: true, morningMin, rules }) : undefined })
   } catch {
     /* alte APK */
   }

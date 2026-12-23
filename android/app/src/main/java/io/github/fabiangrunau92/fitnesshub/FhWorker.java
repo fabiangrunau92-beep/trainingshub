@@ -13,9 +13,9 @@ import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.work.Constraints;
-import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.ExistingWorkPolicy;
+import androidx.work.OneTimeWorkRequest;
 import androidx.work.NetworkType;
-import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
@@ -48,16 +48,39 @@ public class FhWorker extends Worker {
         super(c, p);
     }
 
+    /**
+     * Akkusparend (Fabian 23.12.): genau EIN Abruf am Tag, morgens zur eingestellten Minute
+     * (cfg.morningMin, Standard 7:00). Danach plant sich der Lauf selbst für den nächsten Morgen.
+     * Der alte halbstündliche Abruf "fh-bg" wird entfernt.
+     */
     static void schedule(Context c, boolean on) {
+        schedule(c, on, false);
+    }
+
+    /** fromWorker: an den laufenden Auftrag anhängen statt ihn zu ersetzen (Ersetzen würde ihn abbrechen) */
+    static void schedule(Context c, boolean on, boolean fromWorker) {
         WorkManager wm = WorkManager.getInstance(c);
+        wm.cancelUniqueWork("fh-bg");
         if (!on) {
-            wm.cancelUniqueWork("fh-bg");
+            wm.cancelUniqueWork("fh-morning");
             return;
         }
-        // akkusparend: nur mit Netz und nicht bei niedrigem Akku; Android bündelt die Läufe
+        int morning = 7 * 60;
+        try {
+            String cfgS = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("bg_cfg", null);
+            if (cfgS != null) morning = new JSONObject(cfgS).optInt("morningMin", morning);
+        } catch (Exception ignored) {
+        }
+        Calendar next = Calendar.getInstance();
+        next.set(Calendar.HOUR_OF_DAY, morning / 60);
+        next.set(Calendar.MINUTE, morning % 60);
+        next.set(Calendar.SECOND, 0);
+        if (next.getTimeInMillis() <= System.currentTimeMillis() + 60000L) next.add(Calendar.DAY_OF_YEAR, 1);
+        long delay = next.getTimeInMillis() - System.currentTimeMillis();
+        // nur mit Netz und nicht bei niedrigem Akku
         Constraints cs = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build();
-        PeriodicWorkRequest r = new PeriodicWorkRequest.Builder(FhWorker.class, 30, TimeUnit.MINUTES, 10, TimeUnit.MINUTES).setConstraints(cs).build();
-        wm.enqueueUniquePeriodicWork("fh-bg", ExistingPeriodicWorkPolicy.UPDATE, r);
+        OneTimeWorkRequest r = new OneTimeWorkRequest.Builder(FhWorker.class).setInitialDelay(delay, TimeUnit.MILLISECONDS).setConstraints(cs).build();
+        wm.enqueueUniqueWork("fh-morning", fromWorker ? ExistingWorkPolicy.APPEND_OR_REPLACE : ExistingWorkPolicy.REPLACE, r);
     }
 
     @NonNull
@@ -67,6 +90,11 @@ public class FhWorker extends Worker {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String cfgS = sp.getString("bg_cfg", null);
         if (cfgS == null) return Result.success();
+        // nächsten Morgen planen (auch wenn dieser Lauf scheitert)
+        try {
+            schedule(c, true, true);
+        } catch (Exception ignored) {
+        }
         try {
             JSONObject cfg = new JSONObject(cfgS);
             snapshot(sp, cfg);
@@ -98,7 +126,7 @@ public class FhWorker extends Worker {
 
     /**
      * Daten der letzten 3 Tage holen und für die App ablegen (bg_snap), damit sie beim Öffnen
-     * sofort aktuell ist. Nachts nie; morgens alle 30 min, solange der Schlaf von heute fehlt; sonst stündlich.
+     * sofort aktuell ist. Einmal am Tag (morgens), nachts nie.
      */
     private void snapshot(SharedPreferences sp, JSONObject cfg) {
         if (!cfg.optBoolean("snap", false)) return;
@@ -108,10 +136,7 @@ public class FhWorker extends Worker {
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         String today = f.format(cal.getTime());
         long last = sp.getLong("bg_snap_at", 0);
-        boolean sleepMissing = !today.equals(sp.getString("bg_sleep_day", ""));
-        long gap = System.currentTimeMillis() - last;
-        if (gap < 25 * 60000L) return;
-        if (!(sleepMissing && hour < 13) && gap < 55 * 60000L) return;
+        if (System.currentTimeMillis() - last < 3 * 3600000L) return;
         cal.add(Calendar.DAY_OF_YEAR, -2);
         String q = "oldest=" + f.format(cal.getTime()) + "&newest=" + today;
         String auth = cfg.optString("auth");

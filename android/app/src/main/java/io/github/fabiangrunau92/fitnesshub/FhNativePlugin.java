@@ -14,14 +14,21 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import android.Manifest;
+import android.content.ContentUris;
+import android.database.Cursor;
+import android.provider.CalendarContract;
 import java.util.ArrayList;
 
 /**
  * Natives Gerüst für Funktionen, die nicht per Live-Update nachrüstbar sind:
  * Teilen-Empfang, Schnelleinstellungs-Kachel, Akku-/Benachrichtigungs-Einstellungen, Gerätestatus.
  */
-@CapacitorPlugin(name = "FhNative")
+@CapacitorPlugin(name = "FhNative", permissions = { @Permission(strings = { Manifest.permission.READ_CALENDAR }, alias = "calendar") })
 public class FhNativePlugin extends Plugin {
 
     private JSObject pendingShare = null;
@@ -174,7 +181,60 @@ public class FhNativePlugin extends Plugin {
         r.put("sdk", Build.VERSION.SDK_INT);
         r.put("model", Build.MODEL);
         r.put("maker", Build.MANUFACTURER);
-        r.put("nativeVersion", 2);
+        r.put("nativeVersion", 3);
+        call.resolve(r);
+    }
+
+    /** Kalender-Termine (nur lesen) für die Dienst-Erkennung: Instances löst Serientermine auf */
+    @PluginMethod
+    public void calendarEvents(PluginCall call) {
+        if (getPermissionState("calendar") != PermissionState.GRANTED) {
+            if (call.getBoolean("ask", false)) { requestPermissionForAlias("calendar", call, "calendarPermCb"); return; }
+            JSObject r = new JSObject();
+            r.put("granted", false);
+            r.put("events", new JSArray());
+            call.resolve(r);
+            return;
+        }
+        readCalendar(call);
+    }
+
+    @PermissionCallback
+    private void calendarPermCb(PluginCall call) {
+        if (getPermissionState("calendar") == PermissionState.GRANTED) readCalendar(call);
+        else {
+            JSObject r = new JSObject();
+            r.put("granted", false);
+            r.put("events", new JSArray());
+            call.resolve(r);
+        }
+    }
+
+    private void readCalendar(PluginCall call) {
+        int back = call.getInt("back", 21), ahead = call.getInt("ahead", 21);
+        long now = System.currentTimeMillis(), day = 86400000L;
+        android.net.Uri.Builder b = CalendarContract.Instances.CONTENT_URI.buildUpon();
+        ContentUris.appendId(b, now - back * day);
+        ContentUris.appendId(b, now + ahead * day);
+        String[] cols = { CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.CALENDAR_DISPLAY_NAME };
+        JSArray out = new JSArray();
+        try (Cursor c = getContext().getContentResolver().query(b.build(), cols, null, null, CalendarContract.Instances.BEGIN + " ASC")) {
+            while (c != null && c.moveToNext() && out.length() < 800) {
+                JSObject e = new JSObject();
+                e.put("title", c.getString(0));
+                e.put("begin", c.getLong(1));
+                e.put("end", c.getLong(2));
+                e.put("allDay", c.getInt(3) == 1);
+                e.put("cal", c.getString(4));
+                out.put(e);
+            }
+        } catch (Exception ex) {
+            call.reject("calendar: " + ex.getMessage());
+            return;
+        }
+        JSObject r = new JSObject();
+        r.put("granted", true);
+        r.put("events", out);
         call.resolve(r);
     }
 }

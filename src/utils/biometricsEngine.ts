@@ -290,6 +290,17 @@ export interface RecoveryFactor {
 
 const Z_CLAMP = 3
 
+/** persönliche Gewichtung (utils/calibrate), sonst Standard 50/35/15 */
+let W_REC = { hrv: 0.5, rhr: 0.35, sleep: 0.15 }
+let W_VER = 0
+export function setRecoveryWeights(w: { hrv: number; rhr: number; sleep: number } | null) {
+  const n = w ?? { hrv: 0.5, rhr: 0.35, sleep: 0.15 }
+  if (n.hrv === W_REC.hrv && n.rhr === W_REC.rhr && n.sleep === W_REC.sleep) return
+  W_REC = n
+  W_VER++
+}
+export const recoveryWeightsVersion = () => W_VER
+
 export function computeDay(days: WellnessDay[], acts: Activity[], date: string): DayMetrics {
   const w = days.find((d) => d.date === date)
   const method = hrvMethod([...window30(days, date), ...(w ? [w] : [])])
@@ -313,12 +324,13 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
     // fehlende Komponenten → Gewichte renormieren (Basis 50/35/15, ohne Schlaf 60/40)
     const parts: [RecoveryFactor['key'], string, number, number][] = []
     if (sleepPct != null) {
-      if (hz != null) parts.push(['hrv', 'HRV', 0.5, hz])
-      if (rz != null) parts.push(['rhr', 'Ruhepuls', 0.35, rz])
-      parts.push(['sleep', 'Schlaf', 0.15, sleepZ(sleepPct)])
+      if (hz != null) parts.push(['hrv', 'HRV', W_REC.hrv, hz])
+      if (rz != null) parts.push(['rhr', 'Ruhepuls', W_REC.rhr, rz])
+      parts.push(['sleep', 'Schlaf', W_REC.sleep, sleepZ(sleepPct)])
     } else {
-      if (hz != null) parts.push(['hrv', 'HRV', 0.6, hz])
-      if (rz != null) parts.push(['rhr', 'Ruhepuls', 0.4, rz])
+      // ohne Schlaf: Verhältnis HRV : Ruhepuls bleibt (Standard 60/40)
+      if (hz != null) parts.push(['hrv', 'HRV', W_VER ? W_REC.hrv : 0.6, hz])
+      if (rz != null) parts.push(['rhr', 'Ruhepuls', W_VER ? W_REC.rhr : 0.4, rz])
     }
     const wSum = parts.reduce((s, p) => s + p[2], 0)
     factors = parts.map(([key, label, weight, z]) => ({ key, label, weight: weight / wSum, z, contribution: (weight * z) / wSum }))
