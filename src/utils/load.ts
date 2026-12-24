@@ -13,15 +13,8 @@ const sd = (v: number[]) => {
 
 export type AcwrZone = 'low' | 'sweet' | 'high' | 'danger'
 
-/** Acute:Chronic Workload Ratio aus Tageslasten (ältester zuerst, mind. 28 Tage) */
-export function acwr(daily: number[]): { ratio: number; acute: number; chronic: number; zone: AcwrZone } | null {
-  if (daily.length < 28) return null
-  const acute = mean(daily.slice(-7))
-  const chronic = mean(daily.slice(-28))
-  if (chronic <= 0) return null
-  const ratio = Math.round((acute / chronic) * 100) / 100
-  return { ratio, acute, chronic, zone: ratio < 0.8 ? 'low' : ratio <= 1.3 ? 'sweet' : ratio <= 1.5 ? 'high' : 'danger' }
-}
+/** Belastungsquote: EINE Rechnung in der ganzen App (exponentiell, utils/science ewmaAcwr) */
+export { ewmaAcwr as acwr } from './science'
 
 /** Foster: Monotonie = Ø / SD der 7 Tageslasten (Ruhetage = 0), Trainings-Strain = Wochenlast × Monotonie */
 export function monotony(daily7: number[]): { monotony: number; strain: number; week: number } | null {

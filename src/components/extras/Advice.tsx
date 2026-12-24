@@ -16,7 +16,8 @@ import { afterNightStats, KIND_LABEL, minOfDay } from '../../utils/shifts'
 import type { HeroKey } from '../lumo/HeroScene'
 import { useAcwr } from './smartHooks'
 import { useIllnessFlag } from './Phase'
-import { useNowWeather } from './hooks'
+import { useDataStatus, useNowWeather } from './hooks'
+import { listDe } from '../../utils/dataStatus'
 
 const hmS = (h: number) => {
   const m = Math.round(h * 60)
@@ -76,6 +77,7 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
   const w = useNowWeather()
   const doses = useSmart((s) => s.caffeine)
   const shifts = useShifts((s) => s.shifts)
+  const st = useDataStatus(date)
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
   const [now] = useState(() => Date.now())
   const end = isoDay(date)
@@ -89,10 +91,13 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       return v.length >= 7 ? v.reduce((s, x) => s + x, 0) / v.length : null
     }
     if (id === 'recovery') {
-      if (ill) out.push({ tone: 'warn', t: 'Ruhepuls hoch und HRV tief zugleich – typisches Infektzeichen. Heute kein intensives Training.' })
+      if (ill) out.push({ tone: 'warn', t: 'Ruhepuls hoch und HRV tief zugleich – ein ungewöhnliches Muster für dich. Das kann vieles sein, etwa Stress, schlechter Schlaf oder ein Infekt. Heute kein intensives Training.' })
       // Tageslage zuerst, damit die Karte nie leer ist
       const rec = last.recovery
-      if (rec == null) out.push({ tone: 'tip', t: 'Für heute ist noch kein Erholungswert da. Die App holt die Daten von selbst, sobald deine Uhr sie an Intervals geschickt hat.' })
+      const ago = st?.ageMin == null ? '' : st.ageMin < 2 ? ' (gerade abgerufen)' : st.ageMin < 120 ? ` (letzter Abruf vor ${st.ageMin} Minuten)` : ` (letzter Abruf vor ${Math.round(st.ageMin / 60)} Stunden)`
+      if (rec == null && st?.state === 'verspätet') out.push({ tone: 'tip', t: `Von heute fehlen noch ${listDe(st.missing)}${ago}. Deine Uhr hat sie noch nicht an Intervals übertragen. Bis dahin sind alle Empfehlungen vorläufig – später oben aktualisieren.` })
+      else if (rec == null) out.push({ tone: 'tip', t: `Für diesen Tag fehlen ${st ? listDe(st.missing) : 'Werte'}. Ohne sie gibt es keinen Erholungswert.` })
+      else if (st && st.missing.length) out.push({ tone: 'tip', t: `Erholung ohne ${listDe(st.missing)} berechnet – der Wert ist weniger sicher.` })
       else if (!ill && rec >= 67) out.push({ tone: 'good', t: `Erholung ${Math.round(rec)} %: ein grüner Tag. Wenn eine harte Einheit ansteht, dann heute.` })
       else if (t?.shift.afterNight) void 0 // eigener Hinweis unten
       else if (!ill && rec >= 34) out.push({ tone: 'tip', t: `Erholung ${Math.round(rec)} %: mittlerer Tag. Ruhige Grundlage oder Technik statt Intervalle.` })
@@ -113,12 +118,14 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       if (sl.length === 3 && sl.every((x) => x < goal - 1)) out.push({ tone: 'tip', t: 'Drei kurze Nächte in Folge drücken die Erholung am stärksten. Heute zuerst Schlaf.' })
     }
     if (id === 'sleep') {
+      if (st && !st.sleep && st.state === 'verspätet') out.push({ tone: 'tip', t: 'Der Schlaf von letzter Nacht ist noch nicht in Intervals. Schlafkonto und Bettzeit rechnen bis dahin ohne diese Nacht.' })
       if (t) {
         const debt = Math.max(0, -t.bank.balanceH)
         // derselbe Wert wie Schlafkonto-Karte und Lumo (letzte 7 Nächte)
         if (debt >= 3) out.push({ tone: 'warn', t: `Schlafkonto −${hmS(debt)} h in den letzten 7 Nächten. ${t.b.paybackMin > 0 ? `Heute ab ${toClock(t.b.bedMin)} ins Bett – das baut ca. ${Math.round(t.b.paybackMin)} Minuten ab.` : t.b.sleepInMin > 0 ? `Morgen ist frei: bis zu ${t.b.sleepInMin} Minuten länger schlafen, mehr verschiebt die innere Uhr.` : `Heute spätestens ${toClock(t.b.latestMin)} ins Bett.`}` })
         else if (debt >= 1) out.push({ tone: 'tip', t: `Schlafkonto −${hmS(debt)} h in den letzten 7 Nächten. Heute ab ${toClock(t.b.bedMin)} ins Bett, dann ist es in wenigen Nächten weg.` })
-        else out.push({ tone: 'good', t: 'Schlafkonto der letzten 7 Nächte ausgeglichen. Gleiche Bettzeit halten.' })
+        else if (t.bank.measured >= 7) out.push({ tone: 'good', t: 'Schlafkonto der letzten 7 Nächte ausgeglichen. Gleiche Bettzeit halten.' })
+        if (t.bank.measured < 7) out.push({ tone: 'tip', t: `Nur ${t.bank.measured} von 7 Nächten gemessen. Nächte ohne Messung zählen nicht mit, das Schlafkonto ist also unvollständig.` })
         const bed = new Date(now)
         bed.setHours(0, 0, 0, 0)
         const caf = caffeineAt(doses, t.bedAt ?? bed.getTime() + t.b.bedMin * 60000)
@@ -137,7 +144,7 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       if (a?.zone === 'danger') out.push({ tone: 'warn', t: `Belastungsampel rot (${de1(a.ratio)}): Die letzte Woche war deutlich mehr, als dein Körper gewohnt ist. 2–3 lockere Tage.` })
       else if (a?.zone === 'high') out.push({ tone: 'warn', t: `Belastungsampel gelb (${de1(a.ratio)}): Last nicht weiter steigern.` })
       else if (a?.zone === 'low') out.push({ tone: 'tip', t: 'Weniger Last als gewohnt. Wer aufbauen will: höchstens ~10 % pro Woche mehr.' })
-      else if (a?.zone === 'sweet') out.push({ tone: 'good', t: 'Belastung im optimalen Bereich – so geht Aufbau ohne Verletzungsrisiko.' })
+      else if (a?.zone === 'sweet') out.push({ tone: 'good', t: 'Belastung im grünen Bereich: gleichmäßiger Aufbau. Eine Garantie gegen Verletzungen ist das nicht.' })
       const mo = monotony(rows.slice(-7).map((r) => r.load))
       if (mo && mo.monotony > 2) out.push({ tone: 'tip', t: 'Jeder Tag ähnlich hart. Mehr Wechsel aus hart und locker senkt das Übertrainingsrisiko (Foster).' })
       let on = 0
@@ -151,7 +158,7 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       if (c0 != null && last.ctl != null && last.ctl - c0 > 8) out.push({ tone: 'warn', t: `Fitness steigt ${de1(last.ctl - c0)} Punkte pro Woche – über 8 wird es riskant.` })
     }
     return out
-  }, [rows, id, a, t, ill, w, doses, goal, now, data, end, shifts])
+  }, [rows, id, a, t, ill, w, doses, goal, now, data, end, shifts, st])
 }
 
 export function PageAdvice({ id }: { id: HeroKey }) {

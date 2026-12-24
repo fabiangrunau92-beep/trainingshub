@@ -1,3 +1,4 @@
+import { ewmaAcwr } from '../../utils/science'
 import { useMemo, useState } from 'react'
 import { isoDay } from '../../api/intervals'
 import { useDayMetrics, useDaily, useStandings } from '../../api/queries'
@@ -25,8 +26,6 @@ export function useLumoFacts(ctx: LumoContext): LumoFacts | null {
     const mean = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null)
     const hb = mean(hrvs)
     const rb = mean(rhrs)
-    const l7 = rows.slice(-7).reduce((s, r) => s + r.load, 0) / 7
-    const l28 = rows.reduce((s, r) => s + r.load, 0) / Math.max(1, rows.length)
     const d = DOM[ctx] ?? (st ? (['run', 'ride', 'sleep', 'recovery'] as Domain[]).find((x) => st[x].now && st[x].now!.zone !== 'mid') ?? 'fitness' : 'fitness')
     const s = st?.[d]
     const ctl = rows.at(-1)?.ctl ?? null
@@ -41,7 +40,7 @@ export function useLumoFacts(ctx: LumoContext): LumoFacts | null {
       sleepGoalH: goal ?? t?.targetH ?? 8,
       debtH: t ? Math.max(0, -t.bank.balanceH) : null,
       strain: m.strain,
-      acwr: l28 > 0 ? l7 / l28 : null,
+      acwr: ewmaAcwr(rows.map((r) => r.load))?.ratio ?? null,
       ctl,
       ctlWeek: ctl != null && ctl7 != null ? ctl - ctl7 : null,
       league: s?.now ? { name: s.now.name, zone: s.now.zone, delta: s.week ? s.now.score - s.week.score : null, domain: DOMAIN_LABEL[d] } : null,

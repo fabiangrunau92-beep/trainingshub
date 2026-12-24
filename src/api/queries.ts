@@ -5,7 +5,12 @@ import { isToday } from 'date-fns'
 import { useMemo } from 'react'
 import { useSettings } from '../store/settingsStore'
 import { dayOf } from './dayCache'
+import { cleanWeights } from '../utils/weightQuality'
 import { useCalib } from '../store/calibStore'
+import { useHealth } from '../store/healthStore'
+import { useShifts } from '../store/shiftStore'
+import { shiftOn, wakeForShift, type Shift } from '../utils/shifts'
+import { usualWake } from '../utils/sleepPlan'
 import { addDaysIso, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 import { league, type League } from '../utils/rank'
 import { fitnessParts, matches, pointsOf, recoveryParts, rideParts, runParts, sleepParts, standing, trainingParts, type Domain, type Match, type Row as LRow, type Standing } from '../utils/leagues'
@@ -52,7 +57,7 @@ export function useIntervals() {
 let hrMemo: [IntervalsData | null, IntervalsData | null] = [null, null]
 function cleanHr(d: IntervalsData): IntervalsData {
   if (hrMemo[0] === d) return hrMemo[1]!
-  const out = { ...d, activities: markHrIssues(d.activities) }
+  const out = { ...d, activities: markHrIssues(d.activities), wellness: cleanWeights(d.wellness) }
   hrMemo = [d, out]
   return out
 }
@@ -140,10 +145,19 @@ export function useProfile() {
   })
 }
 
-/** Stunden seit 7:00 (Annahme Aufstehen) */
-const hoursSinceWake = () => {
+/**
+ * Aufstehzeit heute (Minuten seit 0 Uhr): echtes Schlafende aus Health Connect, sonst Weckzeit
+ * aus dem Dienstplan, sonst die übliche Aufstehzeit aus den Einstellungen.
+ */
+export function wakeMinToday(day: string, sleepEnd: { date: string; endMin: number } | null, shifts: Shift[], wake: string[]): number {
+  if (sleepEnd && sleepEnd.date === day && sleepEnd.endMin < 18 * 60) return sleepEnd.endMin
+  const usual = usualWake(wake)
+  const sh = shiftOn(shifts, day)
+  return (sh && wakeForShift(sh, usual)) ?? usual
+}
+const hoursSinceWake = (wakeMin: number) => {
   const now = new Date()
-  return Math.max(0, now.getHours() + now.getMinutes() / 60 - 7)
+  return Math.max(0, (now.getHours() * 60 + now.getMinutes() - wakeMin) / 60)
 }
 
 export interface BodyMetrics {
@@ -173,6 +187,10 @@ export function useBody(date: Date): BodyMetrics | null {
   const manual = useSettings((s) => s.manual)
   const m = useDayMetrics(date)
   const day = isoDay(date)
+  const lastSleep = useHealth((s) => s.lastSleep)
+  const shifts = useShifts((s) => s.shifts)
+  const wake = useSettings((s) => s.wake)
+  const wakeMin = wakeMinToday(day, lastSleep, shifts, wake)
   return useMemo(() => {
     if (!data || !m) return null
     const weight = manual.weight ?? lastWeight(data.wellness, day) ?? prof?.weight ?? null
@@ -187,7 +205,7 @@ export function useBody(date: Date): BodyMetrics | null {
     const eftp = [...data.wellness].reverse().find((w) => w.date <= day && w.eftp != null)?.eftp ?? null
     const vo2 = vo2Estimates({ sex, weight, ftp: eftp ?? prof?.ftp ?? null, ftpLabel: eftp != null ? 'eFTP' : 'FTP', maxHr, restingHR: rhr, measured })
     const missing = [!age && 'Geburtsjahr', vo2.best == null && 'VO2max-Grundlage (FTP + Gewicht oder HFmax)'].filter(Boolean) as string[]
-    const awake = isToday(date) ? hoursSinceWake() : 16
+    const awake = isToday(date) ? hoursSinceWake(wakeMin) : 16
     const w = data.wellness.find((x) => x.date === day)
     return {
       weight,
@@ -207,7 +225,7 @@ export function useBody(date: Date): BodyMetrics | null {
       sleepQuality: w?.sleepQuality ?? null,
       missing,
     }
-  }, [data, prof, manual, m, day, date])
+  }, [data, prof, manual, m, day, date, wakeMin])
 }
 
 const STRENGTH = /^(WeightTraining|Workout|Crossfit|Pilates)$/i
@@ -252,7 +270,9 @@ export function useHealthspan(date: Date): (HealthspanResult & { age: number; se
         lbm: w?.bodyFat != null ? 100 - w.bodyFat : null,
       })
     }
-    const fallback = { vo2max: body.vo2.best, lbm: manual.bodyFat != null ? 100 - manual.bodyFat : null }
+    // Ruhepuls zählt im Fitness-Alter schon direkt → keine VO2max-Schätzung aus dem Ruhepuls (Uth) dazu
+    const vo2NoRhr = body.vo2.list.find((e) => e.key === 'watch') ?? body.vo2.list.find((e) => e.key === 'ftp')
+    const fallback = { vo2max: vo2NoRhr?.value ?? null, lbm: manual.bodyFat != null ? 100 - manual.bodyFat : null }
     return { ...computeHealthspan(days, body.age, body.sex, fallback), age: body.age, sex: body.sex }
   }, [data, body, manual.bodyFat, end])
 }

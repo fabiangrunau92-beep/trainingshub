@@ -247,7 +247,7 @@ function Energy() {
   const openInfo = useUi((s) => s.openInfo)
   const b = useBody(date)
   return (
-    <Card title="Energie-Akku" onClick={() => (tick(), openInfo('energy'))} action={infoIcon} className="h-full">
+    <Card title="Energie-Akku · geschätzt" onClick={() => (tick(), openInfo('energy'))} action={infoIcon} className="h-full">
       <div className="flex items-center justify-between">
         <span className="num text-2xl">{b?.energy != null ? <CountUp value={b.energy} format={pct} /> : '–'}</span>
         <BatteryScene level={b?.energy ?? null} size={56} />
@@ -271,13 +271,13 @@ function FitAge() {
   const h = useHealthspan(date)
   const younger = (h?.ageDelta ?? 0) <= 0
   return (
-    <Card title="Fitness-Alter" onClick={() => (tick(), setTab('age'))} action={infoIcon} className="h-full">
+    <Card title="Fitness-Alter · geschätzt" onClick={() => (tick(), setTab('age'))} action={infoIcon} className="h-full">
       <div className="flex items-center justify-between">
         <span className="num text-2xl">{h ? <CountUp value={h.fitnessAge} format={de1} /> : '–'}</span>
         <AgeBadge size={48} />
       </div>
       <p className="mt-1 text-xs" style={{ color: !h ? colors.label : younger ? colors.recGreen : colors.recRed }}>
-        {h ? `${de1(Math.abs(h.ageDelta))} J. ${younger ? 'jünger' : 'älter'} · Tempo ${de1(h.paceOfAging)}x${h.status === 'INSUFFICIENT_DATA' ? ' · vorläufig' : ''}` : 'Geburtsjahr fehlt'}
+        {h ? `${de1(Math.abs(h.ageDelta))} Jahre ${younger ? 'jünger' : 'älter'} · Tempo ${de1(h.paceOfAging)}x${h.status === 'INSUFFICIENT_DATA' ? ' · vorläufig' : ''}` : 'Geburtsjahr fehlt'}
       </p>
     </Card>
   )
@@ -310,7 +310,7 @@ function SleepNeed() {
         <MoonScene size={70} />
         <div>
           <p className="num text-xl">{m ? hoursDe(m.need.totalH) : '–'}</p>
-          <p className="text-xs text-label">{m ? `+${hoursDe(m.need.strainH)} Belastung · +${hoursDe(m.need.debtH)} Schuld` : ''}{goal ? ` · dein Ziel ${de1(goal)} h` : ''}</p>
+          <p className="text-xs text-label">{m ? `+${hoursDe(m.need.strainH)} Belastung` : ''}{goal ? ` · dein Ziel ${de1(goal)} h` : ''}</p>
         </div>
       </div>
     </Card>
@@ -489,9 +489,9 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   verse: { title: 'Tagesvers', desc: 'Bibelvers passend zum Tag', sizes: ['full', 'half'], Comp: VerseTile },
   tip: { title: 'Tagestipp', desc: 'Empfehlung aus Erholung und Schlaf', sizes: ['full', 'half'], Comp: Tip },
   week: { title: 'Wochenbilanz', desc: 'Ø Erholung, Σ Tageslast, Schlaf', sizes: ['full', 'half'], Comp: Week },
-  energy: { title: 'Energie-Akku', desc: 'geschätzte Energie über den Tag', sizes: ['half', 'full'], Comp: Energy },
-  points: { title: 'Fitnesspunkte', desc: 'sammeln und verlieren', sizes: ['half', 'full'], Comp: Points },
-  fitAge: { title: 'Fitness-Alter', desc: 'biologisches Alter und Tempo', sizes: ['half', 'full'], Comp: FitAge },
+  energy: { title: 'Energie-Akku', desc: 'Schätzung: Energie über den Tag', sizes: ['half', 'full'], Comp: Energy },
+  points: { title: 'Fitnesspunkte', desc: 'Trainingsbelastung (CTL), keine Leistung', sizes: ['half', 'full'], Comp: Points },
+  fitAge: { title: 'Fitness-Alter', desc: 'Schätzung aus Schlaf, Bewegung, Training und Puls', sizes: ['half', 'full'], Comp: FitAge },
   hrv: { title: 'HRV', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile a="hrv" k="hrv" title="HRV" info="hrv" value={m?.hrv ?? null} unit="ms" f={(d) => d.hrv} color={colors.recGreen} better="up" /> } },
   rhr: { title: 'Ruhepuls', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile a="rhr" k="rhr" title="Ruhepuls" info="rhr" value={m?.restingHR ?? null} unit="bpm" f={(d) => d.restingHR} color={colors.recRed} better="down" /> } },
   resp: { title: 'Atemfrequenz', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile k="respiration" title="Atemfrequenz" info="resp" value={m?.respiration ?? null} unit="/min" f={(d) => d.respiration} color={colors.strain2} better={null} /> } },
@@ -528,7 +528,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   field2: { title: 'Datenfeld 2', desc: 'frei wählbarer Wert', sizes: ['half', 'full'], Comp: () => <FieldTile slot="field2" /> },
   field3: { title: 'Datenfeld 3', desc: 'frei wählbarer Wert', sizes: ['half', 'full'], Comp: () => <FieldTile slot="field3" /> },
   field4: { title: 'Datenfeld 4', desc: 'frei wählbarer Wert', sizes: ['half', 'full'], Comp: () => <FieldTile slot="field4" /> },
-  acwr: { title: 'Belastungsampel', desc: 'Verletzungsrisiko (akut:chronisch)', sizes: ['half', 'full'], Comp: AcwrTile },
+  acwr: { title: 'Belastungsampel', desc: 'letzte Woche im Vergleich zum Gewohnten', sizes: ['half', 'full'], Comp: AcwrTile },
   caffeine: { title: 'Koffein-Uhr', desc: 'ein Tipp pro Kaffee, Rest zur Bettzeit', sizes: ['full', 'half'], Comp: CaffeineTile },
   durability: { title: 'Durchhaltevermögen', desc: 'Puls-Drift langer Einheiten', sizes: ['full'], Comp: DurabilityCard },
   changes: { title: 'Was hat sich geändert', desc: 'letzte 4 Wochen gegen die 4 davor', sizes: ['full'], Comp: ChangesCard },

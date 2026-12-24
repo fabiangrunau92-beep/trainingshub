@@ -20,9 +20,9 @@ import { useAcwr, useCommute } from './smartHooks'
 const d2 = (v: number) => v.toFixed(2).replace('.', ',')
 const int = (v: number) => Math.round(v).toLocaleString('de-DE')
 export const ACWR_COLOR: Record<AcwrZone, string> = { low: '#8E9AB3', sweet: colors.recGreen, high: colors.recYellow, danger: '#E5484D' }
-export const ACWR_TEXT: Record<AcwrZone, string> = { low: 'unterfordert', sweet: 'optimal', high: 'erhöht', danger: 'Verletzungsgefahr' }
+export const ACWR_TEXT: Record<AcwrZone, string> = { low: 'unterfordert', sweet: 'optimal', high: 'erhöht', danger: 'stark gestiegen' }
 
-/* ------------------------------ Verletzungsampel ------------------------------ */
+/* ------------------------------ Belastungsampel (Warnsignal, keine Verletzungsprognose) ------------------------------ */
 export function Ampel({ zone, size = 12 }: { zone: AcwrZone | null; size?: number }) {
   const on = (z: AcwrZone[]) => zone != null && z.includes(zone)
   const L = [
@@ -50,7 +50,7 @@ export function AcwrTile() {
         <p className="label">Belastungsampel</p>
         <p className="num text-xl" style={{ color: a ? ACWR_COLOR[a.zone] : colors.label }}>{a ? d2(a.ratio) : '–'}</p>
         <p className="text-[11.5px] leading-snug text-label">
-          {a ? ACWR_TEXT[a.zone] : '28 Tage nötig'} · akut:chronisch (EWMA)
+          {a ? ACWR_TEXT[a.zone] : '28 Tage nötig'} · letzte Woche zu deinem Gewohnten
           {ramp != null && <> · Fitness {ramp >= 0 ? '+' : ''}{de1(ramp)} pro Woche</>}
         </p>
       </div>

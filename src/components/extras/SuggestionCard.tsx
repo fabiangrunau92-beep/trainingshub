@@ -38,14 +38,25 @@ export function SuggestionCard({ inSheet = false }: { inSheet?: boolean }) {
   return (
     <div className={inSheet ? 'rounded-lg border p-3' : 'card p-4'} style={{ borderColor: c + '66', background: `linear-gradient(135deg, ${c}1f, transparent 60%)${inSheet ? '' : ', var(--color-card)'}` }}>
       <p className="label" style={{ color: c }}>
-        Vorschlag für heute
+        Vorschlag für heute{s.provisional ? ' · vorläufig' : ''}
       </p>
       <p className="mt-1 text-lg leading-tight font-bold">{s.title}</p>
       <p className="mt-0.5 text-sm">
         {s.minutes > 0 && <span className="num">{s.minutes} min · </span>}
         {s.intensity}
       </p>
-      <p className="mt-1.5 text-[13px] leading-snug text-label">{s.why}</p>
+      {s.reasons && s.reasons.length > 0 ? (
+        <ul className="mt-1.5 space-y-0.5 text-[13px] leading-snug text-label">
+          {s.reasons.map((r) => (
+            <li key={r} className="flex gap-1.5">
+              <span aria-hidden style={{ color: c }}>•</span>
+              <span className={r.startsWith('Vorläufig') ? 'text-text' : undefined}>{r}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1.5 text-[13px] leading-snug text-label">{s.why}</p>
+      )}
       {canPlan && (
         <button
           type="button"

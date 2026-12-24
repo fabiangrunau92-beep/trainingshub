@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { isoDay } from '../api/intervals'
-import { useBody, useDayMetrics, useIntervals, useReadiness, useStandings, useSeries, useWellnessDay } from '../api/queries'
+import { useBody, useDayMetrics, useHealthspan, useIntervals, useReadiness, useStandings, useSeries, useWellnessDay } from '../api/queries'
 import { useLumo } from '../components/lumo/useLumo'
 import type { Domain } from '../utils/leagues'
 import { PINK, useTonight } from '../lib/useTonight'
@@ -26,6 +26,8 @@ export function useWidgetData(): WidgetData | null {
   const { data } = useIntervals()
   const m = useDayMetrics(date)
   const body = useBody(date)
+  // dasselbe Fitness-Alter wie in der App (ein Modell)
+  const hs = useHealthspan(date)
   const rd = useReadiness(date)
   const st = useStandings(date)
   const lumo = useLumo('home')
@@ -65,7 +67,7 @@ export function useWidgetData(): WidgetData | null {
       readiness: rd,
       energy: body?.energy ?? null,
       points: body?.points ? { points: body.points.points, week: body.points.week } : null,
-      fitAge: body?.fitAge ? { fitnessAge: body.fitAge.fitnessAge, delta: body.fitAge.delta } : null,
+      fitAge: hs ? { fitnessAge: hs.fitnessAge, delta: -hs.ageDelta } : null,
       weight: body?.weight ?? null,
       steps: Math.max(w?.steps ?? 0, hc?.day?.steps ?? 0) || null,
       stepGoal,
@@ -85,5 +87,5 @@ export function useWidgetData(): WidgetData | null {
       ctl42: ctl,
       week: { rec: avg(wk.map((x) => x.recovery)), strain: wk.reduce((a, x) => a + x.strain, 0), sleepH: avg(wk.map((x) => (x.sleepSecs != null ? x.sleepSecs / 3600 : null))), active: wk.filter((x) => x.strain > 0).length },
     }
-  }, [data, day, date, m, body, rd, st, lumo, s7, w, t, sug, rest, hc, stepGoal, acwr])
+  }, [data, day, date, m, body, rd, st, lumo, s7, w, t, sug, rest, hc, stepGoal, acwr, hs])
 }

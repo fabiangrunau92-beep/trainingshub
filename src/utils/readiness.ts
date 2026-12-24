@@ -1,8 +1,8 @@
 /**
- * Trainingsbereitschaft 0–100 (eigenes Modell, Schätzung).
- * Kombiniert Erholung (HRV/Ruhepuls/Schlaf), HRV-Trend, Form (CTL−ATL aus Intervals),
- * akute Last der letzten 3 Tage und Schlafschuld. Bewusst nicht nur TSB:
- * bei roter Erholung (oder HRV-Trend unter Normal ohne grüne Erholung) höchstens „reduziert“.
+ * Trainingsbereitschaft 0–100 (eigenes Modell, Schätzung) seit 24.12.: nur noch
+ * 0,65 × Erholung + 0,35 × Form. HRV, Ruhepuls und Schlaf stecken schon in der Erholung,
+ * die Last der letzten Tage schon in der Form (ATL) – keine Doppelzählung mehr.
+ * HRV-Trend und rote Erholung wirken nur noch als Obergrenze („höchstens reduziert“).
  */
 import type { HrvStatus } from './hrv'
 import { qualityInfo, type Quality, type QualityInfo } from './quality'
@@ -36,7 +36,7 @@ export interface Readiness {
   quality: QualityInfo
 }
 
-export const READINESS_WEIGHTS = { recovery: 0.45, hrvTrend: 0.15, form: 0.2, load: 0.1, sleepDebt: 0.1 } as const
+export const READINESS_WEIGHTS = { recovery: 0.65, form: 0.35 } as const
 
 export const LEVEL_LABEL: Record<ReadinessLevel, string> = {
   high: 'Bereit für intensive Belastung',
@@ -48,10 +48,10 @@ export const LEVEL_LABEL: Record<ReadinessLevel, string> = {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
-/** Form-Teilwert: bei CTL ≥ 15 relativ (TSB in % von CTL), sonst absolut */
+/** Form-Teilwert: TSB in % von max(CTL, 15) – eine Formel, stetig auch bei wenig Training */
 export function formScore(ctl: number, atl: number): number {
   const tsb = ctl - atl
-  return clamp(ctl >= 15 ? 60 + 2 * ((tsb / ctl) * 100) : 60 + 3 * tsb, 0, 100)
+  return clamp(60 + 2 * ((tsb / Math.max(ctl, 15)) * 100), 0, 100)
 }
 
 /** Last-Teilwert: Ø Tageslast der letzten 3 Tage im Verhältnis zur Fitness (CTL) */
@@ -65,13 +65,8 @@ export const levelOf = (score: number): ReadinessLevel => (score >= 75 ? 'high' 
 export function readiness(i: ReadinessInput): Readiness | null {
   if (!num(i.recovery)) return null
   const raw: [ReadinessPart['key'], string, number, number][] = [['recovery', 'Erholung', i.recovery, READINESS_WEIGHTS.recovery]]
-  if (i.hrvStatus) raw.push(['hrvTrend', 'HRV-Trend 7 Tage', i.hrvStatus === 'below' ? 25 : i.hrvStatus === 'above' ? 80 : 60, READINESS_WEIGHTS.hrvTrend])
   const hasLoad = num(i.ctl) && num(i.atl)
-  if (hasLoad) {
-    raw.push(['form', 'Form (Fitness − Ermüdung)', formScore(i.ctl as number, i.atl as number), READINESS_WEIGHTS.form])
-    raw.push(['load', 'Last der letzten 3 Tage', loadScore(i.load3, i.ctl as number), READINESS_WEIGHTS.load])
-  }
-  raw.push(['sleepDebt', 'Schlafschuld', clamp(100 - 25 * i.sleepDebtH, 0, 100), READINESS_WEIGHTS.sleepDebt])
+  if (hasLoad) raw.push(['form', 'Form (Fitness − Ermüdung)', formScore(i.ctl as number, i.atl as number), READINESS_WEIGHTS.form])
   const wSum = raw.reduce((s, r) => s + r[3], 0)
   const parts = raw.map(([key, label, score, w]) => ({ key, label, score: Math.round(score), weight: w / wSum }))
   const score = Math.round(parts.reduce((s, p) => s + p.score * p.weight, 0))

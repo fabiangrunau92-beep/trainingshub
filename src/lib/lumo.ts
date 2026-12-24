@@ -88,9 +88,9 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
   if (f.hrvDeltaPct != null && Math.abs(f.hrvDeltaPct) >= 5) L.push(`HRV ${f.hrvDeltaPct > 0 ? '+' : '−'}${Math.round(Math.abs(f.hrvDeltaPct))} % zu deinem 30-Tage-Schnitt. ${f.hrvDeltaPct > 0 ? 'Gutes Zeichen für Anpassung.' : 'Achte auf Schlaf, Stress und Flüssigkeit.'}`)
   if (f.rhrDelta != null && f.rhrDelta >= 3) L.push(`Ruhepuls +${Math.round(f.rhrDelta)} Schläge über normal – oft das erste Zeichen von Müdigkeit oder Infekt.`)
   if (f.acwr != null && (ctx === 'training' || ctx === 'home')) {
-    if (f.acwr > 1.5) L.push(`Belastungsquote ${f1(f.acwr)}: Die letzten 7 Tage waren deutlich mehr als dein Schnitt. Das Verletzungsrisiko steigt – Tempo raus.`)
+    if (f.acwr > 1.5) L.push(`Belastungsquote ${f1(f.acwr)}: Die letzten 7 Tage waren deutlich mehr als dein Schnitt. Ein Warnsignal, keine Vorhersage – trotzdem Tempo raus.`)
     else if (f.acwr < 0.8 && f.acwr > 0) L.push(`Belastungsquote ${f1(f.acwr)}: weniger als gewohnt. Gut zum Erholen, auf Dauer verliert die Form an Spannung.`)
-    else if (f.acwr > 0) L.push(`Belastungsquote ${f1(f.acwr)} – im grünen Bereich (0,8–1,3). So wächst Fitness ohne Verletzung.`)
+    else if (f.acwr > 0) L.push(`Belastungsquote ${f1(f.acwr)} – im grünen Bereich (0,8–1,3): gleichmäßiger Aufbau.`)
   }
   const low = rec != null && rec < 34
   const high = rec != null && rec >= 67

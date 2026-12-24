@@ -7,9 +7,13 @@
  * Training wirkt individuell verschieden (Plews et al. 2013, Sports Med 43:773; Kiviniemi et al. 2007, Eur J Appl Physiol 101:743).
  *
  * Gelernt wird nur, wie stark HRV, Ruhepuls und Schlaf bei DIR mit der Tagesleistung zusammenhängen.
- * Die Standardgewichte 50/35/15 werden schrittweise angepasst (Schrumpfung zum Standard: erst ab
- * 20 Trainingstagen, voll erst nach vielen Wochen) und nur übernommen, wenn die neue Gewichtung deine
- * Leistung besser trifft als die alte.
+ * Seit 24.12. (Formelprüfung):
+ * - nur Trainingstage MIT HRV, und nur aus der aktuellen Messreihe (nach der letzten Lücke > 45 Tage,
+ *   damit alte Uhren nicht mit der jetzigen gemischt werden)
+ * - Rangkorrelation (Spearman) statt Pearson: robust gegen Ausreißer
+ * - gelernt auf den älteren zwei Dritteln, geprüft auf dem neuesten Drittel (kein Lernen und Prüfen auf
+ *   denselben Tagen). Übernommen nur, wenn die neue Gewichtung die späteren Tage besser trifft.
+ * - Schrumpfung zum Standard 50/35/15, frühestens ab 30 Tagen (20 zum Lernen, 10 zum Prüfen)
  */
 import type { Activity, DayMetrics } from './biometricsEngine'
 import { SPORT_RE } from './sport'
@@ -17,7 +21,9 @@ import { SPORT_RE } from './sport'
 export type FactorKey = 'hrv' | 'rhr' | 'sleep'
 export type Weights = Record<FactorKey, number>
 export const BASE_WEIGHTS: Weights = { hrv: 0.5, rhr: 0.35, sleep: 0.15 }
-export const MIN_PAIRS = 20
+export const MIN_PAIRS = 30
+/** Lücke, ab der eine neue HRV-Messreihe beginnt (andere Uhr) */
+const ERA_GAP_DAYS = 45
 /** Schrumpfung: so viele „Standard-Tage“ zählen mit */
 const PRIOR_N = 40
 const MIN_W = 0.1
@@ -59,18 +65,42 @@ export function dailyPerf(acts: Activity[]): Map<string, number> {
   return new Map([...byDay].map(([d, v]) => [d, v.reduce((s, x) => s + x, 0) / v.length]))
 }
 
+/** erster Tag der aktuellen HRV-Messreihe (nach der letzten großen Lücke) */
+export function hrvEraStart(days: { date: string; hrv: number | null }[]): string | null {
+  const d = days.filter((x) => x.hrv != null && x.hrv > 0).map((x) => x.date).sort()
+  if (!d.length) return null
+  let start = d[0]
+  for (let i = 1; i < d.length; i++) if ((Date.parse(d[i]) - Date.parse(d[i - 1])) / 86400000 > ERA_GAP_DAYS) start = d[i]
+  return start
+}
+
 export function pairs(days: DayMetrics[], acts: Activity[]): Pair[] {
   const perf = dailyPerf(acts)
+  const era = hrvEraStart(days)
   const out: Pair[] = []
   for (const m of days) {
     const p = perf.get(m.date)
-    if (p == null || !m.factors.length) continue
+    // nur Tage mit persönlichem HRV-Wert aus der aktuellen Messreihe
+    if (p == null || !m.factors.length || m.hrvZ == null || (era && m.date < era)) continue
     const z: Pair['z'] = {}
     for (const f of m.factors) z[f.key as FactorKey] = f.z
     out.push({ date: m.date, z, perf: p })
   }
   return out
 }
+
+const ranks = (v: number[]) => {
+  const idx = v.map((x, i) => [x, i] as const).sort((a, b) => a[0] - b[0])
+  const r = new Array<number>(v.length)
+  for (let i = 0; i < idx.length; ) {
+    let j = i
+    while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++
+    for (let k = i; k <= j; k++) r[idx[k][1]] = (i + j) / 2
+    i = j + 1
+  }
+  return r
+}
+const spearman = (x: number[], y: number[]) => pearson(ranks(x), ranks(y))
 
 function pearson(x: number[], y: number[]): number | null {
   const n = x.length
@@ -121,29 +151,35 @@ export interface Calibration {
   r: Partial<Record<FactorKey, number>>
 }
 
-export function calibrate(ps: Pair[]): Calibration {
-  const n = ps.length
+export function calibrate(all: Pair[]): Calibration {
+  const n = all.length
+  const sorted = [...all].sort((a, b) => (a.date < b.date ? -1 : 1))
+  const cut = Math.floor((n * 2) / 3)
+  // lernen auf den älteren zwei Dritteln, prüfen auf dem neuesten Drittel
+  const ps = n >= MIN_PAIRS ? sorted.slice(0, cut) : sorted
+  const test = n >= MIN_PAIRS ? sorted.slice(cut) : sorted
   const r: Calibration['r'] = {}
   for (const k of ['hrv', 'rhr', 'sleep'] as FactorKey[]) {
     const sel = ps.filter((p) => p.z[k] != null)
-    const c = pearson(
+    const c = spearman(
       sel.map((p) => p.z[k]!),
       sel.map((p) => p.perf),
     )
     if (c != null) r[k] = c
   }
-  const spreadBase = spread(ps, BASE_WEIGHTS)
+  const spreadBase = spread(test, BASE_WEIGHTS)
   const none: Calibration = { n, weights: BASE_WEIGHTS, applied: false, spreadBase, spreadMine: null, r }
   if (n < MIN_PAIRS) return none
   const pos = (k: FactorKey) => Math.max(0, r[k] ?? 0)
   const tot = pos('hrv') + pos('rhr') + pos('sleep')
   if (tot <= 0) return none
-  const blend = (k: FactorKey) => (BASE_WEIGHTS[k] * PRIOR_N + (pos(k) / tot) * n) / (PRIOR_N + n)
+  const nl = ps.length
+  const blend = (k: FactorKey) => (BASE_WEIGHTS[k] * PRIOR_N + (pos(k) / tot) * nl) / (PRIOR_N + nl)
   const raw: Weights = { hrv: blend('hrv'), rhr: blend('rhr'), sleep: blend('sleep') }
   const cl = (x: number) => Math.min(MAX_W, Math.max(MIN_W, x))
   const s = cl(raw.hrv) + cl(raw.rhr) + cl(raw.sleep)
   const weights: Weights = { hrv: cl(raw.hrv) / s, rhr: cl(raw.rhr) / s, sleep: cl(raw.sleep) / s }
-  const spreadMine = spread(ps, weights)
+  const spreadMine = spread(test, weights)
   const better = spreadMine != null && spreadBase != null && spreadMine > spreadBase
   return better ? { n, weights, applied: true, spreadBase, spreadMine, r } : { ...none, spreadMine }
 }

@@ -141,26 +141,26 @@ export function recoveryParts(rows: Row[], end: string, age: number | null): Par
 }
 
 /**
- * Training (Belastungssteuerung): Regelmäßigkeit (Einheiten/Woche, WHO 2020), ACWR im Bereich 0,8–1,3
- * (Gabbett 2016), Monotonie < 2 (Foster 1998), Trainingsfitness (CTL).
+ * Training: Regelmäßigkeit (Einheiten/Woche, WHO 2020), Konstanz (Wochen mit ≥ 2 Einheiten) und
+ * Trainingsfitness (CTL). Belastungsquote und Monotonie sind Warnsignale, keine Leistung – sie
+ * zählen hier nicht (Formelprüfung 24.12.). Alle Teile auf 0–1 begrenzt.
  */
 export function trainingParts(rows: Row[], acts: Activity[], end: string): Part[] {
   const w = win(rows, end)
   if (w.length < 14) return []
-  const n28 = acts.filter((a) => a.date > addDaysIso(end, -28) && a.date <= end && (a.durationSec ?? 0) >= 900).length
-  const perWeek = n28 / 4
-  const l7 = mean(w.slice(-7).map((r) => r.load))
-  const l28 = mean(w.map((r) => r.load))
-  const acwr = l28 > 0 ? l7 / l28 : 0
-  const acwrV = acwr === 0 ? 0 : acwr < 0.8 ? acwr / 0.8 : acwr <= 1.3 ? 1 : Math.max(0, 1 - (acwr - 1.3) / 0.7)
-  const last7 = w.slice(-7).map((r) => r.load)
-  const mono = sd(last7) > 0 ? mean(last7) / sd(last7) : 3
+  const long = acts.filter((a) => a.date > addDaysIso(end, -28) && a.date <= end && (a.durationSec ?? 0) >= 900)
+  const perWeek = long.length / 4
+  let weeks = 0
+  for (let k = 0; k < 4; k++) {
+    const hi = addDaysIso(end, -7 * k)
+    const lo = addDaysIso(end, -7 * (k + 1))
+    if (long.filter((a) => a.date > lo && a.date <= hi).length >= 2) weeks++
+  }
   const ctl = [...w].reverse().find((r) => r.ctl != null)?.ctl ?? 0
   return [
-    { k: 'freq', label: 'Einheiten pro Woche', v: perWeek / 6, w: 0.3, raw: f1(perWeek) },
-    { k: 'acwr', label: 'Belastungssteuerung (ACWR)', v: acwrV, w: 0.2, raw: f1(acwr) },
-    { k: 'mono', label: 'Abwechslung (Monotonie)', v: 1 - (mono - 1) / 1.5, w: 0.15, raw: f1(mono) },
-    { k: 'ctl', label: 'Fitness (CTL)', v: ctl / 100, w: 0.35, raw: String(Math.round(ctl)) },
+    { k: 'freq', label: 'Einheiten pro Woche', v: clamp01(perWeek / 6), w: 0.3, raw: f1(perWeek) },
+    { k: 'steady', label: 'Wochen mit mindestens 2 Einheiten', v: weeks / 4, w: 0.2, raw: `${weeks} von 4` },
+    { k: 'ctl', label: 'Fitnesspunkte', v: clamp01(ctl / 100), w: 0.5, raw: String(Math.round(ctl)) },
   ]
 }
 

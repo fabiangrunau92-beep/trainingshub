@@ -45,6 +45,11 @@ function SleepBankCard({ b }: { b: SleepBank }) {
           </p>
           <p className="mt-1 text-xs text-label">{debt >= 0.1 ? (debt < 1 ? 'fast ausgeglichen' : debt < 3 ? 'leicht im Minus' : debt < 6 ? 'deutlich im Minus' : 'stark im Minus') : 'im Plus – gut gemacht'}</p>
           <p className="mt-0.5 text-xs text-label">Letzte 7 Nächte · {b.span}</p>
+          {b.measured < 7 && (
+            <p className="mt-0.5 text-xs" style={{ color: colors.recYellow }}>
+              Nur {b.measured} von 7 Nächten gemessen – Konto unvollständig
+            </p>
+          )}
         </div>
         <svg width="74" height="74" viewBox="0 0 74 74" aria-hidden>
           <circle cx="37" cy="37" r="31" fill="none" stroke="var(--color-line)" strokeWidth="7" />
@@ -89,7 +94,6 @@ function SleepDay() {
     ? [
         ['Grundbedarf', m.need.baseH],
         ['Belastung gestern', m.need.strainH],
-        ['Schlafschuld', m.need.debtH],
       ]
     : []
 

@@ -79,7 +79,7 @@ describe('Trainingsbereitschaft', () => {
   it('Teilwerte', () => {
     expect(formScore(50, 50)).toBe(60)
     expect(formScore(50, 65)).toBe(0) // −30 %
-    expect(formScore(10, 5)).toBe(75) // klein: absolut
+    expect(formScore(10, 8)).toBeCloseTo(86.67, 1) // klein: in % von 15
     expect(loadScore(150, 50)).toBe(100)
     expect(loadScore(300, 50)).toBe(60)
   })
@@ -88,8 +88,8 @@ describe('Trainingsbereitschaft', () => {
   })
   it('Referenzfall: grüne Erholung, neutrale Form → normal', () => {
     const r = readiness({ ...base, recovery: 70 })!
-    // 0,45·70 + 0,15·60 + 0,2·60 + 0,1·100 + 0,1·100 = 72,5
-    expect(r.score).toBe(73)
+    // 0,65·70 + 0,35·60 = 66,5
+    expect(r.score).toBe(67)
     expect(r.level).toBe('normal')
     expect(r.parts.reduce((s, p) => s + p.weight, 0)).toBeCloseTo(1, 9)
   })

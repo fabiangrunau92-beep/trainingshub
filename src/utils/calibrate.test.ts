@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BASE_WEIGHTS, calibrate, dailyPerf, MIN_PAIRS, type Pair } from './calibrate'
+import { BASE_WEIGHTS, calibrate, dailyPerf, hrvEraStart, MIN_PAIRS, type Pair } from './calibrate'
 import type { Activity } from './biometricsEngine'
 
 const day = (i: number) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)
@@ -30,5 +30,9 @@ describe('Lernende Erholung', () => {
     expect(c.weights.sleep).toBeGreaterThan(BASE_WEIGHTS.sleep)
     expect(c.weights.hrv + c.weights.rhr + c.weights.sleep).toBeCloseTo(1, 5)
     expect(c.spreadMine!).toBeGreaterThan(c.spreadBase!)
+  })
+  it('neue Messreihe nach langer Lücke (andere Uhr)', () => {
+    const d = (s: string) => ({ date: s, hrv: 40 })
+    expect(hrvEraStart([d('2026-06-01'), d('2026-07-10'), d('2026-12-13'), d('2026-12-14'), { date: '2026-12-15', hrv: null }])).toBe('2026-12-13')
   })
 })

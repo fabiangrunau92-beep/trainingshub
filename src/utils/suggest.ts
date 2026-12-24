@@ -15,6 +15,10 @@ export interface Suggestion {
   why: string
   /** Intervals-Workout-Text (Zeilen „- 10m Z2“) */
   steps: string
+  /** höchstens drei Gründe aus deinen Daten (utils/reasons) */
+  reasons?: string[]
+  /** Werte von heute fehlen noch → nur vorläufig */
+  provisional?: boolean
 }
 
 const round5 = (m: number) => Math.max(20, Math.round(m / 5) * 5)

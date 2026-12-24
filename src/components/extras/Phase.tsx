@@ -86,7 +86,7 @@ export function PhaseCard() {
             <HeartCrack size={28} style={{ color: '#E86FA8' }} className="shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">Ruhepuls hoch, HRV tief</p>
-              <p className="text-xs text-label">Typisch für einen beginnenden Infekt oder große Müdigkeit. Bist du krank?</p>
+              <p className="text-xs text-label">Ein ungewöhnliches Muster für dich, zum Beispiel bei großer Müdigkeit oder einem Infekt. Fühlst du dich krank?</p>
             </div>
             <button type="button" onClick={() => (tick(), set({ kind: 'sick', since: isoDay(date) }))} className="min-h-9 rounded-md bg-text px-3 text-xs font-semibold text-bg">
               Ja

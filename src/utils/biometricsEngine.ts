@@ -122,7 +122,15 @@ export interface Baseline {
   n: number
   /** n < BASELINE_STABLE_N */
   building: boolean
+  /** HRV: Mittel und Streuung von ln(rMSSD) – Grundlage des z-Werts (rechtsschiefe Verteilung) */
+  ln?: { mean: number; sd: number }
 }
+
+/** HRV zählt erst ab so vielen gültigen Vortagen in die Erholung (vorher nur Ruhepuls und Schlaf) */
+export const HRV_MIN_N = 7
+/** Untergrenze der Streuung: ln-HRV 0,05 (≈ 5 %), Ruhepuls 1,5 Schläge – verhindert Überreaktion bei sehr stabilen Reihen */
+const HRV_LN_SD_MIN = 0.05
+const RHR_SD_MIN = 1.5
 
 /** μ/σ (Stichproben-σ) – null bei n < BASELINE_MIN_N */
 export function stats(values: Maybe<number>[]): Baseline | null {
@@ -149,16 +157,20 @@ function window30(days: WellnessDay[], date: string): WellnessDay[] {
 export function hrvBaseline(days: WellnessDay[], date: string): Baseline | null {
   const win = window30(days, date)
   const method = hrvMethod([...win, ...days.filter((d) => d.date === date)])
-  return stats(dropOutliers(win.map((d) => hrvValue(d, method)).filter(isNum)))
+  const v = dropOutliers(win.map((d) => hrvValue(d, method)).filter(isNum)).filter((x) => x > 0)
+  const b = stats(v)
+  const l = stats(v.map(Math.log))
+  return b && l ? { ...b, ln: { mean: l.mean, sd: l.sd } } : b
 }
 
 export function rhrBaseline(days: WellnessDay[], date: string): Baseline | null {
   return stats(dropOutliers(window30(days, date).map(rhrOf).filter(isNum)))
 }
 
-export const hrvZ = (hrv: number, b: Baseline) => (hrv - b.mean) / Math.max(b.sd, 1)
+/** z-Wert der HRV im ln-Raum (Plews et al. 2012, Eur J Appl Physiol 112:3729; Buchheit 2014, Front Physiol 5:73) */
+export const hrvZ = (hrv: number, b: Baseline) => (b.ln && hrv > 0 ? (Math.log(hrv) - b.ln.mean) / Math.max(b.ln.sd, HRV_LN_SD_MIN) : (hrv - b.mean) / Math.max(b.sd, 1))
 /** positiv = Ruhepuls unter Normal = gut */
-export const rhrZ = (rhr: number, b: Baseline) => (b.mean - rhr) / Math.max(b.sd, 1)
+export const rhrZ = (rhr: number, b: Baseline) => (b.mean - rhr) / Math.max(b.sd, RHR_SD_MIN)
 
 /* -------------------------------- Strain ------------------------------- */
 
@@ -308,10 +320,11 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
   const rhr = rhrOf(w)
   const hrvBase = hrvBaseline(days, date)
   const rhrBase = rhrBaseline(days, date)
-  const hz = hrv != null && hrvBase ? clamp(hrvZ(hrv, hrvBase), -Z_CLAMP, Z_CLAMP) : null
+  const hz = hrv != null && hrvBase && hrvBase.n >= HRV_MIN_N ? clamp(hrvZ(hrv, hrvBase), -Z_CLAMP, Z_CLAMP) : null
   const rz = rhr != null && rhrBase ? clamp(rhrZ(rhr, rhrBase), -Z_CLAMP, Z_CLAMP) : null
 
-  const need = sleepNeed(dayStrain(acts, addDaysIso(date, -1)), sleepDebtH(days, date))
+  // Schlafschuld zählt NICHT in den Bedarf des Erholungswerts (sonst doppelt: Schlafkonto + Erholung); Schuld nur im Schlafkonto
+  const need = sleepNeed(dayStrain(acts, addDaysIso(date, -1)), 0)
   const sleepSecs = w && isNum(w.sleepSecs) && w.sleepSecs > 0 ? w.sleepSecs : null
   const sleepPct = sleepSecs != null ? sleepPerformance(sleepSecs, need.totalH) : null
 
@@ -346,7 +359,7 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
     recovery == null
       ? [['insufficient', hrv == null && rhr == null ? 'Heute keine HRV und kein Ruhepuls' : 'Noch keine persönliche Baseline (mind. 3 Vortage)']]
       : [
-          [hz == null ? 'limited' : baselineQuality(hrvBase?.n), hz == null ? 'Keine HRV heute: nur Ruhepuls und Schlaf' : `HRV-Baseline aus ${hrvBase?.n ?? 0} Tagen`],
+          [hz == null ? 'limited' : baselineQuality(hrvBase?.n), hz == null ? (hrv != null ? `HRV erst ab ${HRV_MIN_N} Messtagen (bisher ${hrvBase?.n ?? 0}): nur Ruhepuls und Schlaf` : 'Keine HRV heute: nur Ruhepuls und Schlaf') : `HRV-Baseline aus ${hrvBase?.n ?? 0} Tagen`],
           [rz == null ? 'medium' : baselineQuality(rhrBase?.n), rz == null ? 'Kein Ruhepuls heute' : `Ruhepuls-Baseline aus ${rhrBase?.n ?? 0} Tagen`],
           [sleepPct == null ? 'medium' : 'high', sleepPct == null ? 'Keine Schlafdaten: Schlaf fließt nicht ein' : null],
           [methodNote ? 'medium' : 'high', methodNote],

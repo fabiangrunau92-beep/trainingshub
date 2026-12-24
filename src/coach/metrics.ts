@@ -24,7 +24,7 @@ export const METRICS: Record<string, MetricDef> = Object.fromEntries(
     M('load', 'Trainingslast', '', 'mid', 0, 'Mehr Last als üblich. Das baut Form auf, wenn die Erholung mitkommt.', 'Übliche Last.', 'Wenig Last heute.'),
     M('eftp', 'eFTP', 'W', 'up', 0, 'Deine geschätzte Schwellenleistung ist stark wie selten.', 'Schwellenleistung auf gewohntem Niveau.', 'Schwellenleistung unter deinem Schnitt. Nach Pausen ist das normal und kommt schnell wieder.'),
     M('vo2max', 'VO2max', '', 'up', 1, 'Starke Ausdauerleistung im Vergleich zu deinem Verlauf.', 'Gewohnte Ausdauerleistung.', 'Etwas weniger als sonst. Lange lockere Einheiten und Intervalle heben sie wieder.'),
-    M('rampRate', 'Anstieg Fitness', '/Woche', 'mid', 1, 'Schneller Aufbau. Mehr als etwa 5 bis 8 pro Woche erhöht das Verletzungsrisiko.', 'Gesunder, gleichmäßiger Aufbau.', 'Die Fitness sinkt gerade. Gewollt in der Erholungswoche, sonst wieder Umfang aufbauen.'),
+    M('rampRate', 'Anstieg Fitness', '/Woche', 'mid', 1, 'Schneller Aufbau. Mehr als etwa 5 bis 8 pro Woche ist ein schneller Aufbau – lieber gleichmäßig steigern.', 'Gesunder, gleichmäßiger Aufbau.', 'Die Fitness sinkt gerade. Gewollt in der Erholungswoche, sonst wieder Umfang aufbauen.'),
   ].map((m) => [m.key, m]),
 )
 

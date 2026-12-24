@@ -9,7 +9,7 @@ import { Card } from './Card'
 
 const d2 = (v: number) => v.toFixed(2).replace('.', ',')
 const ACWR_COL = { low: colors.label, sweet: colors.recGreen, high: colors.recYellow, danger: colors.recRed }
-const ACWR_TXT = { low: 'unterfordert', sweet: 'im grünen Bereich', high: 'erhöht', danger: 'Verletzungsrisiko hoch' }
+const ACWR_TXT = { low: 'unterfordert', sweet: 'im grünen Bereich', high: 'erhöht', danger: 'stark gestiegen' }
 
 /** ACWR, Monotonie, Intensitätsverteilung für den gewählten Zeitraum */
 export function LoadScience({ len }: { len: number }) {

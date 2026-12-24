@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { isoDay } from '../../api/intervals'
-import { useBody, useDaily, useIntervals, useReadiness } from '../../api/queries'
+import { useBody, useDaily, useDayMetrics, useIntervals, useReadiness } from '../../api/queries'
+import { dataStatus, type DataStatus } from '../../utils/dataStatus'
+import { reasons } from '../../utils/reasons'
+import { KIND_LABEL, minOfDay, shiftOn } from '../../utils/shifts'
+import { toClock } from '../../utils/sleepPlan'
 import { useExtras } from '../../store/extrasStore'
 import { SPORT_RE } from '../../utils/sport'
 import { useShifts } from '../../store/shiftStore'
@@ -25,8 +29,45 @@ export function useAutoRest(date: Date): { rest: boolean; why: string; streak: n
   }, [rows, rd, shifts, day])
 }
 
-/** Trainingsvorschlag für ein Datum */
+/** Datenqualität eines Tages (was fehlt, wie alt ist der Abruf) */
+export function useDataStatus(date: Date): DataStatus | null {
+  const { data } = useIntervals()
+  const day = isoDay(date)
+  const [now] = useState(() => Date.now())
+  return useMemo(() => (data ? dataStatus(data.wellness, data.activities, day, data.fetchedAt, Date.now(), day === isoDay(new Date(now))) : null), [data, day, now])
+}
+
+/** Trainingsvorschlag für ein Datum, mit höchstens drei Gründen */
 export function useSuggestion(date: Date): Suggestion | null {
+  const s = useSuggestionCore(date)
+  const st = useDataStatus(date)
+  const m = useDayMetrics(date)
+  const rows = useDaily(date, 3)
+  const shifts = useShifts((x) => x.shifts)
+  const auto = useAutoRest(date)
+  const day = isoDay(date)
+  return useMemo(() => {
+    if (!s) return null
+    const last = rows.at(-1)
+    const today = shiftOn(shifts, day)
+    const r = reasons({
+      provisional: !!st?.provisional,
+      missing: st?.missing ?? [],
+      restWhy: auto?.rest ? auto.why : null,
+      hrvZ: m?.hrvZ ?? null,
+      rhrZ: m?.rhrZ ?? null,
+      sleepH: m?.sleepSecs != null ? m.sleepSecs / 3600 : null,
+      needH: m?.need.totalH ?? null,
+      tsb: last?.tsb ?? null,
+      hardDaysAgo: null,
+      afterNight: nightEndingOn(shifts, day) != null,
+      shiftToday: today ? `Heute ${KIND_LABEL[today.kind]} ${toClock(minOfDay(today.start))}–${toClock(minOfDay(today.end))}.` : null,
+    })
+    return { ...s, reasons: r, provisional: !!st?.provisional }
+  }, [s, st, m, rows, shifts, auto, day])
+}
+
+function useSuggestionCore(date: Date): Suggestion | null {
   const auto = useAutoRest(date)
   const rd = useReadiness(date)
   const rows = useDaily(date, 28)

@@ -193,15 +193,16 @@ export function FitnessAge() {
             {de1(Math.abs(h.ageDelta))} Jahre {younger ? 'jünger' : 'älter'} als dein Alter ({h.age})
           </p>
           <p className="mt-1 text-xs text-label">
-            ± {de1(unc.spread)} Jahre
+            ± {de1(unc.spread)} Jahre · Schätzung{vo2Measured ? '' : ', VO2max geschätzt'}
           </p>
+          <p className="mx-auto mt-1 max-w-72 text-[11.5px] leading-snug text-label">Eigene Schätzung aus großen Bevölkerungsstudien (Schlaf, Bewegung, VO2max, Ruhepuls), kein medizinisches oder biologisches Alter.</p>
           <div className="mt-4 flex items-center justify-center gap-3">
             <PaceGauge pace={h.paceOfAging} />
             <div className="text-left">
               <p className="label">Alterungstempo</p>
               <p className="num text-2xl">{de1(h.paceOfAging)}x</p>
               <p className="max-w-36 text-xs text-label">
-                {h.paceOfAging < 0 ? 'Du wirst biologisch jünger.' : h.paceOfAging < 1 ? 'Langsamer als die Zeit.' : h.paceOfAging <= 1.05 ? 'Im Takt der Zeit.' : 'Schneller als die Zeit.'}
+                {h.paceOfAging < 0 ? 'Deine Werte entwickeln sich in die junge Richtung.' : h.paceOfAging < 1 ? 'Langsamer als die Zeit.' : h.paceOfAging <= 1.05 ? 'Im Takt der Zeit.' : 'Schneller als die Zeit.'}
               </p>
             </div>
           </div>

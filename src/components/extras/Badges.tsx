@@ -7,6 +7,7 @@ import { colors } from '../../theme/tokens'
 import type { HeroKey } from '../lumo/HeroScene'
 import { useAcwr } from './smartHooks'
 import { useHc } from './HcCard'
+import { useDataStatus } from './hooks'
 
 type Tone = 'good' | 'warn' | 'bad' | 'info'
 interface B {
@@ -37,8 +38,11 @@ export function useBadges(id: HeroKey): B[] {
   const t = useTonight()
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
   const hc = useHc(useUi((s) => s.date))
+  const st = useDataStatus(useUi((s) => s.date))
   return useMemo(() => {
     const out: B[] = []
+    // Datenqualität zuerst: fehlende Werte von heute (verspätet) oder dieses Tages (lückenhaft)
+    if (st && (id === 'recovery' || id === 'sleep') && st.missing.length) out.push(st.state === 'verspätet' ? { t: 'Werte kommen noch', tone: 'info' } : { t: 'Werte fehlen', tone: 'warn' })
     if (rows.length < 14) return out
     const last = rows.at(-1)!
     const prev = rows.slice(-31, -1)
@@ -83,7 +87,7 @@ export function useBadges(id: HeroKey): B[] {
       else if (last.tsb != null && last.tsb <= -30) out.push({ t: 'Tief ermüdet', tone: 'bad' })
     }
     return out.slice(0, 3)
-  }, [rows, id, a, t, goal, hc])
+  }, [rows, id, a, t, goal, hc, st])
 }
 
 export function BadgeRow({ id }: { id: HeroKey }) {

@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useEffect, type ReactNode } from 'react'
-import { useBody, useDayMetrics, useReadiness } from '../api/queries'
+import { useBody, useDayMetrics, useHealthspan, useReadiness } from '../api/queries'
 import { LEVEL_LABEL, type Readiness } from '../utils/readiness'
 import { QUALITY_LABEL, SOURCE_LABEL, type QualityInfo, type Source } from '../utils/quality'
 import { de1, hm, hoursDe } from '../lib/format'
@@ -30,7 +30,7 @@ const zTxt = (z: number | null) => (z == null ? '–' : `${z >= 0 ? '+' : '−'}
 
 const ANALYSIS: Partial<Record<InfoKey, MetricId>> = { recovery: 'recovery', sleep: 'sleepPct', strain: 'strain', hrv: 'hrv', rhr: 'rhr', sleepDur: 'sleepH', weight: 'weight', points: 'ctl', readiness: 'recovery' }
 
-function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readiness | null): Info {
+function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readiness | null, hs: ReturnType<typeof useHealthspan> = null): Info {
   const rc = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
   switch (k) {
     case 'recovery':
@@ -68,12 +68,11 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['Geschlafen', `${hm(m?.sleepSecs)} h`],
           ['Bedarf', m ? hoursDe(m.need.totalH) : '–'],
           ['davon Belastung gestern', m ? hoursDe(m.need.strainH) : '–'],
-          ['davon Schlafschuld', m ? hoursDe(m.need.debtH) : '–'],
           ['Schlafqualität (Uhr)', b?.sleepQuality != null ? ['', 'sehr gut', 'gut', 'mäßig', 'schlecht'][b.sleepQuality] ?? '–' : 'nicht geliefert'],
         ],
         text: [
           'Schlafleistung = geschlafene Zeit geteilt durch deinen Bedarf, höchstens 100 %.',
-          'Der Bedarf startet bei 8 Stunden. Je anstrengender der Vortag war, desto mehr kommt dazu (0,05 h pro Tageslast-Punkt), ebenso ein Teil der Schlafschuld der letzten 3 Nächte. Maximal 10 Stunden.',
+          'Der Bedarf startet bei 8 Stunden. Je anstrengender der Vortag war, desto mehr kommt dazu (0,05 h pro Tageslast-Punkt). Maximal 10 Stunden. Schlafschuld zählt nicht doppelt: Sie steckt nur im Schlafkonto.',
           'Ab 85 % zählt die Nacht als ausreichend.',
         ],
         tab: 'sleep',
@@ -188,7 +187,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['Abzug wache Stunden', b?.energyParts ? `− ${Math.round(-b.energyParts.awake)} %` : '–'],
         ],
         text: [
-          'Der Akku startet morgens mit deiner Erholung. Jeder Tageslast-Punkt zieht 2,5 % ab, jede wache Stunde 1,2 %. Für vergangene Tage siehst du den Stand am Abend.',
+          'Eigene Schätzung, keine Messung: Der Akku startet morgens mit deiner Erholung. Jeder Tageslast-Punkt zieht 2,5 % ab, jede wache Stunde 1,2 %. Für vergangene Tage siehst du den Stand am Abend.',
         ],
       }
     case 'weight':
@@ -204,24 +203,22 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
       }
     case 'fitAge':
       return {
-        source: b?.fitAge ? 'S' : 'NA',
+        source: hs ? 'S' : 'NA',
         title: 'Fitness-Alter',
         art: <AgeBadge size={110} />,
-        value: b?.fitAge ? String(b.fitAge.fitnessAge) : '–',
+        value: hs ? de1(hs.fitnessAge) : '–',
         unit: 'Jahre',
         color: colors.recGreen,
-        facts: b?.fitAge
+        facts: hs
           ? [
-              ['Echtes Alter', `${b.fitAge.age} Jahre`],
-              ['VO2max', `${de1(b.vo2.best ?? 0)} ml/kg/min (${b.vo2.list.some((e) => e.key === 'watch') ? 'gemessen' : 'geschätzt'})`],
-              ['Schnitt für dein Alter', `${de1(b.fitAge.norm)} ml/kg/min`],
-              ['Im Vergleich', `besser als ${b.fitAge.percentile} % deiner Altersgruppe`],
-              ...b.vo2.list.map((e) => [e.name, `${de1(e.value)} · ${e.formula}`] as [string, string]),
+              ['Echtes Alter', `${hs.age} Jahre`],
+              ['Unterschied', `${de1(Math.abs(hs.ageDelta))} Jahre ${hs.ageDelta <= 0 ? 'jünger' : 'älter'}`],
+              ['VO2max', b?.vo2.list.some((e) => e.key === 'watch') ? `${de1(b.vo2.best ?? 0)} ml/kg/min von der Uhr` : 'aus der Radleistung geschätzt'],
             ]
           : [['Es fehlt', b?.missing.join(', ') || 'Daten']],
         text: [
-          'Das Fitness-Alter ist das Alter, in dem deine geschätzte maximale Sauerstoffaufnahme (VO2max) dem Durchschnitt entspricht (Normwerte der HUNT3-Studie).',
-          'Die VO2max kommt von der Uhr, sonst aus FTP und Gewicht oder aus maximalem Puls und Ruhepuls. Am meisten bewegen es Ausdauertraining, Ruhepuls und Körpergewicht.',
+          'Schätzung, kein biologisches Alter. Überall in der App dieselbe Rechnung: Schlaf, Regelmäßigkeit, Schritte, lockeres und hartes Ausdauertraining, Krafttraining, VO2max, Ruhepuls und fettfreie Masse der letzten Monate, gewichtet nach großen Bevölkerungsstudien zur Lebenserwartung.',
+          'Der Ruhepuls zählt nur einmal: Fehlt eine VO2max von der Uhr, wird sie aus der Radleistung geschätzt, nicht aus dem Puls.',
         ],
       }
     case 'readiness':
@@ -236,7 +233,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         facts: r ? [['Einschätzung', LEVEL_LABEL[r.level]], ...r.parts.map((p) => [`${p.label} (${Math.round(p.weight * 100)} %)`, `${p.score} / 100`] as [string, string])] : [['Es fehlt', 'Erholungswert (HRV oder Ruhepuls)']],
         text: [
           'Schätzt, ob heute eher eine intensive, normale oder lockere Einheit passt. Eigene Berechnung, keine Diagnose.',
-          'Gewichtung: Erholung 45 %, Form aus Intervals (CTL − ATL) 20 %, HRV-Trend 15 %, Last der letzten 3 Tage 10 %, Schlafschuld 10 %. Fehlt ein Teil, werden die anderen hochgerechnet.',
+          'Gewichtung: Erholung 65 %, Form aus Intervals (Fitness − Ermüdung) 35 %. HRV, Ruhepuls und Schlaf stecken schon in der Erholung, die Last der letzten Tage in der Form – nichts zählt doppelt.',
           'Bei roter Erholung, oder wenn der HRV-Trend unter deinem Normalbereich liegt und die Erholung nicht grün ist, zeigt die App nie „intensiv“ oder „normal“, auch wenn die Form gut ist.',
           'Stufen: ab 75 intensiv möglich, 55–74 normal, 35–54 reduziert, darunter Regeneration.',
         ],
@@ -266,6 +263,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         text: [
           'Wie die Fitness bei Strava: Jedes Training bringt Punkte, abhängig von der Last. Ohne Training verlierst du sie langsam wieder.',
           'Technisch ist das die Fitness (CTL) aus Intervals.icu: ein gewichteter Schnitt deiner Trainingslast über etwa 6 Wochen. Eine Woche Pause kostet rund 15 %.',
+          'Wichtig: Die Punkte zeigen, wie viel du trainierst, nicht wie leistungsfähig du bist. Ob das Training wirkt, zeigt die Karte „Wirkt dein Training?“ (Tempo und Watt bei gleichem Puls).',
         ],
         tab: 'strain',
       }
@@ -276,13 +274,14 @@ export function InfoSheet() {
   const { info, openInfo, date, openAnalysis } = useUi(useShallow((s) => ({ info: s.info, openInfo: s.openInfo, date: s.date, openAnalysis: s.openAnalysis })))
   const m = useDayMetrics(date)
   const b = useBody(date)
+  const hs = useHealthspan(date)
   const r = useReadiness(date)
   const direct = useUi((s) => s.infoDirect)
   // Antippen = zuerst Trainerschaf-Analyse; die Erklärung gibt es dort per Knopf
   useEffect(() => {
     if (info && ANALYSIS[info] && !direct) openAnalysis(ANALYSIS[info]!)
   }, [info, direct, openAnalysis])
-  const i = info && !(ANALYSIS[info] && !direct) ? build(info, m, b, r) : null
+  const i = info && !(ANALYSIS[info] && !direct) ? build(info, m, b, r, hs) : null
   return (
     <Sheet open={!!i} onClose={() => openInfo(null)} title={i?.title ?? ''}>
       {i && (

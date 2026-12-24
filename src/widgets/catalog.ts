@@ -83,7 +83,7 @@ export interface Kind {
 }
 
 const ACWR_C = { low: '#8E9AB3', sweet: '#4CC38A', high: '#E3B05F', danger: '#E5484D' }
-const ACWR_T = { low: 'Unterfordert', sweet: 'Optimal', high: 'Erhöht', danger: 'Verletzungsgefahr' }
+const ACWR_T = { low: 'Unterfordert', sweet: 'Optimal', high: 'Erhöht', danger: 'Stark gestiegen' }
 const ACWR_TIP = {
   low: 'Last liegt unter deinem Gewohnten. Du kannst steigern.',
   sweet: 'Last passt zu deinem Training. So weitermachen.',

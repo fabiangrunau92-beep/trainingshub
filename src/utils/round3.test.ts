@@ -12,11 +12,11 @@ const act = (date: string, p: Partial<Activity> = {}): Activity => ({
 })
 
 describe('ACWR / Monotonie / Verteilung', () => {
-  it('ACWR = Ø 7 / Ø 28', () => {
+  it('ACWR = exponentiell geglättet (eine Rechnung in der App)', () => {
     const d = [...Array(21).fill(40), ...Array(7).fill(80)]
     const r = acwr(d)!
-    expect(r.ratio).toBeCloseTo(80 / 50, 2)
-    expect(r.zone).toBe('danger')
+    expect(r.ratio).toBeGreaterThan(1.3)
+    expect(['high', 'danger']).toContain(r.zone)
     expect(acwr(Array(20).fill(10))).toBeNull()
     expect(acwr(Array(28).fill(50))!.zone).toBe('sweet')
   })

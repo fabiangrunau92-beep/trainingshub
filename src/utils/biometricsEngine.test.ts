@@ -159,13 +159,15 @@ describe('computeDay', () => {
     expect(m.target).toEqual([14, 18])
   })
 
-  it('HRV-Fallback auf SDNN und σ-Untergrenze 1', () => {
-    const days = [...history(D, 5, () => ({ hrvSDNN: 70 })), w(D, { hrvSDNN: 72 })]
+  it('HRV-Fallback auf SDNN, ln-Raum mit Untergrenze 0,05, erst ab 7 Messtagen', () => {
+    const days = [...history(D, 8, () => ({ hrvSDNN: 70 })), w(D, { hrvSDNN: 72 })]
     expect(hrvBaseline(days, D)!.sd).toBe(0)
     const m = computeDay(days, [], D)
     expect(m.hrv).toBe(72)
-    expect(m.hrvZ).toBe(2) // (72-70)/max(0,1)
-    expect(m.recovery).toBe(recoveryFromZ(2))
+    expect(m.hrvZ).toBeCloseTo(Math.log(72 / 70) / 0.05, 5)
+    expect(m.recovery).toBe(recoveryFromZ(m.hrvZ!))
+    const few = computeDay([...history(D, 5, () => ({ hrvSDNN: 70 })), w(D, { hrvSDNN: 72 })], [], D)
+    expect(few.hrvZ).toBeNull()
   })
 
   it('nur Ruhepuls vorhanden → Recovery nur aus RHR', () => {

@@ -17,12 +17,12 @@ export function LearnCard() {
       {c.n < MIN_PAIRS ? (
         <>
           <p className="text-[13px] leading-snug">
-            Ich vergleiche deine Erholung mit deiner Effizienz im Training (Leistung je Herzschlag). Gesammelt: <b className="num">{c.n}</b> von {MIN_PAIRS} Trainingstagen.
+            Ich vergleiche deine Erholung mit deiner Effizienz im Training (Leistung je Herzschlag). Gesammelt: <b className="num">{c.n}</b> von {MIN_PAIRS} Trainingstagen mit HRV von deiner jetzigen Uhr.
           </p>
           <div className="mt-2 h-2 overflow-hidden rounded-sm bg-line">
             <div className="h-full" style={{ width: `${Math.min(100, (c.n / MIN_PAIRS) * 100)}%`, background: colors.recGreen }} />
           </div>
-          <p className="mt-2 text-[11.5px] leading-snug text-label">Bis dahin gilt die Standard-Gewichtung HRV 50 %, Ruhepuls 35 %, Schlaf 15 %. Läufe und Radfahrten ab 20 Minuten zählen.</p>
+          <p className="mt-2 text-[11.5px] leading-snug text-label">Bis dahin gilt die Standard-Gewichtung HRV 50 %, Ruhepuls 35 %, Schlaf 15 %. Läufe und Radfahrten ab 20 Minuten zählen. Gelernt wird an älteren Tagen, geprüft an den neuesten – nur wenn es dort besser passt, wird es übernommen.</p>
         </>
       ) : (
         <>

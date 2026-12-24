@@ -1,0 +1,49 @@
+import { useMemo, useState } from 'react'
+import { TrendingUp } from 'lucide-react'
+import { isoDay } from '../../api/intervals'
+import { useIntervals } from '../../api/queries'
+import { useUi } from '../../store/uiStore'
+import { colors } from '../../theme/tokens'
+import { GROUP_LABEL, trainingEffect, VERDICT_TEXT, type Verdict } from '../../utils/effect'
+import { Card } from '../Card'
+import { Segmented } from '../Segmented'
+
+const pc = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1).replace('.', ',')} %`
+const TONE: Record<Verdict, string> = { wirkt: colors.recGreen, effizienter: colors.recGreen, gleich: colors.label, stillstand: colors.recYellow, sinkt: '#E86FA8', weniger: colors.label }
+
+/** Wirkt dein Training? Fitnesspunkte (Belastung) gegen Leistung bei gleichem Puls */
+export function EffectCard() {
+  const date = useUi((s) => s.date)
+  const { data } = useIntervals()
+  const [weeks, setWeeks] = useState<4 | 12>(4)
+  const day = isoDay(date)
+  const r = useMemo(() => (data ? trainingEffect(data.activities, data.wellness, day, weeks) : null), [data, day, weeks])
+  if (!r) return null
+  return (
+    <Card title="Wirkt dein Training?" action={<TrendingUp size={14} className="text-label" aria-hidden />}>
+      <div className="mb-2.5 flex justify-end">
+        <Segmented label="Zeitraum" value={weeks} onChange={setWeeks} options={[{ v: 4, t: '4 Wochen' }, { v: 12, t: '12 Wochen' }]} />
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2 text-center">
+        <div className="rounded-md bg-line/50 px-1 py-1.5">
+          <p className="text-[11px] text-label">Belastung</p>
+          <p className="num text-xl">{r.ctlChange == null ? '–' : `${r.ctlChange >= 0 ? '+' : '−'}${Math.abs(Math.round(r.ctlChange))}`}</p>
+          <p className="text-[10.5px] text-label">Fitnesspunkte</p>
+        </div>
+        {r.rows.map((x) => (
+          <div key={x.group} className="rounded-md bg-line/50 px-1 py-1.5">
+            <p className="text-[11px] text-label">{GROUP_LABEL[x.group]}</p>
+            <p className="num text-xl" style={{ color: x.effChange >= 0.02 ? colors.recGreen : x.effChange <= -0.02 ? '#E86FA8' : undefined }}>{pc(x.effChange)}</p>
+            <p className="text-[10.5px] text-label">bei gleichem Puls</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2.5 border-l-2 pl-2.5 text-[13px] leading-snug" style={{ borderColor: r.verdict ? TONE[r.verdict] : colors.label }}>
+        {r.verdict ? VERDICT_TEXT[r.verdict] : `Für einen fairen Vergleich brauche ich je mindestens 3 Einheiten ab 20 Minuten in den letzten ${weeks} Wochen und den ${weeks} Wochen davor.`}
+      </p>
+      <p className="mt-1.5 text-[11px] leading-snug text-label">
+        Verglichen werden die letzten {weeks} Wochen mit den {weeks} davor. Rad: Watt je Herzschlag aus Intervals, Laufen: Meter je Herzschlag. Einheiten mit Brustgurt-Aussetzern zählen nicht.
+      </p>
+    </Card>
+  )
+}
