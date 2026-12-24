@@ -81,7 +81,11 @@ const report = []
 for (const { w, z, nokey } of SIZES) for (const theme of ['dark', 'light']) {
   if (theme === 'light' && w !== 390) continue
   const p = await b.newPage({ viewport: { width: w, height: 900 }, hasTouch: true, isMobile: w < 700, deviceScaleFactor: 1 })
-  await p.route('https://intervals.icu/**', (r) => { const u = r.request().url(); r.fulfill({ json: u.includes('wellness') ? W : u.includes('activities') ? A : u.includes('curves') ? { list: [] } : u.includes('sport-settings') ? [] : { icu_date_of_birth: '1992-05-01', sex: 'M', icu_weight: 77 } }) })
+  const PC = { list: ['42d', '90d', '1y', 'all'].map((id, k) => ({ id, label: id, secs: [5, 60, 300, 1200, 3600], watts: [850, 330, 255, 205, 175].map((w, i) => Math.round(w * (0.8 + k * 0.07 - (i === 0 ? 0.05 : 0)))), activity_id: Array(5).fill('a1'), powerModels: [{ criticalPower: 210, wPrime: 15800, ftp: 205 }] })) }
+  const PA = { list: ['90d', '1y', 'all'].map((id, k) => ({ id, label: id, distance: [1000, 5000, 10000, 21097.5], values: [250, 1400, 2950, 6600].map((t) => Math.round(t * (1.08 - k * 0.04))), activity_id: Array(4).fill('a0') })) }
+  const GEAR = [{ id: 'g1', name: 'Laufschuh Langstrecke mit langem Namen', type: 'Shoes', distance: 680000, time: 250000, retired: false }, { id: 'g2', name: 'Rennrad', type: 'Bike', distance: 8200000, retired: false }]
+  const SS = [{ types: ['Ride', 'VirtualRide'], ftp: 250, lthr: 165, max_hr: 190 }, { types: ['Run'], threshold_pace: 3.2, lthr: 170, max_hr: 190 }]
+  await p.route('https://intervals.icu/**', (r) => { const u = r.request().url(); r.fulfill({ json: u.includes('wellness') ? W : u.includes('activities') ? A : u.includes('power-curves') ? PC : u.includes('pace-curves') ? PA : u.includes('/gear') ? GEAR : u.includes('sport-settings') ? SS : { icu_date_of_birth: '1992-05-01', sex: 'M', icu_weight: 77 } }) })
   await p.route(/open-meteo/, (r) => r.fulfill({ json: {} }))
   await p.addInitScript(([z, theme, nokey]) => { localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme }, version: 1 })); localStorage.setItem('fh-tour-v1', '1') }, [z, theme, nokey])
   console.log("▶", w, z, theme, nokey ? "ohne Key" : ""); await p.goto(URL0); await p.waitForTimeout(2000)

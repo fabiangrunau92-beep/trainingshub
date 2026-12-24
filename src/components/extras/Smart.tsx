@@ -143,7 +143,7 @@ export function CommuteCard() {
 }
 
 /* ------------------------------ Ausrüstung ------------------------------ */
-function defaultLife(type: string, name: string): number | null {
+export function defaultLife(type: string, name: string): number | null {
   const t = `${type} ${name}`.toLowerCase()
   if (/shoe|schuh/.test(t)) return 700
   if (/chain|kette/.test(t)) return 3000

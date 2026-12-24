@@ -268,6 +268,8 @@ export interface SportZones {
   ftp: number | null
   lthr: number | null
   maxHr: number | null
+  /** Schwellen-Tempo in m/s (Intervals threshold_pace) */
+  thresholdPace?: number | null
 }
 
 export async function fetchProfile(key: string, athleteId: string, signal?: AbortSignal): Promise<Profile> {
@@ -281,7 +283,7 @@ export async function fetchProfile(key: string, athleteId: string, signal?: Abor
   let maxHr: number | null = null
   for (const s of Array.isArray(ss) ? ss : []) {
     const types = Array.isArray(s.types) ? (s.types as string[]).join(' ') : ''
-    sports.push({ types: Array.isArray(s.types) ? (s.types as string[]) : [], hrZones: nums(s.hr_zones), hrZoneNames: strs(s.hr_zone_names), powerZones: nums(s.power_zones), powerZoneNames: strs(s.power_zone_names), ftp: n(s.ftp), lthr: n(s.lthr), maxHr: n(s.max_hr) })
+    sports.push({ types: Array.isArray(s.types) ? (s.types as string[]) : [], hrZones: nums(s.hr_zones), hrZoneNames: strs(s.hr_zone_names), powerZones: nums(s.power_zones), powerZoneNames: strs(s.power_zone_names), ftp: n(s.ftp), lthr: n(s.lthr), maxHr: n(s.max_hr), thresholdPace: n(s.threshold_pace) })
     if (/Ride/.test(types)) ftp = n(s.ftp) ?? ftp
     maxHr = Math.max(maxHr ?? 0, n(s.max_hr) ?? 0) || maxHr
   }
@@ -351,7 +353,7 @@ export interface PowerCurve {
 }
 
 export async function fetchPowerCurves(key: string, athleteId: string, signal?: AbortSignal): Promise<PowerCurve[]> {
-  const r = await get<Raw>(key, `athlete/${athleteId}/power-curves.json?type=Ride&curves=42d,1y,all`, signal)
+  const r = await get<Raw>(key, `athlete/${athleteId}/power-curves.json?type=Ride&curves=42d,90d,1y,all`, signal)
   const list = Array.isArray(r?.list) ? (r.list as Raw[]) : []
   return list.map((c) => {
     const pm = (Array.isArray(c.powerModels) ? (c.powerModels as Raw[]) : [])[0] ?? {}
@@ -378,7 +380,7 @@ export interface PaceCurve {
 
 /** Pace-Kurven Lauf (1 Jahr, gesamt): beste Zeit je Distanz */
 export async function fetchPaceCurves(key: string, athleteId: string, signal?: AbortSignal): Promise<PaceCurve[]> {
-  const r = await get<Raw>(key, `athlete/${athleteId}/pace-curves.json?type=Run&curves=1y,all`, signal)
+  const r = await get<Raw>(key, `athlete/${athleteId}/pace-curves.json?type=Run&curves=90d,1y,all`, signal)
   const list = Array.isArray(r?.list) ? (r.list as Raw[]) : []
   return list.map((c) => ({
     id: s(c.id),

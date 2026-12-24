@@ -4,6 +4,7 @@ import { Medal, Mountain, Trophy } from 'lucide-react'
 import { useIntervals, usePaceCurves, usePowerCurves } from '../api/queries'
 import type { PaceCurve, PowerCurve } from '../api/intervals'
 import { Card } from '../components/Card'
+import { ProfileCard } from '../components/ProfileCard'
 import { VerseLine } from '../components/Faith'
 import { colors } from '../theme/tokens'
 import { clock, records, type Rec } from '../utils/records'
@@ -103,6 +104,7 @@ export function Records() {
         ))}
       </div>
       {rec.totals.since && <p className="-mt-1 text-center text-[11px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
+      <ProfileCard />
       {rec.all.length > 0 && (
         <Card title="Allzeit-Rekorde">
           <RecList l={rec.all} color="#E3B05F" />

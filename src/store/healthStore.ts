@@ -9,8 +9,11 @@ export interface SleepSession {
   /** Minuten seit 0 Uhr */
   startMin: number
   endMin: number
-  /** Dauer in Minuten */
+  /** Dauer in Minuten (Hauptschlaf) */
   min: number
+  /** weitere Schlafblöcke am selben Tag (Nickerchen, Tagschlaf) in Minuten */
+  napMin?: number
+  napCount?: number
 }
 
 interface HealthState {

@@ -2,7 +2,9 @@
 import { useMemo, useState } from 'react'
 import { CheckCircle2, ChevronDown, Lightbulb, TriangleAlert } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
-import { useDaily, useIntervals } from '../../api/queries'
+import { useDaily, useGear, useIntervals, usePaceCurves, usePowerCurves, useProfile } from '../../api/queries'
+import { rideCheck, runCheck } from '../../utils/zoneCheck'
+import { defaultLife } from './Smart'
 import { useTonight } from '../../lib/useTonight'
 import { useSettings } from '../../store/settingsStore'
 import { useSmart } from '../../store/smartStore'
@@ -81,6 +83,15 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
   const [now] = useState(() => Date.now())
   const end = isoDay(date)
+  const { data: prof } = useProfile()
+  const { data: pow } = usePowerCurves()
+  const { data: pace } = usePaceCurves()
+  const { data: gear } = useGear()
+  const gearLife = useSmart((s) => s.gearLife)
+  const zones = useMemo(() => {
+    const run = prof?.sports.find((x) => x.types.includes('Run'))
+    return { ride: rideCheck(prof?.ftp ?? null, pow), run: runCheck(run?.thresholdPace, pace) }
+  }, [prof, pow, pace])
   return useMemo(() => {
     const out: AdviceItem[] = []
     if (rows.length < 14) return out
@@ -156,9 +167,28 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       if (du) out.push(du.rating === 'gut' ? { tone: 'good', t: `Durchhaltevermögen stark: nur ${de1(du.median)} % Puls-Drift in langen Einheiten.` } : { tone: 'tip', t: `Puls-Drift ${de1(du.median)} % in langen Einheiten. Mehr lange, ruhige Einheiten verbessern das.` })
       const c0 = rows.at(-8)?.ctl
       if (c0 != null && last.ctl != null && last.ctl - c0 > 8) out.push({ tone: 'warn', t: `Fitness steigt ${de1(last.ctl - c0)} Punkte pro Woche – über 8 wird es riskant.` })
+      // Zonen-Check: eingestellte Schwellen gegen die Leistungen der letzten 90 Tage
+      const zr = zones.ride
+      if (zr) out.push({ tone: 'tip', t: `FTP in Intervals ${Math.round(zr.set)} W, deine letzten 90 Tage passen eher zu ${zr.est} W. Deine Watt-Zonen sind dadurch ${zr.rel > 0 ? 'zu leicht' : 'zu hart'}. Grundlage: ${zr.basis}.` })
+      const zu = zones.run
+      if (zu) {
+        const pc = (v: number) => {
+          const s = Math.round(1000 / v)
+          return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+        }
+        out.push({ tone: 'tip', t: `Laufschwelle in Intervals ${pc(zu.set)} /km, deine Zeiten der letzten 90 Tage passen eher zu ${pc(zu.est)} /km. Tempo-Zonen in Intervals prüfen. Grundlage: ${zu.basis}.` })
+      }
+      // Material: Verschleiß
+      for (const g of (gear ?? []).filter((x) => !x.retired)) {
+        const lim = gearLife[g.id] ?? g.limitKm ?? defaultLife(g.type, g.name)
+        if (!lim) continue
+        const left = lim - g.km
+        if (left <= 0) out.push({ tone: 'warn', t: `${g.name}: ${Math.round(g.km).toLocaleString('de-DE')} km, Lebensdauer erreicht. Bald austauschen.` })
+        else if (left / lim < 0.1) out.push({ tone: 'tip', t: `${g.name}: noch etwa ${Math.round(left)} km bis zur geplanten Lebensdauer.` })
+      }
     }
     return out
-  }, [rows, id, a, t, ill, w, doses, goal, now, data, end, shifts, st])
+  }, [rows, id, a, t, ill, w, doses, goal, now, data, end, shifts, st, zones, gear, gearLife])
 }
 
 export function PageAdvice({ id }: { id: HeroKey }) {

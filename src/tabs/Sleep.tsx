@@ -14,6 +14,7 @@ import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis
 import { useDayMetrics, useSeries, useWellnessDay } from '../api/queries'
 import { type SleepBank } from '../utils/sleepBank'
 import { SleepPlanCard } from '../components/SleepPlan'
+import { Sleep24Card } from '../components/Sleep24Card'
 import { PINK, useTonight } from '../lib/useTonight'
 import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
@@ -140,6 +141,7 @@ function SleepDay() {
         />
       </Card>
           ) },
+          { id: 'day24', title: 'Schlaf in 24 Stunden', node: <Sleep24Card /> },
           bank && bank.measured > 0 && { id: 'bank', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
           { id: 'plan', title: 'Heute Nacht', node: <SleepPlanCard /> },
           { id: 'league', title: 'Rang Schlaf', node: <LeagueCard d="sleep" /> },

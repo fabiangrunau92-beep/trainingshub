@@ -1,11 +1,8 @@
 /** Health Connect: Schlafzeiten (Bett/Aufstehen) lokal übernehmen – Intervals liefert keine Uhrzeiten */
 import type { SleepSession } from '../store/healthStore'
 import { isNative } from './native'
+import { groupSleeps } from '../utils/sleep24'
 
-const minOf = (iso: string) => {
-  const d = new Date(iso)
-  return d.getHours() * 60 + d.getMinutes()
-}
 
 export async function healthAvailable(): Promise<boolean> {
   if (!isNative()) return false
@@ -23,26 +20,16 @@ export async function connectHealth(): Promise<boolean> {
   return true
 }
 
-/** Schlafsitzungen der letzten 30 Tage → je Morgen eine Sitzung (längste) */
+/** Schlafsitzungen der letzten 30 Tage → je Tag Hauptschlaf + Nickerchen (utils/sleep24) */
 export async function readSleeps(days = 30): Promise<SleepSession[]> {
   const { Health } = await import('@capgo/capacitor-health')
   const end = new Date()
   const start = new Date(end.getTime() - days * 86400000)
-  const { samples } = await Health.readSamples({ dataType: 'sleep', startDate: start.toISOString(), endDate: end.toISOString(), limit: 500 })
-  const byDay = new Map<string, SleepSession>()
-  for (const s of samples) {
-    if (s.sleepState === 'awake' || s.sleepState === 'inBed') continue
-    const e = new Date(s.endDate)
-    const date = `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}`
-    const min = Math.round((e.getTime() - new Date(s.startDate).getTime()) / 60000)
-    const cur = byDay.get(date)
-    if (!cur) byDay.set(date, { date, startMin: minOf(s.startDate), endMin: minOf(s.endDate), min })
-    else {
-      // Segmente einer Nacht zusammenfassen
-      byDay.set(date, { date, startMin: cur.min >= min ? cur.startMin : minOf(s.startDate), endMin: Math.max(cur.endMin, minOf(s.endDate)), min: cur.min + min })
-    }
-  }
-  return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date))
+  const { samples } = await Health.readSamples({ dataType: 'sleep', startDate: start.toISOString(), endDate: end.toISOString(), limit: 3000 })
+  const segs = samples
+    .filter((s) => s.sleepState !== 'awake' && s.sleepState !== 'inBed')
+    .map((s) => ({ start: new Date(s.startDate).getTime(), end: new Date(s.endDate).getTime() }))
+  return groupSleeps(segs)
 }
 
 /** Datencheck: wie viele Werte je Typ in den letzten 7 Tagen ankamen */

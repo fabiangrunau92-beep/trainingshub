@@ -121,7 +121,9 @@ export function WorkoutSheet() {
             <div className="mb-4 rounded-lg border border-line p-3">
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
                 <h3 className="label">Vergleich</h3>
-                <span className="text-right text-[11px] text-label">mit Schnitt der letzten {cmp.n} Einheiten</span>
+                <span className="text-right text-[11px] text-label">
+                  {cmp.by === 'route' ? `mit ${cmp.n} Einheiten auf gleicher Strecke` : cmp.by === 'shape' ? `mit ${cmp.n} ähnlichen Einheiten (Dauer und Intensität)` : `mit Schnitt der letzten ${cmp.n} Einheiten`}
+                </span>
               </div>
               <ul className="space-y-1.5">
                 {cmp.items.map((i) => {
@@ -142,6 +144,22 @@ export function WorkoutSheet() {
                   )
                 })}
               </ul>
+              {cmp.headline && <p className="mt-2 text-xs font-semibold">{cmp.headline}</p>}
+              {cmp.by !== 'recent' && cmp.similar.length > 0 && (
+                <ul className="mt-2 space-y-1 border-t border-line pt-2">
+                  {cmp.similar.map((x) => (
+                    <li key={x.id}>
+                      <button type="button" className="flex w-full items-baseline justify-between gap-2 text-left text-xs" onClick={() => openWorkout(x.id)}>
+                        <span className="shrink-0 text-label">{x.date.slice(8, 10)}.{x.date.slice(5, 7)}.{x.date.slice(2, 4)}</span>
+                        <span className="num truncate text-right">
+                          {hm(x.durationSec)} h{x.avgWatts ? ` · ${Math.round(x.avgWatts)} W` : x.avgSpeed ? ` · ${/Run|Walk|Hike/.test(x.type) ? `${pace(x.avgSpeed)} /km` : `${de1(x.avgSpeed * 3.6)} km/h`}` : ''}
+                          {x.avgHr ? ` · ${Math.round(x.avgHr)} bpm` : ''}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
           <div className="mb-2 flex items-center justify-between">

@@ -1,4 +1,5 @@
 import { EffectCard } from '../components/extras/EffectCard'
+import { GearCard } from '../components/extras/Smart'
 import { TrainingCoach, TrainingFeed } from '../coach/TrainingCoach'
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
@@ -109,6 +110,7 @@ export function Strain() {
             { id: 'suggest', title: 'Vorschlag für heute', node: <SuggestionCard /> },
             { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },
             { id: 'effect', title: 'Wirkt dein Training?', node: <EffectCard /> },
+            { id: 'gear', title: 'Ausrüstung', node: <GearCard /> },
             { id: 'main', title: 'Belastung', node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
             { id: 'league', title: 'Rang Trainingssteuerung', node: <LeagueCard d="training" /> },
           ]}
