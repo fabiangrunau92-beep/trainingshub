@@ -9,6 +9,7 @@ import { useNotify } from '../../store/notifyStore'
 import { useSettings } from '../../store/settingsStore'
 import { CHALLENGES, evalChallenge } from '../../utils/challenges'
 import { bedtime, toClock, toMin, usualWake } from '../../utils/sleepPlan'
+import { dayLimits, fmtLimit } from '../../utils/limits'
 import { useAutoRest } from './hooks'
 
 const at = (base: Date, dayOffset: number, min: number) => {
@@ -64,6 +65,13 @@ export function NotifyScheduler() {
           if (!s.done && !s.over && s.pct < s.expected) out.push({ id: 400 + CHALLENGES.indexOf(def), at: at(now, 0, 18 * 60), title: def.title, body: `Hinter dem Soll: ${Math.round(s.pct * 100)} % geschafft, ${Math.round(s.expected * 100)} % wären es nach Plan. Noch ${s.daysLeft} Tage.`, channel: CH.train, url: 'fitnesshub://open/goals' })
         }
       }
+    }
+    // Tageslimit für morgen früh (Stand des letzten Abrufs, die Erholung kennt erst der Morgen)
+    if (n.kinds.limit && data && !sick && phase?.kind !== 'rest') {
+      const d = at(now, 1, 0)
+      const lim = dayLimits(data.activities, isoDay(d), { pause: null })
+      const usual = wake[d.getDay()] ? toMin(wake[d.getDay()]) : 480
+      if (lim.length) out.push({ id: 600, at: at(now, 1, usual + 30), title: 'Dein Limit heute', body: `${lim.map((l) => `${l.sport === 'run' ? 'Laufen' : 'Rad'} ${l.max > 0 ? `höchstens ${fmtLimit(l.max, l.unit)}` : 'heute Pause'}`).join(', ')}. Bei schlechter Erholung weniger.`, channel: CH.train, url: 'fitnesshub://tab/training' })
     }
     // lange Pause
     if (n.kinds.nudge && data && !sick) {

@@ -18,6 +18,7 @@ import { SleepTimeline } from '../components/SleepPlan'
 import { useTonight } from '../lib/useTonight'
 import { LeagueTable, TierBadge } from '../components/League'
 import { LumoCard } from '../components/lumo/LumoCard'
+import { LimitCard } from '../components/extras/LimitCard'
 import { SuggestionCard } from '../components/extras/SuggestionCard'
 import { SabbathCard, WeatherLine } from '../components/extras/MorningBrief'
 import { YearReviewButton } from '../components/extras/YearReview'
@@ -515,6 +516,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   lumo: { title: 'Lumo', desc: 'Gedanke und Analyse des Tages', sizes: ['full'], Comp: () => <LumoCard ctx="home" /> },
   leagues: { title: 'Alle Ränge', desc: 'Laufen, Rad, Training, Erholung, Schlaf', sizes: ['full'], Comp: LeagueTable },
   records: { title: 'Höchste Form', desc: 'Allzeit-Bestwert', sizes: ['half', 'full'], Comp: PeakTile },
+  limits: { title: 'Dein Limit heute', desc: 'wie viel heute höchstens drin ist', sizes: ['full'], Comp: () => <LimitCard /> },
   suggest: { title: 'Trainingsvorschlag', desc: 'passend zur Erholung, auf Tipp in Intervals', sizes: ['full'], Comp: () => <SuggestionCard /> },
   weather: { title: 'Wetter-Fenster', desc: 'beste Trainingszeit heute/morgen', sizes: ['full', 'half'], Comp: WeatherLine },
   sabbath: { title: 'Ruhetag', desc: 'erscheint, wenn die App heute Ruhe empfiehlt', sizes: ['full'], Comp: SabbathCard },

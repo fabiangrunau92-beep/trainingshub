@@ -1,0 +1,64 @@
+import { Bike, Footprints } from 'lucide-react'
+import { isTodaySelected, useUi } from '../../store/uiStore'
+import { colors } from '../../theme/tokens'
+import { fmtLimit, limitWarning, type Limit, type LimitState } from '../../utils/limits'
+import { useLimits } from './hooks'
+
+const TONE: Record<LimitState, string> = { pause: colors.sleep, ok: colors.recGreen, near: colors.recYellow, over: '#E86FA8' }
+const SPORT = { run: { I: Footprints, t: 'Laufen' }, ride: { I: Bike, t: 'Radfahren' } }
+
+function Row({ l }: { l: Limit }) {
+  const c = TONE[l.state]
+  const { I, t } = SPORT[l.sport]
+  return (
+    <li>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-sm font-semibold">
+          <I size={16} style={{ color: c }} aria-hidden /> {t}
+        </span>
+        <span className="text-right text-sm whitespace-nowrap">
+          {l.max > 0 ? (
+            <>
+              höchstens <span className="num text-xl">{fmtLimit(l.max, l.unit)}</span>
+            </>
+          ) : (
+            <span className="text-lg font-bold">{l.done > 0 ? 'genug' : 'heute Pause'}</span>
+          )}
+        </span>
+      </div>
+      {l.max > 0 && (
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+          <div className="h-full rounded-full" style={{ width: `${Math.min(100, (l.done / l.max) * 100)}%`, background: c }} />
+        </div>
+      )}
+      {l.done > 0 && <p className="mt-1 text-[13px]">Heute schon {fmtLimit(l.done, l.unit)}</p>}
+      <p className={`mt-1 text-[13px] leading-snug ${l.state === 'over' || l.state === 'near' ? '' : 'text-label'}`}>{limitWarning(l) ?? l.why}</p>
+    </li>
+  )
+}
+
+/** Obergrenzen für heute statt Trainingsplan, automatisch aus den eigenen Einheiten */
+export function LimitCard({ inSheet = false }: { inSheet?: boolean }) {
+  const date = useUi((s) => s.date)
+  const list = useLimits(date)
+  if (!list.length) return null
+  // gleicher Pausengrund für beide Sportarten → nur einmal zeigen
+  const same = list.length > 1 && list.every((l) => l.state === 'pause' && l.why === list[0].why)
+  return (
+    <div className={inSheet ? 'rounded-lg border border-line p-3' : 'card p-4'}>
+      <p className="label mb-2">{isTodaySelected(date) ? 'Dein Limit heute' : 'Limit an diesem Tag'}</p>
+      {same ? (
+        <>
+          <p className="text-lg font-bold">Heute Pause</p>
+          <p className="mt-1 text-[13px] leading-snug text-label">{list[0].why}</p>
+        </>
+      ) : (
+        <ul className="space-y-3">
+          {list.map((l) => (
+            <Row key={l.sport} l={l} />
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

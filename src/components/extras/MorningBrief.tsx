@@ -12,7 +12,7 @@ import { LEVEL_LABEL } from '../../utils/readiness'
 import { LumoFace } from '../lumo/LumoFace'
 import { useLumo } from '../lumo/useLumo'
 import { Sheet } from '../Sheet'
-import { SuggestionCard } from './SuggestionCard'
+import { LimitCard } from './LimitCard'
 import { useAutoRest, useWeather } from './hooks'
 
 const hm = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
@@ -52,7 +52,7 @@ export function SabbathCard() {
   )
 }
 
-/** Morgen-Check: beim ersten Öffnen am Tag (bis 14 Uhr) – Lumo, Bereitschaft, Schlaf, Vorschlag, Wetter */
+/** Morgen-Check: beim ersten Öffnen am Tag (bis 14 Uhr) – Lumo, Bereitschaft, Schlaf, Limit, Wetter */
 export function MorningBrief() {
   const [today] = useState(() => new Date())
   const day = isoDay(today)
@@ -102,7 +102,7 @@ export function MorningBrief() {
             <p className="text-xs text-label">{sleepH != null && target ? (sleepH >= target - 0.25 ? 'Ziel erreicht' : `${hm(target - sleepH)} h unter Ziel`) : 'keine Daten'}</p>
           </div>
         </div>
-        <SuggestionCard inSheet />
+        <LimitCard inSheet />
         <WeatherLine />
         <button type="button" onClick={close} className="min-h-12 w-full rounded-md bg-text font-semibold text-bg">
           Los geht’s

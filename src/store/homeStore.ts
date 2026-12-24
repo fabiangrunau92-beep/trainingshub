@@ -37,6 +37,7 @@ export type WidgetId =
   | 'journal'
   | 'habits'
   | 'goal'
+  | 'limits'
   | 'suggest'
   | 'weather'
   | 'sabbath'
@@ -88,7 +89,7 @@ export const DEFAULT_WIDGETS: WidgetItem[] = [
   { id: 'readiness', size: 'full' },
   { id: 'review', size: 'full' },
   { id: 'sabbath', size: 'full' },
-  { id: 'suggest', size: 'full' },
+  { id: 'limits', size: 'full' },
   { id: 'insights', size: 'full' },
   { id: 'tip', size: 'full' },
   { id: 'energy', size: 'half' },
@@ -149,7 +150,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 11,
+      version: 12,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         const st = p as { widgets?: WidgetItem[] }
@@ -197,6 +198,12 @@ export const useHome = create<HomeState>()(
           }
           ins('today', 'hero')
           ins('weekstory', 'week')
+        }
+        // v12: Tageslimit statt Trainingsvorschlag (Vorschlag bleibt im Reiter Training und in der Kachelauswahl)
+        if (v < 12 && st?.widgets && !st.widgets.some((x) => x.id === 'limits')) {
+          const i = st.widgets.findIndex((x) => x.id === 'suggest')
+          if (i >= 0) st.widgets[i] = { id: 'limits', size: 'full' }
+          else st.widgets.splice(st.widgets.findIndex((x) => x.id === 'today') + 1, 0, { id: 'limits', size: 'full' })
         }
         return st as never
       },

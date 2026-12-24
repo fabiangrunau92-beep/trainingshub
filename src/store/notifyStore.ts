@@ -1,10 +1,11 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type NotifyKind = 'morning' | 'bedtime' | 'weekly' | 'challenge' | 'restday' | 'nudge' | 'goal' | 'weather'
+export type NotifyKind = 'morning' | 'bedtime' | 'weekly' | 'challenge' | 'restday' | 'nudge' | 'goal' | 'weather' | 'limit'
 
 export const NOTIFY_INFO: Record<NotifyKind, { t: string; d: string }> = {
-  morning: { t: 'Morgen-Check', d: 'nach dem Aufstehen: Bereitschaft, Schlaf, Vorschlag' },
+  morning: { t: 'Morgen-Check', d: 'nach dem Aufstehen: Bereitschaft, Schlaf, Limit' },
+  limit: { t: 'Tageslimit', d: 'morgens: wie viel Sport höchstens drin ist' },
   bedtime: { t: 'Ab ins Bett', d: 'vor deiner idealen Bettzeit (mit Schlafschuld)' },
   weather: { t: 'Wetter-Fenster', d: 'morgens: beste Zeit für draußen' },
   challenge: { t: 'Herausforderungen', d: '18 Uhr, wenn du hinter dem Soll bist' },
@@ -34,7 +35,7 @@ export const useNotify = create<NotifyState>()(
   persist(
     (set) => ({
       on: false,
-      kinds: { morning: true, bedtime: true, weekly: true, challenge: true, restday: true, nudge: true, goal: true, weather: false },
+      kinds: { morning: true, bedtime: true, weekly: true, challenge: true, restday: true, nudge: true, goal: true, weather: false, limit: true },
       bedLead: 30,
       morningDelay: 20,
       quietFrom: '22:30',
@@ -43,6 +44,6 @@ export const useNotify = create<NotifyState>()(
       set: (p) => set(p),
       toggle: (k, v) => set((s) => ({ kinds: { ...s.kinds, [k]: v } })),
     }),
-    { name: 'fh-notify', version: 1 },
+    { name: 'fh-notify', version: 2, migrate: (p) => { const s = p as NotifyState; return { ...s, kinds: { ...s.kinds, limit: s.kinds?.limit ?? true } } } },
   ),
 )

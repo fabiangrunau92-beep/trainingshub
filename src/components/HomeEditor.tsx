@@ -98,7 +98,7 @@ const CATS: [string, WidgetId[]][] = [
   ['Überblick', ['hero', 'readiness', 'insights', 'tip', 'week', 'lumo', 'phase', 'changes', 'strainChart', 'activities']],
   ['Freie Datenfelder', ['field1', 'field2', 'field3', 'field4']],
   ['Erholung & Schlaf', ['hrv', 'rhr', 'resp', 'spo2', 'sleepDur', 'sleepNeed', 'sleepPlan', 'energy', 'feel', 'caffeine']],
-  ['Training', ['acwr', 'durability', 'form', 'goal', 'points', 'suggest', 'weather', 'commute', 'gear', 'records']],
+  ['Training', ['acwr', 'durability', 'form', 'goal', 'points', 'limits', 'suggest', 'weather', 'commute', 'gear', 'records']],
   ['Körper & Ziele', ['fitAge', 'weight', 'steps', 'league', 'leagues', 'challenges', 'review']],
   ['Glaube & Journal', ['verse', 'blessing', 'psalm', 'gratitude', 'stille', 'sabbath', 'journal', 'habits']],
 ]

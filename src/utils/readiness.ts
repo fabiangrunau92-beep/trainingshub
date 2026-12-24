@@ -40,7 +40,7 @@ export const READINESS_WEIGHTS = { recovery: 0.65, form: 0.35 } as const
 
 export const LEVEL_LABEL: Record<ReadinessLevel, string> = {
   high: 'Bereit für intensive Belastung',
-  normal: 'Normale Trainingsbereitschaft',
+  normal: 'Normale Bereitschaft',
   reduced: 'Reduzierte Bereitschaft',
   rest: 'Regeneration empfohlen',
 }

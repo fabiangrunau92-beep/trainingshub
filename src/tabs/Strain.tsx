@@ -18,6 +18,7 @@ import { LoadScience } from '../components/LoadScience'
 import { useDayActivities, useDayMetrics, useSportZones, useWellnessDay } from '../api/queries'
 import { ActivityList } from '../components/ActivityList'
 import { Card } from '../components/Card'
+import { LimitCard } from '../components/extras/LimitCard'
 import { SuggestionCard } from '../components/extras/SuggestionCard'
 import { Aurora, FlameScene } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
@@ -107,6 +108,7 @@ export function Strain() {
             { id: 'coach', title: 'Trainerschaf', node: <TrainingCoach /> },
             { id: 'feed', title: 'Letzte Trainings', node: <TrainingFeed /> },
             { id: 'advice', title: 'Verbessern', node: <PageAdvice id="strain" /> },
+            { id: 'limits', title: 'Dein Limit heute', node: <LimitCard /> },
             { id: 'suggest', title: 'Vorschlag für heute', node: <SuggestionCard /> },
             { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },
             { id: 'effect', title: 'Wirkt dein Training?', node: <EffectCard /> },

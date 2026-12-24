@@ -11,7 +11,8 @@ import { SPORT_RE } from '../../utils/sport'
 import { useShifts } from '../../store/shiftStore'
 import { nightEndingOn } from '../../utils/shifts'
 import { autoRest, ewmaAcwr } from '../../utils/science'
-import { suggest, type Suggestion } from '../../utils/suggest'
+import { dayLimits, type Limit } from '../../utils/limits'
+import { capSuggestion, suggest, type Suggestion } from '../../utils/suggest'
 import { bestWindow, forecast, sky, type Sky } from '../../utils/weather'
 
 /** Automatischer Ruhetag aus Ampel, Form, Bereitschaft und Trainingstagen am Stück */
@@ -29,6 +30,21 @@ export function useAutoRest(date: Date): { rest: boolean; why: string; streak: n
   }, [rows, rd, shifts, day])
 }
 
+/** Obergrenzen je Sportart für ein Datum (utils/limits) */
+export function useLimits(date: Date): Limit[] {
+  const { data } = useIntervals()
+  const auto = useAutoRest(date)
+  const rd = useReadiness(date)
+  const rows = useDaily(date, 60)
+  const phase = useExtras((s) => s.phase?.kind)
+  const day = isoDay(date)
+  return useMemo(() => {
+    if (!data) return []
+    const pause = phase === 'sick' ? 'Du bist krank: heute kein Sport.' : phase === 'rest' ? 'Du hast eine Ruhephase eingestellt.' : auto?.rest ? auto.why : null
+    return dayLimits(data.activities, day, { pause, injured: phase === 'injured', reduced: rd?.level === 'reduced', zone: ewmaAcwr(rows.map((r) => r.load))?.zone })
+  }, [data, auto, rd, rows, phase, day])
+}
+
 /** Datenqualität eines Tages (was fehlt, wie alt ist der Abruf) */
 export function useDataStatus(date: Date): DataStatus | null {
   const { data } = useIntervals()
@@ -39,7 +55,10 @@ export function useDataStatus(date: Date): DataStatus | null {
 
 /** Trainingsvorschlag für ein Datum, mit höchstens drei Gründen */
 export function useSuggestion(date: Date): Suggestion | null {
-  const s = useSuggestionCore(date)
+  const core = useSuggestionCore(date)
+  const limits = useLimits(date)
+  // der Vorschlag darf nie über dem Tageslimit liegen
+  const s = useMemo(() => (core ? capSuggestion(core, limits.find((l) => l.sport === core.sport) ?? null) : null), [core, limits])
   const st = useDataStatus(date)
   const m = useDayMetrics(date)
   const rows = useDaily(date, 3)
@@ -63,7 +82,7 @@ export function useSuggestion(date: Date): Suggestion | null {
       afterNight: nightEndingOn(shifts, day) != null,
       shiftToday: today ? `Heute ${KIND_LABEL[today.kind]} ${toClock(minOfDay(today.start))}–${toClock(minOfDay(today.end))}.` : null,
     })
-    return { ...s, reasons: r, provisional: !!st?.provisional }
+    return { ...s, reasons: s.capped ? [s.why, ...r].slice(0, 3) : r, provisional: !!st?.provisional }
   }, [s, st, m, rows, shifts, auto, day])
 }
 
