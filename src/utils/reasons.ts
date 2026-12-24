@@ -26,7 +26,7 @@ const hm = (h: number) => {
 
 export function reasons(o: ReasonInput): string[] {
   const out: [number, string][] = []
-  if (o.provisional) out.push([10, `Vorläufig: Von heute fehlen noch ${o.missing.join(', ')}. Deine Uhr hat noch nicht an Intervals übertragen.`])
+  if (o.provisional) out.push([10, `Von heute fehlen noch ${o.missing.join(', ')}. Deine Uhr hat noch nicht an Intervals übertragen.`])
   if (o.afterNight) out.push([9, 'Nachtdienst hinter dir: Der Körper schläft gegen seine innere Uhr.'])
   if (o.restWhy) out.push([8, o.restWhy])
   if (o.hrvZ != null && Math.abs(o.hrvZ) >= 0.5) out.push([6 + Math.min(2, Math.abs(o.hrvZ)), `HRV ${deg(o.hrvZ)}${o.hrvZ > 0 ? 'über' : 'unter'} deinem Normalbereich.`])

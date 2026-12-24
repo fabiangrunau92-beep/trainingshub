@@ -106,7 +106,7 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       // Tageslage zuerst, damit die Karte nie leer ist
       const rec = last.recovery
       const ago = st?.ageMin == null ? '' : st.ageMin < 2 ? ' (gerade abgerufen)' : st.ageMin < 120 ? ` (letzter Abruf vor ${st.ageMin} Minuten)` : ` (letzter Abruf vor ${Math.round(st.ageMin / 60)} Stunden)`
-      if (rec == null && st?.state === 'verspätet') out.push({ tone: 'tip', t: `Von heute fehlen noch ${listDe(st.missing)}${ago}. Deine Uhr hat sie noch nicht an Intervals übertragen. Bis dahin sind alle Empfehlungen vorläufig – später oben aktualisieren.` })
+      if (rec == null && st?.state === 'verspätet') out.push({ tone: 'tip', t: `Von heute fehlen noch ${listDe(st.missing)}${ago}. Deine Uhr hat sie noch nicht an Intervals übertragen. Später oben aktualisieren, dann passen sich alle Empfehlungen an.` })
       else if (rec == null) out.push({ tone: 'tip', t: `Für diesen Tag fehlen ${st ? listDe(st.missing) : 'Werte'}. Ohne sie gibt es keinen Erholungswert.` })
       else if (st && st.missing.length) out.push({ tone: 'tip', t: `Erholung ohne ${listDe(st.missing)} berechnet – der Wert ist weniger sicher.` })
       else if (!ill && rec >= 67) out.push({ tone: 'good', t: `Erholung ${Math.round(rec)} %: ein grüner Tag. Wenn eine harte Einheit ansteht, dann heute.` })

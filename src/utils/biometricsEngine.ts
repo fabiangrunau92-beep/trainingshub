@@ -101,7 +101,7 @@ export interface Activity {
 export const BASELINE_DAYS = 30
 /** unter dieser Zahl an Vortagen: keine Baseline */
 export const BASELINE_MIN_N = 3
-/** unter dieser Zahl: Baseline vorläufig ("im Aufbau") */
+/** unter dieser Zahl: Baseline „im Aufbau“ */
 export const BASELINE_STABLE_N = 14
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)

@@ -17,7 +17,7 @@ export interface Suggestion {
   steps: string
   /** höchstens drei Gründe aus deinen Daten (utils/reasons) */
   reasons?: string[]
-  /** Werte von heute fehlen noch → nur vorläufig */
+  /** Werte von heute fehlen noch */
   provisional?: boolean
 }
 

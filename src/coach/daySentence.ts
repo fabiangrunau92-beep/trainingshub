@@ -19,7 +19,7 @@ export function daySentence(m: DayMetrics | null, s: Suggestion | null, thought:
   const d = shift?.today
   if (d && d.kind !== 'nacht' && tun) tun += ` ${KIND_LABEL[d.kind]} bis ${toClock(minOfDay(d.end))}${s?.kind === 'rest' ? '.' : d.kind === 'spaet' ? ' – Training am besten vorher.' : ' – Training am besten danach.'}`
   if (d?.kind === 'nacht') tun = `${tun ? tun + ' ' : ''}Heute Nacht Dienst ab ${toClock(minOfDay(d.start))}: vorher hinlegen.`
-  if (s?.provisional) tun = tun ? `${tun} (vorläufig, Werte von heute fehlen noch)` : null
+  if (s?.provisional) tun = tun ? `${tun} (Werte von heute fehlen noch)` : null
   const gedanke = thought ? thought.t : null
   return { lage, grund, tun, gedanke }
 }

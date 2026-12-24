@@ -226,7 +226,7 @@ export type HealthspanStatus = 'OK' | 'INSUFFICIENT_DATA'
 
 export interface HealthspanResult {
   status: HealthspanStatus
-  /** bei INSUFFICIENT_DATA: vorläufige Werte aus den vorhandenen Tagen */
+  /** bei INSUFFICIENT_DATA: Werte aus den vorhandenen Tagen */
   fitnessAge: number
   ageDelta: number
   paceOfAging: number

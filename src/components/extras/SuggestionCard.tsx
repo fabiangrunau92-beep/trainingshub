@@ -38,7 +38,7 @@ export function SuggestionCard({ inSheet = false }: { inSheet?: boolean }) {
   return (
     <div className={inSheet ? 'rounded-lg border p-3' : 'card p-4'} style={{ borderColor: c + '66', background: `linear-gradient(135deg, ${c}1f, transparent 60%)${inSheet ? '' : ', var(--color-card)'}` }}>
       <p className="label" style={{ color: c }}>
-        Vorschlag für heute{s.provisional ? ' · vorläufig' : ''}
+        Vorschlag für heute
       </p>
       <p className="mt-1 text-lg leading-tight font-bold">{s.title}</p>
       <p className="mt-0.5 text-sm">
@@ -50,7 +50,7 @@ export function SuggestionCard({ inSheet = false }: { inSheet?: boolean }) {
           {s.reasons.map((r) => (
             <li key={r} className="flex gap-1.5">
               <span aria-hidden style={{ color: c }}>•</span>
-              <span className={r.startsWith('Vorläufig') ? 'text-text' : undefined}>{r}</span>
+              <span className={r.startsWith('Von heute fehlen') ? 'text-text' : undefined}>{r}</span>
             </li>
           ))}
         </ul>

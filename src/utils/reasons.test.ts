@@ -11,9 +11,9 @@ describe('Begründung und Datenqualität', () => {
     expect(r[0]).toMatch(/HRV deutlich unter/)
     expect(r.join(' ')).toMatch(/Schlaf 5:30 h, 2:30 h unter/)
   })
-  it('fehlende Werte von heute → vorläufig zuerst', () => {
+  it('fehlende Werte von heute → Hinweis zuerst', () => {
     const r = reasons({ ...base, provisional: true, missing: ['HRV', 'Ruhepuls'], hrvZ: 1 })
-    expect(r[0]).toMatch(/^Vorläufig/)
+    expect(r[0]).toMatch(/^Von heute fehlen noch HRV, Ruhepuls/)
   })
   it('heute fehlt etwas = verspätet, früher = lückenhaft', () => {
     const w = [{ date: '2026-12-23', hrv: 40, hrvSDNN: null, restingHR: 55, sleepSecs: 25000 }, { date: '2026-12-24', hrv: null, hrvSDNN: null, restingHR: null, sleepSecs: null }] as never

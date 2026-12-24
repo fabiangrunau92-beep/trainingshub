@@ -84,7 +84,7 @@ const day = (i: number, p: Partial<HealthDay>): HealthDay => ({
 })
 
 describe('Zeitfenster und Pace of Aging', () => {
-  it('unter 21 gültigen Tagen → INSUFFICIENT_DATA mit vorläufigem Wert', () => {
+  it('unter 21 gültigen Tagen → INSUFFICIENT_DATA mit Wert aus vorhandenen Tagen', () => {
     const r = computeHealthspan(Array.from({ length: 10 }, (_, i) => day(i, {})), 30, 'M')
     expect(r.status).toBe('INSUFFICIENT_DATA')
     expect(r.validDays30).toBe(10)

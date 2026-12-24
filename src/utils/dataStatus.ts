@@ -1,6 +1,6 @@
 /**
  * Datenqualität eines Tages: Was ist von heute schon da, was fehlt, wie alt ist der letzte Abruf?
- * Regel: Fehlen die Werte von heute, gibt die App keine selbstbewusste Empfehlung, sondern sagt „vorläufig“.
+ * Regel: Fehlen die Werte von heute, gibt die App keine selbstbewusste Empfehlung, sondern nennt die fehlenden Werte.
  */
 import type { Activity, WellnessDay } from './biometricsEngine'
 
@@ -19,7 +19,7 @@ export interface DataStatus {
   /** letzte Einheit mit Puls-Ausreißer (Brustgurt) */
   hrIssue: boolean
   state: Freshness
-  /** Empfehlung heute nur vorläufig? */
+  /** Empfehlung heute ohne Morgenwerte? */
   provisional: boolean
 }
 

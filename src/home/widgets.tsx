@@ -162,7 +162,7 @@ function Hero() {
     body = (
       <div className="relative grid grid-cols-3 gap-2">
         <Ring progress={m?.sleepPct != null ? m.sleepPct / 100 : null} color={colors.sleep} value="–" count={m?.sleepPct != null ? { n: m.sleepPct, fmt: pct } : undefined} label="Schlaf" sub={m?.sleepSecs ? hm(m.sleepSecs) + ' h' : undefined} onClick={open('sleep')} />
-        <Ring progress={m?.recovery != null ? m.recovery / 100 : null} color={recCol} value="–" count={m?.recovery != null ? { n: m.recovery, fmt: pct } : undefined} label="Erholung" sub={m?.status === 'building' ? 'vorläufig' : undefined} onClick={open('recovery')} />
+        <Ring progress={m?.recovery != null ? m.recovery / 100 : null} color={recCol} value="–" count={m?.recovery != null ? { n: m.recovery, fmt: pct } : undefined} label="Erholung" onClick={open('recovery')} />
         <Ring progress={m ? m.strain / 21 : null} color={colors.strain} value="–" count={m ? { n: m.strain, fmt: de1 } : undefined} label="Belastung" sub={m?.target ? `Ziel ${de1(m.target[0])}–${de1(m.target[1])}` : undefined} band={band} onClick={open('strain')} />
       </div>
     )
@@ -277,7 +277,7 @@ function FitAge() {
         <AgeBadge size={48} />
       </div>
       <p className="mt-1 text-xs" style={{ color: !h ? colors.label : younger ? colors.recGreen : colors.recRed }}>
-        {h ? `${de1(Math.abs(h.ageDelta))} Jahre ${younger ? 'jünger' : 'älter'} · Tempo ${de1(h.paceOfAging)}x${h.status === 'INSUFFICIENT_DATA' ? ' · vorläufig' : ''}` : 'Geburtsjahr fehlt'}
+        {h ? `${de1(Math.abs(h.ageDelta))} Jahre ${younger ? 'jünger' : 'älter'} · Tempo ${de1(h.paceOfAging)}x` : 'Geburtsjahr fehlt'}
       </p>
     </Card>
   )
