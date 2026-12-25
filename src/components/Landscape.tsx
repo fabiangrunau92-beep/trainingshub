@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { motion } from './lumo/still'
 import { useId } from 'react'
 
 export type SceneMood = 'dawn' | 'day' | 'dusk' | 'night' | 'rest'

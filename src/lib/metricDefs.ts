@@ -20,7 +20,7 @@ export interface MetricDef {
 }
 
 const d1 = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE')
-const d0 = (v: number) => Math.round(v).toLocaleString('de-DE')
+const d0 = (v: number) => (Math.round(v) || 0).toLocaleString('de-DE')
 
 export const METRICS: Record<MetricId, MetricDef> = {
   recovery: { id: 'recovery', label: 'Erholung', unit: '%', color: colors.recGreen, agg: 'avg', better: 'up', get: (r) => r.recovery, fmt: d0, src: 'Schätzung' },

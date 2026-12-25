@@ -242,15 +242,24 @@ const ADVICE_OF: Partial<Record<MetricId, HeroKey>> = { recovery: 'recovery', hr
 const TONE_C = { good: colors.recGreen, ok: colors.strain2, warn: colors.recYellow, bad: colors.recRed, info: colors.label } as const
 const MOOD_OF = { good: 'cheer', ok: 'happy', warn: 'think', bad: 'tired', info: 'calm' } as const
 
+/** Ein Jahr bis zum gewählten Tag; fehlt dessen Wert (Uhr noch nicht übertragen), bis zum letzten Tag mit Wert (höchstens 7 Tage zurück) */
+function useYearTo(id: MetricId): { year: DailyRow[]; late: string | null } {
+  const rows = useDaily(useUi((s) => s.date), 366)
+  return useMemo(() => {
+    const get = METRICS[id].get
+    for (let k = 0; k <= 7 && k < rows.length; k++) if (get(rows[rows.length - 1 - k]) != null) return k ? { year: rows.slice(0, -k), late: rows[rows.length - 1 - k].date } : { year: rows, late: null }
+    return { year: rows, late: null }
+  }, [rows, id])
+}
+
 /** Datentrainer zuerst: Urteil, Fazit in Sätzen, Kennzahlen wie bei Strava, dann Tipps */
 function CoachTop({ id }: { id: MetricId }) {
-  const date = useUi((s) => s.date)
   const openInfoDirect = useUi((s) => s.openInfoDirect)
-  const year = useDaily(date, 366)
+  const { year, late } = useYearTo(id)
   const def = METRICS[id]
   const f = (v: number) => `${def.fmt(v)}${def.unit ? ' ' + def.unit : ''}`
   const v = year.length ? def.get(year[year.length - 1]) : null
-  const j = useJudge(id, v)
+  const j = useJudge(id, v, late ?? undefined)
   const x = useMemo(() => {
     const vals = year.map((r) => ({ d: r.date, v: def.get(r) }))
     const avgOf = (n: number) => {
@@ -285,7 +294,7 @@ function CoachTop({ id }: { id: MetricId }) {
       <Card>
         <div className="flex items-start gap-3">
           <div className="shrink-0">
-            <LumoFace size={48} mood={MOOD_OF[tone]} lively={false} />
+            <LumoFace size={48} mood={MOOD_OF[tone]} />
           </div>
           <div className="min-w-0">
             <p className="flex flex-wrap items-baseline gap-2">
@@ -297,7 +306,8 @@ function CoachTop({ id }: { id: MetricId }) {
                 </span>
               )}
             </p>
-            <p className="mt-1 text-[13.5px] leading-snug">{j?.text ?? 'Für diesen Tag gibt es keinen Wert.'}</p>
+            {late && <p className="mt-0.5 text-xs text-label">Wert vom {short(late)} Für den gewählten Tag liegt noch keiner vor.</p>}
+            <p className="mt-1 text-[13.5px] leading-snug">{j?.text ?? (v != null ? 'Für eine Einordnung fehlen noch frühere Werte.' : 'Für diesen Tag gibt es keinen Wert.')}</p>
           </div>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-2.5 text-center">
@@ -370,8 +380,7 @@ function AnalysisBody({ id }: { id: MetricId }) {
 
 /** Einschätzung, Gründe, Entwicklung und die übrigen Werte des Tages */
 function MetricAnalysis({ id }: { id: MetricId }) {
-  const date = useUi((s) => s.date)
-  const year = useDaily(date, 366)
+  const { year } = useYearTo(id)
   const { data } = useIntervals()
   const def = METRICS[id]
   const advice = usePageAdvice(ADVICE_OF[id] ?? 'recovery')

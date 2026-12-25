@@ -1,5 +1,5 @@
 // oxlint-disable react/only-export-components -- Accessoire-Katalog (Daten + kleine SVGs)
-import { motion } from 'framer-motion'
+import { motion } from './still'
 import type { ReactNode } from 'react'
 import type { Extra2 } from '../../lib/lumoOutfit'
 

@@ -71,9 +71,9 @@ export function NowCard() {
   )
 }
 
-function ValueRow({ name, value, unit, chip, tone, right, onClick }: { name: string; value: string; unit: string; chip?: string; tone?: string; right: ReactNode; onClick: () => void }) {
+function ValueRow({ id, name, value, unit, chip, tone, right, onClick }: { id?: string; name: string; value: string; unit: string; chip?: string; tone?: string; right: ReactNode; onClick: () => void }) {
   return (
-    <button type="button" onClick={() => (tick(), onClick())} className="grid min-h-14 w-full grid-cols-[5rem_1fr_minmax(0,6.5rem)_16px] items-center gap-2 py-2 text-left active:bg-line/40">
+    <button type="button" data-analysis={id} onClick={() => (tick(), onClick())} className="grid min-h-14 w-full grid-cols-[5rem_1fr_minmax(0,6.5rem)_16px] items-center gap-2 py-2 text-left active:bg-line/40">
       <span className="min-w-0">
         <span className="block text-xs text-label">{name}</span>
         <span className="whitespace-nowrap">
@@ -107,8 +107,8 @@ export function ValuesCard() {
   return (
     <Card title="Werte" className="pb-2">
       <div className="-mt-2 divide-y divide-line">
-        <ValueRow name="HRV" value={n(m?.hrv)} unit="ms" chip={jh?.chip} tone={jh ? TONE_COLOR[LEVEL_TONE[jh.level]] : undefined} right={<Sparkline values={s.map((d) => d.hrv)} color={colors.recGreen} height={34} />} onClick={() => openAnalysis('hrv')} />
-        <ValueRow name="Ruhepuls" value={n(m?.restingHR)} unit="bpm" chip={jr?.chip} tone={jr ? TONE_COLOR[LEVEL_TONE[jr.level]] : undefined} right={<Sparkline values={s.map((d) => d.restingHR)} color={colors.recRed} height={34} />} onClick={() => openAnalysis('rhr')} />
+        <ValueRow id="hrv" name="HRV" value={n(m?.hrv)} unit="ms" chip={jh?.chip} tone={jh ? TONE_COLOR[LEVEL_TONE[jh.level]] : undefined} right={<Sparkline values={s.map((d) => d.hrv)} color={colors.recGreen} height={34} />} onClick={() => openAnalysis('hrv')} />
+        <ValueRow id="rhr" name="Ruhepuls" value={n(m?.restingHR)} unit="bpm" chip={jr?.chip} tone={jr ? TONE_COLOR[LEVEL_TONE[jr.level]] : undefined} right={<Sparkline values={s.map((d) => d.restingHR)} color={colors.recRed} height={34} />} onClick={() => openAnalysis('rhr')} />
         <ValueRow name="Energie" value={n(e)} unit="%" chip={e == null ? undefined : e >= 60 ? 'Gut' : e >= 30 ? 'Mittel' : 'Niedrig'} tone={e == null ? undefined : e >= 60 ? colors.recGreen : e >= 30 ? colors.recYellow : colors.recRed} right={<BatteryScene level={e} size={44} />} onClick={() => openInfo('energy')} />
       </div>
     </Card>

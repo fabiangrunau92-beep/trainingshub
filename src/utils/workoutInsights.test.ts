@@ -36,7 +36,7 @@ describe('Trainingsanalyse', () => {
   it('vergleicht Einzelwerte mit früheren Einheiten', () => {
     const all = [10, 11, 12, 13, 14].map((i) => ride(i, { avgWatts: 150 }))
     const v = actValues(ride(21), all, null).find((x) => x.label === 'Durchschnitt' && x.group === 'Leistung')!
-    expect(v.value).toBe('184 W')
-    expect(v.compare).toMatch(/Höher|höher/)
+    expect(v.show).toBe('184 W')
+    expect(v.compare).toMatch(/höchste Wert der letzten 6/)
   })
 })

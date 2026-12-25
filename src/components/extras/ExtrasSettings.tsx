@@ -7,6 +7,7 @@ import { useExtras } from '../../store/extrasStore'
 import { BODY_NAMES, useLumoBodyStore } from '../../store/lumoStore'
 import { geocode } from '../../utils/weather'
 import { LumoFace } from '../lumo/LumoFace'
+import { CARRY, PROUD, STILL } from '../lumo/poses'
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 
@@ -103,7 +104,7 @@ export function BodyPicker() {
           const on = pick === i
           return (
             <button key={i ?? 'auto'} type="button" disabled={!open} onClick={() => (tick(), setPick(i))} className={`relative flex w-[96px] shrink-0 flex-col items-center rounded-md border p-1.5 ${on ? 'border-text bg-line' : 'border-line'} ${open ? '' : 'opacity-45'}`} aria-pressed={on}>
-              <LumoFace size={52} stage={i ?? now} lively={false} />
+              <LumoFace size={52} stage={i ?? now} pose={(i ?? now) >= 5 ? PROUD : STILL} />
               <span className="mt-0.5 w-full text-center text-[11px] leading-tight">{i == null ? 'Automatisch' : BODY_NAMES[i]}</span>
               {!open && (
                 <span className="absolute top-1 right-1 flex items-center gap-0.5 text-[10px] text-label">
@@ -143,7 +144,7 @@ export function Wardrobe() {
               className={`relative flex flex-col items-center rounded-md border p-1.5 ${on ? 'border-text bg-line' : 'border-line'} ${open ? '' : 'opacity-45'}`}
               aria-pressed={on}
             >
-              <LumoFace size={48} outfit="headband" extra={e ?? 'none'} />
+              <LumoFace size={48} outfit="headband" extra={e ?? 'none'} pose={CARRY} />
               <span className="mt-0.5 w-full text-center text-[11px] leading-tight break-words hyphens-auto">{EXTRA_LABEL[e ?? 'none']}</span>
               {!open && (
                 <span className="absolute top-1 right-1 flex items-center gap-0.5 text-[10px] text-label">

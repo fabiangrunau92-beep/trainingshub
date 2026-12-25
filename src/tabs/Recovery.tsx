@@ -41,7 +41,7 @@ function WeekCurves({ series }: { series: DayMetrics[] }) {
         {cols.map((k) => {
           const n = k.v.filter((x): x is number => x != null)
           return (
-            <button key={k.id} type="button" onClick={() => open(k.id)} className="min-w-0 text-left active:opacity-80">
+            <button key={k.id} type="button" data-analysis={k.id} onClick={() => open(k.id)} className="min-w-0 text-left active:opacity-80">
               <span className="block text-xs text-label">{k.t}</span>
               <span className="mb-1 block text-xs">Schnitt <span className="num">{n.length ? Math.round(n.reduce((a, b) => a + b, 0) / n.length) : '–'}</span> {k.u}</span>
               <Sparkline values={k.v} color={k.c} height={64} band={k.b} />

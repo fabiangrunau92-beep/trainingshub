@@ -1,19 +1,12 @@
 /**
- * Lumo als Datenforscher: Comic-Figur in 12 Stufen vom Stubenhocker bis zum Ultra-Titan.
- * Reine SVG-Bausteine als Text (Feld 200 × 262, Füße unten), damit LumoFace Kopf, Arme und Beine einzeln bewegen kann.
+ * Lumo als Datenforscher: Comic-Figur in 12 Stufen vom Stubenhocker bis zum Ultra-Titan, als festes Bild.
+ * Reine SVG-Bausteine als Text (Feld 200 × 262, Füße bei 262). Arme und Beine haben je zwei Gelenke,
+ * die Haltungen dazu stehen in poses.ts, die Gegenstände in nerdProps.ts.
  */
-const INK = '#1b1730'
-const SK = '#f8d8bf'
-const SKD = '#e9b797'
-const COAT = '#f7f9ff'
-const COATD = '#cfd9ec'
-const BLUE = '#4f93ea'
-const PINK = '#ec6fa8'
-const NAVY = '#33406b'
-const HAIR = '#2d3350'
-const GOLD = '#f2bd55'
-const GREEN = '#4cc38a'
-const RED = '#d9566f'
+import { BLUE, C, COAT, COATD, E, GOLD, GREEN, HAIR, INK, L, NAVY, P, PINK, R, RED, SK, SKD, line, n, tube } from './nerdDraw'
+import { drawProps } from './nerdProps'
+import type { Pose } from './poses'
+
 
 /** Aussehen je Stufe: 0 Pantoffeln · 2 Tablet · 4 Trinkflasche · 6 Startnummer · 7 Knöpfe · 8 Ärmel weg · 9 Hemd platzt · 10 Fetzen · 11–14 Hemd weg, Adern, Elektro-Haar, Flammen */
 const LOOK = [0, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14]
@@ -26,16 +19,6 @@ const TOP = [150, 148, 146, 142, 137, 130, 123, 116, 110, 104, 98, 92]
 const LEG = [13, 13, 14, 15, 18, 21, 24, 27, 30, 33, 36, 39]
 const LEG_X = [13, 13, 14, 15, 17, 20, 23, 26, 29, 32, 35, 39]
 
-const n = (v: number) => Math.round(v * 10) / 10
-const line = (w = 3, c = INK) => `stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`
-const P = (d: string, f = 'none', w = 3) => `<path d="${d}" fill="${f}" ${line(w)}/>`
-const L = (d: string, c = INK, w = 2.2) => `<path d="${d}" fill="none" ${line(w, c)}/>`
-const C = (x: number, y: number, r: number, f: string, w = 0) => `<circle cx="${n(x)}" cy="${n(y)}" r="${r}" fill="${f}" ${w ? line(w) : ''}/>`
-const E = (x: number, y: number, a: number, b: number, f: string, rot = 0, w = 3) =>
-  `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(a)}" ry="${n(b)}" fill="${f}" transform="rotate(${rot} ${n(x)} ${n(y)})" ${w ? line(w) : ''}/>`
-const R = (x: number, y: number, w: number, h: number, rx: number, f: string, sw = 0, sc = INK) =>
-  `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(rx)}" fill="${f}" ${sw ? line(sw, sc) : ''}/>`
-const tube = (d: string, c: string, w: number) => L(d, INK, n(w + 6)) + L(d, c, n(w))
 const zig = (x0: number, y0: number, x1: number, y1: number, k: number, a: number) =>
   Array.from({ length: k * 2 }, (_, i) => {
     const f = (i + 1) / (k * 2)
@@ -58,10 +41,14 @@ function headBase(t: number, sick: boolean) {
   )
 }
 
-export type Face = 'own' | 'happy' | 'cheer' | 'tired' | 'think' | 'sleepy'
+export type Face = 'own' | 'happy' | 'cheer' | 'tired' | 'think' | 'sleepy' | 'wink' | 'laugh' | 'wow' | 'grit' | 'bliss'
 
 function eyes(t: number, face: Face) {
   if (face === 'sleepy') return L('M70 101q9 7 18 0M112 101q9 7 18 0', INK, 3.6)
+  if (face === 'laugh') return L('M70 103q9 -11 18 0M112 103q9 -11 18 0', INK, 3.8)
+  if (face === 'bliss') return L('M71 99q8 6 16 0M113 99q8 6 16 0', INK, 3.4)
+  if (face === 'grit') return L('M71 94l15 6-15 6M129 94l-15 6 15 6', INK, 3.6)
+  if (face === 'wink') return E(79, 100, 8.5, 10.5, INK, 0, 0) + C(82, 96, 3.4, '#fff') + C(76, 104, 1.6, '#fff') + L('M112 102q9 -8 18 0', INK, 3.8)
   const weary = face === 'tired' || (face === 'own' && t === 0)
   const y = face === 'think' ? 96 : 100
   return [79, 121].map((x) => E(x, y, 8.5, weary ? 6 : 10.5, INK, 0, 0) + (weary ? C(x + 3, y - 2, 2, '#fff') : C(x + 3, y - 4, 3.4, '#fff') + C(x - 3, y + 4, 1.6, '#fff'))).join('')
@@ -72,13 +59,18 @@ function mouth(t: number, face: Face) {
   if (face === 'sleepy') return E(100, 127, 4, 4.5, INK, 0, 0)
   if (face === 'tired' || (face === 'own' && k === 0)) return L('M92 128q8 -5 16 0', INK, 3.2)
   if (face === 'think') return L('M92 126h15', INK, 3.2)
+  if (face === 'wow') return E(100, 128, 6, 7.5, '#7a2f45')
+  if (face === 'bliss') return L('M90 123q10 9 20 0', INK, 3.2)
+  if (face === 'grit') return P('M86 121h28v12h-28z', '#fff') + L('M86 127h28M95 121v12M105 121v12', INK, 1.4)
+  if (face === 'laugh' && k < 8) return P('M85 120q15 22 30 0z', '#7a2f45') + P('M91 129q9 -5 18 0q-9 8 -18 0z', '#ff8fa8', 0)
   if (k >= 8) return P('M82 121q18 4 36 0q-1 17-18 17t-18-17z', '#fff') + L('M83 129h34M94 123v14M106 123v14', INK, 1.4)
   if (k >= 5 || face === 'cheer') return P('M88 122q12 15 24 0z', '#fff')
   return L('M90 124q10 9 20 0', INK, 3.2)
 }
 
 function brows(t: number, face: Face) {
-  if (face === 'sleepy') return ''
+  if (face === 'sleepy' || face === 'bliss' || face === 'laugh') return ''
+  if (face === 'wow') return L('M68 72q10 -8 20 -2M112 70q10 -6 20 2', HAIR, 4)
   if (face === 'tired' || (face === 'own' && t === 0)) return L('M66 74l20-3M134 74l-20-3', HAIR, 4)
   return LOOK[t] >= 7 && face !== 'think' ? L('M62 76l28 6M138 76l-28 6', INK, 6) : ''
 }
@@ -120,25 +112,44 @@ function hair(t: number, hat: boolean, band: boolean) {
 
 /* ------------------------------- Beine ------------------------------- */
 
-function leg(t: number, d: Side) {
+/** Bein: Oberschenkel- und Unterschenkelwinkel nach außen (Grad, 0 = senkrecht), dazu Längenfaktoren für Verkürzung */
+export type LegPose = [thigh: number, shin: number, thighLen?: number, shinLen?: number, foot?: number]
+const rad = Math.PI / 180
+const THIGH = 23
+const SHIN = 24
+
+function leg(t: number, d: Side, [a, b, la = 1, lb = 1, fa = 0]: LegPose) {
   const k = LOOK[t]
   const lw = LEG[t]
   const x = 100 + d * LEG_X[t]
-  const s = x + d * 3
+  const kx = x + d * THIGH * la * Math.sin(a * rad)
+  const ky = 202 + THIGH * la * Math.cos(a * rad)
+  const fx = kx + d * SHIN * lb * Math.sin(b * rad)
+  const fy = ky + SHIN * lb * Math.cos(b * rad)
+  const sh = (x0: number, y0: number, x1: number, y1: number) => `M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}`
   let o = ''
   if (k >= 5) {
-    o += tube(`M${x} 205L${x + d * 2} 246`, SK, lw * 0.72)
-    if (k >= 7) o += E(x + d * 2, 229, lw * 0.5 + 1, 13, SK, d * -5) + L(`M${n(x + d * 2 + d * lw * 0.15)} 224q${d * 3} 7 0 13`, SKD, 2)
-    o += R(x + d * 2 - lw * 0.36 - 2, 238, lw * 0.72 + 4, 7, 2, '#fff', 2)
-    const w = n(lw * 0.66 + 2 + Math.max(0, t - 8) * 1.5)
-    o +=
-      k < 9
-        ? P(`M${x - w} 196h${2 * w}v20h${-2 * w}z`, NAVY)
-        : P(`M${x - w} 194h${2 * w}L${x + w + 2} 216${zig(x + w + 2, 216, x - w - 2, 216, 3, 7)}z`, NAVY) + L(`M${x} 204q${d * 5} 6 ${d * 3} 12`, '#5a6aa0', 2)
-  } else o += tube(`M${x} 200V246`, NAVY, lw)
-  if (k === 0) return o + E(s, 256, 15, 7, '#f5a3c7') + C(s - 8, 252, 3.5, '#fff', 1.5)
-  o += P(`M${s - 14} 260q-1-15 11-15h7q11 0 11 15z`, k < 7 ? BLUE : k < 10 ? PINK : RED) + P(`M${s - 15} 257h31v5h-31z`, '#fff')
-  return k >= 13 ? o + [-10, -3, 4, 11].map((q) => C(s + q, 255, 4, SK, 2)).join('') : o
+    o += tube(sh(kx, ky, fx, fy), SK, lw * 0.72)
+    const mx = (kx + fx) / 2
+    const my = (ky + fy) / 2
+    if (k >= 7 && lb > 0.6) o += E(mx, my, lw * 0.5 + 1, 13 * lb, SK, n(-d * b)) + L(`M${n(mx + d * lw * 0.15)} ${n(my - 5)}q${d * 3} 6 0 11`, SKD, 2)
+    if (lb > 0.5) o += L(sh(kx + (fx - kx) * 0.8, ky + (fy - ky) * 0.8, fx, fy), INK, n(lw * 0.72 + 9)) + L(sh(kx + (fx - kx) * 0.82, ky + (fy - ky) * 0.82, fx, fy), '#fff', n(lw * 0.72 + 5))
+    // kurze Hose, ab Stufe 7 ausgefranst
+    const w = lw * 1.25 + 4
+    const px = x + (kx - x) * 0.72
+    const py = 202 + (ky - 202) * 0.72
+    o += tube(sh(x, 200, px, py), NAVY, w)
+    if (k >= 9) {
+      const ux = d * Math.sin(a * rad)
+      const uy = Math.cos(a * rad)
+      const q = (u: number, v: number) => `${n(px + ux * v - uy * u)} ${n(py + uy * v + ux * u)}`
+      o += P(`M${q(-w / 2, w * 0.2)}L${q(-w * 0.35, w / 2 + 9)}L${q(-w * 0.12, w / 2 + 1)}L${q(w * 0.08, w / 2 + 10)}L${q(w * 0.28, w / 2 + 1)}L${q(w / 2 - 1, w / 2 + 8)}L${q(w / 2, w * 0.2)}`, NAVY)
+    }
+  } else o += tube(`M${x} 200L${n(kx)} ${n(ky)}L${n(fx)} ${n(fy)}`, NAVY, lw)
+  const s = `<g transform="translate(${n(fx + d * 2)} ${n(fy + 13)}) rotate(${n(-d * fa)} 0 -13)">`
+  if (k === 0) o += s + E(0, -6, 15, 7, '#f5a3c7') + C(-8, -10, 3.5, '#fff', 1.5) + '</g>'
+  else o += s + P('M-14 -2q-1-15 11-15h7q11 0 11 15z', k < 7 ? BLUE : k < 10 ? PINK : RED) + P('M-15 -5h31v5h-31z', '#fff') + (k >= 13 ? [-10, -3, 4, 11].map((q) => C(q, -7, 4, SK, 2)).join('') : '') + '</g>'
+  return { art: o, y: fy + 13 }
 }
 
 /* ------------------------------- Rumpf ------------------------------- */
@@ -206,53 +217,56 @@ function torso(t: number) {
 
 /* ------------------------------- Arme ------------------------------- */
 
-interface Arm { art: string; hand: [number, number]; pivot: [number, number] }
+/** Arm: Oberarm- und Unterarmwinkel nach außen (0 = hängt, 90 = waagerecht, 180 = nach oben, negativ = vor den Körper) */
+export type ArmPose = [upper: number, fore: number, layer?: 'back' | 'front' | 'top']
 
-function hangingArm(t: number, d: Side, holding: boolean): Arm {
-  const k = LOOK[t]
-  const y = TOP[t]
-  const a = ARM[t]
-  const x = 100 + d * SHOULDER[t]
-  const ex = n(100 + d * (Math.max(SHOULDER[t], WAIST[t]) + a * 0.6 + 3))
-  const ey = y + 58
-  let o = E(ex, ey + 3, 7 + t * 0.35, 7 + t * 0.35, SK) + tube(`M${n(x - d * a * 0.35)} ${y + 12}Q${n(x + d * (a * 0.6 + 4))} ${y + 34} ${ex} ${ey - 6}`, COAT, a)
-  if (k >= 6) o += E(x + d * a * 0.45, y + 24, a * 0.62, a * 0.85, COAT, d * -12) + L(`M${n(x + d * a * 0.8)} ${y + 18}q${d * 4} 7 ${d} 14`, COATD, 2.5)
-  if (d === -1 && k >= 2) o += R(ex - 9, ey - 8, 18, 7, 3, '#141a30', 1.5) + R(ex - 6, ey - 11, 12, 13, 3.5, '#0b1120', 2.5, GREEN)
-  if (d === 1 && !holding) {
-    if (k === 0) o += `<g transform="translate(${ex - 9} ${ey - 9})">${P('M17 4q9 0 9 6t-9 6')}${P('M0 0h18v16q0 5-5 5H5q-5 0-5-5z', GOLD)}${L('M5 -5q-3-4 0-8M12 -5q-3-4 0-8', '#b6c3e2', 2.4)}</g>` + E(ex + 1, ey + 8, 7, 5, SK)
-    if (k === 2) o += `<g transform="rotate(8 ${ex} ${ey})">${R(ex - 17, ey - 26, 38, 29, 4, '#dfe7f5', 3)}${R(ex - 13, ey - 22, 30, 21, 2, '#0e1730')}${L(`M${ex - 9} ${ey - 5}l4-7 4 3 4-6 5 2 4-5`, GREEN, 3)}</g>` + E(ex + 2, ey + 5, 8, 6, SK)
-    if (k === 4) o += R(ex - 7, ey - 20, 14, 28, 4, '#6bc3d3', 3) + R(ex - 4, ey - 27, 8, 7, 2, '#fff', 3) + E(ex, ey + 2, 8.5, 5.5, SK)
-  }
-  return { art: o, hand: [ex, ey], pivot: [n(x), y + 14] }
-}
-
-function flexedArm(t: number, d: Side): Arm {
+function arm(t: number, d: Side, [u, f]: ArmPose) {
   const k = LOOK[t]
   const a = ARM[t]
-  const q = Math.min(1.6, (t - 4) / 4)
-  const x = 100 + d * (SHOULDER[t] - a * 0.1)
-  const sy = TOP[t] + 16
-  const U = a * 0.72 + 12
-  const F = a * 0.95 + 24
-  const ex = x + d * U
-  const ey = sy + 8
-  const fx = n(ex - d * a * 0.12)
-  const fy = n(ey - F)
-  const fr = 8 + a * 0.17
-  let o = tube(`M${n(ex)} ${n(ey)}L${fx} ${n(fy + 6)}`, SK, a * 0.55)
-  o += E(ex - d, ey - F * 0.38, a * 0.46, F * 0.4, SK, d * 6)
-  o += E(x + d * U * 0.55, ey + a * 0.12, U * 0.62, a * 0.42, SK, d * -4)
-  o += E(x + d * U * 0.55, ey - a * 0.28, a * (0.46 + 0.1 * q), a * (0.42 + 0.14 * q), SK)
-  o += L(`M${n(x + d * U * 0.4)} ${n(ey - a * 0.55)}q${n(d * a * 0.18)} ${n(-a * 0.1)} ${n(d * a * 0.34)} ${n(a * 0.08)}`, '#fff', 2.6)
-  if (k >= 10) o += L(`M${n(x + d * U * 0.35)} ${n(ey - a * 0.1)}l${d * 5} -5 ${d * 5} 3 ${d * 6} -6M${n(ex - d * 3)} ${n(ey - F * 0.2)}l${d * 5} -7 ${d * -3} -6`, SKD, 2.4)
-  o += R(fx - fr, fy - fr, 2 * fr, 2 * fr, fr * 0.6, SK, 3) + [-1, 0, 1].map((i) => L(`M${n(fx + i * fr * 0.5)} ${n(fy - fr + 2)}v${n(fr * 0.7)}`, INK, 1.8)).join('')
-  o += E(x, sy - 1, a * 0.52, a * 0.5, SK) + L(`M${n(x - d * a * 0.1)} ${n(sy - a * 0.32)}q${n(d * a * 0.3)} 0 ${n(d * a * 0.36)} ${n(a * 0.3)}`, '#fff', 2.4)
-  if (k <= 9) {
-    const r = a * 0.6
-    o += P(`M${n(x - d * r)} ${n(sy - r * 0.9)}L${n(x + d * r * 0.5)} ${n(sy - r * 0.8)}l${d * -2} 9 ${d * 7} 3 ${d * -8} 6 ${d * 3} 8 ${d * -9} -2L${n(x - d * r * 0.9)} ${n(sy + r * 0.7)}z`, k === 8 ? COAT : BLUE)
+  const big = k >= 8
+  const q = Math.min(1.6, Math.max(0, (t - 4) / 4))
+  const sx = 100 + d * (SHOULDER[t] - a * 0.1)
+  const sy = TOP[t] + (big ? 16 : 14)
+  // erhobene Arme dürfen comichaft länger werden, sonst verschwinden sie hinter dem großen Kopf
+  const reach = big ? 1 + 0.12 * Math.max(0, (u - 100) / 80) : 1 + 0.75 * Math.max(0, (Math.min(u, 180) - 80) / 100)
+  const U = (big ? a * 0.72 + 12 : 21 + a * 0.25) * reach
+  const F = (big ? a * 0.62 + 26 : 22 + a * 0.2) * (big ? 1 : 1 + (reach - 1) * 0.6)
+  const bend = f - u >= 0 ? 1 : -1
+  const straight = Math.abs(f - u) < 35
+  const cloth = k <= 7 ? COAT : SK
+  let fore = ''
+  let up = ''
+  let hand = ''
+  if (big) {
+    fore = tube(`M0 0V${n(F - 4)}`, SK, a * 0.55) + E(0, F * 0.36, a * 0.45, F * 0.38, SK)
+    if (k >= 10) fore += L(`M${n(a * 0.12)} ${n(F * 0.2)}l-4 6 4 5`, SKD, 2.2)
+    const r = 8 + a * 0.17
+    hand = R(-r, F - r, 2 * r, 2 * r, r * 0.6, SK, 3) + [-1, 0, 1].map((i) => L(`M${n(i * r * 0.5)} ${n(F + r - 2)}v${n(-r * 0.7)}`, INK, 1.8)).join('')
+    if (d === -1) hand = R(-10, F - r - 9, 20, 8, 3, '#141a30', 1.5) + R(-7, F - r - 12, 14, 14, 4, '#0b1120', 2.5, GREEN) + hand
+    up = E(-bend * a * 0.1, U * 0.55, a * 0.42, U * 0.62, SK)
+    up += E(bend * a * (straight ? 0.12 : 0.28), U * 0.52, a * (straight ? 0.38 : 0.42 + 0.13 * q), a * (0.44 + 0.09 * q), SK)
+    up += L(`M${n(bend * a * 0.5)} ${n(U * 0.36)}q${n(bend * a * 0.1)} ${n(a * 0.16)} ${n(-bend * a * 0.05)} ${n(a * 0.32)}`, '#fff', 2.6)
+    if (k >= 10) up += L(`M${n(bend * a * 0.1)} ${n(U * 0.4)}l5 5-3 5 6 6`, SKD, 2.4)
+    up += E(0, -1, a * 0.52, a * 0.5, SK) + L(`M${n(a * 0.1)} ${n(-a * 0.32)}q${n(a * 0.28)} ${n(a * 0.06)} ${n(a * 0.3)} ${n(a * 0.34)}`, '#fff', 2.4)
+    if (k <= 9) {
+      const r2 = a * 0.62
+      up += P(`M${n(-r2)} ${n(-r2 * 0.7)}Q0 ${n(-r2 * 1.35)} ${n(r2)} ${n(-r2 * 0.7)}L${n(r2)} ${n(r2 * 0.3)}l-5 8-4-7-6 10-6-9-5 7-${n(Math.max(3, r2 * 2 - 26) / 2)}-8L${n(-r2)} ${n(r2 * 0.3)}z`, k === 8 ? COAT : BLUE)
+    }
+  } else {
+    fore = tube(`M0 0V${n(F - 7)}`, cloth, a)
+    hand = E(0, F, 7 + t * 0.35, 7 + t * 0.35, SK)
+    if (d === -1 && k >= 2) hand += R(-9, F - 12, 18, 7, 3, '#141a30', 1.5) + R(-6, F - 15, 12, 13, 3.5, '#0b1120', 2.5, GREEN)
+    up = tube(`M0 0V${n(U)}`, cloth, a)
+    if (k >= 6) up += E(a * 0.08, U * 0.42, a * 0.64, a * 0.85, COAT) + L(`M${n(a * 0.42)} ${n(U * 0.2)}q4 7 1 13`, COATD, 2.5)
   }
-  if (d === -1) o += R(fx - 10, fy + 14, 20, 8, 3, '#141a30', 1.5) + R(fx - 7, fy + 11, 14, 14, 4, '#0b1120', 2.5, GREEN)
-  return { art: o, hand: [fx, fy], pivot: [n(x), sy] }
+  const x = sx + d * (U * Math.sin(u * rad) + F * Math.sin(f * rad))
+  const y = sy + U * Math.cos(u * rad) + F * Math.cos(f * rad)
+  const elbow = `translate(0 ${n(U)}) rotate(${n(u - f)})`
+  // Hand zuerst unter dem Ärmel (Stoff), bei Muskeln oben drauf
+  const art = big
+    ? `<g transform="${elbow}">${fore}${hand}</g>${up}`
+    : `<g transform="${elbow}">${E(0, F, 7 + t * 0.35, 7 + t * 0.35, SK)}${fore}${d === -1 && k >= 2 ? hand.slice(hand.indexOf('<rect')) : ''}</g>${up}<g transform="${elbow}">${L(`M0 0V${n(F - 9)}`, cloth, n(a))}</g>`
+  return { art: `<g transform="translate(${n(sx)} ${n(sy)}) scale(${d} 1) rotate(${-u})">${art}</g>`, hand: [n(x), n(y)] as [number, number], reach: Math.max(d * (x - 100), d * (sx + d * U * Math.sin(u * rad) - 100) + a * 0.5) }
 }
 
 /* ------------------------------- Hintergrund: Kittel-Umhang, Flammen, Blitze ------------------------------- */
@@ -288,53 +302,78 @@ function neck(t: number) {
 
 /* ------------------------------- Zusammenbau ------------------------------- */
 
-export interface NerdOpts { face: Face; wear: Eyewear; hat: boolean; band: boolean; sick: boolean; holding: boolean }
+export interface NerdOpts { face: Face; wear: Eyewear; hat: boolean; band: boolean; sick: boolean; pose: Pose }
 
 export const clampStage = (s: number) => Math.max(0, Math.min(LOOK.length - 1, Math.round(s)))
 
+const STAND: [LegPose, LegPose] = [[2, 0], [2, 0]]
+
 function build(t: number, o: NerdOpts) {
-  const flex = LOOK[t] >= 8
-  const arm = (d: Side) => (flex ? flexedArm(t, d) : hangingArm(t, d, o.holding))
+  const big = LOOK[t] >= 8
+  const p = o.pose
   const h = hair(t, o.hat, o.band)
-  // Figur passt in das 100er-Feld: Füße bei 97, breite Stufen etwas kleiner
-  const zoom = t > 4 ? Math.min(0.36, 54 / (SHOULDER[t] + ARM[t] * 1.12 + 24)) : 0.36
+  const zoomMax = t > 4 ? Math.min(0.36, 54 / (SHOULDER[t] + ARM[t] * 1.12 + 24)) : 0.36
+  const legs = (p.legs ?? STAND).map((l, i) => leg(t, i ? 1 : -1, l))
+  const arms = p.arms.map((a, i) => ({ ...arm(t, i ? 1 : -1, a), layer: a[2] ?? (a[0] > 60 || (big && a[1] > 20) ? 'back' : 'front') }))
+  const headY = TOP[t] - (big ? 7 : 2)
+  const top = headY - (LOOK[t] >= 13 ? 146 : 126) * HEAD[t]
+  // Füße auf den Boden (oder in die Luft), liegende Figuren mittig absetzen
+  const air = p.air ?? 0
+  const half = Math.max(SHOULDER[t] + 8, 54 * HEAD[t])
+  const midY = (top + 262) / 2
+  const lying = Math.abs(p.rot ?? 0) === 90
+  const len = midY - top
+  const shoulder = midY - TOP[t] - 10
+  const [low, high0] = (p.rot ?? 0) > 0 ? [arms[1], arms[0]] : [arms[0], arms[1]]
+  const lowReach = low.reach + (big ? 10 : 2)
+  // Seitstütz: so weit drehen, dass Hand und Füße den Boden berühren
+  const rot = p.rot === 90 ? (Math.atan2(len + shoulder, lowReach - LEG_X[t] - 10) * 180) / Math.PI : (p.rot ?? 0)
+  const [sin, cos] = [Math.abs(Math.sin((rot * Math.PI) / 180)), Math.cos((rot * Math.PI) / 180)]
+  const down = Math.max(half * sin, lowReach * sin - shoulder * cos)
+  const dy = lying ? 262 - down - midY : Math.abs(rot) >= 120 ? 262 + top - 2 * midY + 4 : 262 - Math.max(...legs.map((l) => l.y))
+  const props = drawProps(p.props ?? [], { L: arms[0].hand, R: arms[1].hand, s: big ? 1.3 : 1, big, dy: dy - air, half: SHOULDER[t], headY, headH: 104 * HEAD[t] })
+  // alles muss in das 100er-Feld passen: Breite aus Armen, Gegenständen und Schultern
+  const wide = lying ? Math.max(len * sin + 50 * cos + 6, high0.reach * cos + shoulder * sin + 14, ...props.reach) : Math.max(half, ...arms.map((a) => a.reach + (big ? 14 : 9)), ...props.reach)
+  const high = lying ? down + Math.max(half * sin + len * cos, high0.reach * sin + shoulder * cos + 8) : 262 - Math.min(top + dy, ...arms.map((a) => a.hand[1] + dy - 14), ...props.top.map((y) => y + dy)) + air
+  const zoom = Math.min(zoomMax, 56 / wide, 101 / Math.max(1, high))
+  const layer = (l: string) => arms.filter((a) => a.layer === l).map((a) => a.art).join('')
+  const headLayers = {
+    scale: HEAD[t],
+    y: headY,
+    tilt: p.tilt ?? 0,
+    art: headBase(t, o.sick) + eyes(t, o.face) + mouth(t, o.face) + glasses(t, o.face, o.wear) + h.tuft + h.top + h.band + h.pencil + brows(t, o.face),
+  }
   return {
-    flex,
     zoom,
     /** Standfläche */
-    foot: LEG_X[t] + 34,
-    aura: LOOK[t] === 14 ? flames() : '',
-    bolts: LOOK[t] >= 13 ? BOLTS : '',
-    cape: cape(t),
-    legs: [leg(t, -1), leg(t, 1)],
-    neck: neck(t),
-    torso: torso(t),
-    arms: [arm(-1), arm(1)],
-    head: {
-      scale: HEAD[t],
-      y: TOP[t] - (flex ? 7 : 2),
-      base: headBase(t, o.sick),
-      eyes: eyes(t, o.face),
-      mouth: mouth(t, o.face),
-      glasses: glasses(t, o.face, o.wear),
-      brows: brows(t, o.face),
-      hair: h.top + h.band + h.pencil,
-      tuft: h.tuft,
-    },
+    foot: lying ? (262 - top) / 2 - 10 : LEG_X[t] + 34,
+    /** Verschiebung und Drehung der ganzen Figur, Neigung des Oberkörpers um die Hüfte */
+    body: `translate(0 ${n(dy - air)})${rot ? ` rotate(${rot} 100 ${n(midY)})` : ''}`,
+    lean: p.lean ? `rotate(${p.lean} 100 200)` : undefined,
+    aura: LOOK[t] === 14 && !lying && !rot && !props.scenery ? flames() : '',
+    bolts: LOOK[t] >= 13 && !lying && !rot ? BOLTS : '',
+    under: props.ground,
+    legs: legs.map((l) => l.art).join(''),
+    behind: cape(t) + props.back + neck(t) + layer('back'),
+    front: torso(t) + props.mid + layer('front'),
+    head: headLayers,
+    top: layer('top') + props.front,
+    over: props.over,
+    /** rechte Hand, für selbst gewählte Accessoires */
+    hand: arms[1].hand,
     /** Ausschnitt Kopf + Schultern für sehr kleine Darstellung: [x, y, Seite] im 100er-Feld */
     bust: (() => {
       const side = Math.max(128 * HEAD[t], SHOULDER[t] * 2 + 14) * zoom
-      const top = 97 + (TOP[t] - (flex ? 7 : 2) - (LOOK[t] >= 13 ? 146 : 126) * HEAD[t] - 262) * zoom
-      return [50 - side / 2, top, side] as const
+      return [50 - side / 2, 97 + (top + dy - 262) * zoom, side] as const
     })(),
   }
 }
 
 const cache = new Map<string, ReturnType<typeof build>>()
-/** Bausteine einer Stufe (0–11), je Zustand einmal berechnet */
+/** Bild einer Stufe (0–11) in einer Haltung, je Zustand einmal berechnet */
 export function nerdArt(stage: number, o: NerdOpts) {
   const t = clampStage(stage)
-  const key = `${t}|${o.face}|${o.wear}|${+o.hat}${+o.band}${+o.sick}${+o.holding}`
+  const key = `${t}|${o.pose.id}|${o.face}|${o.wear}|${+o.hat}${+o.band}${+o.sick}`
   let v = cache.get(key)
   if (!v) cache.set(key, (v = build(t, o)))
   return v

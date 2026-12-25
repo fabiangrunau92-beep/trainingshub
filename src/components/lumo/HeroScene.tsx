@@ -2,9 +2,9 @@
 /**
  * Lumo-Szenen im Seitenkopf: je nach Tag, Training, Phase, Uhrzeit, Wetter und Belastungsampel
  * wechselt Lumo die Umgebung (Zuhause, Rad, Laufbahn, Strand …) – überraschend, aber nachvollziehbar.
- * Nur SVG + wenige transform-Animationen (GPU), keine Timer außer framer-motion.
+ * Nur feste Bilder (SVG), keine Bewegung.
  */
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion } from './still'
 import { useMemo, useState, type ReactNode } from 'react'
 import { isoDay } from '../../api/intervals'
 import { useDayActivities, useDayMetrics } from '../../api/queries'
@@ -50,7 +50,6 @@ export interface HeroState {
   mood: LumoMood | null
   bubble: string | null
   zone: AcwrZone | null
-  enter: 'drop' | 'left' | 'right' | 'up'
 }
 
 export function useHeroState(id: HeroKey): HeroState {
@@ -97,7 +96,6 @@ export function useHeroState(id: HeroKey): HeroState {
     if (phase === 'vacation') scene = pick<Scene>(['beach', 'beach', 'train', 'plane', 'camping'], seed)
     const force = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('scene') : null
     if (force) scene = force as Scene
-    const enter = pick(['drop', 'left', 'right', 'up'] as const, seed + 'e')
     let bubble: string | null = null
     let mood: LumoMood | null = null
     if (zone === 'danger' || zone === 'high') {
@@ -107,7 +105,7 @@ export function useHeroState(id: HeroKey): HeroState {
     else if (w && w.temp >= 28 && id === 'strain') bubble = BUBBLE.heat[0]
     else if (w && w.temp <= -3 && id === 'strain') bubble = BUBBLE.cold[0]
     if (!mood && m?.recovery != null) mood = m.recovery >= 75 ? 'cheer' : m.recovery <= 33 ? 'tired' : null
-    return { scene, mood, bubble, zone, enter }
+    return { scene, mood, bubble, zone }
   }, [day, date, id, hour, a, acts, phase, w, m])
 }
 
@@ -193,72 +191,9 @@ export function SceneBack({ scene, night }: { scene: Scene; night: boolean }) {
   return null
 }
 
-/* --------------------------- Träger rund um Lumo (Rad, Decke, Hantel …) --------------------------- */
-function Bike({ spin }: { spin: boolean }) {
-  const wheel = (cx: number) => (
-    <motion.g animate={spin ? { rotate: 360 } : undefined} transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }} style={{ transformOrigin: `${cx}px 64px`, transformBox: 'view-box' }}>
-      <circle cx={cx} cy="64" r="15" stroke="#E8EDF7" strokeWidth="3" fill="none" />
-      <path d={`M${cx - 15} 64 H${cx + 15} M${cx} 49 V79`} stroke="#8E9AB3" strokeWidth="1" />
-    </motion.g>
-  )
-  return (
-    <svg viewBox="0 0 110 82" width="104" height="78" className="absolute -bottom-1 left-1/2 -translate-x-1/2" aria-hidden overflow="visible">
-      {wheel(22)}
-      {wheel(88)}
-      <path d="M22 64 L44 40 H76 L88 64 M44 40 L56 64 L76 40 M56 64 L22 64 M76 40 L72 30 h10" stroke="#E86FA8" strokeWidth="3.5" fill="none" strokeLinejoin="round" />
-      <path d="M40 38 h10" stroke="#1C2030" strokeWidth="4" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-export function LumoCarrier({ scene, children, reduce }: { scene: Scene; children: ReactNode; reduce: boolean }) {
-  if (isS2(scene) && S2[scene].carrier) return <Carrier2 kind={S2[scene].carrier!} reduce={reduce}><div className="relative">{children}</div></Carrier2>
-  if (scene === 'bike')
-    return (
-      <motion.div className="relative h-[100px] w-[110px]" animate={reduce ? undefined : { y: [0, -1.5, 0] }} transition={{ duration: 0.4, repeat: Infinity }}>
-        <Bike spin={!reduce} />
-        <div className="absolute top-[24px] left-[22px]">{children}</div>
-        {!reduce && [0, 1, 2].map((i) => (
-          <motion.span key={i} className="absolute left-0 h-[2px] w-5 rounded-full bg-white/50" style={{ top: 50 + i * 9 }} animate={{ x: [0, -18], opacity: [0.7, 0] }} transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.2 }} />
-        ))}
-      </motion.div>
-    )
-  if (scene === 'gym')
-    return (
-      <div className="relative">
-        <motion.svg viewBox="0 0 80 16" width="80" height="16" className="absolute top-[6px] left-1/2 -translate-x-1/2" animate={reduce ? undefined : { y: [0, -2, 0] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} aria-hidden>
-          <rect x="4" y="2" width="8" height="12" rx="2" fill="#8E9AB3" />
-          <rect x="68" y="2" width="8" height="12" rx="2" fill="#8E9AB3" />
-          <rect x="12" y="6" width="56" height="4" fill="#C9D1E3" />
-        </motion.svg>
-        {children}
-      </div>
-    )
-  if (scene === 'hammock')
-    return (
-      <motion.div animate={reduce ? undefined : { rotate: [-5, 5, -5], x: [-3, 3, -3] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }} style={{ transformOrigin: '50% -60%' }}>
-        {children}
-      </motion.div>
-    )
-  if (scene === 'home' || scene === 'bed')
-    return (
-      <div className="relative">
-        {children}
-        <div className="absolute inset-x-[-10px] bottom-[-4px] h-[42%] rounded-t-[10px]" style={{ background: scene === 'bed' ? '#5D7BBF' : '#8C6FB8', boxShadow: 'inset 0 4px 0 rgba(255,255,255,0.15)' }} />
-      </div>
-    )
-  return <>{children}</>
-}
-
-/** Träger der Zusatzszenen: Wasser, Podest, Ballonkorb, Schlitten, Matte */
-function Carrier2({ kind, children, reduce }: { kind: NonNullable<Scene2Def['carrier']>; children: ReactNode; reduce: boolean }) {
-  if (kind === 'water')
-    return (
-      <motion.div className="relative" animate={reduce ? undefined : { y: [0, 3, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}>
-        {children}
-        <div className="absolute inset-x-[-14px] bottom-[-4px] h-[40%] rounded-t-[40%]" style={{ background: 'rgba(79,166,216,0.85)', boxShadow: 'inset 0 3px 0 rgba(255,255,255,0.35)' }} />
-      </motion.div>
-    )
+/* --------------------------- Träger, die nicht schon zur Haltung gehören --------------------------- */
+export function LumoCarrier({ scene, children }: { scene: Scene; children: ReactNode }) {
+  const kind = isS2(scene) ? S2[scene].carrier : undefined
   if (kind === 'podium')
     return (
       <div className="relative pb-[16px]">
@@ -268,36 +203,20 @@ function Carrier2({ kind, children, reduce }: { kind: NonNullable<Scene2Def['car
     )
   if (kind === 'basket')
     return (
-      <motion.div className="relative pb-[18px]" animate={reduce ? undefined : { y: [0, -6, 0] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}>
+      <div className="relative pb-[18px]">
         {children}
         <div className="absolute inset-x-[-4px] bottom-0 h-[30px] rounded-b-[6px]" style={{ background: 'repeating-linear-gradient(90deg,#8B5E3C 0 6px,#A87A4E 6px 12px)' }} />
-      </motion.div>
-    )
-  if (kind === 'sled')
-    return (
-      <div className="relative pb-[10px]">
-        {children}
-        <svg viewBox="0 0 100 20" width="100" height="20" className="absolute -bottom-1 left-1/2 -translate-x-1/2" aria-hidden>
-          <rect x="10" y="2" width="76" height="7" rx="2" fill="#D9475E" />
-          <path d="M8 16 H84 q10 0 10 -8" stroke="#C9D1E3" strokeWidth="3" fill="none" />
-          <path d="M24 9 v7 M70 9 v7" stroke="#C9D1E3" strokeWidth="3" />
-        </svg>
       </div>
     )
-  return (
-    <div className="relative pb-[6px]">
-      {children}
-      <div className="absolute inset-x-[-18px] bottom-0 h-[7px] rounded-full" style={{ background: '#4CC38A' }} />
-    </div>
-  )
+  return <>{children}</>
 }
 
 /** Position von Lumo im Kopf je Szene (Tailwind-Klassen) */
 export function lumoSpot(scene: Scene, fallback: string): string {
   switch (scene) {
     case 'bike': return 'right-[14%] bottom-[10%]'
-    case 'track': return 'bottom-[12%]'
-    case 'city': return 'bottom-[14%]'
+    case 'track': return 'right-[22%] bottom-[12%]'
+    case 'city': return 'right-[22%] bottom-[12%]'
     case 'home': return 'right-[8%] bottom-[18%]'
     case 'bed': return 'right-[8%] bottom-[22%]'
     case 'beach': return 'right-[30%] bottom-[14%]'
@@ -307,25 +226,3 @@ export function lumoSpot(scene: Scene, fallback: string): string {
     default: return isS2(scene) ? S2[scene].spot : fallback
   }
 }
-
-/** Laufbahn/Stadt: Lumo zieht von links nach rechts durchs Bild */
-export function Traveller({ scene, children, reduce }: { scene: Scene; children: ReactNode; reduce: boolean }) {
-  if ((scene !== 'track' && scene !== 'city') || reduce) return <div className="absolute right-[22%] bottom-[12%]">{children}</div>
-  const dur = scene === 'track' ? 7 : 14
-  return (
-    <motion.div className="absolute bottom-[12%]" initial={{ left: '-20%' }} animate={{ left: ['-20%', '110%'] }} transition={{ duration: dur, repeat: Infinity, repeatDelay: scene === 'track' ? 3 : 5, ease: 'linear' }}>
-      <motion.div animate={{ y: [0, scene === 'track' ? -7 : -3, 0] }} transition={{ duration: scene === 'track' ? 0.35 : 0.6, repeat: Infinity }}>
-        {children}
-      </motion.div>
-    </motion.div>
-  )
-}
-
-export const ENTER = {
-  drop: { initial: { y: -90, opacity: 0 }, animate: { y: 0, opacity: 1 } },
-  left: { initial: { x: -160, opacity: 0 }, animate: { x: 0, opacity: 1 } },
-  right: { initial: { x: 160, opacity: 0 }, animate: { x: 0, opacity: 1 } },
-  up: { initial: { y: 40, opacity: 0 }, animate: { y: 0, opacity: 1 } },
-} as const
-
-export { useReducedMotion }

@@ -68,9 +68,10 @@ export function historyOf(data: IntervalsData, key: string, day: string): number
 }
 
 /** Einschätzung des Datentrainers für einen Wert am gewählten Tag */
-export function useJudge(key: string, value: number | null | undefined): Judgement | null {
+export function useJudge(key: string, value: number | null | undefined, on?: string): Judgement | null {
   const { data } = useIntervals()
-  const day = isoDay(useUi((s) => s.date))
+  const shown = isoDay(useUi((s) => s.date))
+  const day = on ?? shown
   return useMemo(() => {
     const def = METRICS[key]
     if (!data || !def) return null

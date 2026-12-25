@@ -129,7 +129,7 @@ function Analysis({ a, story, findings, loading, failed }: { a: Activity; story:
         <section className="rounded-lg border border-line p-3" style={{ borderLeft: `3px solid ${TONE[story.tone]}` }}>
           <div className="flex items-start gap-2.5">
             <div className="shrink-0">
-              <LumoFace size={40} mood={story.tone === 'good' ? 'cheer' : story.tone === 'warn' ? 'think' : 'happy'} lively={false} />
+              <LumoFace size={40} mood={story.tone === 'good' ? 'cheer' : story.tone === 'warn' ? 'think' : 'happy'} />
             </div>
             <div className="min-w-0">
               <p className="label">Fazit</p>
@@ -335,7 +335,7 @@ function ValueRow({ v, open, onToggle }: { v: ActValue; open: boolean; onToggle:
     <li>
       <button type="button" aria-expanded={open} data-value={v.k} onClick={onToggle} className="flex min-h-11 w-full items-center gap-2 py-1.5 text-left active:bg-line/40">
         <span className="min-w-0 flex-1 text-[13px] leading-snug text-label">{v.label}</span>
-        <span className="num max-w-[60%] text-right text-[14px]">{v.show}</span>
+        <span className="num max-w-[60%] break-words text-right text-[14px]">{v.show}</span>
         <ChevronDown size={15} className={`shrink-0 text-label ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       {open && (

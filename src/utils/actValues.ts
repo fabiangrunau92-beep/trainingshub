@@ -111,7 +111,7 @@ export function actValues(a: Activity, all: Activity[], d?: ActivityDetail | nul
   if (d?.feelsLike != null && !d.indoor) add('Bedingungen', 'feels', 'Gefühlt', d.feelsLike, (v) => `${d0(v)} °C`, 'Temperatur mit Wind und Feuchte.')
   if (d?.windMps != null && !d.indoor) add('Bedingungen', 'wind', 'Wind', d.windMps * 3.6, (v) => `${d0(v)} km/h`, `Mittlerer Wind auf der Strecke.${d.headwindPct ? ` Gegenwind auf ${d0(d.headwindPct)} % der Strecke.` : ''}`)
   if (d?.deviceTemp != null) add('Bedingungen', 'dtemp', 'Temperatur am Gerät', d.deviceTemp, (v) => `${d0(v)} °C`, 'Am Handgelenk gemessen, durch die Körperwärme meist deutlich zu hoch.')
-  if (d?.device) out.push({ k: 'device', group: 'Bedingungen', label: 'Aufgezeichnet mit', show: d.device.replace(/_/g, ' ').replace(/^GARMIN /, 'Garmin ').replace(/^ZEPP /, '').replace(/^ZWIFT\b.*/, 'Zwift'), about: 'Verschiedene Geräte messen Puls und Strecke leicht unterschiedlich.', hist: null, compare: null })
+  if (d?.device) out.push({ k: 'device', group: 'Bedingungen', label: 'Gerät', show: d.device.replace(/_/g, ' ').replace(/^GARMIN /, 'Garmin ').replace(/^ZEPP /, '').replace(/^ZWIFT\b.*/, 'Zwift'), about: 'Verschiedene Geräte messen Puls und Strecke leicht unterschiedlich.', hist: null, compare: null })
   if (d?.gear) out.push({ k: 'gear', group: 'Bedingungen', label: run || foot ? 'Schuhe' : 'Ausrüstung', show: d.gear, about: 'Ausrüstung, die in Intervals für diese Einheit eingetragen ist.', hist: null, compare: null })
   return out
 }
