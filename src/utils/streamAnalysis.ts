@@ -194,6 +194,10 @@ export interface StreamInfo {
   /** Anteil der Zeit mit brauchbarem Puls */
   hrShare: number
   halves: [Part, Part] | null
+  /** vier gleich lange Viertel (ab 15 min) */
+  quarters: Part[] | null
+  /** Sekunden je 10-W-Stufe (Index × 10 W), leer ohne Leistung */
+  wBins: number[]
   /** eigene Entkopplung in % aus bereinigtem Puls (2. gegen 1. Hälfte, Anfang 5 min ausgelassen) */
   drift: number | null
   best: { sec: number; w: number }[]
@@ -241,6 +245,8 @@ export function analyseStreams(raw: RawStreams): StreamInfo | null {
   const w20 = best.find((b) => b.sec === 1200)?.w ?? mean(s.w ?? [])
   let lowCadSec = 0
   if (s.cad && s.w && w20) for (let i = 0; i < len; i++) if ((s.cad[i] ?? 0) >= 35 && (s.cad[i] ?? 0) < 65 && (s.w[i] ?? 0) >= 0.7 * w20) lowCadSec++
+  const wBins: number[] = []
+  for (const w of s.w ?? []) if (w != null && w >= 0 && w < 2500) { const k = Math.floor(w / 10); while (wBins.length <= k) wBins.push(0); wBins[k]++ }
   const base = s.w ?? s.v
   const win: number[] = []
   if (base) for (let i = 0; i + 30 <= len; i += 30) { const x = mean(base.slice(i, i + 30)); if (x != null) win.push(x) }
@@ -252,6 +258,8 @@ export function analyseStreams(raw: RawStreams): StreamInfo | null {
     hrMax: hr && good ? hr.reduce<number>((m, x) => (x != null && x > m ? x : m), 0) : null,
     hrShare: good / len,
     halves,
+    quarters: len >= 900 ? [0, 1, 2, 3].map((k) => part(s, hr, Math.floor((len * k) / 4), Math.floor((len * (k + 1)) / 4), `${k + 1}. Viertel`)) : null,
+    wBins,
     drift,
     best,
     bestRun: BEST_M.flatMap((m) => { const t = bestTime(s.dist, m); return t ? [{ m, sec: t }] : [] }),

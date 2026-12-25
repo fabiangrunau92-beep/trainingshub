@@ -9,12 +9,14 @@ import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
 import { compareActivity } from '../utils/actCompare'
 import { actValues, type ActValue } from '../utils/actValues'
+import { bestRows, workoutMore, type BestRow } from '../utils/details'
 import { activityLoad, addDaysIso, type Activity } from '../utils/biometricsEngine'
+import type { ActivityDetail } from '../api/intervals'
 import type { StreamInfo } from '../utils/streamAnalysis'
 import { GROUPS, hrBroken, isFoot, isRide, nextTime, paceOf, workoutInsights, type Finding, type Tone } from '../utils/workoutInsights'
 import { workoutStory } from '../utils/workoutStory'
 import { ShareButton } from './extras/ShareStudio'
-import { FindingList } from './Findings'
+import { FindingList, Fold, Rows } from './Findings'
 import { LumoFace } from './lumo/LumoFace'
 import { RouteMap } from './RouteMap'
 import { Segmented } from './Segmented'
@@ -56,7 +58,8 @@ function Body({ a }: { a: Activity }) {
     const next = data?.wellness.some((w) => w.date === nd && (w.hrv != null || w.restingHR != null)) ? dayOf(data, nd) : null
     const w = data?.wellness.find((x) => x.date === a.date)
     const eve = data?.wellness.find((x) => x.date === addDaysIso(a.date, -1))
-    return workoutInsights({ a, all, detail, stream, power, pace, day, next, ctl: w?.ctl ?? null, tsbBefore: eve?.ctl != null && eve.atl != null ? Math.round(eve.ctl) - Math.round(eve.atl) : null })
+    const input = { a, all, detail, stream, power, pace, day, next, ctl: w?.ctl ?? null, tsbBefore: eve?.ctl != null && eve.atl != null ? Math.round(eve.ctl) - Math.round(eve.atl) : null }
+    return workoutInsights(input).map((f) => ({ ...f, more: workoutMore(f, input) }))
   }, [a, all, data, detail, stream, power, pace])
   const loading = dq.isLoading || sq.isLoading
   const load = activityLoad(a)
@@ -110,7 +113,7 @@ function Body({ a }: { a: Activity }) {
         <SubTabs value={view} onChange={setView} options={[{ v: 'analysis', t: 'Analyse' }, { v: 'curve', t: 'Verlauf' }, { v: 'compare', t: 'Vergleich' }, { v: 'values', t: 'Werte' }]} />
       </div>
       {view === 'analysis' && <Analysis a={a} story={story} findings={findings} loading={loading} failed={!loading && (dq.isError || sq.isError)} />}
-      {view === 'curve' && <Curve a={a} stream={stream} loading={sq.isLoading} />}
+      {view === 'curve' && <Curve a={a} stream={stream} detail={detail} best={bestRows({ a, stream, power, pace })} loading={sq.isLoading} />}
       {view === 'compare' && <Compare a={a} all={all} />}
       {view === 'values' && <Values list={actValues(a, all, detail, hrBroken(stream) ? stream?.hrAvg : null)} loading={dq.isLoading} />}
     </>
@@ -161,6 +164,7 @@ function Analysis({ a, story, findings, loading, failed }: { a: Activity; story:
           </section>
         )
       })}
+      {findings.some((f) => f.more) && <p className="text-center text-xs text-label">Eine Aussage antippen zeigt die Zahlen dahinter.</p>}
       {loading && <p className="animate-pulse py-1 text-center text-xs text-label">Sekundenwerte werden geladen …</p>}
       {failed && <p className="py-1 text-center text-xs text-label">Einzelwerte konnten nicht geladen werden. Die Analyse nutzt die gespeicherten Werte.</p>}
     </div>
@@ -169,7 +173,7 @@ function Analysis({ a, story, findings, loading, failed }: { a: Activity; story:
 
 /* ---------------------------------- Verlauf --------------------------------- */
 
-function Curve({ a, stream, loading }: { a: Activity; stream: StreamInfo | null; loading: boolean }) {
+function Curve({ a, stream, detail, best, loading }: { a: Activity; stream: StreamInfo | null; detail: ActivityDetail | null; best: BestRow[]; loading: boolean }) {
   const sz = useSportZones(a.type)
   const hasPower = !!a.powerZoneSecs?.some((s) => s > 0)
   const [pick, setMode] = useState<'hr' | 'pw' | null>(null)
@@ -177,12 +181,10 @@ function Curve({ a, stream, loading }: { a: Activity; stream: StreamInfo | null;
   const mode = pick ?? (hasPower ? 'pw' : 'hr')
   const showPw = hasPower && mode === 'pw'
   const broken = !!a.hrIssue || hrBroken(stream)
-  const ride = isRide(a.type)
   return (
     <div className="space-y-4">
       {loading ? <div className="h-56 animate-pulse rounded-lg bg-line/40" /> : stream ? <WorkoutCurves s={stream} foot={isFoot(a.type)} noHr={!!a.hrIssue} /> : <p className="py-4 text-center text-sm text-label">Für diese Einheit gibt es keine Aufzeichnung.</p>}
       <RouteMap id={a.id} />
-      {stream && stream.parts.length > 1 && <Parts s={stream} ride={ride} foot={isFoot(a.type)} noHr={!!a.hrIssue} />}
       <section>
         <div className="mb-2 flex min-h-9 items-center justify-between gap-2">
           <h3 className="label">{showPw ? 'Leistungszonen' : 'Pulszonen'}</h3>
@@ -195,7 +197,66 @@ function Curve({ a, stream, loading }: { a: Activity; stream: StreamInfo | null;
         )}
         {broken && !showPw && <p className="mt-2 text-xs text-rec-yellow">Das Pulssignal hatte Aussetzer. {hasPower ? 'Die Watt-Zonen sind hier verlässlicher.' : 'Die Zeiten in den unteren Zonen sind zu hoch.'}</p>}
       </section>
+      <div className="space-y-2">
+        <Details a={a} s={stream} d={detail} best={best} />
+      </div>
     </div>
+  )
+}
+
+/** Einzelheiten zum Aufklappen, je mit Kernaussage */
+function Details({ a, s, d, best }: { a: Activity; s: StreamInfo | null; d: ActivityDetail | null; best: BestRow[] }) {
+  const ride = isRide(a.type)
+  const foot = isFoot(a.type)
+  const out = (w: number | null, v: number | null) => (ride && w ? `${Math.round(w)} W` : v ? (foot ? `${paceOf(v)} /km` : `${de1(v * 3.6)} km/h`) : null)
+  const q = s?.quarters
+  const qs = (q ?? []).flatMap((p) => { const o = out(p.w, p.v); return o ? [{ p, o, n: (ride && p.w ? p.w : p.v) ?? 0 }] : [] })
+  const top = qs.length === 4 ? qs.reduce((x, y) => (y.n > x.n ? y : x)) : null
+  const ivl = (d?.intervals ?? []).filter((x) => x.sec >= 10)
+  const work = ivl.filter((x) => x.work)
+  const hit = [...best].filter((b) => b.share != null).sort((x, y) => y.share! - x.share!)[0]
+  // 20-W-Stufen
+  const bins = s ? Array.from({ length: Math.ceil(s.wBins.length / 2) }, (_, k) => (s.wBins[k * 2] ?? 0) + (s.wBins[k * 2 + 1] ?? 0)) : []
+  const tot = bins.reduce((x, y) => x + y, 0)
+  const shown = bins.map((sec, k) => ({ k, sec })).filter((b) => b.sec / (tot || 1) >= 0.01)
+  const peak = shown.length ? shown.reduce((x, y) => (y.sec > x.sec ? y : x)) : null
+  return (
+    <>
+      {s && s.parts.length > 1 && (
+        <Fold id="parts" title="Abschnitte" text={`${s.parts.length} Abschnitte mit ${ride ? 'Leistung' : 'Tempo'}, Puls und Anstieg.`}>
+          <Parts s={s} ride={ride} foot={foot} noHr={!!a.hrIssue} />
+        </Fold>
+      )}
+      {top && (
+        <Fold id="quarters" title="Viertel der Einheit" text={`Am ${ride ? 'stärksten' : 'schnellsten'} war das ${top.p.label} mit ${top.o}.`}>
+          <Rows rows={qs.map((x) => [x.p.label, [x.o, x.p.hr && !a.hrIssue ? `${Math.round(x.p.hr)} bpm` : null, x.p.cad && (ride || foot) ? `${Math.round(foot && x.p.cad < 120 ? x.p.cad * 2 : x.p.cad)} /min` : null].filter(Boolean).join(' · ')])} />
+        </Fold>
+      )}
+      {best.length > 0 && (
+        <Fold id="bests" title="Bestwerte dieser Einheit" text={hit ? `Am nächsten an deinen 90-Tage-Bestwerten: ${hit.label} mit ${Math.round(hit.share! * 100)} %.` : 'Deine stärksten Abschnitte in dieser Einheit.'}>
+          <Rows rows={best.map((b) => [b.label, b.top ? `${b.show} · Bestwert ${b.top}` : b.show])} />
+        </Fold>
+      )}
+      {work.length >= 2 && (
+        <Fold id="ivls" title="Intervalle" text={`${work.length} Belastungen und ${ivl.length - work.length} Pausen, wie Intervals sie erkannt hat.`}>
+          <Rows rows={ivl.slice(0, 40).map((x, k) => [`${k + 1}. ${x.work ? 'Belastung' : 'Pause'} · ${Math.floor(x.sec / 60)}:${String(Math.round(x.sec % 60)).padStart(2, '0')}`, [out(x.watts, x.speed), x.hr && !a.hrIssue ? `${Math.round(x.hr)} bpm` : null].filter(Boolean).join(' · ') || '–'])} />
+        </Fold>
+      )}
+      {ride && peak && shown.length >= 3 && (
+        <Fold id="wdist" title="Verteilung der Leistung" text={`Am längsten zwischen ${peak.k * 20} und ${peak.k * 20 + 20} W: ${Math.round(peak.sec / 60)} min.`}>
+          <ul className="space-y-1">
+            {shown.map((b) => (
+              <li key={b.k} className="grid grid-cols-[5.5rem_1fr_3.2rem] items-center gap-2 text-[12.5px]">
+                <span className="whitespace-nowrap text-label">{b.k * 20}–{b.k * 20 + 20} W</span>
+                <span className="h-2 rounded-sm bg-line" aria-hidden><span className="block h-full rounded-sm" style={{ width: `${(b.sec / peak.sec) * 100}%`, background: colors.strain }} /></span>
+                <span className="num text-right whitespace-nowrap">{Math.floor(b.sec / 60)}:{String(b.sec % 60).padStart(2, '0')}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-label">Zeit in Minuten je Stufe. Stufen unter 1 % der Zeit fehlen.</p>
+        </Fold>
+      )}
+    </>
   )
 }
 
@@ -209,8 +270,6 @@ function Parts({ s, ride, foot, noHr }: { s: StreamInfo; ride: boolean; foot: bo
   const hr = !noHr && s.parts.some((p) => p.hr)
   const up = s.parts.some((p) => (p.up ?? 0) >= 3)
   return (
-    <section>
-      <h3 className="label mb-2">Abschnitte</h3>
       <table className="w-full table-fixed text-[13px]">
         <thead>
           <tr className="text-left text-[11px] text-label">
@@ -236,7 +295,6 @@ function Parts({ s, ride, foot, noHr }: { s: StreamInfo; ride: boolean; foot: bo
           ))}
         </tbody>
       </table>
-    </section>
   )
 }
 

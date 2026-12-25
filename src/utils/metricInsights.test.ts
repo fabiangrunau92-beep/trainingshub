@@ -10,7 +10,9 @@ describe('Auswertung der letzten 4 Wochen', () => {
     const even = monthRecovery(rows(90, (i) => ({ load: i % 2 ? 40 : 0, hrv: (i % 2 ? 50 : 40) + (i % 3) })))
     expect(even.find((p) => p.id === 'react')!.text).toMatch(/deutlich nach/)
     const noisy = monthRecovery(rows(12, (i) => ({ load: i % 3 === 0 ? 40 : 0, hrv: [30, 38, 50, 42, 31, 47, 36, 45, 33, 49, 32, 44][i] })))
-    expect(noisy.find((p) => p.id === 'react')?.text ?? 'normalen Schwankung').toMatch(/normalen Schwankung/)
+    expect(noisy.find((p) => p.id === 'react')!.text).toMatch(/noch mehr Tage/)
+    const flat = monthRecovery(rows(60, (i) => ({ load: i % 3 === 0 ? 40 : 0, hrv: [30, 38, 50, 42, 31, 47, 36][i % 7] })))
+    expect(flat.find((p) => p.id === 'react')!.text).toMatch(/normalen Schwankung/)
   })
   it('Schlaf: fehlende Minuten zum Ziel, unter 7 Nächten nichts', () => {
     expect(monthSleep(rows(60, () => ({ sleepH: 7 })), 8)[0].text).toMatch(/60 Minuten/)

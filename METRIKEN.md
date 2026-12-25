@@ -59,6 +59,7 @@ Abfrage: einmal 365 Tage, Cache 7 Tage im Gerät (react-query Persister). Keine 
 | Einteilung, Pulsdrift aus Streams | B | 2. gegen 1. Hälfte ohne die ersten 5 min; Pausen > 10 s fallen weg | Streams | % | Friel (Entkopplung < 5 %) | – | streamAnalysis.test |
 | Bestwerte der Einheit | B | höchstes gleitendes Mittel 5 s/1/5/20 min; schnellste 400 m/1/5/10 km | Streams | W, min | – | – | streamAnalysis.test |
 | Auswertung 4 Wochen | B | 4 Wochen gegen die Zeit davor bzw. letzte Woche gegen die drei davor (utils/metricInsights.ts) | Tageswerte | – | – | beschreibend, keine Ursachen | metricInsights.test |
+| Zahlen hinter den Aussagen | B | Viertel der Einheit, Zeit je 10-W-Stufe, Bestwerte gegen 90 Tage; Verteilung, Monatsmittel, Mittel 1–3 Tage nach Last ≥ 15 ohne weiteres Training dazwischen (utils/details.ts). Unterschiede gelten erst ab 2 Standardfehlern, Zusammenhänge ab |r| ≥ 2/√n | Streams, Tageswerte | – | – | beschreibend | details.test |
 
 ## Validierung
 

@@ -16,7 +16,8 @@ import { BAR_TIP } from './chartTip'
 import { Segmented } from './Segmented'
 import { Sheet } from './Sheet'
 import { SubTabs } from './SubTabs'
-import { FindingList } from './Findings'
+import { FindingList, Fold, Rows } from './Findings'
+import { metricMore, metricPatterns } from '../utils/details'
 import { metricPoints, reasonsFor } from '../utils/metricInsights'
 import { tick } from '../lib/haptics'
 import { TrendChart } from './TrendChart'
@@ -197,6 +198,9 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
 
 const SKIP: Partial<Record<MetricId, string[]>> = { load: ['load', 'load2', 'tsb'], strain: ['load', 'load2', 'tsb'], ctl: ['load', 'load2', 'tsb'], tsb: ['tsb', 'load', 'load2'], atl: ['load', 'load2', 'tsb'], rampRate: ['load', 'load2', 'tsb'], eftp: ['load', 'load2'], sleepH: ['sleep'], steps: ['steps'] }
 
+/** Werte, die sich über Wochen aufbauen: Vortag und Wochentag sagen darüber nichts aus */
+const SLOW: MetricId[] = ['ctl', 'atl', 'tsb', 'eftp', 'rampRate']
+
 /** Einflussfaktoren: wie stark hängt die Metrik an Training, Schlaf, Form, Schritten */
 function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
   const def = METRICS[id]
@@ -226,7 +230,7 @@ function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
                 <div className="absolute inset-y-0 rounded" style={{ background: c, width: `${w}%`, left: d.diff >= 0 ? '50%' : `${50 - w}%` }} />
               </div>
               <p className="mt-0.5 text-[11px] text-label">
-                {d.hiLabel} gegenüber ruhigen Tagen · Zusammenhang {Math.abs(d.r) >= 0.5 ? 'stark' : Math.abs(d.r) >= 0.3 ? 'mittel' : 'schwach'} (r = {d.r.toFixed(2).replace('.', ',')}, n = {d.n})
+                {d.hiLabel} gegenüber {d.key === 'sleep' ? 'kurzen Nächten' : 'ruhigen Tagen'} · Zusammenhang {Math.abs(d.r) < 2 / Math.sqrt(d.n) ? 'noch nicht eindeutig' : Math.abs(d.r) >= 0.5 ? 'stark' : Math.abs(d.r) >= 0.3 ? 'mittel' : 'schwach'} ({d.n} Tage)
               </p>
             </li>
           )
@@ -385,8 +389,8 @@ function MetricAnalysis({ id }: { id: MetricId }) {
   const def = METRICS[id]
   const advice = usePageAdvice(ADVICE_OF[id] ?? 'recovery')
   const has = year.length > 0 && def.get(year[year.length - 1]) != null
-  const why = useMemo(() => (has ? reasonsFor(id, year, data?.activities ?? []) : []), [has, id, year, data])
-  const pts = useMemo(() => metricPoints(def, year, data?.activities ?? []), [def, year, data])
+  const why = useMemo(() => (has ? reasonsFor(id, year, data?.activities ?? []).map((p) => ({ ...p, more: metricMore(p, def, year) })) : []), [has, id, def, year, data])
+  const pts = useMemo(() => metricPoints(def, year, data?.activities ?? []).map((p) => ({ ...p, more: metricMore(p, def, year) })), [def, year, data])
   return (
     <div className="space-y-3">
       <CoachTop id={id} />
@@ -406,6 +410,31 @@ function MetricAnalysis({ id }: { id: MetricId }) {
   )
 }
 
+/** Säulen mit Beschriftung; die hervorgehobene Säule ist der aktuelle Wert bzw. Monat. `from`: Achse beginnt nahe am kleinsten Wert */
+function PatternBars({ bars, color, from }: { bars: { label: string; v: number; mark?: boolean; show: string }[]; color: string; from: boolean }) {
+  const [pick, setPick] = useState<number | null>(null)
+  const max = Math.max(...bars.map((b) => b.v), 1e-9)
+  const min = Math.min(...bars.map((b) => b.v))
+  const lo = from ? min - (max - min) * 0.4 : Math.min(0, min)
+  const cur = bars[pick ?? Math.max(0, bars.findIndex((b) => b.mark))]
+  return (
+    <div>
+      <p className="mb-1.5 text-[13px]"><span className="text-label">{cur.label}: </span><span className="num">{cur.show}</span></p>
+      <div className="flex h-24 items-end gap-1">
+        {bars.map((b, i) => (
+          <button key={i} type="button" aria-label={`${b.label}: ${b.show}`} onClick={() => (tick(), setPick(i))} className="flex h-full min-w-0 flex-1 items-end">
+            <span className="block w-full rounded-t-sm" style={{ height: `${Math.max(2, ((b.v - lo) / (max - lo || 1)) * 100)}%`, background: color, opacity: b === cur ? 1 : 0.45 }} />
+          </button>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] text-label">
+        <span>{bars[0].label}</span>
+        <span>{bars.at(-1)!.label}</span>
+      </div>
+    </div>
+  )
+}
+
 function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
   const date = useUi((s) => s.date)
   const [pick, setRange] = useState(30)
@@ -417,6 +446,7 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
   const rows = useDaily(date, range < 0 ? allDays : range)
   const def = METRICS[id]
   const a = analyse(def, rows)
+  const patterns = useMemo(() => (view === 'pattern' ? metricPatterns(def, rows) : []), [view, def, rows])
   const openWorkout = useUi((s) => s.openWorkout)
   const openAnalysis = useUi((s) => s.openAnalysis)
   const notify = useUi((s) => s.notify)
@@ -451,13 +481,19 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
       {a ? (
         view === 'pattern' && <>
           <p className="text-xs text-label">Gerechnet mit den letzten 12 Monaten ({a.n} Tage mit Wert).</p>
-          <Drivers id={id} rows={rows} />
-          <Card title="Nach Wochentag">
+          {!SLOW.includes(id) && <Drivers id={id} rows={rows} />}
+          {patterns.map((p) => (
+            <Fold key={p.id} id={p.id} title={p.title} text={p.text}>
+              {p.bars && <PatternBars bars={p.bars} color={def.color} from={p.id === 'months' && def.agg !== 'sum'} />}
+              {p.rows && <Rows rows={p.rows} />}
+            </Fold>
+          ))}
+          {!SLOW.includes(id) && <Card title="Nach Wochentag">
             <ChartBox h={96} label="Nach Wochentag">
               <ResponsiveContainer>
                 <BarChart data={wd} margin={{ top: 4, right: 0, bottom: 0, left: -28 }}>
                   <XAxis dataKey="d" tick={{ fill: colors.label, fontSize: 10 }} tickLine={false} axisLine={false} />
-                  <YAxis tick={{ fill: colors.label, fontSize: 9 }} tickLine={false} axisLine={false} domain={['auto', 'auto']} />
+                  <YAxis tick={{ fill: colors.label, fontSize: 9 }} tickLine={false} axisLine={false} domain={['auto', 'auto']} tickFormatter={(v) => def.fmt(Number(v))} />
                   <Tooltip {...BAR_TIP} formatter={(v) => [f(Number(v)), 'Ø']} />
                   <Bar dataKey="v" radius={[3, 3, 0, 0]}>
                     {wd.map((x) => (
@@ -467,12 +503,7 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
                 </BarChart>
               </ResponsiveContainer>
             </ChartBox>
-          </Card>
-          {a.best && a.worst && (
-            <p className="text-xs text-label">
-              Bester Tag {short(a.best.date)} ({f(a.best.v)}) · schwächster {short(a.worst.date)} ({f(a.worst.v)})
-            </p>
-          )}
+          </Card>}
         </>
       ) : (
         <p className="text-sm text-label">Zu wenig Werte.</p>

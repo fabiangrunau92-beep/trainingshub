@@ -5,6 +5,7 @@
 import type { DailyRow } from '../api/queries'
 import type { MetricDef } from '../lib/metricDefs'
 import type { Activity } from './biometricsEngine'
+import type { More } from './details'
 import type { Tone } from './workoutInsights'
 
 export interface Point {
@@ -13,6 +14,8 @@ export interface Point {
   value: string
   text: string
   tone: Tone
+  /** Zahlen und Rechenweg, erscheint beim Aufklappen */
+  more?: More
 }
 
 const d0 = (v: number) => Math.round(v).toLocaleString('de-DE')
@@ -178,8 +181,9 @@ export function metricPoints(def: MetricDef, rows: DailyRow[], acts: Activity[])
 }
 
 /** Auswertung der letzten 28 Tage je Seite */
-/** Unterschied größer als das Doppelte seines Standardfehlers? Sonst kann er Zufall sein. */
-const clear = (a: number[], b: number[]) => Math.abs(mean(a)! - mean(b)!) >= 2 * Math.sqrt(sd(a) ** 2 / a.length + sd(b) ** 2 / b.length)
+/** Je Seite mindestens 6 Tage und Unterschied größer als das Doppelte seines Standardfehlers? Sonst kann er Zufall sein. */
+const MIN_DAYS = 6
+export const clear = (a: number[], b: number[]) => a.length >= MIN_DAYS && b.length >= MIN_DAYS && Math.abs(mean(a)! - mean(b)!) >= 2 * Math.sqrt(sd(a) ** 2 / a.length + sd(b) ** 2 / b.length)
 
 export function monthTraining(rows: DailyRow[], acts: Activity[], end: string, hoursOf: (h: number) => string = (h) => `${hmH(h)} h`): Point[] {
   const out: Point[] = []
@@ -275,7 +279,7 @@ export function monthRecovery(rows: DailyRow[]): Point[] {
     const b = mean(rest)!
     const p = ((a - b) / b) * 100
     const sure = clear(after, rest)
-    out.push({ id: 'react', title: 'Reaktion auf Training', value: `${d0(b)} → ${d0(a)} ms`, tone: !sure ? 'ok' : p <= -10 ? 'warn' : p >= -3 ? 'good' : 'ok', text: `Am Morgen nach Trainingstagen liegt deine HRV im Schnitt bei ${d0(a)} ms, nach ruhigen Tagen bei ${d0(b)} ms (${after.length} und ${rest.length} Tage). ${!sure ? 'Der Unterschied liegt im Bereich der normalen Schwankung.' : p <= -10 ? 'Training wirkt bei dir deutlich nach, ein ruhiger Tag dazwischen lohnt sich.' : p >= -3 ? 'Du steckst dein Training derzeit gut weg.' : 'Ein kleiner Rückgang ist normal.'}` })
+    out.push({ id: 'react', title: 'Reaktion auf Training', value: `${d0(b)} → ${d0(a)} ms`, tone: !sure ? 'ok' : p <= -10 ? 'warn' : p >= -3 ? 'good' : 'ok', text: `Am Morgen nach Trainingstagen liegt deine HRV im Schnitt bei ${d0(a)} ms, nach ruhigen Tagen bei ${d0(b)} ms (${after.length} und ${rest.length} Tage). ${Math.min(after.length, rest.length) < MIN_DAYS ? 'Für eine klare Aussage braucht es noch mehr Tage.' : !sure ? 'Der Unterschied liegt im Bereich der normalen Schwankung.' : p <= -10 ? 'Training wirkt bei dir deutlich nach, ein ruhiger Tag dazwischen lohnt sich.' : p >= -3 ? 'Du steckst dein Training derzeit gut weg.' : 'Ein kleiner Rückgang ist normal.'}` })
   }
   return out
 }

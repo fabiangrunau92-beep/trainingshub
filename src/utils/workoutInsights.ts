@@ -6,6 +6,7 @@
  */
 import type { ActivityDetail, PaceCurve, PowerCurve } from '../api/intervals'
 import { activityLoad, type Activity, type DayMetrics } from './biometricsEngine'
+import type { More } from './details'
 import { curveOf } from './perfProfile'
 import { carbsPerHour, heatHrBpm, heatPenaltyPct } from './science'
 import { SPORT_RE } from './sport'
@@ -22,6 +23,7 @@ export interface Finding {
   value: string
   text: string
   tone: Tone
+  more?: More
 }
 
 export interface InsightInput {
