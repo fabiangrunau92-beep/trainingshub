@@ -71,6 +71,8 @@ export interface Activity {
   powerZoneSecs: number[] | null // Sekunden je Leistungszone
   powerZones: number[] | null // Obergrenzen in % FTP
   ftp: number | null
+  /** von Intervals geschätzte Schwellenleistung an diesem Tag (eFTP) */
+  eftp?: number | null
   avgHr: number | null
   maxHr: number | null
   kcal: number | null

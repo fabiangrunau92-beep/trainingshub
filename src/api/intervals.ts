@@ -130,6 +130,7 @@ export function toActivity(r: Raw): Activity | null {
     powerZoneSecs: powerSecs(r.icu_zone_times),
     powerZones: nums(r.icu_power_zones),
     ftp: n(r.icu_ftp),
+    eftp: n(r.icu_rolling_ftp),
     avgHr: n(r.average_heartrate),
     maxHr: n(r.max_heartrate),
     kcal: n(r.calories),
@@ -336,6 +337,142 @@ export async function fetchRoute(key: string, id: string, signal?: AbortSignal):
   const alt = ((altS?.data ?? []) as (number | null)[]).filter((v): v is number => n(v) != null)
   const astep = Math.max(1, Math.floor(alt.length / 200))
   return { pts: pts.filter((_, i) => i % step === 0), alt: alt.filter((_, i) => i % astep === 0) }
+}
+
+/* ------------------------- Einzelheiten einer Einheit ------------------------ */
+
+/** Intervall-Zeile aus Intervals (WORK = Belastung, RECOVERY = Pause) */
+export interface ActInterval {
+  work: boolean
+  sec: number
+  watts: number | null
+  hr: number | null
+  cadence: number | null
+  speed: number | null
+}
+
+/** Werte, die nur beim Öffnen einer Einheit geladen werden (Einheiten: W, kJ, m/s, °C, mm) */
+export interface ActivityDetail {
+  elapsedSec: number | null
+  coastingSec: number | null
+  maxSpeed: number | null
+  gap: number | null
+  elevationLoss: number | null
+  minAlt: number | null
+  maxAlt: number | null
+  workKj: number | null
+  workAboveFtpKj: number | null
+  wbalDropKj: number | null
+  wPrimeKj: number | null
+  eftp: number | null
+  actEftp: number | null
+  pmax: number | null
+  strainScore: number | null
+  ssAerobic: number | null
+  ssGlyco: number | null
+  ssNeuro: number | null
+  carbsUsed: number | null
+  carbsIn: number | null
+  hrr: number | null
+  hrrFrom: number | null
+  powerHrZ2: number | null
+  powerHrZ2Min: number | null
+  polarization: number | null
+  compliance: number | null
+  lrBalance: number | null
+  strideM: number | null
+  lthr: number | null
+  weight: number | null
+  ctl: number | null
+  atl: number | null
+  weatherTemp: number | null
+  feelsLike: number | null
+  windMps: number | null
+  headwindPct: number | null
+  rainMm: number | null
+  deviceTemp: number | null
+  device: string | null
+  gear: string | null
+  indoor: boolean
+  race: boolean
+  intervals: ActInterval[]
+}
+
+const kj = (v: unknown) => (n(v) == null ? null : (n(v) as number) / 1000)
+/** 0 bedeutet bei diesen Feldern „nicht berechnet“ */
+const pos = (v: unknown) => (n(v) != null && (n(v) as number) > 0 ? (n(v) as number) : null)
+
+export function toDetail(r: Raw): ActivityDetail {
+  const hrr = (r.icu_hrr && typeof r.icu_hrr === 'object' ? r.icu_hrr : {}) as Raw
+  const gear = (r.gear && typeof r.gear === 'object' ? r.gear : {}) as Raw
+  return {
+    elapsedSec: pos(r.elapsed_time),
+    coastingSec: n(r.coasting_time),
+    maxSpeed: pos(r.max_speed),
+    gap: pos(r.gap),
+    elevationLoss: pos(r.total_elevation_loss),
+    minAlt: n(r.min_altitude),
+    maxAlt: n(r.max_altitude),
+    workKj: kj(pos(r.icu_joules)),
+    workAboveFtpKj: kj(r.icu_joules_above_ftp),
+    wbalDropKj: kj(pos(r.icu_max_wbal_depletion)),
+    wPrimeKj: kj(pos(r.icu_rolling_w_prime) ?? pos(r.icu_w_prime)),
+    eftp: pos(r.icu_rolling_ftp),
+    actEftp: pos(r.icu_pm_ftp),
+    pmax: pos(r.icu_pm_p_max),
+    strainScore: pos(r.strain_score),
+    ssAerobic: n(r.ss_cp),
+    ssGlyco: n(r.ss_w_prime),
+    ssNeuro: n(r.ss_p_max),
+    carbsUsed: pos(r.carbs_used),
+    carbsIn: pos(r.carbs_ingested),
+    hrr: pos(hrr.hrr),
+    hrrFrom: pos(hrr.start_bpm),
+    powerHrZ2: pos(r.icu_power_hr_z2),
+    powerHrZ2Min: pos(r.icu_power_hr_z2_mins),
+    polarization: pos(r.polarization_index),
+    compliance: pos(r.compliance),
+    lrBalance: pos(r.avg_lr_balance),
+    strideM: pos(r.average_stride),
+    lthr: pos(r.lthr),
+    weight: pos(r.icu_weight),
+    ctl: n(r.icu_ctl),
+    atl: n(r.icu_atl),
+    weatherTemp: n(r.average_weather_temp),
+    feelsLike: n(r.average_feels_like),
+    windMps: n(r.average_wind_speed),
+    headwindPct: n(r.headwind_percent),
+    rainMm: n(r.max_rain),
+    deviceTemp: n(r.average_temp),
+    device: s(r.device_name) || null,
+    gear: s(gear.name) || null,
+    indoor: r.trainer === true || /Virtual/.test(s(r.type)),
+    race: r.race === true || s(r.sub_type) === 'RACE',
+    intervals: (Array.isArray(r.icu_intervals) ? (r.icu_intervals as Raw[]) : []).map((i) => ({
+      work: s(i.type) === 'WORK',
+      sec: n(i.moving_time) ?? n(i.elapsed_time) ?? 0,
+      watts: pos(i.average_watts),
+      hr: pos(i.average_heartrate),
+      cadence: pos(i.average_cadence),
+      speed: pos(i.average_speed),
+    })),
+  }
+}
+
+export async function fetchActivityDetail(key: string, id: string, signal?: AbortSignal): Promise<ActivityDetail> {
+  return toDetail(await get<Raw>(key, `activity/${id}?intervals=true`, signal))
+}
+
+export const STREAM_TYPES = ['time', 'watts', 'heartrate', 'cadence', 'velocity_smooth', 'distance', 'altitude'] as const
+export type RawStreams = Partial<Record<(typeof STREAM_TYPES)[number], (number | null)[]>>
+
+/** Aufzeichnung einer Einheit (Sekundenwerte); null, wenn es keine gibt */
+export async function fetchStreams(key: string, id: string, signal?: AbortSignal): Promise<RawStreams | null> {
+  const raw = await get<{ type: string; data?: unknown[] }[]>(key, `activity/${id}/streams.json?types=${STREAM_TYPES.join(',')}`, signal)
+  if (!Array.isArray(raw)) return null
+  const out: RawStreams = {}
+  for (const x of raw) if ((STREAM_TYPES as readonly string[]).includes(x.type) && Array.isArray(x.data)) out[x.type as keyof RawStreams] = x.data.map(n)
+  return out.time?.length ? out : null
 }
 
 /* ----------------------------- Leistungskurve ---------------------------- */

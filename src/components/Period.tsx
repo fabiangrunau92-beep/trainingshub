@@ -15,6 +15,10 @@ import { Card } from './Card'
 import { BAR_TIP } from './chartTip'
 import { Segmented } from './Segmented'
 import { Sheet } from './Sheet'
+import { SubTabs } from './SubTabs'
+import { FindingList } from './Findings'
+import { metricPoints, reasonsFor } from '../utils/metricInsights'
+import { tick } from '../lib/haptics'
 import { TrendChart } from './TrendChart'
 
 const LEN: Record<Exclude<Period, 'day'>, number> = { week: 7, month: 30 }
@@ -96,7 +100,7 @@ export function AnalysisSheet() {
   const open = useUi((s) => s.openAnalysis)
   return (
     <Sheet open={!!id} onClose={() => open(null)} title={id ? METRICS[id].label : ''}>
-      {id && <AnalysisBody id={id} />}
+      {id && <AnalysisBody key={id} id={id} />}
     </Sheet>
   )
 }
@@ -161,7 +165,7 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
         {res.map((x) => {
           const d = x.now! - x.prev!
           const rel = x.prev ? d / Math.abs(x.prev) : 0
-          const c = Math.abs(rel) < 0.01 ? colors.label : good(d) ? colors.recGreen : PINK
+          const c = Math.abs(rel) < 0.01 || def.better == null ? '#8E9AB3' : good(d) ? colors.recGreen : PINK
           return (
             <li key={x.t} className="grid grid-cols-[1fr_auto_56px] items-center gap-2 text-xs">
               <span className="text-label">{x.t}</span>
@@ -180,9 +184,9 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
         <div className="mt-3 border-t border-line pt-2">
           <div className="flex justify-between text-xs">
             <span className="text-label">Letzter Wert im Zeitraum</span>
-            <span className="num">besser als {def.better === 'down' ? 100 - pct : pct} % der Tage</span>
+            <span className="num">{def.better == null ? 'höher' : 'besser'} als {def.better === 'down' ? 100 - pct : pct} % der Tage</span>
           </div>
-          <div className="relative mt-1.5 h-1.5 rounded bg-gradient-to-r from-[#E86FA8] via-[#E3B05F] to-[#4CC38A]">
+          <div className={`relative mt-1.5 h-1.5 rounded ${def.better == null ? 'bg-line' : 'bg-gradient-to-r from-[#E86FA8] via-[#E3B05F] to-[#4CC38A]'}`}>
             <div className="absolute -top-1 h-3.5 w-1 rounded bg-text" style={{ left: `calc(${def.better === 'down' ? 100 - pct : pct}% - 2px)` }} />
           </div>
         </div>
@@ -191,7 +195,7 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
   )
 }
 
-const SKIP: Partial<Record<MetricId, string[]>> = { load: ['load', 'load2', 'tsb'], strain: ['load', 'load2', 'tsb'], ctl: ['load', 'load2', 'tsb'], tsb: ['tsb', 'load', 'load2'], sleepH: ['sleep'], steps: ['steps'] }
+const SKIP: Partial<Record<MetricId, string[]>> = { load: ['load', 'load2', 'tsb'], strain: ['load', 'load2', 'tsb'], ctl: ['load', 'load2', 'tsb'], tsb: ['tsb', 'load', 'load2'], atl: ['load', 'load2', 'tsb'], rampRate: ['load', 'load2', 'tsb'], eftp: ['load', 'load2'], sleepH: ['sleep'], steps: ['steps'] }
 
 /** Einflussfaktoren: wie stark hängt die Metrik an Training, Schlaf, Form, Schritten */
 function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
@@ -205,7 +209,7 @@ function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
     <Card title={`Was beeinflusst ${def.label}?`}>
       <ul className="space-y-2.5">
         {shown.map((d) => {
-          const c = good(d.diff) ? colors.recGreen : PINK
+          const c = def.better == null ? colors.strain : good(d.diff) ? colors.recGreen : PINK
           const w = (Math.abs(d.diff) / max) * 50
           return (
             <li key={d.key}>
@@ -233,8 +237,8 @@ function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
   )
 }
 
-const INFO_OF: Partial<Record<MetricId, InfoKey>> = { recovery: 'recovery', sleepPct: 'sleep', strain: 'strain', hrv: 'hrv', rhr: 'rhr', sleepH: 'sleepDur', weight: 'weight', ctl: 'points' }
-const ADVICE_OF: Partial<Record<MetricId, HeroKey>> = { recovery: 'recovery', hrv: 'recovery', rhr: 'recovery', sleepH: 'sleep', sleepPct: 'sleep', sleepScore: 'sleep', strain: 'strain', load: 'strain', ctl: 'strain', tsb: 'strain' }
+const INFO_OF: Partial<Record<MetricId, InfoKey>> = { recovery: 'recovery', sleepPct: 'sleep', strain: 'strain', hrv: 'hrv', rhr: 'rhr', sleepH: 'sleepDur', weight: 'weight', ctl: 'points', respiration: 'resp', spO2: 'spo2' }
+const ADVICE_OF: Partial<Record<MetricId, HeroKey>> = { recovery: 'recovery', hrv: 'recovery', rhr: 'recovery', sleepH: 'sleep', sleepPct: 'sleep', sleepScore: 'sleep', strain: 'strain', load: 'strain', ctl: 'strain', tsb: 'strain', atl: 'strain', rampRate: 'strain', eftp: 'strain', avgSleepingHR: 'recovery', respiration: 'recovery', spO2: 'recovery' }
 const TONE_C = { good: colors.recGreen, ok: colors.strain2, warn: colors.recYellow, bad: colors.recRed, info: colors.label } as const
 const MOOD_OF = { good: 'cheer', ok: 'happy', warn: 'think', bad: 'tired', info: 'calm' } as const
 
@@ -247,7 +251,6 @@ function CoachTop({ id }: { id: MetricId }) {
   const f = (v: number) => `${def.fmt(v)}${def.unit ? ' ' + def.unit : ''}`
   const v = year.length ? def.get(year[year.length - 1]) : null
   const j = useJudge(id, v)
-  const advice = usePageAdvice(ADVICE_OF[id] ?? 'recovery')
   const x = useMemo(() => {
     const vals = year.map((r) => ({ d: r.date, v: def.get(r) }))
     const avgOf = (n: number) => {
@@ -318,14 +321,87 @@ function CoachTop({ id }: { id: MetricId }) {
           </button>
         )}
       </Card>
+    </div>
+  )
+}
+
+const CONTEXT: MetricId[] = ['recovery', 'hrv', 'rhr', 'sleepH', 'load', 'tsb', 'steps']
+
+/** Die anderen Werte desselben Tages mit Abstand zum eigenen Schnitt; Antippen wechselt zur Analyse dieses Werts */
+function SameDay({ id, year }: { id: MetricId; year: DailyRow[] }) {
+  const open = useUi((s) => s.openAnalysis)
+  const items = CONTEXT.filter((k) => k !== id).flatMap((k) => {
+    const def = METRICS[k]
+    const v = year.length ? def.get(year[year.length - 1]) : null
+    if (v == null) return []
+    const l = year.slice(-31, -1).map(def.get).filter((x): x is number => x != null)
+    const m = l.length >= 5 ? l.reduce((a, b) => a + b, 0) / l.length : null
+    const d = m == null ? null : v - m
+    const c = d == null || def.better == null || def.fmt(v) === def.fmt(m!) ? undefined : d > 0 === (def.better === 'up') ? colors.recGreen : colors.recYellow
+    return [{ k, def, v, m, c }]
+  })
+  if (items.length < 2) return null
+  return (
+    <Card title="Deine anderen Werte an diesem Tag">
+      <div className="grid grid-cols-3 gap-1.5">
+        {items.slice(0, 6).map((x) => (
+          <button key={x.k} type="button" onClick={() => (tick(), open(x.k))} className="min-w-0 rounded-md bg-line/50 px-1 py-2 text-center active:bg-line">
+            <span className="block text-[11px] leading-tight text-label">{x.def.label.replace(/ \(.*\)/, '')}</span>
+            <span className="num block text-base whitespace-nowrap" style={{ color: x.c }}>{x.def.fmt(x.v)}</span>
+            <span className="block text-[11px] text-label">{x.m != null ? `Ø ${x.def.fmt(x.m)}` : '\u00a0'}</span>
+          </button>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+type MetricView = 'analysis' | 'curve' | 'pattern'
+
+function AnalysisBody({ id }: { id: MetricId }) {
+  const [view, setView] = useState<MetricView>('analysis')
+  return (
+    <div className="space-y-3">
+      <SubTabs value={view} onChange={setView} options={[{ v: 'analysis', t: 'Analyse' }, { v: 'curve', t: 'Verlauf' }, { v: 'pattern', t: 'Muster' }]} />
+      {view === 'analysis' ? <MetricAnalysis id={id} /> : <MetricCurve id={id} view={view} />}
+    </div>
+  )
+}
+
+/** Einschätzung, Gründe, Entwicklung und die übrigen Werte des Tages */
+function MetricAnalysis({ id }: { id: MetricId }) {
+  const date = useUi((s) => s.date)
+  const year = useDaily(date, 366)
+  const { data } = useIntervals()
+  const def = METRICS[id]
+  const advice = usePageAdvice(ADVICE_OF[id] ?? 'recovery')
+  const has = year.length > 0 && def.get(year[year.length - 1]) != null
+  const why = useMemo(() => (has ? reasonsFor(id, year, data?.activities ?? []) : []), [has, id, year, data])
+  const pts = useMemo(() => metricPoints(def, year, data?.activities ?? []), [def, year, data])
+  return (
+    <div className="space-y-3">
+      <CoachTop id={id} />
+      {why.length > 0 && (
+        <Card title="Was dahinterstecken kann">
+          <FindingList list={why} />
+        </Card>
+      )}
+      {pts.length > 0 && (
+        <Card title="Einordnung">
+          <FindingList list={pts} />
+        </Card>
+      )}
+      <SameDay id={id} year={year} />
       {ADVICE_OF[id] && <AdviceCard list={advice} />}
     </div>
   )
 }
 
-function AnalysisBody({ id }: { id: MetricId }) {
+function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
   const date = useUi((s) => s.date)
-  const [range, setRange] = useState(30)
+  const [pick, setRange] = useState(30)
+  // Muster brauchen viele Tage, der Verlauf richtet sich nach der Auswahl
+  const range = view === 'pattern' ? 365 : pick
   const { data } = useIntervals()
   const first = data?.wellness[0]?.date
   const allDays = first ? Math.max(30, Math.ceil((date.getTime() - Date.parse(first)) / 86400000) + 1) : 365
@@ -351,17 +427,21 @@ function AnalysisBody({ id }: { id: MetricId }) {
   const wd = a?.weekday.map((v, i) => ({ d: WD[i], v })) ?? []
   return (
     <div className="space-y-3">
-      <CoachTop id={id} />
+      {view === 'curve' && (
+        <>
       <div className="flex items-center justify-between">
         <span className="rounded border border-line px-2 py-0.5 text-xs text-label">{def.src}</span>
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={ranges} />
       </div>
       <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r), band: a ? ([a.mean - a.sd, a.mean + a.sd] as [number, number]) : null }))} color={def.color} unit={def.unit} height={170} onPick={pickDay} />
       <p className="-mt-1 text-[11px] text-label">Tippe auf einen Tag in der Kurve, um das Training dieses Tages zu öffnen.</p>
+          {a && <RangeBar a={a} f={f} color={def.color} />}
+          {a && <Compare id={id} rows={rows} />}
+        </>
+      )}
       {a ? (
-        <>
-          <RangeBar a={a} f={f} color={def.color} />
-          <Compare id={id} rows={rows} />
+        view === 'pattern' && <>
+          <p className="text-xs text-label">Gerechnet mit den letzten 12 Monaten ({a.n} Tage mit Wert).</p>
           <Drivers id={id} rows={rows} />
           <Card title="Nach Wochentag">
             <ChartBox h={96} label="Nach Wochentag">

@@ -4,6 +4,7 @@ import { LoadCard, TrainingCoach, TrainingFeed } from '../coach/TrainingCoach'
 import { WeekStory } from '../coach/WeekStory'
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
+import { MonthCard } from '../components/Findings'
 import { Sections } from '../components/Sections'
 import { WeekSummary } from '../components/WeekSummary'
 import { useState } from 'react'
@@ -111,6 +112,7 @@ export function Strain() {
             { id: 'advice', title: 'Verbessern', node: <PageAdvice id="strain" /> },
             { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },
             { id: 'story', title: 'Wochenrückblick', node: <WeekStory /> },
+            { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="training" /> },
             { id: 'feed', title: 'Letzte Trainings', node: <TrainingFeed n={3} /> },
             { id: 'load', title: 'Belastung', node: <LoadCard /> },
             { id: 'all', title: 'Alle Trainings', hint: 'die letzten 40 mit Einordnung', more: true, node: <TrainingFeed n={40} /> },

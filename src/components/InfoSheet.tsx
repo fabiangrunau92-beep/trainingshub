@@ -28,7 +28,7 @@ interface Info {
 const f0 = (v: number | null | undefined, u = '') => (v == null ? '–' : `${Math.round(v)}${u}`)
 const zTxt = (z: number | null) => (z == null ? '–' : `${z >= 0 ? '+' : '−'}${de1(Math.abs(z))} σ`)
 
-const ANALYSIS: Partial<Record<InfoKey, MetricId>> = { recovery: 'recovery', sleep: 'sleepPct', strain: 'strain', hrv: 'hrv', rhr: 'rhr', sleepDur: 'sleepH', weight: 'weight', points: 'ctl', readiness: 'recovery' }
+const ANALYSIS: Partial<Record<InfoKey, MetricId>> = { recovery: 'recovery', sleep: 'sleepPct', strain: 'strain', hrv: 'hrv', rhr: 'rhr', sleepDur: 'sleepH', weight: 'weight', points: 'ctl', readiness: 'recovery', resp: 'respiration', spo2: 'spO2' }
 
 function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readiness | null, hs: ReturnType<typeof useHealthspan> = null): Info {
   const rc = m?.recovery != null ? recoveryColor(m.recovery) : colors.label

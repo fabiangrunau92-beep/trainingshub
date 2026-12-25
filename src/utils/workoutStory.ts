@@ -46,6 +46,12 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
   if (zs && tot > 300) {
     const low = (zs[0] + (zs[1] ?? 0)) / tot
     const high = zs.slice(3).reduce((s, x) => s + x, 0) / tot
+    // Rad: hat Intervals mit einer unpassenden FTP gerechnet, zählt die geschätzte Schwelle des Tages
+    const e = a.eftp && a.ftp && a.np && sp === 'ride' && Math.abs(a.ftp - a.eftp) / a.eftp >= 0.05 ? a.np / a.eftp : null
+    if (e != null) {
+      kind = e >= 0.88 ? 'Intensive Einheit' : e >= 0.75 ? 'Zügige Ausdauer' : 'Ruhige Grundlage'
+      lines.push(`Gemessen an deiner geschätzten Schwelle von ${Math.round(a.eftp!)} W lag die Belastung bei ${Math.round(e * 100)} %. ${e >= 0.88 ? 'Das ist ein starker Reiz und braucht 1–2 Tage Erholung.' : e >= 0.75 ? 'Das ist zügig und ermüdet mehr als eine lockere Einheit.' : 'Das baut Grundlage auf, ohne viel Erholung zu brauchen.'}`)
+    } else {
     if (high >= 0.2) kind = 'Intensive Einheit'
     else if (low >= 0.8) kind = 'Ruhige Grundlage'
     else kind = 'Zügige Ausdauer'
@@ -56,6 +62,7 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
           ? `${Math.round(low * 100)} % der Zeit locker (Zone 1–2): genau so baut man Grundlage auf, ohne viel Erholung zu brauchen.`
           : `Viel Zeit im mittleren Bereich (Zone 3). Das fühlt sich produktiv an, ermüdet aber mehr als lockere Einheiten.`,
     )
+    }
   }
 
   // 2. Vergleich mit den letzten Einheiten derselben Sportart

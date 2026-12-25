@@ -75,10 +75,10 @@ export function LoadCard() {
           <span className="num block text-xl">{n(w?.ctl)}</span>
           <span className="block text-xs text-label">Fitness</span>
         </button>
-        <div className={box}>
+        <button type="button" onClick={() => (tick(), open('atl'))} className={`${box} active:bg-line`}>
           <span className="num block text-xl">{n(w?.atl)}</span>
           <span className="block text-xs text-label">Ermüdung</span>
-        </div>
+        </button>
         <button type="button" onClick={() => (tick(), open('tsb'))} className={`${box} active:bg-line`}>
           <span className="num block text-xl" style={{ color: jt ? TONE_COLOR[LEVEL_TONE[jt.level]] : undefined }}>{n(tsb)}</span>
           <span className="block text-xs text-label">Form</span>
@@ -118,7 +118,7 @@ export function TrainingFeed({ n = 8 }: { n?: number }) {
             const tone = st?.tone === 'good' ? colors.recGreen : st?.tone === 'warn' ? colors.recYellow : colors.label
             return (
               <li key={a.id}>
-                <button type="button" onClick={() => (tick(), openWorkout(a.id))} className="flex w-full items-center gap-3 px-2 py-2.5 text-left active:bg-line/60">
+                <button type="button" data-workout={a.type} onClick={() => (tick(), openWorkout(a.id))} className="flex w-full items-center gap-3 px-2 py-2.5 text-left active:bg-line/60">
                   <span className="num grid h-11 w-11 shrink-0 place-items-center rounded-md border-2 text-xs" style={{ borderColor: tone === colors.label ? colors.strain : tone }}>
                     {load != null ? de1(strainFromLoad(load)) : '–'}
                   </span>

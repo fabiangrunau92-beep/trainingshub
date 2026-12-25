@@ -54,6 +54,11 @@ Abfrage: einmal 365 Tage, Cache 7 Tage im Gerät (react-query Persister). Keine 
 | Marathon nach Umfang | S | Tanda 2011, erst ab 30 km/Woche und Ergebnis 2:30–4:00 h | km/Woche, Pace | h | Tanda 2011 | Studie: 2:45–3:36 h | – |
 | Fitnesspunkte gesammelt | B | Σ Load 7 T. / 42 (Zuwachs ohne Abbau) | Load | Punkte | CTL-Formel | – | – |
 | Atemfrequenz, SpO₂ | I/NA | nur Anzeige, wenn geliefert | respiration, spO2 | /min, % | – | – | – |
+| Trainingsanalyse: Intensität | B | NP / eFTP des Tages, wenn die FTP in Intervals ≥ 5 % abweicht; Last grob ∝ IF² (nur als Hinweis, Wert aus Intervals bleibt stehen) | NP, FTP, icu_rolling_ftp | % | Coggan | eFTP ist geschätzt | workoutInsights.test |
+| Puls-Aussetzer | B | 0 oder < 40, oder < 65 % des oberen Drittels bei laufender Belastung, ab 5 s am Stück, ± 15 s; ab 60 s und 3 % der Zeit gelten Entkopplung, Zonen, Effizienz als unzuverlässig | Streams | s | eigene Regel | – | streamAnalysis.test |
+| Einteilung, Pulsdrift aus Streams | B | 2. gegen 1. Hälfte ohne die ersten 5 min; Pausen > 10 s fallen weg | Streams | % | Friel (Entkopplung < 5 %) | – | streamAnalysis.test |
+| Bestwerte der Einheit | B | höchstes gleitendes Mittel 5 s/1/5/20 min; schnellste 400 m/1/5/10 km | Streams | W, min | – | – | streamAnalysis.test |
+| Auswertung 4 Wochen | B | 4 Wochen gegen die Zeit davor bzw. letzte Woche gegen die drei davor (utils/metricInsights.ts) | Tageswerte | – | – | beschreibend, keine Ursachen | metricInsights.test |
 
 ## Validierung
 

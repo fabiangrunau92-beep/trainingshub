@@ -1,6 +1,7 @@
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { ChartBox } from '../components/ChartBox'
+import { MonthCard } from '../components/Findings'
 import { Sections } from '../components/Sections'
 import { LeagueCard } from '../components/League'
 import { SayLine } from '../components/lumo/SayLine'
@@ -146,6 +147,7 @@ function SleepDay() {
         />
       </Card>
           ) },
+          { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="sleep" /> },
           { id: 'day24', title: 'Schlaf in 24 Stunden', hint: 'mit Nickerchen', more: true, node: <Sleep24Card /> },
           { id: 'need', title: 'So entsteht dein Bedarf', hint: 'Grundbedarf und Belastung', more: true, node: (
       <Card title="Bedarf letzte Nacht" onClick={() => openInfo('sleep')} action={<Info size={13} className="text-label" aria-hidden />}>

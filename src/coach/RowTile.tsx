@@ -31,7 +31,7 @@ export function RowTile({ title, value, unit, fmt, k, series, color, analysis, i
   const fm = fmt ?? ((v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE'))
   const open = () => (tick(), analysis ? openAnalysis(analysis) : info && openInfo(info))
   return (
-    <button type="button" onClick={open} className="card relative flex h-full min-h-[96px] w-full items-stretch gap-3 overflow-hidden py-3 pr-3 pl-4 text-left active:opacity-90" aria-label={`${title}: Analyse öffnen`}>
+    <button type="button" data-analysis={analysis} onClick={open} className="card relative flex h-full min-h-[96px] w-full items-stretch gap-3 overflow-hidden py-3 pr-3 pl-4 text-left active:opacity-90" aria-label={`${title}: Analyse öffnen`}>
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: tone }} aria-hidden />
       <div className="flex min-w-0 flex-[0_0_46%] flex-col justify-between gap-1">
         <p className="label truncate">{title}</p>

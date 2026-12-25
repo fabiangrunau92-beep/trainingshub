@@ -1,191 +1,355 @@
+import { ChevronDown } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { useState } from 'react'
-import { useIntervals, useSportZones } from '../api/queries'
-import { Segmented } from './Segmented'
-import { de1, hm, typeDe } from '../lib/format'
+import { dayOf } from '../api/dayCache'
+import { useActivityDetail, useIntervals, usePaceCurves, usePowerCurves, useSportZones, useStreams } from '../api/queries'
+import { hm, de1, typeDe } from '../lib/format'
+import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { activityLoad, strainFromLoad } from '../utils/biometricsEngine'
 import { colors } from '../theme/tokens'
-import { RouteMap } from './RouteMap'
-import { ZoneBars } from './ZoneBars'
 import { compareActivity } from '../utils/actCompare'
+import { actValues, type ActValue } from '../utils/actValues'
+import { activityLoad, addDaysIso, type Activity } from '../utils/biometricsEngine'
+import type { StreamInfo } from '../utils/streamAnalysis'
+import { GROUPS, hrBroken, isFoot, isRide, nextTime, paceOf, workoutInsights, type Finding, type Tone } from '../utils/workoutInsights'
 import { workoutStory } from '../utils/workoutStory'
-import { LumoFace } from './lumo/LumoFace'
-import { Sheet } from './Sheet'
 import { ShareButton } from './extras/ShareStudio'
-import { heatPenaltyPct, heatHrBpm, carbsPerHour } from '../utils/science'
+import { FindingList } from './Findings'
+import { LumoFace } from './lumo/LumoFace'
+import { RouteMap } from './RouteMap'
+import { Segmented } from './Segmented'
+import { Sheet } from './Sheet'
+import { Sparkline } from './Sparkline'
+import { SubTabs } from './SubTabs'
+import { WorkoutCurves } from './WorkoutCurves'
+import { ZoneBars } from './ZoneBars'
 
-const de2 = (v: number) => v.toFixed(2).replace('.', ',')
-const pace = (mps: number) => {
-  const sec = Math.round(1000 / mps)
-  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
-}
+const TONE: Record<Tone, string> = { good: colors.recGreen, ok: colors.strain2, warn: colors.recYellow, info: colors.label }
+type View = 'analysis' | 'curve' | 'compare' | 'values'
 
 export function WorkoutSheet() {
   const { workoutId, openWorkout } = useUi(useShallow((s) => ({ workoutId: s.workoutId, openWorkout: s.openWorkout })))
   const { data } = useIntervals()
   const a = data?.activities.find((x) => x.id === workoutId) ?? null
-  const load = a ? activityLoad(a) : null
-  const sz = useSportZones(a?.type)
-  const cmp = a ? compareActivity(a, data?.activities ?? []) : null
-  const story = a ? workoutStory(a, data?.activities ?? []) : null
-  const hasPower = !!a?.powerZoneSecs?.some((s) => s > 0)
+  return (
+    <Sheet open={!!a} onClose={() => openWorkout(null)} title={a ? a.name || typeDe(a.type) : ''}>
+      {/* key: jede Einheit beginnt wieder mit der Analyse */}
+      {a && <Body key={a.id} a={a} />}
+    </Sheet>
+  )
+}
+
+function Body({ a }: { a: Activity }) {
+  const { data } = useIntervals()
+  const [view, setView] = useState<View>('analysis')
+  const dq = useActivityDetail(a.id)
+  const sq = useStreams(a.id)
+  const { data: power } = usePowerCurves()
+  const { data: pace } = usePaceCurves()
+  const detail = dq.data ?? null
+  const stream = sq.data ?? null
+  const all = useMemo(() => data?.activities ?? [], [data])
+  const story = useMemo(() => workoutStory(a, all), [a, all])
+  const findings = useMemo(() => {
+    const day = data ? dayOf(data, a.date) : null
+    const nd = addDaysIso(a.date, 1)
+    const next = data?.wellness.some((w) => w.date === nd && (w.hrv != null || w.restingHR != null)) ? dayOf(data, nd) : null
+    const w = data?.wellness.find((x) => x.date === a.date)
+    const eve = data?.wellness.find((x) => x.date === addDaysIso(a.date, -1))
+    return workoutInsights({ a, all, detail, stream, power, pace, day, next, ctl: w?.ctl ?? null, tsbBefore: eve?.ctl != null && eve.atl != null ? Math.round(eve.ctl) - Math.round(eve.atl) : null })
+  }, [a, all, data, detail, stream, power, pace])
+  const loading = dq.isLoading || sq.isLoading
+  const load = activityLoad(a)
+  const foot = isFoot(a.type)
+  const ride = isRide(a.type)
+  const key: [string, string][] = (
+    [
+      ['Dauer', `${hm(a.durationSec)} h`],
+      a.distanceM ? ['Distanz', `${de1(a.distanceM / 1000)} km`] : null,
+      a.avgWatts && ride ? ['Ø Leistung', `${Math.round(a.avgWatts)} W`] : a.avgSpeed ? ['Tempo', foot ? `${paceOf(a.avgSpeed)} /km` : `${de1(a.avgSpeed * 3.6)} km/h`] : null,
+      a.avgHr ? ['Ø Puls', `${Math.round(hrBroken(stream) && stream?.hrAvg ? stream.hrAvg : a.avgHr)} bpm`] : null,
+      load != null ? ['Last', String(Math.round(load))] : null,
+      a.kcal ? ['Kalorien', `${Math.round(a.kcal)}`] : null,
+    ] as ([string, string] | null)[]
+  ).filter((x): x is [string, string] => x != null)
+
+  return (
+    <>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-xs text-label">{typeDe(a.type)} · {a.date.split('-').reverse().join('.')} · {a.start.slice(11, 16)}</p>
+        <ShareButton
+          make={() => ({
+            kicker: `${typeDe(a.type)} · ${a.date.split('-').reverse().join('.')}`,
+            big: a.distanceM ? de1(a.distanceM / 1000) : hm(a.durationSec),
+            unit: a.distanceM ? 'km' : 'h',
+            title: a.name || typeDe(a.type),
+            stats: [
+              ['Dauer', `${hm(a.durationSec)} h`],
+              ...(a.avgSpeed ? [['Tempo', foot ? `${paceOf(a.avgSpeed)} /km` : `${de1(a.avgSpeed * 3.6)} km/h`] as [string, string]] : []),
+              ...(a.avgHr ? [['Ø Puls', `${Math.round(a.avgHr)} bpm`] as [string, string]] : []),
+              ...(a.elevationM ? [['Höhenmeter', `${Math.round(a.elevationM)} m`] as [string, string]] : []),
+              ...(a.avgWatts ? [['Ø Leistung', `${Math.round(a.avgWatts)} W`] as [string, string]] : []),
+              ...(a.kcal ? [['Kalorien', `${Math.round(a.kcal)} kcal`] as [string, string]] : []),
+            ],
+            color: foot ? colors.recGreen : ride ? colors.strain : '#E3B05F',
+            outfit: ride ? 'helmet' : foot ? 'headband' : 'cap',
+            extra: 'sunglasses',
+            seed: a.id,
+          })}
+        />
+      </div>
+      <dl className="mb-3 grid grid-cols-3 gap-1.5">
+        {key.map(([k, v]) => (
+          <div key={k} className="rounded-lg border border-line px-2 py-1.5">
+            <dt className="text-[11px] leading-tight text-label">{k}</dt>
+            <dd className="num text-sm whitespace-nowrap">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mb-3">
+        <SubTabs value={view} onChange={setView} options={[{ v: 'analysis', t: 'Analyse' }, { v: 'curve', t: 'Verlauf' }, { v: 'compare', t: 'Vergleich' }, { v: 'values', t: 'Werte' }]} />
+      </div>
+      {view === 'analysis' && <Analysis a={a} story={story} findings={findings} loading={loading} failed={!loading && (dq.isError || sq.isError)} />}
+      {view === 'curve' && <Curve a={a} stream={stream} loading={sq.isLoading} />}
+      {view === 'compare' && <Compare a={a} all={all} />}
+      {view === 'values' && <Values list={actValues(a, all, detail, hrBroken(stream) ? stream?.hrAvg : null)} loading={dq.isLoading} />}
+    </>
+  )
+}
+
+/* ---------------------------------- Analyse --------------------------------- */
+
+function Analysis({ a, story, findings, loading, failed }: { a: Activity; story: ReturnType<typeof workoutStory>; findings: Finding[]; loading: boolean; failed: boolean }) {
+  const tips = nextTime(findings, a)
+  // Entkopplung und Pulsausfall stehen ausführlich unter „Puls“
+  const lines = (story?.lines ?? []).filter((l) => !/Entkopplung|Pulssignal/.test(l)).slice(0, 3)
+  return (
+    <div className="space-y-3">
+      {story && (
+        <section className="rounded-lg border border-line p-3" style={{ borderLeft: `3px solid ${TONE[story.tone]}` }}>
+          <div className="flex items-start gap-2.5">
+            <div className="shrink-0">
+              <LumoFace size={40} mood={story.tone === 'good' ? 'cheer' : story.tone === 'warn' ? 'think' : 'happy'} lively={false} />
+            </div>
+            <div className="min-w-0">
+              <p className="label">Fazit</p>
+              <p className="mt-0.5 text-[15px] leading-snug font-semibold">{story.title}</p>
+            </div>
+          </div>
+          <div className="mt-2 space-y-1.5 text-[13.5px] leading-snug">
+            {lines.map((l) => (
+              <p key={l}>{l}</p>
+            ))}
+          </div>
+          {tips.length > 0 && (
+            <div className="mt-2.5 border-t border-line pt-2">
+              <p className="label">Für das nächste Mal</p>
+              {tips.map((t) => (
+                <p key={t} className="mt-1 text-[13.5px] leading-snug">{t}</p>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      {GROUPS.map((g) => {
+        const l = findings.filter((f) => f.group === g)
+        if (!l.length) return null
+        return (
+          <section key={g} className="rounded-lg border border-line px-3 pt-2.5 pb-2.5">
+            <h3 className="label">{g}</h3>
+            <FindingList list={l} />
+          </section>
+        )
+      })}
+      {loading && <p className="animate-pulse py-1 text-center text-xs text-label">Sekundenwerte werden geladen …</p>}
+      {failed && <p className="py-1 text-center text-xs text-label">Einzelwerte konnten nicht geladen werden. Die Analyse nutzt die gespeicherten Werte.</p>}
+    </div>
+  )
+}
+
+/* ---------------------------------- Verlauf --------------------------------- */
+
+function Curve({ a, stream, loading }: { a: Activity; stream: StreamInfo | null; loading: boolean }) {
+  const sz = useSportZones(a.type)
+  const hasPower = !!a.powerZoneSecs?.some((s) => s > 0)
   const [pick, setMode] = useState<'hr' | 'pw' | null>(null)
   // mit Leistungsmesser standardmäßig Watt: Leistung ist bei Rad-Einheiten die verlässlichere Zonengrundlage
   const mode = pick ?? (hasPower ? 'pw' : 'hr')
   const showPw = hasPower && mode === 'pw'
-  // Puls unplausibel niedrig für die Leistung (IF ≥ 0,65, Ø-Puls < 65 % LTHR): Messung vermutlich lückenhaft
-  const lthr = sz?.lthr ?? null
-  const hrSuspect = !!a?.hrIssue || !!(a?.intensity && a.intensity >= 65 && a.avgHr && lthr && a.avgHr < 0.65 * lthr)
-  const raw = a?.hrRaw
-  const stats: [string, string][] = a
-    ? [
-        ['Last dieser Einheit', load != null ? de1(strainFromLoad(load)) : '–'],
-        ['Dauer', `${hm(a.durationSec)} h`],
-        ['Distanz', a.distanceM ? `${de1(a.distanceM / 1000)} km` : '–'],
-        ['Trainingslast', load != null ? String(Math.round(load)) : '–'],
-        ['Ø Puls', a.avgHr ? `${Math.round(a.avgHr)} bpm` : raw?.avgHr ? `${Math.round(raw.avgHr)} bpm ⚠` : '–'],
-        ['Max Puls', a.maxHr ? `${Math.round(a.maxHr)} bpm` : raw?.maxHr ? `${Math.round(raw.maxHr)} bpm ⚠` : '–'],
-        ['Kalorien', a.kcal ? `${Math.round(a.kcal)} kcal` : '–'],
-        ['Fitnesspunkte', load != null ? `+${de1(load / 42)}` : '–'],
-        ...(([
-          a.avgSpeed ? (['Tempo', /Run|Walk|Hike/.test(a.type) ? `${pace(a.avgSpeed)} /km` : `${de1(a.avgSpeed * 3.6)} km/h`] as [string, string]) : null,
-          a.elevationM ? (['Höhenmeter', `${Math.round(a.elevationM)} m`] as [string, string]) : null,
-          a.avgWatts ? (['Ø Leistung', `${Math.round(a.avgWatts)} W`] as [string, string]) : null,
-          a.np ? (['Normalized Power', `${Math.round(a.np)} W`] as [string, string]) : null,
-          a.intensity ? (['Intensität (IF)', de2(a.intensity / 100)] as [string, string]) : null,
-          a.ef ? (['Efficiency Factor', de2(a.ef)] as [string, string]) : null,
-        ] as ([string, string] | null)[]).filter((x): x is [string, string] => x != null)),
-      ]
-    : []
+  const broken = !!a.hrIssue || hrBroken(stream)
+  const ride = isRide(a.type)
   return (
-    <Sheet open={!!a} onClose={() => openWorkout(null)} title={a ? a.name || typeDe(a.type) : ''}>
-      {a && (
-        <>
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-xs text-label">{typeDe(a.type)} · {a.date.split('-').reverse().join('.')} · {a.start.slice(11, 16)}</p>
-            <ShareButton
-              make={() => {
-                const run = /Run|Walk|Hike/.test(a.type)
-                const ride = /Ride/.test(a.type)
-                return {
-                  kicker: `${typeDe(a.type)} · ${a.date.split('-').reverse().join('.')}`,
-                  big: a.distanceM ? de1(a.distanceM / 1000) : hm(a.durationSec),
-                  unit: a.distanceM ? 'km' : 'h',
-                  title: a.name || typeDe(a.type),
-                  stats: stats.filter(([k, v]) => v !== '–' && ['Dauer', 'Tempo', 'Ø Puls', 'Höhenmeter', 'Ø Leistung', 'Kalorien'].includes(k)),
-                  color: run ? colors.recGreen : ride ? colors.strain : '#E3B05F',
-                  outfit: ride ? 'helmet' : run ? 'headband' : 'cap',
-                  extra: 'sunglasses',
-                  seed: a.id,
-                }
-              }}
-            />
-          </div>
-          {a.avgTemp != null && /Run/.test(a.type) && heatPenaltyPct(a.avgTemp) >= 1 && a.avgSpeed ? (
-            <p className="mb-2 rounded-md border border-line px-2.5 py-1.5 text-[12.5px] leading-snug">
-              {Math.round(a.avgTemp)} °C: Hitze kostet ≈ {de1(heatPenaltyPct(a.avgTemp))} % Tempo{heatHrBpm(a.avgTemp) > 0 ? ` und ≈ ${heatHrBpm(a.avgTemp)} Pulsschläge` : ''}. Bei 12 °C wärst du ≈ <b>{pace(a.avgSpeed * (1 + heatPenaltyPct(a.avgTemp) / 100))} /km</b> gelaufen.
-            </p>
-          ) : null}
-          {(a.durationSec ?? 0) >= 5400 && (
-            <p className="mb-2 text-[12px] text-label">Verpflegung für diese Dauer: {carbsPerHour((a.durationSec ?? 0) / 60).g.join('–')} g Kohlenhydrate pro Stunde ({carbsPerHour((a.durationSec ?? 0) / 60).note}).</p>
-          )}
-          {story && (
-            <div className="mb-3 rounded-lg border border-line p-3" style={{ borderLeft: `3px solid ${story.tone === 'good' ? colors.recGreen : story.tone === 'warn' ? colors.recYellow : colors.strain2}` }}>
-              <div className="flex items-start gap-2.5">
-                <div className="shrink-0">
-                  <LumoFace size={40} mood={story.tone === 'good' ? 'cheer' : story.tone === 'warn' ? 'think' : 'happy'} lively={false} />
-                </div>
-                <div className="min-w-0">
-                  <p className="label">Analyse</p>
-                  <p className="mt-0.5 text-[14px] leading-snug font-semibold">{story.title}</p>
-                </div>
-              </div>
-              <div className="mt-2 space-y-1.5 text-[13px] leading-snug text-label">
-                {story.lines.map((l) => (
-                  <p key={l}>{l}</p>
-                ))}
-              </div>
-            </div>
-          )}
-          <RouteMap id={a.id} />
-          <dl className="mb-4 grid grid-cols-3 gap-1.5">
-            {stats.filter(([, v]) => v !== '–').map(([k, v]) => (
-              <div key={k} className="rounded-lg border border-line px-2 py-1.5">
-                <dt className="text-[11px] leading-tight break-words hyphens-auto text-label">{k}</dt>
-                <dd className="num text-sm">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          {cmp && cmp.items.length > 0 && (
-            <div className="mb-4 rounded-lg border border-line p-3">
-              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
-                <h3 className="label">Vergleich</h3>
-                <span className="text-right text-[11px] text-label">
-                  {cmp.by === 'route' ? `mit ${cmp.n} Einheiten auf gleicher Strecke` : cmp.by === 'shape' ? `mit ${cmp.n} ähnlichen Einheiten (Dauer und Intensität)` : `mit Schnitt der letzten ${cmp.n} Einheiten`}
+    <div className="space-y-4">
+      {loading ? <div className="h-56 animate-pulse rounded-lg bg-line/40" /> : stream ? <WorkoutCurves s={stream} foot={isFoot(a.type)} noHr={!!a.hrIssue} /> : <p className="py-4 text-center text-sm text-label">Für diese Einheit gibt es keine Aufzeichnung.</p>}
+      <RouteMap id={a.id} />
+      {stream && stream.parts.length > 1 && <Parts s={stream} ride={ride} foot={isFoot(a.type)} noHr={!!a.hrIssue} />}
+      <section>
+        <div className="mb-2 flex min-h-9 items-center justify-between gap-2">
+          <h3 className="label">{showPw ? 'Leistungszonen' : 'Pulszonen'}</h3>
+          {hasPower && <Segmented label="Zonenart" value={mode} onChange={setMode} options={[{ v: 'hr', t: 'Puls' }, { v: 'pw', t: 'Watt' }]} />}
+        </div>
+        {showPw ? (
+          <ZoneBars secs={a.powerZoneSecs} bounds={a.powerZones ?? sz?.powerZones} names={sz?.powerZoneNames} unit="%" ftp={a.ftp ?? sz?.ftp} />
+        ) : (
+          <ZoneBars secs={a.hrZoneSecs} bounds={a.hrZones ?? sz?.hrZones} names={sz?.hrZoneNames} unit="bpm" />
+        )}
+        {broken && !showPw && <p className="mt-2 text-xs text-rec-yellow">Das Pulssignal hatte Aussetzer. {hasPower ? 'Die Watt-Zonen sind hier verlässlicher.' : 'Die Zeiten in den unteren Zonen sind zu hoch.'}</p>}
+      </section>
+    </div>
+  )
+}
+
+/** Abschnitte mit Balken für Tempo bzw. Leistung */
+function Parts({ s, ride, foot, noHr }: { s: StreamInfo; ride: boolean; foot: boolean; noHr: boolean }) {
+  const useW = ride && s.parts.every((p) => p.w)
+  const val = (p: StreamInfo['parts'][number]) => (useW ? p.w : p.v) ?? 0
+  const vs = s.parts.map(val)
+  const lo = Math.min(...vs) * 0.8
+  const hi = Math.max(...vs)
+  const hr = !noHr && s.parts.some((p) => p.hr)
+  const up = s.parts.some((p) => (p.up ?? 0) >= 3)
+  return (
+    <section>
+      <h3 className="label mb-2">Abschnitte</h3>
+      <table className="w-full table-fixed text-[13px]">
+        <thead>
+          <tr className="text-left text-[11px] text-label">
+            <th className="w-[17%] pb-1 font-normal">km</th>
+            <th className="pb-1 font-normal">{useW ? 'Leistung' : 'Tempo'}</th>
+            {hr && <th className="w-[17%] pb-1 text-right font-normal">Puls</th>}
+            {up && <th className="w-[19%] pb-1 text-right font-normal">Anstieg</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {s.parts.map((p) => (
+            <tr key={p.label} className="border-t border-line">
+              <td className="num py-1.5 whitespace-nowrap text-label">{p.label.replace('*', '')}</td>
+              <td className="py-1.5 pr-1">
+                <span className="num whitespace-nowrap">{useW ? `${Math.round(p.w ?? 0)} W` : p.v ? (foot ? `${paceOf(p.v)} /km` : `${de1(p.v * 3.6)} km/h`) : '–'}</span>
+                <span className="mt-0.5 block h-1 rounded bg-line" aria-hidden>
+                  <span className="block h-full rounded" style={{ width: `${Math.max(4, ((val(p) - lo) / (hi - lo || 1)) * 100)}%`, background: colors.strain }} />
                 </span>
-              </div>
-              <ul className="space-y-1.5">
-                {cmp.items.map((i) => {
-                  const c = i.good === true ? colors.recGreen : i.good === false ? colors.recRed : colors.strain
-                  const w = Math.min(50, Math.abs(i.rel) * 100)
-                  return (
-                    <li key={i.k} className="grid grid-cols-[76px_1fr_52px] items-center gap-2 text-xs">
-                      <span className="text-label">{i.label}</span>
-                      <span className="relative h-1.5 rounded-sm bg-line">
-                        <span className="absolute top-[-2px] left-1/2 h-[10px] w-px bg-label/70" />
-                        <span className="absolute inset-y-0 rounded-sm" style={{ background: c, width: `${w}%`, left: i.rel >= 0 ? '50%' : `${50 - w}%` }} />
-                      </span>
-                      <span className="num text-right whitespace-nowrap" style={{ color: c }}>
-                        {i.rel >= 0 ? '+' : '−'}
-                        {Math.round(Math.abs(i.rel) * 100)} %
-                      </span>
-                    </li>
-                  )
-                })}
-              </ul>
-              {cmp.headline && <p className="mt-2 text-xs font-semibold">{cmp.headline}</p>}
-              {cmp.by !== 'recent' && cmp.similar.length > 0 && (
-                <ul className="mt-2 space-y-1 border-t border-line pt-2">
-                  {cmp.similar.map((x) => (
-                    <li key={x.id}>
-                      <button type="button" className="flex w-full items-baseline justify-between gap-2 text-left text-xs" onClick={() => openWorkout(x.id)}>
-                        <span className="shrink-0 text-label">{x.date.slice(8, 10)}.{x.date.slice(5, 7)}.{x.date.slice(2, 4)}</span>
-                        <span className="num truncate text-right">
-                          {hm(x.durationSec)} h{x.avgWatts ? ` · ${Math.round(x.avgWatts)} W` : x.avgSpeed ? ` · ${/Run|Walk|Hike/.test(x.type) ? `${pace(x.avgSpeed)} /km` : `${de1(x.avgSpeed * 3.6)} km/h`}` : ''}
-                          {x.avgHr ? ` · ${Math.round(x.avgHr)} bpm` : ''}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              </td>
+              {hr && <td className="num py-1.5 text-right">{p.hr ? Math.round(p.hr) : '–'}</td>}
+              {up && <td className="num py-1.5 text-right whitespace-nowrap">{Math.round(p.up ?? 0)} m</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
+/* --------------------------------- Vergleich -------------------------------- */
+
+function Compare({ a, all }: { a: Activity; all: Activity[] }) {
+  const openWorkout = useUi((s) => s.openWorkout)
+  const cmp = useMemo(() => compareActivity(a, all), [a, all])
+  const foot = isFoot(a.type)
+  if (!cmp.items.length) return <p className="py-6 text-center text-sm text-label">Für einen Vergleich braucht es mindestens drei frühere Einheiten dieser Sportart.</p>
+  const by = cmp.by === 'route' ? `${cmp.n} Einheiten auf gleicher Strecke` : cmp.by === 'shape' ? `${cmp.n} Einheiten mit ähnlicher Dauer und Intensität` : `Schnitt der letzten ${cmp.n} Einheiten`
+  // Verlauf der Effizienz, sonst Leistung bzw. Tempo, über die Vergleichseinheiten
+  const list = [...cmp.similar].reverse().concat(a)
+  const pick = ([['Effizienz', (x: Activity) => (x.hrIssue ? null : (x.ef ?? null))], ['Leistung', (x: Activity) => x.avgWatts ?? null], ['Tempo', (x: Activity) => x.avgSpeed ?? null]] as const).find(([, f]) => list.filter((x) => f(x) != null).length >= 3 && f(a) != null)
+  return (
+    <div className="space-y-3">
+      <section className="rounded-lg border border-line p-3">
+        {cmp.headline && <p className="text-[15px] leading-snug font-semibold">{cmp.headline}</p>}
+        <p className="mt-0.5 mb-3 text-xs text-label">Vergleichsbasis: {by}</p>
+        <ul className="space-y-2.5">
+          {cmp.items.map((i) => {
+            const c = i.good === true ? colors.recGreen : i.good === false ? colors.recRed : colors.strain
+            const w = Math.min(50, Math.abs(i.rel) * 100)
+            const f = (v: number) => (i.k === 'dur' ? `${hm(v)} h` : i.k === 'dist' ? `${de1(v / 1000)} km` : i.k === 'speed' ? (foot ? `${paceOf(v)} /km` : `${de1(v * 3.6)} km/h`) : i.k === 'hr' ? `${Math.round(v)} bpm` : i.k === 'watts' ? `${Math.round(v)} W` : i.k === 'ef' ? v.toFixed(2).replace('.', ',') : String(Math.round(v)))
+            return (
+              <li key={i.k}>
+                <p className="flex items-baseline justify-between gap-2 text-[13px]">
+                  <span>{i.label}</span>
+                  <span className="whitespace-nowrap">
+                    <span className="num">{f(i.v)}</span> <span className="text-xs text-label">üblich {f(i.ref)}</span>
+                  </span>
+                </p>
+                <span className="relative mt-1 block h-1.5 rounded-sm bg-line" aria-hidden>
+                  <span className="absolute top-[-2px] left-1/2 h-[10px] w-px bg-label/70" />
+                  <span className="absolute inset-y-0 rounded-sm" style={{ background: c, width: `${w}%`, left: i.rel >= 0 ? '50%' : `${50 - w}%` }} />
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      {pick && (
+        <section className="rounded-lg border border-line p-3">
+          <h3 className="label mb-2">{pick[0]} in diesen Einheiten</h3>
+          <Sparkline values={list.map(pick[1])} color={colors.strain} height={56} />
+          <p className="mt-1 text-xs text-label">Der letzte Punkt ist diese Einheit.</p>
+        </section>
+      )}
+      {cmp.similar.length > 0 && (
+        <section className="rounded-lg border border-line px-3 pt-2.5 pb-1">
+          <h3 className="label">Diese Einheiten</h3>
+          <ul className="divide-y divide-line">
+            {cmp.similar.map((x) => (
+              <li key={x.id}>
+                <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-[13px] active:bg-line/50" onClick={() => (tick(), openWorkout(x.id))}>
+                  <span className="shrink-0 text-label">{x.date.slice(8, 10)}.{x.date.slice(5, 7)}.{x.date.slice(2, 4)}</span>
+                  <span className="num min-w-0 truncate text-right">
+                    {hm(x.durationSec)} h{x.avgWatts ? ` · ${Math.round(x.avgWatts)} W` : x.avgSpeed ? ` · ${foot ? `${paceOf(x.avgSpeed)} /km` : `${de1(x.avgSpeed * 3.6)} km/h`}` : ''}
+                    {x.avgHr ? ` · ${Math.round(x.avgHr)} bpm` : ''}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+/* ----------------------------------- Werte ---------------------------------- */
+
+function Values({ list, loading }: { list: ActValue[]; loading: boolean }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const groups = [...new Set(list.map((v) => v.group))]
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-label">Antippen zeigt Bedeutung und Vergleich mit deinen letzten Einheiten.</p>
+      {groups.map((g) => (
+        <section key={g} className="rounded-lg border border-line px-3 pt-2.5 pb-1">
+          <h3 className="label">{g}</h3>
+          <ul className="divide-y divide-line">
+            {list.filter((v) => v.group === g).map((v) => (
+              <ValueRow key={v.k} v={v} open={open === v.k} onToggle={() => (tick(), setOpen(open === v.k ? null : v.k))} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {loading && <p className="animate-pulse py-1 text-center text-xs text-label">Weitere Werte werden geladen …</p>}
+    </div>
+  )
+}
+
+function ValueRow({ v, open, onToggle }: { v: ActValue; open: boolean; onToggle: () => void }): ReactNode {
+  return (
+    <li>
+      <button type="button" aria-expanded={open} data-value={v.k} onClick={onToggle} className="flex min-h-11 w-full items-center gap-2 py-1.5 text-left active:bg-line/40">
+        <span className="min-w-0 flex-1 text-[13px] leading-snug text-label">{v.label}</span>
+        <span className="num max-w-[60%] text-right text-[14px]">{v.show}</span>
+        <ChevronDown size={15} className={`shrink-0 text-label ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      {open && (
+        <div className="space-y-2 pb-3 text-[13px] leading-snug">
+          <p>{v.about}</p>
+          {v.compare && <p className="text-label">{v.compare}</p>}
+          {v.hist && (
+            <div>
+              <Sparkline values={v.hist} color={colors.strain} height={48} />
+              <p className="mt-1 text-[11.5px] text-label">Letzte {v.hist.length} Einheiten, rechts diese</p>
             </div>
           )}
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="label">{showPw ? 'Leistungszonen' : 'Herzfrequenz-Zonen'}</h3>
-            {hasPower && <Segmented label="Zonenart" value={mode} onChange={setMode} options={[{ v: 'hr', t: 'Puls' }, { v: 'pw', t: 'Watt' }]} />}
-          </div>
-          {showPw ? (
-            <ZoneBars secs={a.powerZoneSecs} bounds={a.powerZones ?? sz?.powerZones} names={sz?.powerZoneNames} unit="%" ftp={a.ftp ?? sz?.ftp} />
-          ) : (
-            <ZoneBars secs={a.hrZoneSecs} bounds={a.hrZones ?? sz?.hrZones} names={sz?.hrZoneNames} unit="bpm" />
-          )}
-          {a.hrIssue ? (
-            <p className="mt-2 text-xs" style={{ color: colors.recYellow }}>
-              ⚠ Pulssignal vermutlich abgebrochen. {a.hrIssue}. Pulswerte dieser Einheit zählen nicht in Trends und Analysen, Watt und Load schon.
-            </p>
-          ) : (
-            hrSuspect &&
-            !showPw && (
-              <p className="mt-2 text-xs" style={{ color: colors.recYellow }}>
-                Pulsdaten lückenhaft, Watt-Zonen nutzen.
-              </p>
-            )
-          )}
-          <p className="mt-2 text-[11px] text-label">Intervals</p>
-        </>
+        </div>
       )}
-    </Sheet>
+    </li>
   )
 }

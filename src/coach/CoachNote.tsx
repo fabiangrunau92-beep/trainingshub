@@ -49,7 +49,7 @@ function CoachRow({ k, v, show }: { k: string; v: number | null | undefined; sho
   if (!j) return null
   const a = k in ANALYSABLE ? (k as MetricId) : null
   return (
-    <button type="button" disabled={!a} onClick={() => a && (tick(), open(a))} className="block w-full rounded-md px-1 py-1 text-left enabled:active:bg-line/50">
+    <button type="button" data-analysis={a ?? undefined} disabled={!a} onClick={() => a && (tick(), open(a))} className="block w-full rounded-md px-1 py-1 text-left enabled:active:bg-line/50">
       <p className="flex items-center justify-between text-[13px] font-semibold">
         <span>
           {METRICS[k]?.label ?? k} <span className="num font-normal text-label">{show}</span>

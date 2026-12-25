@@ -2,6 +2,7 @@ import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { HcCard } from '../components/extras/HcCard'
 import { LearnCard } from '../components/extras/LearnCard'
+import { MonthCard } from '../components/Findings'
 import { Sections } from '../components/Sections'
 import { LeagueCard } from '../components/League'
 import { SayLine } from '../components/lumo/SayLine'
@@ -101,6 +102,7 @@ function RecoveryDay() {
         />
       </Card>
           ) },
+          { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="recovery" /> },
           { id: 'trends', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 und 30 Tage', more: true, node: (
             <div className="space-y-3">
       <div className="flex justify-end">

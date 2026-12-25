@@ -1,6 +1,6 @@
 import { markHrIssues, withRunEf } from '../utils/hrQuality'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
-import { QueryClient, useQuery } from '@tanstack/react-query'
+import { defaultShouldDehydrateQuery, QueryClient, useQuery, type Query } from '@tanstack/react-query'
 import { isToday } from 'date-fns'
 import { useMemo } from 'react'
 import { useSettings } from '../store/settingsStore'
@@ -16,9 +16,10 @@ import { league, type League } from '../utils/rank'
 import { fitnessParts, matches, pointsOf, recoveryParts, rideParts, runParts, sleepParts, standing, trainingParts, type Domain, type Match, type Row as LRow, type Standing } from '../utils/leagues'
 import { energy, energyParts, fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type EnergyParts, type FitnessAge, type FitnessPoints } from '../utils/fitness'
 import { readiness, type Readiness } from '../utils/readiness'
+import { analyseStreams } from '../utils/streamAnalysis'
 import { insights, type Insight } from '../utils/insights'
 import { computeHealthspan, consistencyProxy, MAX_WINDOW, type HealthDay, type HealthspanResult } from '../utils/healthspan'
-import { fetchGear, fetchIntervals, fetchPaceCurves, fetchPowerCurves, fetchProfile, fetchRoute, IntervalsError, isoDay, putWellness, type IntervalsData, type SportZones } from './intervals'
+import { fetchActivityDetail, fetchGear, fetchIntervals, fetchPaceCurves, fetchPowerCurves, fetchProfile, fetchRoute, fetchStreams, IntervalsError, isoDay, putWellness, type IntervalsData, type SportZones } from './intervals'
 
 const WEEK = 7 * 86400000
 
@@ -39,6 +40,8 @@ export const persister = createSyncStoragePersister({
   key: 'fh-query-cache',
 })
 export const persistMaxAge = WEEK
+/** Aufzeichnungen sind groß (Sekundenwerte): nur im Arbeitsspeicher, nicht im Gerätespeicher */
+export const dehydrateOptions = { shouldDehydrateQuery: (q: Query) => defaultShouldDehydrateQuery(q) && q.queryKey[0] !== 'streams' && q.queryKey[0] !== 'actdetail' }
 
 /** Rohdaten – Auto-Sync beim Start, da persistierter Cache als stale gilt */
 export function useIntervals() {
@@ -333,6 +336,13 @@ export interface DailyRow {
   ctl: number | null
   atl: number | null
   tsb: number | null
+  eftp?: number | null
+  rampRate?: number | null
+  avgSleepingHR?: number | null
+  respiration?: number | null
+  spO2?: number | null
+  vo2max?: number | null
+  bodyFat?: number | null
 }
 
 /** `days` Tageszeilen bis `date` (ältester zuerst) */
@@ -365,6 +375,13 @@ export function useDaily(date: Date, days: number): DailyRow[] {
         ctl: w?.ctl ?? null,
         atl: w?.atl ?? null,
         tsb: w?.ctl != null && w?.atl != null ? Math.round(w.ctl) - Math.round(w.atl) : null,
+        eftp: w?.eftp ?? null,
+        rampRate: w?.rampRate ?? null,
+        avgSleepingHR: w?.avgSleepingHR ?? null,
+        respiration: w?.respiration ?? null,
+        spO2: w?.spO2 ?? null,
+        vo2max: w?.vo2max ?? null,
+        bodyFat: w?.bodyFat ?? null,
       })
     }
     return out
@@ -380,6 +397,35 @@ export function useRoute(id: string | null) {
     enabled: !!key && !!id,
     staleTime: Infinity,
     retry: false,
+  })
+}
+
+/** Alle Einzelwerte einer Einheit, erst beim Öffnen geladen */
+export function useActivityDetail(id: string | null) {
+  const key = useSettings((s) => s.apiKey)
+  return useQuery({
+    queryKey: ['actdetail', id],
+    queryFn: ({ signal }) => fetchActivityDetail(key, id as string, signal),
+    enabled: !!key && !!id,
+    staleTime: 3600000,
+    gcTime: 3600000,
+    retry: 1,
+  })
+}
+
+/** Sekundenwerte einer Einheit, erst beim Öffnen geladen und ausgewertet */
+export function useStreams(id: string | null) {
+  const key = useSettings((s) => s.apiKey)
+  return useQuery({
+    queryKey: ['streams', id],
+    queryFn: async ({ signal }) => {
+      const raw = await fetchStreams(key, id as string, signal)
+      return raw ? analyseStreams(raw) : null
+    },
+    enabled: !!key && !!id,
+    staleTime: 3600000,
+    gcTime: 15 * 60000,
+    retry: 1,
   })
 }
 

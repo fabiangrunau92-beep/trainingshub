@@ -2,7 +2,7 @@ import type { DailyRow } from '../api/queries'
 import { colors } from '../theme/tokens'
 import { hm } from './format'
 
-export type MetricId = 'recovery' | 'hrv' | 'rhr' | 'sleepH' | 'sleepPct' | 'sleepScore' | 'strain' | 'load' | 'steps' | 'weight' | 'ctl' | 'tsb'
+export type MetricId = 'recovery' | 'hrv' | 'rhr' | 'sleepH' | 'sleepPct' | 'sleepScore' | 'strain' | 'load' | 'steps' | 'weight' | 'ctl' | 'tsb' | 'atl' | 'eftp' | 'rampRate' | 'avgSleepingHR' | 'respiration' | 'spO2' | 'vo2max' | 'bodyFat'
 
 export interface MetricDef {
   id: MetricId
@@ -35,6 +35,14 @@ export const METRICS: Record<MetricId, MetricDef> = {
   weight: { id: 'weight', label: 'Gewicht', unit: 'kg', color: colors.text, agg: 'avg', better: null, get: (r) => r.weight, fmt: d1, src: 'Intervals' },
   ctl: { id: 'ctl', label: 'Fitness (CTL)', unit: '', color: colors.strain2, agg: 'avg', better: 'up', get: (r) => r.ctl, fmt: d1, src: 'Intervals' },
   tsb: { id: 'tsb', label: 'Form (TSB)', unit: '', color: colors.recYellow, agg: 'avg', better: null, get: (r) => r.tsb, fmt: d0, src: 'Intervals' },
+  atl: { id: 'atl', label: 'Ermüdung (ATL)', unit: '', color: colors.recYellow, agg: 'avg', better: null, get: (r) => r.atl, fmt: d1, src: 'Intervals' },
+  eftp: { id: 'eftp', label: 'Schwelle (eFTP)', unit: 'W', color: colors.strain, agg: 'avg', better: 'up', get: (r) => r.eftp ?? null, fmt: d0, src: 'Intervals' },
+  rampRate: { id: 'rampRate', label: 'Anstieg der Fitness', unit: 'pro Woche', color: colors.strain2, agg: 'avg', better: null, get: (r) => r.rampRate ?? null, fmt: d1, src: 'Intervals' },
+  avgSleepingHR: { id: 'avgSleepingHR', label: 'Puls im Schlaf', unit: 'bpm', color: colors.sleep, agg: 'avg', better: 'down', get: (r) => r.avgSleepingHR ?? null, fmt: d0, src: 'Intervals' },
+  respiration: { id: 'respiration', label: 'Atemfrequenz', unit: '/min', color: colors.strain2, agg: 'avg', better: null, get: (r) => r.respiration ?? null, fmt: d1, src: 'Intervals' },
+  spO2: { id: 'spO2', label: 'Sauerstoffsättigung', unit: '%', color: colors.sleep, agg: 'avg', better: 'up', get: (r) => r.spO2 ?? null, fmt: d0, src: 'Intervals' },
+  vo2max: { id: 'vo2max', label: 'VO2max', unit: '', color: colors.recGreen, agg: 'avg', better: 'up', get: (r) => r.vo2max ?? null, fmt: d1, src: 'Intervals' },
+  bodyFat: { id: 'bodyFat', label: 'Körperfett', unit: '%', color: colors.text, agg: 'avg', better: 'down', get: (r) => r.bodyFat ?? null, fmt: d1, src: 'Intervals' },
 }
 
 export interface PeriodStat {

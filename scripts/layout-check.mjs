@@ -17,6 +17,9 @@ const URL0 = process.argv[2] || 'http://localhost:4173/'
 const iso = (i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)
 const W = Array.from({ length: 60 }, (_, k) => { const i = 59 - k; return { id: iso(i), hrv: 48 + 6 * Math.sin(i), restingHR: 52 + 2 * Math.cos(i), sleepSecs: i === 0 ? null : 26000 + 3000 * Math.sin(i), sleepScore: 80, steps: 9000 + 3000 * Math.sin(i / 3), ctl: 40 + k * 0.3, atl: 45, weight: k % 4 ? null : 77.4, rampRate: 1.2, sportInfo: [{ type: 'Ride', eftp: 213 }], sleepQuality: 2 } })
 const A = Array.from({ length: 40 }, (_, k) => { const run = k % 3 === 0, str = k % 3 === 2; return { id: 'a' + k, start_date_local: iso(k * 2) + 'T17:00:00', type: str ? 'WeightTraining' : run ? 'Run' : 'Ride', name: str ? 'Kraft' : run ? 'Lauf am Abend mit langem Namen' : 'Grundlage', moving_time: run ? 1900 + 20 * (k % 5) : 3600, elapsed_time: 3700, distance: str ? 0 : run ? 6000 + 200 * (k % 4) : 30000, average_speed: run ? 6000 / 1900 : 8.3, average_cadence: 85, icu_training_load: 50 + k, icu_hr_zone_times: [600, 1500, 900, 300, 120, 60, 20], icu_hr_zones: [130, 145, 155, 165, 172, 178, 190], icu_ftp: 250, average_watts: run ? null : 190, average_heartrate: 145, max_heartrate: 180 } })
+// Einzelheiten und Sekundenwerte einer Einheit (erfunden): mit Pause, Puls-Aussetzer und Hügeln
+const DETAIL = (id) => ({ ...A.find((a) => a.id === id), icu_rolling_ftp: 213, coasting_time: 420, max_speed: 14.2, gap: 3.2, total_elevation_loss: 128, min_altitude: 48, max_altitude: 1161, icu_joules: 684000, icu_joules_above_ftp: 9000, icu_max_wbal_depletion: 6300, icu_rolling_w_prime: 18000, icu_pm_ftp: 184, icu_pm_p_max: 550, strain_score: 52, ss_cp: 46, ss_w_prime: 5, ss_p_max: 1, carbs_used: 114, icu_hrr: { hrr: 21, start_bpm: 173 }, icu_power_hr_z2: 1.35, icu_power_hr_z2_mins: 31, average_stride: 0.71, lthr: 169, icu_weight: 84, icu_ctl: 15.2, icu_atl: 14.8, average_weather_temp: 26.4, average_feels_like: 29, average_wind_speed: 5.2, headwind_percent: 44, average_temp: 23.4, avg_lr_balance: 51.2, device_name: 'GARMIN INSTINCT3_SOLAR_50MM', gear: { id: 'g1', name: 'Laufschuh Langstrecke mit langem Namen' }, icu_intervals: [1, 2, 3, 4].flatMap((k) => [{ type: 'WORK', moving_time: 240, average_watts: 240 - k * 6, average_speed: 3.9 - k * 0.1 }, { type: 'RECOVERY', moving_time: 120, average_watts: 110, average_speed: 2 }]) })
+const STREAMS = (id) => { const run = A.find((a) => a.id === id)?.type === 'Run'; const T = Array.from({ length: run ? 1900 : 3600 }, (_, i) => i + (i > 900 ? 200 : 0)); let d = 0; const v = T.map((_, i) => (run ? 3.1 : 8.2) + Math.sin(i / 90) * (run ? 0.4 : 1.6)); return [['time', T], ['velocity_smooth', v], ['distance', v.map((x) => (d += x))], ['altitude', T.map((_, i) => 60 + 25 * Math.sin(i / 300))], ['cadence', T.map((_, i) => (run ? 81 : 62 + 25 * Math.abs(Math.sin(i / 700))))], ['heartrate', T.map((_, i) => (i > 1200 && i < 1500 ? 60 : Math.round(120 + 28 * (1 - Math.exp(-i / 200)) + 6 * Math.sin(i / 120))))], ...(run ? [] : [['watts', T.map((_, i) => Math.round(185 + 30 * Math.sin(i / 80)))]])].map(([type, data]) => ({ type, data })) }
 const SIZES = [
   { w: 344, z: 1.16, nokey: true }, { w: 411, z: 1.16, nokey: true },
   { w: 344, z: 1.16 }, { w: 360, z: 1 }, { w: 390, z: 1 }, { w: 390, z: 1.16 }, { w: 320, z: 1 }, { w: 884, z: 1 },
@@ -86,7 +89,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
   const PA = { list: ['90d', '1y', 'all'].map((id, k) => ({ id, label: id, distance: [1000, 5000, 10000, 21097.5], values: [250, 1400, 2950, 6600].map((t) => Math.round(t * (1.08 - k * 0.04))), activity_id: Array(4).fill('a0') })) }
   const GEAR = [{ id: 'g1', name: 'Laufschuh Langstrecke mit langem Namen', type: 'Shoes', distance: 680000, time: 250000, retired: false }, { id: 'g2', name: 'Rennrad', type: 'Bike', distance: 8200000, retired: false }]
   const SS = [{ types: ['Ride', 'VirtualRide'], ftp: 250, lthr: 165, max_hr: 190 }, { types: ['Run'], threshold_pace: 3.2, lthr: 170, max_hr: 190 }]
-  await p.route('https://intervals.icu/**', (r) => { const u = r.request().url(); r.fulfill({ json: u.includes('wellness') ? W : u.includes('activities') ? A : u.includes('power-curves') ? PC : u.includes('pace-curves') ? PA : u.includes('/gear') ? GEAR : u.includes('sport-settings') ? SS : { icu_date_of_birth: '1992-05-01', sex: 'M', icu_weight: 77 } }) })
+  await p.route('https://intervals.icu/**', (r) => { const u = r.request().url(); r.fulfill({ json: /\/activity\/[^/?]+\/streams/.test(u) ? STREAMS(/activity\/([^/?]+)/.exec(u)[1]) : /\/activity\//.test(u) ? DETAIL(/activity\/([^/?]+)/.exec(u)[1]) : u.includes('wellness') ? W : u.includes('activities') ? A : u.includes('power-curves') ? PC : u.includes('pace-curves') ? PA : u.includes('/gear') ? GEAR : u.includes('sport-settings') ? SS : { icu_date_of_birth: '1992-05-01', sex: 'M', icu_weight: 77 } }) })
   await p.route(/open-meteo/, (r) => r.fulfill({ json: {} }))
   await p.addInitScript(([z, theme, nokey]) => { localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme }, version: 1 })); localStorage.setItem('fh-tour-v1', '1'); localStorage.setItem('fh-extras', JSON.stringify({ state: { briefSeen: new Date().toLocaleDateString('sv') }, version: 2 })) }, [z, theme, nokey])
   console.log("▶", w, z, theme, nokey ? "ohne Key" : ""); await p.goto(URL0); await p.waitForTimeout(2000)
@@ -114,9 +117,38 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       await p.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => report.push({ w, z, theme, where: `${where} › ${id}`, kind: 'Blatt schließt nicht', el: id }))
     }
   }
+  // Trainings- und Wertanalyse: jeden Unterreiter prüfen, in „Werte“ zusätzlich jede Zeile aufgeklappt
+  const checkSheet = async (where, loc, views) => {
+    if (!(await loc.count())) return report.push({ w, z, theme, where, kind: 'Analyse nicht erreichbar', el: where })
+    await loc.first().click()
+    const dlg = p.locator('[role="dialog"]').first()
+    await dlg.waitFor({ timeout: 3000 }).catch(() => {})
+    for (const v of views) {
+      await dlg.getByRole('tab', { name: v, exact: true }).click({ timeout: 3000 }).catch(() => report.push({ w, z, theme, where, kind: 'Unterreiter fehlt', el: v }))
+      await check(`${where} › ${v}`)
+      const rows = dlg.locator('[data-value]')
+      for (let i = 0, n = await rows.count(); i < n; i++) {
+        await rows.nth(i).click()
+        for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${where} › ${v} › Zeile ${i + 1}`, ...x })
+      }
+    }
+    await p.keyboard.press('Escape')
+    await dlg.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+  }
+  const checkAnalyses = async (t) => {
+    const seen = new Set()
+    if (t === 'Training') for (const k of ['Ride', 'Run', 'WeightTraining']) await checkSheet(`Einheit ${k}`, p.locator(`[data-workout="${k}"]:visible`), ['Analyse', 'Verlauf', 'Vergleich', 'Werte'])
+    const l = p.locator('[data-analysis]:visible')
+    for (let i = 0, n = await l.count(); i < n; i++) {
+      const k = await l.nth(i).getAttribute('data-analysis')
+      if (seen.has(k)) continue
+      seen.add(k)
+      await checkSheet(`Wert ${k}`, p.locator(`[data-analysis="${k}"]:visible`), ['Analyse', 'Verlauf', 'Muster'])
+    }
+  }
   for (const t of TABS) {
     await p.getByRole('tab', { name: t, exact: true }).first().click().catch(() => {})
-    console.log("  ", t); await check(t); await checkMore(t)
+    console.log("  ", t); await check(t); await checkMore(t); if (!nokey) await checkAnalyses(t)
     for (const s of SUBS[t] ?? []) {
       const ok = await p.getByRole('tab', { name: s, exact: true }).first().click({ timeout: 1500 }).then(() => true).catch(() => false)
       if (!ok && !nokey) report.push({ w, z, theme, where: t, kind: 'Unterreiter fehlt', el: s })
