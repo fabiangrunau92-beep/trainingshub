@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { ThemePref } from '../theme/themes'
+import type { FontId, ThemePref } from '../theme/themes'
 
 interface SettingsState {
   apiKey: string
@@ -24,7 +24,14 @@ interface SettingsState {
   /** Reiter beim Start */
   startTab: 'overview' | 'sleep' | 'recovery' | 'strain' | 'age'
   setPref: <K extends 'lumoName' | 'textScale' | 'startTab'>(k: K, v: SettingsState[K]) => void
+  /** Design der Kacheln */
   theme: ThemePref
+  /** Design des Hintergrunds samt Kopf- und Fußleiste; 'same' = wie die Kacheln */
+  bg: ThemePref | 'same'
+  setBg: (t: ThemePref | 'same') => void
+  /** Schrift; 'same' = passend zu den Kacheln */
+  font: FontId | 'same'
+  setFont: (f: FontId | 'same') => void
   setTheme: (t: ThemePref) => void
   /** Weckzeit je Wochentag (0 = So … 6 = Sa), 'HH:MM'; leer = frei/ausschlafen */
   wake: string[]
@@ -64,6 +71,10 @@ export const useSettings = create<SettingsState>()(
       startTab: 'overview',
       setPref: (k, v) => set({ [k]: v } as Partial<SettingsState>),
       theme: 'dark',
+      bg: 'same',
+      setBg: (bg) => set({ bg }),
+      font: 'same',
+      setFont: (font) => set({ font }),
       wake: ['', '06:00', '06:00', '06:00', '06:00', '06:00', ''],
       widgetKinds: {},
       setWidgetKind: (slot, kind) => set((s) => ({ widgetKinds: { ...s.widgetKinds, [slot]: kind } })),

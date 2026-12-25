@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Schriften nur für das Design „Comic“, werden erst dort geladen */
+/* Schriften zur Auswahl, jede wird erst geladen, wenn sie gebraucht wird */
 @font-face {
   font-family: 'Bangers';
   src: url('@fontsource/bangers/files/bangers-latin-400-normal.woff2') format('woff2');
@@ -17,6 +17,52 @@
   font-family: 'Comic Neue';
   src: url('@fontsource/comic-neue/files/comic-neue-latin-700-normal.woff2') format('woff2');
   font-weight: 500 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fredoka';
+  src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-500-normal.woff2') format('woff2');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-700-normal.woff2') format('woff2');
+  font-weight: 600 900;
+  font-display: swap;
+}
+/* Pixelschrift nur für Titel und große Zahlen, läuft klein → 125 % */
+@font-face {
+  font-family: 'Jersey 15';
+  src: url('@fontsource/jersey-15/files/jersey-15-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 125%;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  ascent-override: 95%;
+  descent-override: 25%;
+  src: url('@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  src: url('@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-500-normal.woff2') format('woff2');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  src: url('@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2') format('woff2');
+  font-weight: 600 900;
   font-display: swap;
 }
 
@@ -45,7 +91,7 @@
  */
 :root,
 [data-theme='dark'] {
-  color-scheme: dark;
+  --scheme: dark;
   --color-bg: #0A1120;
   --color-card: #141F36;
   --color-line: #233254;
@@ -72,14 +118,13 @@
   --card-bw: 1px;
   --card-glow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 20px -12px rgba(0, 0, 0, 0.6);
   --radius-card: 10px;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ring-ink: transparent;
   --ring-band: rgba(255, 255, 255, 0.55);
   --page: radial-gradient(90% 50% at 15% -10%, #1C3466 0%, transparent 60%), radial-gradient(70% 40% at 100% 105%, #2A1F55 0%, transparent 60%);
 }
 
 [data-theme='light'] {
-  color-scheme: light;
+  --scheme: light;
   --color-bg: #EFF3F9;
   --color-card: #ffffff;
   --color-line: #DCE3EE;
@@ -106,7 +151,6 @@
   --card-bw: 1px;
   --card-glow: 0 1px 2px rgba(25, 45, 85, 0.05), 0 8px 20px -14px rgba(25, 45, 85, 0.25);
   --radius-card: 10px;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ring-ink: transparent;
   --ring-band: rgba(19, 26, 40, 0.55);
   --page: radial-gradient(90% 45% at 15% -10%, #D5E5FB 0%, transparent 65%);
@@ -114,7 +158,7 @@
 
 /* echtes Schwarz: auf OLED bleiben die Punkte aus */
 [data-theme='black'] {
-  color-scheme: dark;
+  --scheme: dark;
   --color-bg: #000000;
   --color-card: #0C0C0D;
   --color-line: #27272A;
@@ -141,7 +185,6 @@
   --card-bw: 1px;
   --card-glow: none;
   --radius-card: 10px;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ring-ink: transparent;
   --ring-band: rgba(255, 255, 255, 0.55);
   --page: none;
@@ -149,7 +192,7 @@
 
 /* Gedrucktes Superhelden-Heft: vergilbtes Papier, Rasterpunkte, Tuschelinien, Druckfarben */
 [data-theme='cartoon'] {
-  color-scheme: light;
+  --scheme: light;
   --color-bg: #FBF0D2;
   --color-card: #FFFCF2;
   --color-line: #E2D5B0;
@@ -179,7 +222,6 @@
   --card-bw: 3px;
   --card-glow: 4px 4px 0 #15130F;
   --radius-card: 2px;
-  --font-sans: 'Comic Neue', system-ui, Roboto, sans-serif;
   --ring-ink: #15130F;
   --ring-band: #D4161D;
   --page: linear-gradient(200deg, transparent 0 25%, #F6E3B4 78%), radial-gradient(circle, #F0862E 34%, transparent 37%) 0 0 / 9px 9px, linear-gradient(#FFD67A, #FFD67A);
@@ -187,7 +229,7 @@
 
 /* Wanderkarte bei Nacht: Wald, Höhenlinien, Wegzeichen-Farben */
 [data-theme='contour'] {
-  color-scheme: dark;
+  --scheme: dark;
   --color-bg: #0F1D17;
   --color-card: #182B22;
   --color-line: #2C4437;
@@ -214,14 +256,197 @@
   --card-bw: 1px;
   --card-glow: 0 8px 18px -12px rgba(0, 0, 0, 0.7);
   --radius-card: 4px;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ring-ink: transparent;
   --ring-band: rgba(242, 240, 226, 0.55);
   --page: url('./theme/hoehenlinien.svg') 0 0 / 360px 540px;
 }
 
+/* Kirchenfenster: buntes Glas in Bleiruten, Kacheln mit Goldrand und Glasleiste */
+[data-theme='window'] {
+  --scheme: dark;
+  --color-bg: #110C1E;
+  --color-card: #1B1530;
+  --color-line: #3B3159;
+  --color-text: #FAF4E6;
+  --color-label: #C6BBD8;
+  --color-rec-green: #74D694;
+  --color-rec-yellow: #F4C552;
+  --color-rec-red: #FF8BA0;
+  --color-strain: #7AB8FF;
+  --color-strain-2: #66D6D2;
+  --color-sleep: #CDB2FF;
+  --color-violet: #D39BFF;
+  --color-indigo: #A3ABFF;
+  --color-danger: #FF6F6F;
+  --g-green: var(--color-rec-green);
+  --g-yellow: var(--color-rec-yellow);
+  --g-red: var(--color-rec-red);
+  --g-strain: var(--color-strain);
+  --g-strain-2: var(--color-strain-2);
+  --g-sleep: var(--color-sleep);
+  --keep: 100%;
+  --card-bg: linear-gradient(180deg, #241B40 0%, #1B1530 40%);
+  --card-edge: #C9A24A;
+  --card-bw: 1.5px;
+  --card-glow: 0 0 0 3px #07050E, 0 10px 22px -8px rgba(0, 0, 0, 0.8);
+  --radius-card: 8px;
+  --ring-ink: transparent;
+  --ring-band: rgba(250, 244, 230, 0.6);
+  --page: url('./theme/kirchenfenster.svg') center / cover;
+}
+
+/* Arcade: Spielautomat der 80er, Pixelrahmen und Neon auf Gitter */
+[data-theme='arcade'] {
+  --scheme: dark;
+  --color-bg: #130A2B;
+  --color-card: #1A0F3D;
+  --color-line: #3D2C78;
+  --color-text: #F6F2FF;
+  --color-label: #BDB0EA;
+  --color-rec-green: #4DFF9A;
+  --color-rec-yellow: #FFE14D;
+  --color-rec-red: #FF6BB0;
+  --color-strain: #4DC3FF;
+  --color-strain-2: #3DF2E0;
+  --color-sleep: #BBA2FF;
+  --color-violet: #D585FF;
+  --color-indigo: #98A3FF;
+  --color-danger: #FF6464;
+  --g-green: var(--color-rec-green);
+  --g-yellow: var(--color-rec-yellow);
+  --g-red: var(--color-rec-red);
+  --g-strain: var(--color-strain);
+  --g-strain-2: var(--color-strain-2);
+  --g-sleep: var(--color-sleep);
+  --keep: 100%;
+  --card-bg: #1A0F3D;
+  --card-edge: transparent;
+  --card-bw: 0px;
+  --card-glow: 0 -3px 0 #8A5CFF, 0 3px 0 #8A5CFF, -3px 0 0 #8A5CFF, 3px 0 0 #8A5CFF, 0 8px 0 -1px rgba(255, 70, 190, 0.55);
+  --radius-card: 0px;
+  --ring-ink: transparent;
+  --ring-band: #FF4FBF;
+  --page: linear-gradient(rgba(255, 79, 191, 0.17) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(255, 79, 191, 0.17) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(180deg, #130A2B, #35104F);
+}
+
+/* Schriften: data-font steht am <html> und gilt überall */
+[data-font='standard'] {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-head: var(--font-sans);
+}
+[data-font='comic'] {
+  --font-sans: 'Comic Neue', system-ui, sans-serif;
+  --font-head: 'Bangers', var(--font-sans);
+}
+[data-font='round'] {
+  --font-sans: 'Fredoka', system-ui, sans-serif;
+  --font-head: var(--font-sans);
+}
+[data-font='sport'] {
+  --font-sans: 'Barlow Semi Condensed', system-ui, sans-serif;
+  --font-head: var(--font-sans);
+}
+[data-font='serif'] {
+  --font-sans: 'Source Serif 4', Georgia, serif;
+  --font-head: var(--font-sans);
+}
+[data-font='pixel'] {
+  --font-sans: 'Chakra Petch', system-ui, sans-serif;
+  --font-head: 'Jersey 15', var(--font-sans);
+}
+[data-font] {
+  font-family: var(--font-sans);
+}
+/* Comic Neue ist sehr dünn */
+html[data-font='comic'] {
+  -webkit-text-stroke-width: 0.25px;
+}
+html[data-font='comic'] :is(.label, .headline, h1, [role='dialog'] h2, header .num, .num:is(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl)) {
+  font-family: var(--font-head);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+html[data-font='pixel'] :is(.headline, h1, [role='dialog'] h2, header .num, .num:is(.text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl)) {
+  font-family: var(--font-head);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
 @utility page-bg {
   background: var(--page), var(--color-bg);
+}
+
+/*
+ * Kacheln und Hintergrund sind getrennt wählbar: <html data-theme> = Kacheln, <body data-theme> = Seite
+ * samt Kopf- und Fußleiste. html merkt sich seine Werte als --k-*, jede .card holt sie zurück.
+ */
+html {
+  --k-color-bg: var(--color-bg);
+  --k-color-card: var(--color-card);
+  --k-color-line: var(--color-line);
+  --k-color-text: var(--color-text);
+  --k-color-label: var(--color-label);
+  --k-color-rec-green: var(--color-rec-green);
+  --k-color-rec-yellow: var(--color-rec-yellow);
+  --k-color-rec-red: var(--color-rec-red);
+  --k-color-strain: var(--color-strain);
+  --k-color-strain-2: var(--color-strain-2);
+  --k-color-sleep: var(--color-sleep);
+  --k-color-violet: var(--color-violet);
+  --k-color-indigo: var(--color-indigo);
+  --k-color-danger: var(--color-danger);
+  --k-g-green: var(--g-green);
+  --k-g-yellow: var(--g-yellow);
+  --k-g-red: var(--g-red);
+  --k-g-strain: var(--g-strain);
+  --k-g-strain-2: var(--g-strain-2);
+  --k-g-sleep: var(--g-sleep);
+  --k-keep: var(--keep);
+  --k-scheme: var(--scheme);
+  --k-radius-card: var(--radius-card);
+  --k-card-bg: var(--card-bg);
+  --k-card-edge: var(--card-edge);
+  --k-card-bw: var(--card-bw);
+  --k-card-glow: var(--card-glow);
+  --k-ring-ink: var(--ring-ink);
+  --k-ring-band: var(--ring-band);
+}
+.card {
+  --color-bg: var(--k-color-bg);
+  --color-card: var(--k-color-card);
+  --color-line: var(--k-color-line);
+  --color-text: var(--k-color-text);
+  --color-label: var(--k-color-label);
+  --color-rec-green: var(--k-color-rec-green);
+  --color-rec-yellow: var(--k-color-rec-yellow);
+  --color-rec-red: var(--k-color-rec-red);
+  --color-strain: var(--k-color-strain);
+  --color-strain-2: var(--k-color-strain-2);
+  --color-sleep: var(--k-color-sleep);
+  --color-violet: var(--k-color-violet);
+  --color-indigo: var(--k-color-indigo);
+  --color-danger: var(--k-color-danger);
+  --g-green: var(--k-g-green);
+  --g-yellow: var(--k-g-yellow);
+  --g-red: var(--k-g-red);
+  --g-strain: var(--k-g-strain);
+  --g-strain-2: var(--k-g-strain-2);
+  --g-sleep: var(--k-g-sleep);
+  --keep: var(--k-keep);
+  --scheme: var(--k-scheme);
+  --radius-card: var(--k-radius-card);
+  --card-bg: var(--k-card-bg);
+  --card-edge: var(--k-card-edge);
+  --card-bw: var(--k-card-bw);
+  --card-glow: var(--k-card-glow);
+  --ring-ink: var(--k-ring-ink);
+  --ring-band: var(--k-ring-band);
+  color: var(--color-text);
+}
+[data-theme],
+.card {
+  color-scheme: var(--scheme);
 }
 
 @layer base {
@@ -235,7 +460,7 @@
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
   }
-  html {
+  body {
     background: var(--page), var(--color-bg);
     background-attachment: fixed;
   }
@@ -251,16 +476,15 @@
 /* Besonderheiten einzelner Designs */
 @layer base {
   /* Knöpfe und Kästchen direkt auf dem Punktraster brauchen einen ruhigen Grund */
-  [data-theme='cartoon'] .card {
+  html[data-theme='cartoon'] .card {
     position: relative;
   }
-  [data-theme='cartoon'] main :is(button.border, .border.border-line) {
+  body[data-theme='cartoon'] main :is(button.border, .border.border-line):not(.card *) {
     background: var(--color-card);
   }
 }
 /* Leuchteffekt der Ringe nur auf dunklem Grund */
-[data-theme='light'] circle[filter],
-[data-theme='cartoon'] circle[filter] {
+:is(html[data-theme='light'], html[data-theme='cartoon']) .card circle[filter] {
   filter: none;
 }
 /* Flächen (Ringe, Balken, Kurven, Punkte) dürfen auf hellem Grund leuchten, Schrift braucht dort dunklere Töne */
@@ -272,11 +496,64 @@
   --color-strain-2: var(--g-strain-2);
   --color-sleep: var(--g-sleep);
 }
-html[data-theme='cartoon'] {
-  /* Comic Neue ist sehr dünn, kleine Schrift etwas kräftiger drucken */
-  & body {
-    -webkit-text-stroke: 0.25px;
+/* Kirchenfenster: schmale Leiste aus buntem Glas oben an jeder Kachel */
+@layer base {
+  :is(html[data-theme='window'], html[data-theme='arcade']) .card {
+    position: relative;
   }
+}
+html[data-theme='window'] .card:not([role='dialog'], .fixed)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  pointer-events: none;
+  border-bottom: 1.5px solid #07050E;
+  border-radius: 6px 6px 0 0;
+  background: repeating-linear-gradient(100deg, #07050E 0 2px, transparent 2px 34px), linear-gradient(90deg, #2F55C8 0 12%, #B32B45 0 23%, #D9992B 0 37%, #1F8A6B 0 50%, #7A3FC2 0 62%, #1C7FA8 0 76%, #C2476F 0 88%, #D9992B 0);
+}
+/* Kirchenfenster als Hintergrund: Text und Knöpfe direkt auf dem Glas brauchen dunklen Grund */
+body[data-theme='window'] {
+  text-shadow: 0 1px 4px #07050E;
+  & .card {
+    text-shadow: none;
+  }
+}
+body[data-theme='window'] main {
+  & :is(button.border, .border.border-line, .paper):not(.card *) {
+    background: #110C1E;
+  }
+  & .paper {
+    width: fit-content;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  & h1:not(.card *) {
+    width: fit-content;
+    padding: 2px 12px 4px;
+    margin-left: -6px;
+    background: #110C1E;
+    border: 1.5px solid #C9A24A;
+    border-radius: 6px;
+  }
+}
+/* Arcade: keine Rundungen, aktiver Knopf leuchtet */
+:is(html[data-theme='arcade'] .card *, body[data-theme='arcade'] :not(.card, .card *)) {
+  &:is(.rounded, .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-full:empty, [role='switch'], [role='switch'] .rounded-full) {
+    border-radius: 0;
+  }
+  &.bg-text.text-bg {
+    background: #FFE14D;
+    color: #130A2B;
+    box-shadow: inset -3px -3px 0 rgba(170, 90, 0, 0.55);
+  }
+}
+body[data-theme='arcade'] main h1 {
+  text-shadow: 3px 3px 0 #FF2FA8;
+}
+
+/* Comic als Hintergrund: Kopf, Fuß und alles, was direkt auf dem Papier steht */
+body[data-theme='cartoon'] {
   /* Heftkopf rot, Fußleiste gelb */
   & header {
     --color-bg: var(--comic-red);
@@ -296,7 +573,7 @@ html[data-theme='cartoon'] {
   }
   & header .num,
   & header h1 {
-    font-family: 'Bangers', var(--font-sans);
+    font-family: var(--font-head);
     font-size: 19px;
     letter-spacing: 0.06em;
   }
@@ -304,6 +581,35 @@ html[data-theme='cartoon'] {
     font-size: 14px;
   }
 
+  & main h1:not(.card *) {
+    width: fit-content;
+    font-family: var(--font-head);
+    font-size: 38px;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--comic-yellow);
+    transform: rotate(-2deg);
+    text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1.5px 1.5px var(--ink), -1.5px 1.5px var(--ink), 1.5px -1.5px var(--ink), -1.5px -1.5px var(--ink), 3px 3px var(--ink), 4px 4px var(--ink), 5px 5px var(--comic-red), 6px 6px var(--comic-red);
+  }
+  /* Text ohne Karte steht sonst direkt auf dem Punktraster */
+  & main .paper {
+    width: fit-content;
+    padding: 4px 10px;
+    background: var(--color-card);
+    border: 2px solid var(--ink);
+    margin-top: 0;
+    & > .text-lg {
+      font-family: var(--font-head);
+        font-size: 20px;
+      line-height: 1.25;
+      letter-spacing: 0.03em;
+    }
+  }
+}
+
+/* Comic als Kacheln */
+html[data-theme='cartoon'] {
   /* Bildkasten mit Raster in der Ecke */
   & .card {
     border-color: var(--card-edge) !important;
@@ -324,16 +630,18 @@ html[data-theme='cartoon'] {
       mask-image: linear-gradient(215deg, #000, transparent 58%);
     }
   }
+}
 
+/* Comic-Bausteine: in Kacheln nach dem Kachel-Design, außerhalb nach dem Hintergrund */
+:is(html[data-theme='cartoon'] .card *, body[data-theme='cartoon'] :not(.card, .card *)) {
   /* Überschriften: Erzählkasten; Seitentitel: Heftschriftzug */
-  & .label {
-    font-family: 'Bangers', var(--font-sans);
-    font-weight: 400;
+  &.label {
+    font-family: var(--font-head);
     font-size: 14px;
     letter-spacing: 0.05em;
   }
-  & :is(h2, h3).label,
-  & .card > p.label:first-child {
+  &:is(h2, h3).label,
+  &:is(.card > p.label:first-child) {
     width: fit-content;
     padding: 2px 9px 1px;
     background: var(--comic-yellow);
@@ -342,55 +650,27 @@ html[data-theme='cartoon'] {
     color: var(--ink);
     font-size: 15px;
   }
-  & main h1 {
-    width: fit-content;
-    font-family: 'Bangers', var(--font-sans);
-    font-size: 38px;
-    line-height: 1.1;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--comic-yellow);
-    transform: rotate(-2deg);
-    text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1.5px 1.5px var(--ink), -1.5px 1.5px var(--ink), 1.5px -1.5px var(--ink), -1.5px -1.5px var(--ink), 3px 3px var(--ink), 4px 4px var(--ink), 5px 5px var(--comic-red), 6px 6px var(--comic-red);
-  }
-  & [role='dialog'] h2:not(.label) {
-    font-family: 'Bangers', var(--font-sans);
-    font-weight: 400;
+  &:is([role='dialog'] h2:not(.label)) {
+    font-family: var(--font-head);
     font-size: 21px;
     letter-spacing: 0.04em;
   }
-  & .num:is(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl),
-  & .headline {
-    font-family: 'Bangers', var(--font-sans);
-    font-weight: 400;
+  &.num:is(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl),
+  &.headline {
+    font-family: var(--font-head);
     letter-spacing: 0.03em;
   }
-  & .headline {
+  &.headline {
     font-size: 21px;
   }
 
-  /* Text ohne Karte steht sonst direkt auf dem Punktraster */
-  & main .paper {
-    width: fit-content;
-    padding: 4px 10px;
-    background: var(--color-card);
-    border: 2px solid var(--ink);
-    margin-top: 0;
-    & > .text-lg {
-      font-family: 'Bangers', var(--font-sans);
-      font-weight: 400;
-      font-size: 20px;
-      line-height: 1.25;
-      letter-spacing: 0.03em;
-    }
-  }
-  & :is(main, [role='dialog']) .border.border-line {
+  &.border.border-line {
     border-color: var(--ink);
     border-radius: 2px;
   }
 
   /* Figur auf Strahlenkranz, Text in der Sprechblase */
-  & .say-face {
+  &.say-face {
     position: relative;
     isolation: isolate;
     &::before {
@@ -402,7 +682,7 @@ html[data-theme='cartoon'] {
       clip-path: var(--burst);
     }
   }
-  & .say {
+  &.say {
     position: relative;
     padding: 9px 12px;
     background: #ffffff;
@@ -423,18 +703,18 @@ html[data-theme='cartoon'] {
   }
 
   /* Knöpfe */
-  & main :is([role='tablist'], [role='radiogroup']).border {
+  &:is([role='tablist'], [role='radiogroup']).border {
     background: var(--color-card);
     border-color: var(--ink);
     border-width: 2.5px;
     border-radius: 2px;
   }
-  & .bg-text.text-bg {
+  &.bg-text.text-bg {
     background: var(--comic-red);
     color: #ffffff;
     box-shadow: inset 0 0 0 2px var(--ink);
   }
-  & .bg-text.text-bg:not(.rounded-full) {
+  &.bg-text.text-bg:not(.rounded-full) {
     border-radius: 1px;
   }
 }
@@ -446,7 +726,7 @@ html[data-theme='cartoon'] {
 [data-theme='cartoon'] {
   --burst: polygon(50% 0%, 59% 17%, 73% 5%, 75% 23%, 93% 18%, 85% 35%, 100% 44%, 87% 55%, 97% 71%, 79% 71%, 77% 90%, 62% 80%, 51% 100%, 41% 82%, 25% 94%, 23% 74%, 4% 76%, 14% 59%, 0% 49%, 14% 39%, 5% 21%, 24% 24%, 27% 6%, 41% 18%);
 }
-html[data-theme='cartoon'] .bang {
+body[data-theme='cartoon'] .bang {
   display: block;
   filter: drop-shadow(2px 0 var(--ink)) drop-shadow(-2px 0 var(--ink)) drop-shadow(0 2px var(--ink)) drop-shadow(0 -2px var(--ink));
   transform: rotate(7deg);
@@ -458,7 +738,7 @@ html[data-theme='cartoon'] .bang {
     background: #ffffff;
     clip-path: var(--burst);
     color: var(--comic-red);
-    font-family: 'Bangers', var(--font-sans);
+    font-family: var(--font-head);
     font-size: 21px;
     letter-spacing: 0.03em;
   }

@@ -7,6 +7,7 @@
  *  - Zahlen/kurze Wörter, die mitten im Wort umbrechen (eine Zeile mit 1–3 Zeichen)
  * Aufruf: node scripts/layout-check.mjs [url]   (Vorschau: npx vite preview --port 4173)
  * ONLY=2 prüft nur diese Größe (Index in SIZES) – so laufen mehrere Größen gleichzeitig.
+ * THEME=window prüft nur diese Kombination aus COMBOS.
  * Daten werden gemockt, Ergebnis landet in /tmp/layout-report.json; Exit-Code 1 bei Fehlern.
  */
 import { createRequire } from 'module'
@@ -24,6 +25,14 @@ const SIZES = [
   { w: 344, z: 1.16, nokey: true }, { w: 411, z: 1.16, nokey: true },
   { w: 344, z: 1.16 }, { w: 360, z: 1 }, { w: 390, z: 1 }, { w: 390, z: 1.16 }, { w: 320, z: 1 }, { w: 884, z: 1 },
 ]
+// Kacheln+Hintergrund+Schrift: Designs mit eigener Schrift auf den engsten Größen, dazu Mischungen
+// (Schwarz/Höhenlinien unterscheiden sich nur in Farben)
+const COMBOS = {
+  344: ['cartoon', 'arcade'],
+  320: ['cartoon', 'arcade', 'window'],
+  360: ['cartoon+window+round', 'light+cartoon+sport'],
+  390: ['light'],
+}
 const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness']
 const SUBS = { Training: ['Übersicht', 'Laufen', 'Rad', 'Kraft'], Fitness: ['Stand', 'Rekorde', 'Körper'] }
 const SETTINGS = ['Ich', 'Aussehen', 'Extras', 'System']
@@ -82,10 +91,8 @@ const audit = (el0) => {
 
 const b = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined })
 const report = []
-for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SIZES) for (const theme of ['dark', 'light', 'cartoon']) {
-  if (theme === 'light' && w !== 390) continue
-  // Cartoon hat eine eigene Schrift: auf den engsten Größen mitprüfen (Schwarz/Höhenlinien unterscheiden sich nur in Farben)
-  if (theme === 'cartoon' && (nokey || !(w === 344 || w === 320))) continue
+for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SIZES) for (const theme of ['dark', ...((!nokey && COMBOS[w]) || [])]) {
+  if (process.env.THEME && process.env.THEME !== theme) continue
   const p = await b.newPage({ viewport: { width: w, height: 900 }, hasTouch: true, isMobile: w < 700, deviceScaleFactor: 1 })
   const PC = { list: ['42d', '90d', '1y', 'all'].map((id, k) => ({ id, label: id, secs: [5, 60, 300, 1200, 3600], watts: [850, 330, 255, 205, 175].map((w, i) => Math.round(w * (0.8 + k * 0.07 - (i === 0 ? 0.05 : 0)))), activity_id: Array(5).fill('a1'), powerModels: [{ criticalPower: 210, wPrime: 15800, ftp: 205 }] })) }
   const PA = { list: ['90d', '1y', 'all'].map((id, k) => ({ id, label: id, distance: [1000, 5000, 10000, 21097.5], values: [250, 1400, 2950, 6600].map((t) => Math.round(t * (1.08 - k * 0.04))), activity_id: Array(4).fill('a0') })) }
@@ -95,7 +102,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
   await p.route(/open-meteo/, (r) => r.fulfill({ json: {} }))
   // Update-Blatt: erfundene neue Version mit kurzen und sehr langen Einträgen
   await p.route(/github/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { version: 'abcdef1', date: new Date().toISOString(), checksum: 'x', size: 860226, commits: [{ h: 'abcdef123456', p: [], t: ['Kurzer Punkt', 'Backup-Export mit Labor/Impfungen über Teilen-Menü, Morgen-Abruf nach Nachtdienst, Trainingsbelastungsauswertung', 'Zahlen hinter jeder Aussage'] }] } }))
-  await p.addInitScript(([z, theme, nokey]) => { localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme }, version: 1 })); localStorage.setItem('fh-tour-v1', '1'); localStorage.setItem('fh-extras', JSON.stringify({ state: { briefSeen: new Date().toLocaleDateString('sv') }, version: 2 })) }, [z, theme, nokey])
+  await p.addInitScript(([z, combo, nokey]) => { const [theme, bg = 'same', font = 'same'] = combo.split('+'); localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme, bg, font }, version: 1 })); localStorage.setItem('fh-tour-v1', '1'); localStorage.setItem('fh-extras', JSON.stringify({ state: { briefSeen: new Date().toLocaleDateString('sv') }, version: 2 })) }, [z, theme, nokey])
   console.log("▶", w, z, theme, nokey ? "ohne Key" : ""); await p.goto(URL0); await p.waitForTimeout(2000)
   const check = async (where) => {
     await p.waitForTimeout(700)
