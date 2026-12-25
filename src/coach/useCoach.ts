@@ -67,7 +67,7 @@ export function historyOf(data: IntervalsData, key: string, day: string): number
     .map((r) => r.v)
 }
 
-/** Einschätzung des Trainerschafs für einen Wert am gewählten Tag */
+/** Einschätzung des Datentrainers für einen Wert am gewählten Tag */
 export function useJudge(key: string, value: number | null | undefined): Judgement | null {
   const { data } = useIntervals()
   const day = isoDay(useUi((s) => s.date))

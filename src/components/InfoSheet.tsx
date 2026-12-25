@@ -277,7 +277,7 @@ export function InfoSheet() {
   const hs = useHealthspan(date)
   const r = useReadiness(date)
   const direct = useUi((s) => s.infoDirect)
-  // Antippen = zuerst Trainerschaf-Analyse; die Erklärung gibt es dort per Knopf
+  // Antippen = zuerst Datentrainer-Analyse; die Erklärung gibt es dort per Knopf
   useEffect(() => {
     if (info && ANALYSIS[info] && !direct) openAnalysis(ANALYSIS[info]!)
   }, [info, direct, openAnalysis])

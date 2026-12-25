@@ -12,7 +12,7 @@ import { METRICS } from './metrics'
 const TONE = { good: colors.recGreen, ok: colors.strain2, warn: colors.recYellow, bad: colors.recRed, info: colors.label } as const
 const MOOD: Record<keyof typeof TONE, LumoMood> = { good: 'cheer', ok: 'happy', warn: 'think', bad: 'tired', info: 'calm' }
 
-/** Einordnung vom Trainerschaf direkt unter einem Wert: kleiner Lumo (aktuelle Stufe), Urteil, 1–2 Sätze */
+/** Einordnung vom Datentrainer direkt unter einem Wert: kleiner Lumo (aktuelle Stufe), Urteil, 1–2 Sätze */
 export function CoachView({ j, compact }: { j: Judgement | null; compact?: boolean }) {
   if (!j) return null
   const tone = LEVEL_TONE[j.level]

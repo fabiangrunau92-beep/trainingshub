@@ -19,8 +19,8 @@ const stats = (v: (number | null)[]) => {
 }
 
 /**
- * Quer-Kachel (volle Breite): links Name, Zahl und Urteil des Trainerschafs, rechts 30-Tage-Kurve mit Normalbereich.
- * Ampelstreifen am linken Rand. Antippen öffnet die Analyse (Trainerschaf zuerst), sonst die Erklärung.
+ * Quer-Kachel (volle Breite): links Name, Zahl und Urteil des Datentrainers, rechts 30-Tage-Kurve mit Normalbereich.
+ * Ampelstreifen am linken Rand. Antippen öffnet die Analyse (Datentrainer zuerst), sonst die Erklärung.
  */
 export function RowTile({ title, value, unit, fmt, k, series, color, analysis, info, extra }: { title: string; value: number | null | undefined; unit?: string; fmt?: (v: number) => string; k?: string; series: (number | null)[]; color: string; analysis?: MetricId; info?: InfoKey; extra?: ReactNode }) {
   const openAnalysis = useUi((s) => s.openAnalysis)

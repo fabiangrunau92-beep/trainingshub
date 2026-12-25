@@ -105,7 +105,7 @@ export function Strain() {
           page="training"
           title="Training"
           items={[
-            { id: 'coach', title: 'Trainerschaf', node: <TrainingCoach /> },
+            { id: 'coach', title: 'Datentrainer', node: <TrainingCoach /> },
             { id: 'feed', title: 'Letzte Trainings', node: <TrainingFeed /> },
             { id: 'advice', title: 'Verbessern', node: <PageAdvice id="strain" /> },
             { id: 'limits', title: 'Dein Limit heute', node: <LimitCard /> },

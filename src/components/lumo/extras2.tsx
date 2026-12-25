@@ -7,12 +7,12 @@ const GOLD = '#E3B05F'
 const PINK = '#E86FA8'
 const INK = '#10131A'
 
-/** 30 weitere Accessoires für Lumo (Koordinaten im 100×100-Schaf: Kopf oben ≈ y 14–35, Gesicht 35–75, Körper bis 92) */
+/** 30 weitere Accessoires für Lumo (Koordinaten im 100×100-Kopffeld: Kopf oben ≈ y 14–35, Gesicht 35–75, Körper bis 92) */
 export const EXTRA2 = {
   crown: <g><path d="M36 22 L38 8 L45 16 L50 5 L55 16 L62 8 L64 22Z" fill={GOLD} stroke="#B88A3A" strokeWidth="1" /><circle cx="50" cy="13" r="2" fill={PINK} /><circle cx="41" cy="17" r="1.5" fill="#6BC3D3" /><circle cx="59" cy="17" r="1.5" fill="#6BC3D3" /></g>,
   nerd: <g fill="none" stroke={INK} strokeWidth="2.2"><circle cx="44" cy="53" r="6.5" /><circle cx="56" cy="53" r="6.5" /><path d="M50.5 52 h-1" /><path d="M37.5 52 l-5 -2 M62.5 52 l5 -2" /></g>,
   monocle: <g><circle cx="56" cy="53" r="6" fill="#fff" fillOpacity="0.15" stroke={GOLD} strokeWidth="1.8" /><path d="M62 55 q6 8 2 20" stroke={GOLD} strokeWidth="1" fill="none" /></g>,
-  mustache: <path d="M50 61 q-4 -3 -9 -1 q-5 2 -8 -2 q2 7 9 6 q5 -1 8 -3 q3 2 8 3 q7 1 9 -6 q-3 4 -8 2 q-5 -2 -9 1z" fill="#3A2A1E" />,
+  mustache: <path transform="translate(0 4)" d="M50 61 q-4 -3 -9 -1 q-5 2 -8 -2 q2 7 9 6 q5 -1 8 -3 q3 2 8 3 q7 1 9 -6 q-3 4 -8 2 q-5 -2 -9 1z" fill="#3A2A1E" />,
   bandana: <g><path d="M32 40 Q50 32 68 40 L68 45 Q50 37 32 45Z" fill="#D9475E" /><path d="M68 42 l9 -3 l-3 6 l5 4 l-10 -2z" fill="#D9475E" /><circle cx="42" cy="40" r="0.9" fill="#fff" /><circle cx="52" cy="38" r="0.9" fill="#fff" /><circle cx="60" cy="40" r="0.9" fill="#fff" /></g>,
   beanie: <g><path d="M32 34 Q34 12 50 12 Q66 12 68 34Z" fill="#4E9FE0" /><rect x="30" y="30" width="40" height="7" rx="3" fill="#3A7BC0" /><circle cx="50" cy="10" r="5" fill="#F6F1E7" /><path d="M40 16 v14 M50 13 v17 M60 16 v14" stroke="#3A7BC0" strokeWidth="1.2" /></g>,
   cowboy: <g><ellipse cx="50" cy="30" rx="30" ry="5" fill="#8B5E3C" /><path d="M36 30 Q36 12 50 13 Q64 12 64 30Z" fill="#9C6B45" /><path d="M37 26 h26" stroke="#5C3B22" strokeWidth="2.5" /></g>,

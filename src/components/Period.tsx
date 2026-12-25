@@ -238,7 +238,7 @@ const ADVICE_OF: Partial<Record<MetricId, HeroKey>> = { recovery: 'recovery', hr
 const TONE_C = { good: colors.recGreen, ok: colors.strain2, warn: colors.recYellow, bad: colors.recRed, info: colors.label } as const
 const MOOD_OF = { good: 'cheer', ok: 'happy', warn: 'think', bad: 'tired', info: 'calm' } as const
 
-/** Trainerschaf zuerst: Urteil, Fazit in Sätzen, Kennzahlen wie bei Strava, dann Tipps */
+/** Datentrainer zuerst: Urteil, Fazit in Sätzen, Kennzahlen wie bei Strava, dann Tipps */
 function CoachTop({ id }: { id: MetricId }) {
   const date = useUi((s) => s.date)
   const openInfoDirect = useUi((s) => s.openInfoDirect)

@@ -13,7 +13,7 @@ const avg = (l: (number | null)[]) => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
 }
 
-/** Wochenrückblick als kurze Geschichte, erzählt vom Trainerschaf */
+/** Wochenrückblick als kurze Geschichte, erzählt vom Datentrainer */
 export function WeekStory() {
   const date = useUi((s) => s.date)
   const end = isoDay(date)

@@ -365,38 +365,47 @@ function art(c: CanvasRenderingContext2D, a: Art, cx: number, cy: number, s: num
       c.fill()
       break
     case 'lumo': {
-      // Wolle: Kreise im Ring
-      c.fillStyle = '#F2F4F7'
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2
+      // Datenforscher: Gesicht, Haare, Brille (Rahmen in der Farbe des Zustands)
+      const ink = '#1b1730'
+      c.lineJoin = c.lineCap = 'round'
+      c.strokeStyle = ink
+      c.lineWidth = 3
+      c.fillStyle = '#f8d8bf'
+      for (const x of [-37, 37]) {
         c.beginPath()
-        c.arc(Math.cos(a) * 30, Math.sin(a) * 30 - 2, 16, 0, Math.PI * 2)
+        c.arc(x, 8, 6, 0, Math.PI * 2)
         c.fill()
+        c.stroke()
       }
-      c.beginPath()
-      c.arc(0, -2, 32, 0, Math.PI * 2)
+      rr(c, -36, -28, 72, 66, 30)
       c.fill()
-      // Gesicht
-      c.fillStyle = '#3A3F4B'
-      c.beginPath()
-      c.ellipse(0, 6, 20, 23, 0, 0, Math.PI * 2)
-      c.fill()
-      // Stirnband
-      c.fillStyle = color
-      c.fillRect(-24, -14, 48, 8)
-      // Augen
-      c.fillStyle = '#fff'
-      for (const x of [-8, 8]) {
+      c.stroke()
+      const hair = new Path2D('M-37 2C-42 -28 -20 -40 0 -38C24 -40 42 -24 37 2C33 -2 31 -8 30 -12C12 -10 -2 -13 -10 -20C-16 -11 -28 -11 -33 -11C-35 -7 -36 -3 -37 2z')
+      c.fillStyle = '#2d3350'
+      c.fill(hair)
+      c.stroke(hair)
+      for (const x of [-14.5, 14.5]) {
+        c.fillStyle = ink
         c.beginPath()
-        c.arc(x, 2, 4.5, 0, Math.PI * 2)
+        c.ellipse(x, 7, 5, 6.5, 0, 0, Math.PI * 2)
         c.fill()
+        c.fillStyle = '#fff'
+        c.beginPath()
+        c.arc(x + 2, 4.5, 2, 0, Math.PI * 2)
+        c.fill()
+        rr(c, x - 13, -4, 26, 22, 6)
+        c.strokeStyle = ink
+        c.lineWidth = 6
+        c.stroke()
+        c.strokeStyle = color
+        c.lineWidth = 3.5
+        c.stroke()
       }
-      c.strokeStyle = '#fff'
-      c.lineWidth = 2.5
-      c.lineCap = 'round'
+      c.strokeStyle = ink
+      c.lineWidth = 2.8
       c.beginPath()
-      if (n >= 1) c.arc(0, 13, 7, 0.15 * Math.PI, 0.85 * Math.PI)
-      else { c.moveTo(-5, 17); c.lineTo(5, 17) }
+      if (n >= 1) c.arc(0, 20, 8, 0.2 * Math.PI, 0.8 * Math.PI)
+      else { c.moveTo(-5, 28); c.lineTo(5, 28) }
       c.stroke()
       break
     }
