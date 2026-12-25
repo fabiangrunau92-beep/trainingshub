@@ -51,7 +51,7 @@ export function WeekStrip() {
             aria-label={`${format(d, 'EEEE d. MMMM', { locale: de })}${rec != null ? `, Erholung ${rec} %` : ''}`}
             className={`flex min-h-16 flex-col items-center gap-0.5 rounded-xl py-1 transition-colors disabled:opacity-30 ${sel ? 'bg-line' : 'active:bg-line/60'}`}
           >
-            <span className={`text-[11px] font-semibold uppercase ${sel ? 'text-text' : 'text-label'}`}>{format(d, 'EEEEEE', { locale: de })}</span>
+            <span className={`text-[12px] font-semibold uppercase ${sel ? 'text-text' : 'text-label'}`}>{format(d, 'EEEEEE', { locale: de })}</span>
             <span className="relative grid h-8 w-8 place-items-center">
               <svg viewBox="0 0 32 32" className="absolute inset-0 -rotate-90" aria-hidden>
                 <circle cx="16" cy="16" r="13" fill="none" stroke={colors.line} strokeWidth="3" />
@@ -73,7 +73,7 @@ export function WeekStrip() {
               </svg>
               <span className="num text-xs">{format(d, 'd')}</span>
             </span>
-            <span className="num text-[11px]" style={{ color: m && m.strain > 0 ? colors.strain : colors.label }}>
+            <span className="num text-[12px]" style={{ color: m && m.strain > 0 ? colors.strain : colors.label }}>
               {future || !m ? '' : m.strain > 0 ? m.strain.toFixed(1).replace('.', ',') : '·'}
             </span>
           </button>

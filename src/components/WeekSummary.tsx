@@ -65,10 +65,10 @@ export function WeekSummary() {
       <div className={`grid gap-2 ${stats.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`}>
         {stats.map((s) => (
           <div key={s.k}>
-            <p className="text-[11px] text-label">{s.k}</p>
+            <p className="text-[12px] text-label">{s.k}</p>
             <p className="num text-[17px] leading-tight whitespace-nowrap">{s.v}</p>
             {s.d != null && s.d !== 0 && (
-              <p className="num text-[11px] whitespace-nowrap" style={{ color: s.d > 0 ? colors.recGreen : colors.recRed }} title="im Vergleich zur letzten Woche">
+              <p className="num text-[12px] whitespace-nowrap" style={{ color: s.d > 0 ? colors.recGreen : colors.recRed }} title="im Vergleich zur letzten Woche">
                 {s.d > 0 ? '▲ ' : '▼ '}
                 {Math.abs(s.d)}
                 {s.abs ? '' : ' %'}
@@ -81,12 +81,12 @@ export function WeekSummary() {
         {r.days.map((d, i) => (
           <div key={d.d} className="flex flex-1 flex-col items-center gap-0.5">
             <div className="w-full rounded-t-sm" style={{ height: `${d.h ? Math.max(4, (d.h / maxD) * 28) : 2}px`, background: d.h ? colors.strain : 'var(--color-line)' }} />
-            <span className={`text-[10px] ${d.d === end ? 'font-bold text-text' : 'text-label'}`}>{WD[i]}</span>
+            <span className={`text-[12px] ${d.d === end ? 'font-bold text-text' : 'text-label'}`}>{WD[i]}</span>
           </div>
         ))}
       </div>
       <div className="mt-3 border-t border-line pt-2">
-        <div className="flex items-baseline justify-between text-[11px] text-label">
+        <div className="flex items-baseline justify-between text-[12px] text-label">
           <span>12 Wochen · Zeit</span>
           <span>
             Ø 4 Wochen: <span className="num text-text">{hm(a4('h') * 3600)} h</span>

@@ -69,7 +69,7 @@ export function PlaceSearch() {
         }}
         className="flex min-h-10 items-center gap-1.5 rounded-md border border-line px-3 text-sm"
       >
-        <LocateFixed size={15} /> Aktuellen Standort nutzen <span className="text-[11px] text-label">(auf ~1 km gerundet)</span>
+        <LocateFixed size={15} /> Aktuellen Standort nutzen <span className="text-[12px] text-label">(auf ~1 km gerundet)</span>
       </button>
       {busy && <p className="text-xs text-label">Suche …</p>}
       {res && !busy && (
@@ -97,7 +97,7 @@ export function BodyPicker() {
   return (
     <div className="px-3.5 pt-3">
       <p className="text-[13px] font-medium">Lumos Figur</p>
-      <p className="mb-2 text-[11.5px] text-label">Wird mit deinem Rang sportlicher und bei weniger Training oder mehr Gewicht wieder runder. Jetzt: {BODY_NAMES[now]}.</p>
+      <p className="mb-2 text-[12px] text-label">Wird mit deinem Rang sportlicher und bei weniger Training oder mehr Gewicht wieder runder. Jetzt: {BODY_NAMES[now]}.</p>
       <div className="flex gap-2 overflow-x-auto pb-1" data-noswipe>
         {[null, ...BODY_NAMES.map((_, i) => i)].map((i) => {
           const open = i == null || i <= stage
@@ -105,9 +105,9 @@ export function BodyPicker() {
           return (
             <button key={i ?? 'auto'} type="button" disabled={!open} onClick={() => (tick(), setPick(i))} className={`relative flex w-[96px] shrink-0 flex-col items-center rounded-md border p-1.5 ${on ? 'border-text bg-line' : 'border-line'} ${open ? '' : 'opacity-45'}`} aria-pressed={on}>
               <LumoFace size={52} stage={i ?? now} pose={(i ?? now) >= 5 ? PROUD : STILL} />
-              <span className="mt-0.5 w-full text-center text-[11px] leading-tight">{i == null ? 'Automatisch' : BODY_NAMES[i]}</span>
+              <span className="mt-0.5 w-full text-center text-[12px] leading-tight">{i == null ? 'Automatisch' : BODY_NAMES[i]}</span>
               {!open && (
-                <span className="absolute top-1 right-1 flex items-center gap-0.5 text-[10px] text-label">
+                <span className="absolute top-1 right-1 flex items-center gap-0.5 text-[12px] text-label">
                   <Lock size={10} /> {i + 1}
                 </span>
               )}
@@ -129,7 +129,7 @@ export function Wardrobe() {
   const items: (Extra | null)[] = [null, ...[...WARDROBE].sort((a, b) => EXTRA_TIER[a] - EXTRA_TIER[b])]
   return (
     <div className="px-3.5 py-3">
-      <p className="mb-2 text-[11.5px] text-label">Neue Teile mit jeder höheren Stufe in einem Bereich. Deine beste Stufe: {top + 1} von 12.</p>
+      <p className="mb-2 text-[12px] text-label">Neue Teile mit jeder höheren Stufe in einem Bereich. Deine beste Stufe: {top + 1} von 12.</p>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2">
         {items.map((e) => {
           const need = e ? EXTRA_TIER[e] : 0
@@ -145,9 +145,9 @@ export function Wardrobe() {
               aria-pressed={on}
             >
               <LumoFace size={48} outfit="headband" extra={e ?? 'none'} pose={CARRY} />
-              <span className="mt-0.5 w-full text-center text-[11px] leading-tight break-words hyphens-auto">{EXTRA_LABEL[e ?? 'none']}</span>
+              <span className="mt-0.5 w-full text-center text-[12px] leading-tight break-words hyphens-auto">{EXTRA_LABEL[e ?? 'none']}</span>
               {!open && (
-                <span className="absolute top-1 right-1 flex items-center gap-0.5 text-[10px] text-label">
+                <span className="absolute top-1 right-1 flex items-center gap-0.5 text-[12px] text-label">
                   <Lock size={10} /> {need + 1}
                 </span>
               )}

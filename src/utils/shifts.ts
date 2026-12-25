@@ -107,3 +107,23 @@ export function afterNightStats(shifts: Shift[], rec: (day: string) => number | 
   }
   return { n: vals.length, avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null }
 }
+
+/** Aufstehzeit (Minute des Tages) an `day`: nach Nachtdienst Ende des Tagschlafs, sonst Dienst oder übliche Zeit */
+export function wakeOn(shifts: Shift[], day: string, usualWakeMin: number, needH: number): number {
+  const night = nightEndingOn(shifts, day)
+  if (night) return nightPlan(night, needH).wakeMin
+  const s = shiftOn(shifts, day)
+  return (s && wakeForShift(s, usualWakeMin)) ?? usualWakeMin
+}
+
+/** Minute des nächsten Morgen-Abrufs: 45 min nach dem Aufstehen, heute oder (wenn vorbei) morgen */
+export function nextFetchMin(shifts: Shift[], now: Date, usualWakeMin: number, needH: number): number {
+  const at = (offset: number) => {
+    const d = new Date(now)
+    d.setDate(d.getDate() + offset)
+    return Math.min(23 * 60, wakeOn(shifts, localDay(d.getTime()), usualWakeMin, needH) + 45)
+  }
+  const today = at(0)
+  // der native Planer nimmt „heute“ nur, wenn die Zeit mehr als eine Minute entfernt ist
+  return today > now.getHours() * 60 + now.getMinutes() + 1 ? today : at(1)
+}

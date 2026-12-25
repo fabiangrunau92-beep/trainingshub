@@ -9,6 +9,8 @@ import { useNotify } from '../../store/notifyStore'
 import { useSettings } from '../../store/settingsStore'
 import { CHALLENGES, evalChallenge } from '../../utils/challenges'
 import { bedtime, toClock, toMin, usualWake } from '../../utils/sleepPlan'
+import { localDay, nextFetchMin, wakeOn } from '../../utils/shifts'
+import { useShifts } from '../../store/shiftStore'
 import { dayLimits, fmtLimit } from '../../utils/limits'
 import { useAutoRest } from './hooks'
 
@@ -34,6 +36,7 @@ export function NotifyScheduler() {
   const sleepGoal = useSettings((s) => s.manual.sleepGoalH) ?? 8
   const { challenges, goals, phase } = useExtras()
   const { data } = useIntervals()
+  const shifts = useShifts((s) => s.shifts)
   const [now] = useMemo(() => [new Date()], [])
   const rows = useDaily(now, 45)
   const auto = useAutoRest(now)
@@ -70,7 +73,7 @@ export function NotifyScheduler() {
     if (n.kinds.limit && data && !sick && phase?.kind !== 'rest') {
       const d = at(now, 1, 0)
       const lim = dayLimits(data.activities, isoDay(d), { pause: null })
-      const usual = wake[d.getDay()] ? toMin(wake[d.getDay()]) : 480
+      const usual = wakeOn(shifts, localDay(d.getTime()), wake[d.getDay()] ? toMin(wake[d.getDay()]) : 480, sleepGoal)
       if (lim.length) out.push({ id: 600, at: at(now, 1, usual + 30), title: 'Dein Limit heute', body: `${lim.map((l) => `${l.sport === 'run' ? 'Laufen' : 'Rad'} ${l.max > 0 ? `höchstens ${fmtLimit(l.max, l.unit)}` : 'heute Pause'}`).join(', ')}. Bei schlechter Erholung weniger.`, channel: CH.train, url: 'fitnesshub://tab/training' })
     }
     // lange Pause
@@ -100,12 +103,13 @@ export function NotifyScheduler() {
       void replaceAll(plan, n.exact).catch(() => {})
       // Hintergrund: Morgen-Hinweis mit echten Werten, falls die App nicht geöffnet wird
       const morning = n.on && n.kinds.morning
+      const fetchMin = nextFetchMin(shifts, new Date(), usualWake(wake), sleepGoal)
       // Abruf läuft immer (Daten für den nächsten Start), Hinweise nur wenn gewünscht
       void configureBackground(!!key, key, athlete, !morning ? [] : [
-        { id: 'morning', nid: 150, path: 'wellness/today', need: ['sleepSecs'], fromHour: 5, toHour: 13, once: 'day', channel: CH.morning, title: 'Guten Morgen', body: 'Schlaf {sleepSecs:hm} h · HRV {hrv} ms · Ruhepuls {restingHR} – tippe für deinen Morgen-Check.', url: 'fitnesshub://open/morning' },
-      ], usualWake(wake) + 45)
+        { id: 'morning', nid: 150, path: 'wellness/today', need: ['sleepSecs'], fromHour: 5, toHour: Math.min(23, Math.max(13, Math.floor(fetchMin / 60) + 3)), once: 'day', channel: CH.morning, title: 'Guten Morgen', body: 'Schlaf {sleepSecs:hm} h · HRV {hrv} ms · Ruhepuls {restingHR} – tippe für deinen Morgen-Check.', url: 'fitnesshub://open/morning' },
+      ], fetchMin)
     }, 1500)
     return () => clearTimeout(id)
-  }, [plan, n.exact, n.on, n.kinds.morning, key, athlete, wake])
+  }, [plan, n.exact, n.on, n.kinds.morning, key, athlete, wake, shifts, sleepGoal])
   return null
 }

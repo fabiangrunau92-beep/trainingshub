@@ -239,7 +239,7 @@ function Week() {
         {items.map(([k, v, c]) => (
           <div key={k}>
             <p className="num text-base" style={{ color: c }}>{v}</p>
-            <p className="text-[11px] leading-tight text-label">{k}</p>
+            <p className="text-[12px] leading-tight text-label">{k}</p>
           </div>
         ))}
       </div>
@@ -343,11 +343,11 @@ function StrainChart() {
               <motion.div className="w-3/5 rounded-t" style={{ background: colors.strain }} initial={{ height: 0 }} animate={{ height: `${(d.strain / max) * 100}%` }} transition={{ delay: i * 0.05 }} />
               {d.recovery != null && <span className="absolute h-2 w-2 rounded-full" style={{ bottom: `${d.recovery * 0.8}%`, background: recoveryColor(d.recovery) }} />}
             </div>
-            <span className="text-[10px] text-label">{d.date.slice(8, 10)}.</span>
+            <span className="text-[12px] text-label">{d.date.slice(8, 10)}.</span>
           </div>
         ))}
       </div>
-      <p className="mt-1 text-[11px] text-label">Balken = Tageslast · Punkt = Erholung</p>
+      <p className="mt-1 text-[12px] text-label">Balken = Tageslast · Punkt = Erholung</p>
     </Card>
   )
 }
@@ -469,7 +469,7 @@ function PeakTile() {
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full" style={{ width: `${Math.min(100, (now / peak.v) * 100)}%`, background: '#E3B05F' }} />
       </div>
-      <p className="mt-0.5 text-[11px] text-label">jetzt {Math.round((now / peak.v) * 100)} % · {peak.date.slice(8, 10)}.{peak.date.slice(5, 7)}.{peak.date.slice(2, 4)}</p>
+      <p className="mt-0.5 text-[12px] text-label">jetzt {Math.round((now / peak.v) * 100)} % · {peak.date.slice(8, 10)}.{peak.date.slice(5, 7)}.{peak.date.slice(2, 4)}</p>
     </div>
   )
 }

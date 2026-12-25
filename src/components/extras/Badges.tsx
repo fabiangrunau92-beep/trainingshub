@@ -20,7 +20,7 @@ const TONE: Record<Tone, string> = { good: colors.recGreen, warn: colors.recYell
 export function Chip({ t, tone }: B) {
   const c = TONE[tone]
   return (
-    <span className="inline-flex h-6 items-center rounded-[4px] px-2 text-[11.5px] leading-none font-semibold whitespace-nowrap" style={{ background: c + '26', color: c, boxShadow: `inset 0 0 0 1px ${c}40` }}>
+    <span className="inline-flex h-6 items-center rounded-[4px] px-2 text-[12px] leading-none font-semibold whitespace-nowrap" style={{ background: c + '26', color: c, boxShadow: `inset 0 0 0 1px ${c}40` }}>
       {t}
     </span>
   )

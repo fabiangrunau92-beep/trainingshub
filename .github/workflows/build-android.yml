@@ -100,8 +100,37 @@ jobs:
           gh release delete "$TAG" --cleanup-tag -y || true
           gh release create "$TAG" smoke/*.png smoke/console.txt smoke/ende.txt --target "$GITHUB_SHA" --prerelease --title "Starttest ${GITHUB_SHA::7}" --notes "Emulator-Starttest" || true
 
+  # Darstellungsprüfung: alle Seiten in 8 Größen/Schriftstufen; Überlappung oder abgeschnittener Text → kein Release
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      # nutzt das vorinstallierte Chrome des Runners
+      - run: npm i --no-save --no-package-lock playwright@1
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      - name: Darstellung prüfen
+        env:
+          CHROME: /usr/bin/google-chrome
+          ONLY: ${{ matrix.size }}
+          TZ: Europe/Berlin
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -sf -o /dev/null http://localhost:4173/
+          node scripts/layout-check.mjs
+
   release:
-    needs: [apk, smoke]
+    needs: [apk, smoke, layout]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

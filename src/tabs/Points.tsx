@@ -46,17 +46,17 @@ export function Points() {
             <div className="rounded-xl border border-line p-2 text-center">
               <Flame size={16} className="mx-auto" style={{ color: '#E3B05F' }} aria-hidden />
               <p className="num text-lg">{p.dayStreak}</p>
-              <p className="text-[11px] text-label">Tage in Folge</p>
+              <p className="text-[12px] text-label">Tage in Folge</p>
             </div>
             <div className="rounded-xl border border-line p-2 text-center">
               <Flame size={16} className="mx-auto" style={{ color: '#E86FA8' }} aria-hidden />
               <p className="num text-lg">{p.weekStreak}</p>
-              <p className="text-[11px] text-label">Wochen ≥ 3 Einheiten</p>
+              <p className="text-[12px] text-label">Wochen ≥ 3 Einheiten</p>
             </div>
             <div className="rounded-xl border border-line p-2 text-center">
               <Trophy size={16} className="mx-auto" style={{ color: '#E3B05F' }} aria-hidden />
               <p className="num text-lg">{de1(p.best)}</p>
-              <p className="text-[11px] text-label">Höchste Form · {p.bestDate.slice(5, 7)}/{p.bestDate.slice(2, 4)}</p>
+              <p className="text-[12px] text-label">Höchste Form · {p.bestDate.slice(5, 7)}/{p.bestDate.slice(2, 4)}</p>
             </div>
           </div>
           ) },
@@ -83,7 +83,7 @@ export function Points() {
                 )
               })}
             </ul>
-            <p className="mt-2 text-[11px] text-label">Letzte 7 Tage · Intervals</p>
+            <p className="mt-2 text-[12px] text-label">Letzte 7 Tage · Intervals</p>
           </Card>
           ) },
           p && { id: 'path', title: 'Fitnessverlauf', node: (
@@ -92,7 +92,7 @@ export function Points() {
               {p.path.map((x) => (
                 <div key={x.date} className="flex flex-1 flex-col items-center gap-1">
                   <div className="w-full rounded-t" style={{ height: `${Math.max(4, (x.ctl / maxPath) * 72)}px`, background: c, opacity: 0.35 + 0.65 * (x.ctl / maxPath) }} />
-                  <span className="text-[9px] text-label">{p.path.length > 14 ? (x.date.slice(5, 7) === '01' ? `'${x.date.slice(2, 4)}` : '') : x.date.slice(5, 7)}</span>
+                  <span className="text-[12px] text-label">{p.path.length > 14 ? (x.date.slice(5, 7) === '01' ? `'${x.date.slice(2, 4)}` : '') : x.date.slice(5, 7)}</span>
                 </div>
               ))}
             </div>

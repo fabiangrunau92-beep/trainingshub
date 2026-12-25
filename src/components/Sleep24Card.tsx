@@ -29,7 +29,7 @@ export function Sleep24Card() {
         <span>Gesamt</span>
         <span className="num">{hm((s.min + s.napMin) * 60)} h</span>
       </div>
-      <p className="mt-2 text-[11px] leading-snug text-label">Aus Health Connect. Nickerchen helfen nach Nacht- und Frühdiensten. Das Schlafkonto rechnet weiter mit dem Schlaf aus Intervals.</p>
+      <p className="mt-2 text-[12px] leading-snug text-label">Aus Health Connect. Nickerchen helfen nach Nacht- und Frühdiensten. Das Schlafkonto rechnet weiter mit dem Schlaf aus Intervals.</p>
     </Card>
   )
 }

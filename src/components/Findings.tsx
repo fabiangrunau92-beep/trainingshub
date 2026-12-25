@@ -24,7 +24,7 @@ export function MoreView({ m }: { m: More }) {
       {m.hist && (
         <div>
           <Sparkline values={m.hist} color={colors.strain} height={44} />
-          <p className="mt-0.5 text-[11.5px] text-label">Von früher (links) bis jetzt (rechts)</p>
+          <p className="mt-0.5 text-[12px] text-label">Von früher (links) bis jetzt (rechts)</p>
         </div>
       )}
       {m.note && <p className="text-[12.5px] text-label">{glue(m.note)}</p>}

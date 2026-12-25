@@ -26,22 +26,22 @@ export function EffectCard() {
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2 text-center">
         <div className="rounded-md bg-line/50 px-1 py-1.5">
-          <p className="text-[11px] text-label">Belastung</p>
+          <p className="text-[12px] text-label">Belastung</p>
           <p className="num text-xl">{r.ctlChange == null ? '–' : `${r.ctlChange >= 0 ? '+' : '−'}${Math.abs(Math.round(r.ctlChange))}`}</p>
-          <p className="text-[10.5px] text-label">Fitnesspunkte</p>
+          <p className="text-[12px] text-label">Fitnesspunkte</p>
         </div>
         {r.rows.map((x) => (
           <div key={x.group} className="rounded-md bg-line/50 px-1 py-1.5">
-            <p className="text-[11px] text-label">{GROUP_LABEL[x.group]}</p>
+            <p className="text-[12px] text-label">{GROUP_LABEL[x.group]}</p>
             <p className="num text-xl" style={{ color: x.effChange >= 0.02 ? colors.recGreen : x.effChange <= -0.02 ? '#E86FA8' : undefined }}>{pc(x.effChange)}</p>
-            <p className="text-[10.5px] text-label">bei gleichem Puls</p>
+            <p className="text-[12px] text-label">bei gleichem Puls</p>
           </div>
         ))}
       </div>
       <p className="mt-2.5 border-l-2 pl-2.5 text-[13px] leading-snug" style={{ borderColor: r.verdict ? TONE[r.verdict] : colors.label }}>
         {r.verdict ? VERDICT_TEXT[r.verdict] : `Für einen fairen Vergleich brauche ich je mindestens 3 Einheiten ab 20 Minuten in den letzten ${weeks} Wochen und den ${weeks} Wochen davor.`}
       </p>
-      <p className="mt-1.5 text-[11px] leading-snug text-label">
+      <p className="mt-1.5 text-[12px] leading-snug text-label">
         Verglichen werden die letzten {weeks} Wochen mit den {weeks} davor. Rad: Watt je Herzschlag aus Intervals, Laufen: Meter je Herzschlag. Einheiten mit Brustgurt-Aussetzern zählen nicht.
       </p>
     </Card>

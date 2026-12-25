@@ -52,7 +52,7 @@ export function RunAnalysis() {
             <p className="text-xs text-label">
               VDOT <span className="num text-lg text-text">{f1(r.best.v)}</span>
             </p>
-            <p className="text-[11px] text-label">
+            <p className="text-[12px] text-label">
               aus {f1((r.best.act.distanceM ?? 0) / 1000)} km in {clockS(r.best.act.durationSec ?? 0)} · {dm(r.best.act.date)}
             </p>
           </div>
@@ -74,7 +74,7 @@ export function RunAnalysis() {
               {r.longest < 25 && ` Längster Lauf zuletzt ${f1(r.longest)} km – für den Marathon zählt vor allem der lange Lauf.`}
             </p>
           )}
-          <p className="mt-1 text-[11px] text-label">Daniels/Gilbert-Äquivalenz · Quelle: Intervals</p>
+          <p className="mt-1 text-[12px] text-label">Daniels/Gilbert-Äquivalenz · Quelle: Intervals</p>
         </Card>
       )}
       {avgSpm != null && avgM != null && (
@@ -82,20 +82,20 @@ export function RunAnalysis() {
           <div className="grid grid-cols-3 gap-2 text-center">
             <div>
               <p className="num text-xl">{Math.round(avgSpm)}</p>
-              <p className="text-[11px] text-label">Schritte/min</p>
+              <p className="text-[12px] text-label">Schritte/min</p>
             </div>
             <div>
               <p className="num text-xl">{f2(avgM)}</p>
-              <p className="text-[11px] text-label">m Schrittlänge</p>
+              <p className="text-[12px] text-label">m Schrittlänge</p>
             </div>
             <div>
               <p className="num text-xl">{paceS(last8.reduce((s, x) => s + x.pace, 0) / last8.length)}</p>
-              <p className="text-[11px] text-label">Ø Pace /km</p>
+              <p className="text-[12px] text-label">Ø Pace /km</p>
             </div>
           </div>
           <div className="mt-2">
             <Sparkline values={r.strides.map((x) => x.m)} color={colors.strain} height={32} />
-            <p className="text-[11px] text-label">Schrittlänge der letzten {r.strides.length} Läufe</p>
+            <p className="text-[12px] text-label">Schrittlänge der letzten {r.strides.length} Läufe</p>
           </div>
           <p className="mt-2 text-xs leading-snug text-label">
             {avgSpm < 160
@@ -144,9 +144,9 @@ export function RideAnalysis() {
           ['W/kg', f2(ftp / kg), ''],
         ].map(([l, v, u]) => (
           <div key={l} className="rounded-md bg-line/50 py-1.5">
-            <p className="text-[11px] text-label">{l}</p>
+            <p className="text-[12px] text-label">{l}</p>
             <p className="num text-lg leading-tight">
-              {v} <span className="text-[11px] text-label">{u}</span>
+              {v} <span className="text-[12px] text-label">{u}</span>
             </p>
           </div>
         ))}
@@ -164,13 +164,13 @@ export function RideAnalysis() {
                 </svg>
               </div>
               <p className="num mt-1 text-xl leading-none">{clockS(r.sec)}</p>
-              <p className="mt-1 text-[11px] text-label">
+              <p className="mt-1 text-[12px] text-label">
                 <span className="num text-text">{f1(r.kmh)}</span> km/h · <span className="num text-text">{Math.round(r.watts)}</span> W
               </p>
               <div className="mt-1.5 h-1 rounded-sm bg-line" title={`${pct} % der eFTP`}>
                 <div className="h-full rounded-sm" style={{ width: `${Math.min(100, pct)}%`, background: colors.strain }} />
               </div>
-              <p className="mt-0.5 text-[10.5px] text-label">{pct} % eFTP</p>
+              <p className="mt-0.5 text-[12px] text-label">{pct} % eFTP</p>
             </div>
           )
         })}
@@ -181,7 +181,7 @@ export function RideAnalysis() {
           −1 kg Körpergewicht: <b className="num">{Math.round(base.sec - lighter.sec)} s</b> schneller · +10 W FTP: <b className="num">{Math.round(base.sec - stronger.sec)} s</b> schneller
         </p>
       </div>
-      <p className="mt-2 text-[11px] leading-snug text-label">
+      <p className="mt-2 text-[12px] leading-snug text-label">
         Radgewicht {f1(bike)} kg (Einstellungen → Profil). Energiebilanz aus Roll-, Luftwiderstand und Höhe; Leistung je Dauer 0,95 − 0,13·ln(h) × eFTP; ohne Wind und Pausen.
       </p>
     </Card>

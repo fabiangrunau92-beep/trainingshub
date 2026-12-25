@@ -40,17 +40,17 @@ export function RowTile({ title, value, unit, fmt, k, series, color, analysis, i
           {value != null && unit && <span className="text-xs text-label">{unit}</span>}
         </p>
         {j ? (
-          <span className="self-start truncate rounded-sm px-1.5 py-px text-[11.5px] font-bold" style={{ background: `color-mix(in srgb, ${tone} 22%, transparent)`, color: tone }}>
+          <span className="self-start truncate rounded-sm px-1.5 py-px text-[12px] font-bold" style={{ background: `color-mix(in srgb, ${tone} 22%, transparent)`, color: tone }}>
             {j.chip}
           </span>
         ) : (
-          extra ?? <span className="text-[11.5px] text-label">&nbsp;</span>
+          extra ?? <span className="text-[12px] text-label">&nbsp;</span>
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-end">
-        {j && extra && <div className="mb-1 truncate text-right text-[11px] text-label">{extra}</div>}
+        {j && extra && <div className="mb-1 truncate text-right text-[12px] text-label">{extra}</div>}
         <Sparkline values={series} color={color} height={50} band={st?.band} />
-        <p className="mt-1 truncate text-right text-[10.5px] text-label">30 Tage{st ? ` · Ø ${fm(st.m)}` : ''}</p>
+        <p className="mt-1 truncate text-right text-[12px] text-label">30 Tage{st ? ` · Ø ${fm(st.m)}` : ''}</p>
       </div>
     </button>
   )

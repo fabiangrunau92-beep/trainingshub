@@ -105,7 +105,7 @@ export function RestDayView({ why, show }: { why: string; show: () => void }) {
           <JesusWalk size={140} />
         </div>
         <p className="mt-3 text-[14px] leading-snug text-text/90">
-          {evening ? 'Lass den Tag los.' : 'Nimm dir heute Zeit.'} <span className="font-serif italic">{thought.t}</span> <span className="text-[11px] text-label">(frei nach {thought.ref})</span>
+          {evening ? 'Lass den Tag los.' : 'Nimm dir heute Zeit.'} <span className="font-serif italic">{thought.t}</span> <span className="text-[12px] text-label">(frei nach {thought.ref})</span>
         </p>
       </div>
       <div className="card flex items-start gap-3 p-4">

@@ -41,11 +41,11 @@ function Form({ s }: { s: DomainStanding }) {
   return (
     <div className="flex items-center gap-1">
       {last.map((m) => (
-        <span key={m.week} className="grid h-5 w-5 place-items-center rounded text-[10px] font-bold text-bg" style={{ background: m.result === 'S' ? colors.recGreen : m.result === 'U' ? '#9AA2AE' : PINK }} title={`Woche bis ${m.week}`}>
+        <span key={m.week} className="grid h-5 w-5 place-items-center rounded text-[12px] font-bold text-bg" style={{ background: m.result === 'S' ? colors.recGreen : m.result === 'U' ? '#9AA2AE' : PINK }} title={`Woche bis ${m.week}`}>
           {m.result === 'S' ? '▲' : m.result === 'U' ? '●' : '▼'}
         </span>
       ))}
-      <span className="ml-1 text-[11px] whitespace-nowrap text-label">{s.points} Pkt.</span>
+      <span className="ml-1 text-[12px] whitespace-nowrap text-label">{s.points} Pkt.</span>
     </div>
   )
 }
@@ -90,7 +90,7 @@ export function LeagueCard({ d, big = false, figure }: { d: Domain; big?: boolea
             {figure ?? <TierBadge tier={n.league} size={big ? 68 : 52} />}
           </motion.div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold tracking-[0.14em] uppercase" style={{ color: c }}>
+            <p className="text-[12px] font-bold tracking-[0.14em] uppercase" style={{ color: c }}>
               {figure ? '' : `${DOMAIN_LABEL[d]} · `}Stufe {n.league + 1}/{TIERS}
             </p>
             <p className={`${big ? 'text-lg' : 'truncate text-[15px]'} leading-tight font-extrabold`}>{n.name}</p>
@@ -102,7 +102,7 @@ export function LeagueCard({ d, big = false, figure }: { d: Domain; big?: boolea
                 </span>
               )}
               {n.zone !== 'mid' && (
-                <span className="rounded-sm px-1.5 py-px text-[10px] font-semibold" style={{ background: (n.zone === 'up' ? colors.recGreen : PINK) + '33', color: n.zone === 'up' ? colors.recGreen : PINK }}>
+                <span className="rounded-sm px-1.5 py-px text-[12px] font-semibold" style={{ background: (n.zone === 'up' ? colors.recGreen : PINK) + '33', color: n.zone === 'up' ? colors.recGreen : PINK }}>
                   {n.zone === 'up' ? 'Nächste Stufe nah' : 'Stufe wackelt'}
                 </span>
               )}
@@ -114,7 +114,7 @@ export function LeagueCard({ d, big = false, figure }: { d: Domain; big?: boolea
           <TierBar v={n.inLeague} color={c} />
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <Form s={s} />
-            <span className="num ml-auto text-right text-[11px] text-label">{n.league < TIERS - 1 ? `noch ${f1(toNext)} bis ${names[n.league + 1]}` : 'höchste Stufe'}</span>
+            <span className="num ml-auto text-right text-[12px] text-label">{n.league < TIERS - 1 ? `noch ${f1(toNext)} bis ${names[n.league + 1]}` : 'höchste Stufe'}</span>
           </div>
         </div>
       </button>
@@ -153,7 +153,7 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
         </p>
         <div className="mt-3 w-full">
           <TierBar v={n.inLeague} color={c} h={10} />
-          <div className="mt-1 flex justify-between text-[11px] text-label">
+          <div className="mt-1 flex justify-between text-[12px] text-label">
             <span>{names[n.league]}</span>
             <span>{n.league < TIERS - 1 ? names[n.league + 1] : '★'}</span>
           </div>
@@ -200,7 +200,7 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
                   <div key={i} className="h-1.5 flex-1 rounded-[1px]" style={{ background: i < Math.round(Math.max(0, Math.min(1, p.v)) * 10) ? c : 'var(--color-line)' }} />
                 ))}
               </div>
-              <span className="col-span-2 text-[11px] text-label">Gewicht {Math.round(p.w * 100)} %</span>
+              <span className="col-span-2 text-[12px] text-label">Gewicht {Math.round(p.w * 100)} %</span>
             </li>
           ))}
         </ul>
@@ -228,12 +228,12 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
               <li key={nm} className={`flex items-center gap-2 rounded-md px-2 py-1 text-xs ${i === n.league ? 'font-bold' : i > n.league ? 'text-label' : ''}`} style={i === n.league ? { background: c + '26' } : undefined}>
                 <TierBadge tier={i} size={22} dim={i > n.league} />
                 <span className="flex-1 truncate">{nm}</span>
-                <span className="num text-[11px] text-label">ab {Math.round(tierMin(i))}</span>
-                {i < n.league && <span className="text-[11px] text-rec-green">✓</span>}
+                <span className="num text-[12px] text-label">ab {Math.round(tierMin(i))}</span>
+                {i < n.league && <span className="text-[12px] text-rec-green">✓</span>}
               </li>
             ))}
         </ol>
-        <p className="mt-2 text-[11px] text-label">Wertung aus 28 Tagen · Wochenform: ▲ besser (≥ +1), ● gleich, ▼ schlechter (≤ −1)</p>
+        <p className="mt-2 text-[12px] text-label">Wertung aus 28 Tagen · Wochenform: ▲ besser (≥ +1), ● gleich, ▼ schlechter (≤ −1)</p>
       </div>
     </div>
   )
@@ -262,11 +262,11 @@ export function LeagueTable() {
               <button type="button" onClick={() => (tick(), setOpen(d))} className="flex min-h-11 w-full items-center gap-2 rounded-md px-1 text-left active:bg-line/60">
               <TierBadge tier={s.now.league} size={26} />
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] text-label">{DOMAIN_LABEL[d]}</p>
+                <p className="text-[12px] text-label">{DOMAIN_LABEL[d]}</p>
                 <p className="truncate text-xs font-semibold">{s.now.name}</p>
               </div>
               <span className="num text-xs">{Math.round(s.now.score)}</span>
-              <span className="w-8 text-right text-[11px]" style={{ color: delta > 0.1 ? colors.recGreen : delta < -0.1 ? PINK : undefined }}>
+              <span className="w-8 text-right text-[12px]" style={{ color: delta > 0.1 ? colors.recGreen : delta < -0.1 ? PINK : undefined }}>
                 {delta > 0.1 ? '▲' : delta < -0.1 ? '▼' : '•'}
               </span>
               </button>
@@ -295,7 +295,7 @@ export function SeasonTable() {
       <p className="mt-0.5 mb-2 text-[12px] leading-snug text-label">Jede Woche mit der davor verglichen: ▲ besser · ● gleich · ▼ schlechter</p>
       <table className="w-full text-xs">
         <thead>
-          <tr className="text-[11px] text-label">
+          <tr className="text-[12px] text-label">
             <th className="w-5 text-left font-normal">#</th>
             <th className="text-left font-normal">Bereich</th>
             <th className="w-6 font-normal" title="besser">▲</th>

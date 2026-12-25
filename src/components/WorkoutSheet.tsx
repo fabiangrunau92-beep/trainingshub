@@ -104,7 +104,7 @@ function Body({ a }: { a: Activity }) {
       <dl className="mb-3 grid grid-cols-3 gap-1.5">
         {key.map(([k, v]) => (
           <div key={k} className="rounded-lg border border-line px-2 py-1.5">
-            <dt className="text-[11px] leading-tight text-label">{k}</dt>
+            <dt className="text-[12px] leading-tight text-label">{k}</dt>
             <dd className="num text-sm whitespace-nowrap">{v}</dd>
           </div>
         ))}
@@ -272,7 +272,7 @@ function Parts({ s, ride, foot, noHr }: { s: StreamInfo; ride: boolean; foot: bo
   return (
       <table className="w-full table-fixed text-[13px]">
         <thead>
-          <tr className="text-left text-[11px] text-label">
+          <tr className="text-left text-[12px] text-label">
             <th className="w-[17%] pb-1 font-normal">km</th>
             <th className="pb-1 font-normal">{useW ? 'Leistung' : 'Tempo'}</th>
             {hr && <th className="w-[17%] pb-1 text-right font-normal">Puls</th>}
@@ -403,7 +403,7 @@ function ValueRow({ v, open, onToggle }: { v: ActValue; open: boolean; onToggle:
           {v.hist && (
             <div>
               <Sparkline values={v.hist} color={colors.strain} height={48} />
-              <p className="mt-1 text-[11.5px] text-label">Letzte {v.hist.length} Einheiten, rechts diese</p>
+              <p className="mt-1 text-[12px] text-label">Letzte {v.hist.length} Einheiten, rechts diese</p>
             </div>
           )}
         </div>

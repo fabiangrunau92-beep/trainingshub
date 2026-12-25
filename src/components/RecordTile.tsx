@@ -7,21 +7,21 @@ export function Tile({ k, v, unit, date, sub, color, now }: { k: string; v: stri
   return (
     <li className="relative overflow-hidden rounded-md border border-line bg-bg/30 p-2.5">
       <span className="absolute inset-x-0 top-0 h-0.5" style={{ background: color }} />
-      <p className="text-[11.5px] leading-tight text-label">{k}</p>
+      <p className="text-[12px] leading-tight text-label">{k}</p>
       <p className="num mt-0.5 text-xl leading-tight">
         {v}
         {unit && <span className="ml-1 text-xs text-label">{unit}</span>}
       </p>
-      {sub && <p className="num text-[11px]" style={{ color }}>{sub}</p>}
+      {sub && <p className="num text-[12px]" style={{ color }}>{sub}</p>}
       {now != null && (
         <div className="mt-1.5">
           <div className="h-1 rounded-sm bg-line">
             <div className="h-full rounded-sm" style={{ width: `${Math.min(100, now)}%`, background: color }} />
           </div>
-          <p className="mt-0.5 text-[10.5px] text-label">jetzt {now} %</p>
+          <p className="mt-0.5 text-[12px] text-label">jetzt {now} %</p>
         </div>
       )}
-      {date && <p className="mt-1 text-[10.5px] text-label">{dmy(date)}</p>}
+      {date && <p className="mt-1 text-[12px] text-label">{dmy(date)}</p>}
     </li>
   )
 }

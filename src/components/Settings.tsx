@@ -16,6 +16,7 @@ import { BodyPicker, PlaceSearch, Wardrobe } from './extras/ExtrasSettings'
 import { HealthConnectRow, LockRow, NotifySettings, ShiftRow } from './extras/NativeSettings'
 import { WakeSettings } from './SleepPlan'
 import { openUi } from '../native/bus'
+import { isNative } from '../native/native'
 import { useBackup } from '../store/securityStore'
 import { useUi } from '../store/uiStore'
 import { colors, easeOutExpo } from '../theme/tokens'
@@ -73,7 +74,7 @@ function Row({ label, hint, children, onClick }: { label: string; hint?: string;
     <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`flex min-h-12 w-full flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2 text-left ${onClick ? 'active:bg-line/60' : ''}`}>
       <span className="min-w-[7.5rem] flex-1">
         <span className="block text-[13px] font-medium">{label}</span>
-        {hint && <span className="block text-[11.5px] leading-snug text-label">{hint}</span>}
+        {hint && <span className="block text-[12px] leading-snug text-label">{hint}</span>}
       </span>
       {children && <span className="ml-auto max-w-full shrink-0">{children}</span>}
       {onClick && !children && <ChevronRight size={18} className="text-label" />}
@@ -128,15 +129,15 @@ export function SettingsPage() {
   const sex = manual.sex ?? prof?.sex ?? 'M'
   const hue = avatarHue(name || 'Fitness')
 
-  const exportJson = () => {
-    const h = useHome.getState()
-    const data = { app: 'fitness-hub', version: 2, exportedAt: new Date().toISOString(), journal: useJournal.getState().entries, profile: manual, home: { widgets: h.widgets, prefs: h.prefs } }
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-    a.download = `fitness-hub-backup-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
-    notify('Backup exportiert')
+  const exportJson = async () => {
+    try {
+      const { saveExport } = await import('../native/backup')
+      await saveExport()
+      if (!isNative()) notify('Backup exportiert')
+    } catch (e) {
+      // Teilen-Menü geschlossen ist kein Fehler
+      if (!/cancel/i.test(e instanceof Error ? e.message : String(e))) notify('Backup konnte nicht gespeichert werden')
+    }
   }
   const importJson = async (f: File) => {
     const txt = await f.text()
@@ -152,7 +153,18 @@ export function SettingsPage() {
       return
     }
     try {
-      const d = JSON.parse(txt) as { app?: string; journal?: Record<string, JournalEntry>; profile?: Manual; home?: { widgets?: WidgetItem[]; prefs?: Partial<HomePrefs> } }
+      const d = JSON.parse(txt) as { app?: string; stores?: unknown; journal?: Record<string, JournalEntry>; profile?: Manual; home?: { widgets?: WidgetItem[]; prefs?: Partial<HomePrefs> } }
+      if (d.app === 'fitness-hub' && d.stores) {
+        const { readExport } = await import('../native/backup')
+        const stores = readExport(d, apiKey)
+        notify('Backup wird wiederhergestellt …')
+        // erst direkt vor dem Neuladen schreiben, damit offene Seiten nichts überschreiben
+        setTimeout(() => {
+          for (const [k, v] of Object.entries(stores)) localStorage.setItem(k, v)
+          location.reload()
+        }, 1200)
+        return
+      }
       if (d.app !== 'fitness-hub' || typeof d.journal !== 'object' || !d.journal) throw new Error()
       useJournal.getState().replaceAll({ ...useJournal.getState().entries, ...d.journal })
       if (d.profile) setManual({ ...manual, ...d.profile })
@@ -203,7 +215,7 @@ export function SettingsPage() {
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full md:h-7 md:w-7" style={{ background: c + (sec === k ? '40' : '1a'), color: c }}>
                     <I size={18} aria-hidden />
                   </span>
-                  <span className={`text-[11px] leading-tight md:text-[13px] ${sec === k ? 'font-semibold' : ''}`}>{k}</span>
+                  <span className={`text-[12px] leading-tight md:text-[13px] ${sec === k ? 'font-semibold' : ''}`}>{k}</span>
                 </button>
               ))}
             </nav>
@@ -406,7 +418,7 @@ export function SettingsPage() {
               </Row>
               <div className="px-3.5 py-3">
                 <p className="text-[13px] font-medium">Ruhetag: automatisch</p>
-                <p className="text-[11.5px] text-label">Die App legt ihn selbst fest: bei roter Ampel, sehr tiefer Form, niedriger Bereitschaft oder nach 6 Trainingstagen am Stück.</p>
+                <p className="text-[12px] text-label">Die App legt ihn selbst fest: bei roter Ampel, sehr tiefer Form, niedriger Bereitschaft oder nach 6 Trainingstagen am Stück.</p>
               </div>
               <PlaceSearch />
               <BodyPicker />
@@ -424,7 +436,7 @@ export function SettingsPage() {
             </Section>
 
             <Section title="Daten">
-              <Row label="Backup exportieren" hint="Journal, Profil, Startseite (ohne API-Key)" onClick={exportJson}>
+              <Row label="Backup exportieren" hint="Alles inkl. Labor und Impfungen, z. B. in Google Drive. Nicht verschlüsselt, ohne API-Key" onClick={() => void exportJson()}>
                 <Download size={18} className="text-label" />
               </Row>
               <Row label="Backup importieren" hint="auch automatische Backups (Dokumente/FitnessHub)" onClick={() => file.current?.click()}>
@@ -455,7 +467,7 @@ export function SettingsPage() {
               <a href={APK_URL} target="_blank" rel="noreferrer" className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2 active:bg-line/60">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-medium">App-Datei (APK) herunterladen</span>
-                  <span className="block text-[11.5px] leading-snug text-label">immer die neueste Version · nur bei neuen Widgets/nativen Teilen nötig</span>
+                  <span className="block text-[12px] leading-snug text-label">immer die neueste Version · nur bei neuen Widgets/nativen Teilen nötig</span>
                 </span>
                 <Download size={18} className="text-label" />
               </a>

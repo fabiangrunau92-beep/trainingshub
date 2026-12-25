@@ -49,7 +49,7 @@ export function AcwrTile() {
       <div className="min-w-0">
         <p className="label">Belastungsampel</p>
         <p className="num text-xl" style={{ color: a ? ACWR_COLOR[a.zone] : colors.label }}>{a ? d2(a.ratio) : '–'}</p>
-        <p className="text-[11.5px] leading-snug text-label">
+        <p className="text-[12px] leading-snug text-label">
           {a ? ACWR_TEXT[a.zone] : '28 Tage nötig'} · letzte Woche zu deinem Gewohnten
           {ramp != null && <> · Fitness {ramp >= 0 ? '+' : ''}{de1(ramp)} pro Woche</>}
         </p>
@@ -83,7 +83,7 @@ export function CaffeineTile() {
         <div>
           <p className="label">Koffein</p>
           <p className="num text-xl">{int(r.level)} mg</p>
-          <p className="text-[11.5px] leading-snug text-label">
+          <p className="text-[12px] leading-snug text-label">
             zur Bettzeit <span style={{ color: ok ? colors.recGreen : colors.recYellow }}>{int(r.atBed)} mg</span> · nächster Kaffee {lastTxt}
           </p>
         </div>
@@ -98,7 +98,7 @@ export function CaffeineTile() {
           </button>
         </div>
       </div>
-      <p className="mt-1 text-[10.5px] text-label">80 mg je Tasse · Halbwertszeit {CAF_HALF_H} h · Ziel &lt; {CAF_SLEEP_MG} mg zur Bettzeit</p>
+      <p className="mt-1 text-[12px] text-label">80 mg je Tasse · Halbwertszeit {CAF_HALF_H} h · Ziel &lt; {CAF_SLEEP_MG} mg zur Bettzeit</p>
     </div>
   )
 }
@@ -121,9 +121,9 @@ export function CommuteCard() {
   return (
     <Card title="Pendeln zu Fuß">
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div><p className="num text-lg">{de1(c.week.km)}</p><p className="text-[11px] text-label">km diese Woche</p></div>
-        <div><p className="num text-lg">{int(c.year.km)}</p><p className="text-[11px] text-label">km {new Date().getFullYear()}</p></div>
-        <div><p className="num text-lg">{int(c.year.min / 60)} h</p><p className="text-[11px] text-label">{c.year.n} Wege</p></div>
+        <div><p className="num text-lg">{de1(c.week.km)}</p><p className="text-[12px] text-label">km diese Woche</p></div>
+        <div><p className="num text-lg">{int(c.year.km)}</p><p className="text-[12px] text-label">km {new Date().getFullYear()}</p></div>
+        <div><p className="num text-lg">{int(c.year.min / 60)} h</p><p className="text-[12px] text-label">{c.year.n} Wege</p></div>
       </div>
       <div className="mt-3 flex h-12 items-end gap-1" aria-label="Kilometer je Monat">
         {c.months.map((v, i) => (
@@ -134,7 +134,7 @@ export function CommuteCard() {
         ))}
       </div>
       <p className="mt-2 flex gap-2 text-[13px] leading-snug"><Footprints size={16} className="mt-0.5 shrink-0" style={{ color: colors.recGreen }} />{commuteLine(c.year.km, c.streak, c.week.n)}</p>
-      <p className="mt-1 text-[11px] text-label">
+      <p className="mt-1 text-[12px] text-label">
         {c.year.kcal > 0 && <>{int(c.year.kcal)} kcal · </>}≈ {de1(c.co2Kg)} kg CO₂ gegenüber E-Roller gespart (grob, 0,1 kg/km)
         {!km && ' · Arbeitsweg in Einstellungen → Leistung eintragen'}
       </p>
@@ -179,7 +179,7 @@ export function GearCard() {
                     <div className="h-full rounded-full" style={{ width: `${p * 100}%`, background: col }} />
                   </div>
                 )}
-                <p className="mt-0.5 text-[11px] text-label">
+                <p className="mt-0.5 text-[12px] text-label">
                   {p != null ? (p >= 1 ? 'Lebensdauer erreicht – austauschen' : `noch ≈ ${int(lim! - g.km)} km`) : 'Lebensdauer antippen zum Festlegen'}
                   {g.hours != null && ` · ${int(g.hours)} h`}
                 </p>
@@ -196,7 +196,7 @@ export function GearCard() {
             </button>
           ))}
         </div>
-        <p className="px-1 pt-2 text-[11.5px] text-label">Laufschuhe: 500–800 km je nach Dämpfung und Gewicht. Kette ~3.000 km.</p>
+        <p className="px-1 pt-2 text-[12px] text-label">Laufschuhe: 500–800 km je nach Dämpfung und Gewicht. Kette ~3.000 km.</p>
       </Sheet>
     </Card>
   )
@@ -341,7 +341,7 @@ export function FieldTile({ slot }: { slot: string }) {
           {v == null ? '–' : (f.fmt ?? int)(v)}
           {v != null && f.unit && <span className="ml-0.5 text-sm text-label">{f.unit}</span>}
         </p>
-        <p className="text-[10.5px] text-label">antippen zum Ändern</p>
+        <p className="text-[12px] text-label">antippen zum Ändern</p>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Datenfeld wählen">
         <div className="grid grid-cols-2 gap-1.5 p-1">
@@ -372,7 +372,7 @@ export function DurabilityCard() {
       </div>
       <div className="mt-2 space-y-1">
         {r.list.map((x) => (
-          <div key={x.date + x.dec} className="flex items-center gap-2 text-[11.5px]">
+          <div key={x.date + x.dec} className="flex items-center gap-2 text-[12px]">
             <span className="w-12 shrink-0 text-label">{x.date.slice(8, 10)}.{x.date.slice(5, 7)}.</span>
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
               <div className="h-full rounded-full" style={{ width: `${(Math.abs(x.dec) / max) * 100}%`, background: Math.abs(x.dec) < 5 ? colors.recGreen : Math.abs(x.dec) < 8 ? colors.recYellow : '#E5484D' }} />
@@ -385,7 +385,7 @@ export function DurabilityCard() {
         {r.rating === 'gut' ? 'Dein Puls bleibt auch spät stabil – starke aerobe Basis.' : r.rating === 'mittel' ? 'In der zweiten Hälfte driftet der Puls. Mehr lange, lockere Einheiten (Zone 2) helfen.' : 'Deutliche Drift: lange Einheiten ruhiger beginnen, verpflegen und regelmäßiger lang trainieren.'}
         {r.prevMedian != null && ` Vorher: ${de1(r.prevMedian)} % ${r.median < r.prevMedian ? '▲ besser' : '▼ schlechter'}.`}
       </p>
-      <p className="mt-1 text-[10.5px] text-label">Entkopplung aus Intervals · &lt; 5 % gut (Friel), Maunder 2021</p>
+      <p className="mt-1 text-[12px] text-label">Entkopplung aus Intervals · &lt; 5 % gut (Friel), Maunder 2021</p>
     </Card>
   )
 }

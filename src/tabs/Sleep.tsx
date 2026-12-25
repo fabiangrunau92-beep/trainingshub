@@ -57,7 +57,7 @@ function SleepBankCard({ b }: { b: SleepBank }) {
           <circle cx="37" cy="37" r="31" fill="none" stroke="var(--color-line)" strokeWidth="7" />
           <circle cx="37" cy="37" r="31" fill="none" stroke={debt >= 0.1 ? col : colors.recGreen} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${Math.max(4, (okN / 7) * 195)} 195`} transform="rotate(-90 37 37)" />
           <text x="37" y="38" textAnchor="middle" fontSize="16" fontWeight="700" fill="var(--color-text)">{okN}/7</text>
-          <text x="37" y="51" textAnchor="middle" fontSize="8.5" fill="var(--color-label)">im Soll</text>
+          <text x="37" y="51" textAnchor="middle" fontSize="11" fill="var(--color-label)">im Soll</text>
         </svg>
       </div>
       <div className="mt-4 grid grid-cols-7 gap-1 text-center">
@@ -65,10 +65,10 @@ function SleepBankCard({ b }: { b: SleepBank }) {
           const ok = n.deltaH != null && n.deltaH >= -0.25
           return (
             <div key={n.date} className="flex flex-col items-center gap-1">
-              <div className="grid h-8 w-8 place-items-center rounded-full text-[11px] font-semibold" style={{ background: n.deltaH == null ? 'var(--color-line)' : ok ? colors.recGreen + '33' : PINK + '33', color: n.deltaH == null ? undefined : ok ? colors.recGreen : PINK }}>
+              <div className="grid h-8 w-8 place-items-center rounded-full text-[12px] font-semibold" style={{ background: n.deltaH == null ? 'var(--color-line)' : ok ? colors.recGreen + '33' : PINK + '33', color: n.deltaH == null ? undefined : ok ? colors.recGreen : PINK }}>
                 {n.sleepH != null ? hm(n.sleepH * 3600) : '–'}
               </div>
-              <span className="text-[10px] text-label">{WDS[new Date(n.date + 'T12:00:00Z').getUTCDay()]}</span>
+              <span className="text-[12px] text-label">{WDS[new Date(n.date + 'T12:00:00Z').getUTCDay()]}</span>
             </div>
           )
         })}
@@ -180,8 +180,8 @@ function SleepDay() {
         <ChartBox h={170} label="Schlafdauer je Nacht mit Bedarfslinie">
           <ResponsiveContainer>
             <BarChart data={bars} margin={{ top: 6, right: 6, bottom: 0, left: -24 }}>
-              <XAxis dataKey="label" tick={{ fill: colors.label, fontSize: 10 }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={14} />
-              <YAxis tick={{ fill: colors.label, fontSize: 10 }} tickLine={false} axisLine={false} domain={[0, 10]} ticks={[0, 4, 8, 10]} />
+              <XAxis dataKey="label" tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={14} />
+              <YAxis tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} domain={[0, 10]} ticks={[0, 4, 8, 10]} />
               <Tooltip
                 {...BAR_TIP}
                 formatter={(v) => [`${hm(Number(v) * 3600)} h`, 'Schlaf']}

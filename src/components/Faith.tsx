@@ -46,7 +46,7 @@ export function BlessingTile() {
       </svg>
       <p className="label">{evening ? 'Abendsegen' : 'Morgensegen'}</p>
       <p className={`relative mt-1 font-serif text-[13px] leading-snug italic ${open ? '' : 'line-clamp-3'}`}>{txt}</p>
-      <p className="mt-1 text-[11px] text-label">Martin Luther</p>
+      <p className="mt-1 text-[12px] text-label">Martin Luther</p>
       {evening && (() => {
         const today = thanks.filter((x) => x.date === date)
         return (
@@ -100,7 +100,7 @@ export function PsalmTile() {
           <p key={i}>{l}</p>
         ))}
       </div>
-      <p className="mt-1 text-[11px] text-label">{open ? (ps.n > ps.v.length ? `… ${ps.n} Verse – weiterlesen in der Bibel` : '') : 'antippen zum Weiterlesen'}</p>
+      <p className="mt-1 text-[12px] text-label">{open ? (ps.n > ps.v.length ? `… ${ps.n} Verse – weiterlesen in der Bibel` : '') : 'antippen zum Weiterlesen'}</p>
     </button>
   )
 }
@@ -137,7 +137,7 @@ export function GratitudeTile() {
         <input value={t} onChange={(e) => setT(e.target.value)} placeholder="heute …" className="min-h-9 min-w-0 flex-1 rounded-lg border border-line bg-transparent px-2 text-sm" aria-label="Wofür bist du dankbar?" />
         <button type="submit" className="min-h-9 rounded-lg bg-text px-3 text-xs font-semibold text-bg">+</button>
       </form>
-      <p className="mt-1 text-[11px] text-label">„Seid dankbar in allen Dingen.“ 1. Thess. 5,18</p>
+      <p className="mt-1 text-[12px] text-label">„Seid dankbar in allen Dingen.“ 1. Thess. 5,18</p>
     </div>
   )
 }
@@ -247,11 +247,11 @@ export function VerseLine({ th }: { th: Theme[] }) {
     <figure className="mx-auto max-w-md px-4 pt-3 pb-1 text-center">
       <div className="mx-auto mb-2 flex items-center gap-2 text-label/60" aria-hidden>
         <span className="h-px flex-1 bg-line" />
-        <span className="text-[11px]">✝</span>
+        <span className="text-[12px]">✝</span>
         <span className="h-px flex-1 bg-line" />
       </div>
       <blockquote className="font-serif text-[13px] leading-relaxed italic text-label">„{t}“</blockquote>
-      <figcaption className="mt-0.5 text-[11px] text-label/80">{r}</figcaption>
+      <figcaption className="mt-0.5 text-[12px] text-label/80">{r}</figcaption>
     </figure>
   )
 }

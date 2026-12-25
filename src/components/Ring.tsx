@@ -77,7 +77,7 @@ export function Ring({ progress, color, value, label, sub, size = 104, stroke = 
         </div>
       </div>
       <span className="label">{label}</span>
-      {sub && <span className="-mt-1 text-[11px] text-label">{sub}</span>}
+      {sub && <span className="-mt-1 text-[12px] text-label">{sub}</span>}
     </Tag>
   )
 }

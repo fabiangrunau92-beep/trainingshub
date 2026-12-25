@@ -63,13 +63,13 @@ export function LabsCard() {
             <li key={name} className="grid grid-cols-[1fr_auto] gap-x-3 py-2">
               <div className="min-w-0">
                 <p className="text-sm font-semibold">{name}</p>
-                <p className="text-[11.5px] leading-snug text-label">{d?.why ?? ''}{d && (d.lo != null || d.hi != null) ? ` · Ziel ${d.lo != null ? de(d.lo) : ''}${d.lo != null && d.hi != null ? '–' : d.lo != null ? '+' : '< '}${d.hi != null ? de(d.hi) : ''}` : ''}</p>
+                <p className="text-[12px] leading-snug text-label">{d?.why ?? ''}{d && (d.lo != null || d.hi != null) ? ` · Ziel ${d.lo != null ? de(d.lo) : ''}${d.lo != null && d.hi != null ? '–' : d.lo != null ? '+' : '< '}${d.hi != null ? de(d.hi) : ''}` : ''}</p>
               </div>
               <div className="text-right">
                 <p className="num text-base" style={{ color: col }}>
-                  {de(l.value)} <span className="text-[11px] text-label">{l.unit}</span>
+                  {de(l.value)} <span className="text-[12px] text-label">{l.unit}</span>
                 </p>
-                <p className="text-[11px] text-label">
+                <p className="text-[12px] text-label">
                   {fmtD(l.date)}
                   {prev && ` · vorher ${de(prev.value)}`}
                 </p>
@@ -106,7 +106,7 @@ export function LabsCard() {
                   <input type="checkbox" checked={r.on} onChange={(e) => setDraft({ ...draft, rows: draft.rows.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)) })} aria-label={`${r.name} übernehmen`} />
                   <span className="truncate">{r.name}</span>
                   <input inputMode="decimal" value={de(r.value)} onChange={(e) => setDraft({ ...draft, rows: draft.rows.map((x, j) => (j === i ? { ...x, value: Number(e.target.value.replace(',', '.')) || 0 } : x)) })} className="num rounded-md border border-line bg-transparent px-2 py-1 text-right" />
-                  <span className="text-[11px] text-label">{r.unit}</span>
+                  <span className="text-[12px] text-label">{r.unit}</span>
                 </li>
               ))}
             </ul>
@@ -177,7 +177,7 @@ export function VaccineCard() {
               <Syringe size={16} style={{ color: over ? colors.recYellow : colors.recGreen }} className="shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{v.name}</p>
-                <p className="text-[11.5px] text-label">zuletzt {fmtD(v.date)}{due ? ` · ${over ? 'fällig seit' : 'fällig'} ${fmtD(due)}` : ''}</p>
+                <p className="text-[12px] text-label">zuletzt {fmtD(v.date)}{due ? ` · ${over ? 'fällig seit' : 'fällig'} ${fmtD(due)}` : ''}</p>
               </div>
               <button type="button" onClick={() => remove(v.id)} aria-label="Löschen" className="grid size-9 place-items-center text-label"><Trash2 size={14} /></button>
             </li>
@@ -209,7 +209,7 @@ export function VaccineCard() {
           >
             Speichern
           </button>
-          <p className="text-[11.5px] text-label">Auffrischungen nach STIKO-Empfehlung für Erwachsene. Nur auf deinem Handy gespeichert.</p>
+          <p className="text-[12px] text-label">Auffrischungen nach STIKO-Empfehlung für Erwachsene. Nur auf deinem Handy gespeichert.</p>
         </div>
       </Sheet>
     </Card>

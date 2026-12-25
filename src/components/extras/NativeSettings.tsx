@@ -25,7 +25,7 @@ const Line = ({ t, d, children }: { t: string; d?: string; children?: React.Reac
   <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2">
     <span className="min-w-[9rem] flex-1">
       <span className="block text-[13px] font-medium">{t}</span>
-      {d && <span className="block text-[11.5px] leading-snug text-label">{d}</span>}
+      {d && <span className="block text-[12px] leading-snug text-label">{d}</span>}
     </span>
     {children && <span className="ml-auto shrink-0">{children}</span>}
   </div>

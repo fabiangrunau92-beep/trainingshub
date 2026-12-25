@@ -77,7 +77,7 @@ export function Records() {
           <div className="flex items-center gap-3">
             <Trophy size={40} style={{ color: '#E3B05F' }} aria-hidden />
             <div className="flex-1">
-              <p className="text-[11px] font-bold tracking-[0.2em]" style={{ color: '#E3B05F' }}>HÖCHSTE FITNESSFORM</p>
+              <p className="text-[12px] font-bold tracking-[0.2em]" style={{ color: '#E3B05F' }}>HÖCHSTE FITNESSFORM</p>
               <p className="num text-2xl">{peak.v.toFixed(1).replace('.', ',')} <span className="text-xs text-label">Punkte · {dmy(peak.date)}</span></p>
               {rec.form.now != null && (
                 <>
@@ -99,11 +99,11 @@ export function Records() {
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl border border-line p-2">
             <p className="num text-lg">{v}</p>
-            <p className="text-[11px] text-label">{k}</p>
+            <p className="text-[12px] text-label">{k}</p>
           </div>
         ))}
       </div>
-      {rec.totals.since && <p className="-mt-1 text-center text-[11px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
+      {rec.totals.since && <p className="-mt-1 text-center text-[12px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
       <ProfileCard />
       {rec.all.length > 0 && (
         <Card title="Allzeit-Rekorde">

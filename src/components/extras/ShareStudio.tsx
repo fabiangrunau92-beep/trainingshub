@@ -82,7 +82,7 @@ function Art({ d, style, quip }: { d: ShareData; style: Style; quip: string }) {
             {d.stats.slice(0, 6).map(([k, v]) => (
               <div key={k}>
                 <p className="text-[18px] leading-tight font-bold tabular-nums">{v}</p>
-                <p className="text-[11px] tracking-wide text-white/65 uppercase">{k}</p>
+                <p className="text-[12px] tracking-wide text-white/65 uppercase">{k}</p>
               </div>
             ))}
           </div>
@@ -98,7 +98,7 @@ function Art({ d, style, quip }: { d: ShareData; style: Style; quip: string }) {
           <LumoFace mood={d.mood ?? 'cheer'} size={sticker ? 74 : 86} outfit={d.outfit ?? 'medal'} extra={d.extra ?? 'sunglasses'} />
           <div className={`pb-2 ${sticker ? 'text-left' : ''}`}>
             <p className="max-w-[210px] rounded-md rounded-bl-none bg-white px-2.5 py-1.5 text-[13px] leading-snug font-semibold text-[#141B2D]">{quip}</p>
-            <p className="mt-1.5 text-[11px] font-bold tracking-[0.18em] text-white/70">FITNESS HUB</p>
+            <p className="mt-1.5 text-[12px] font-bold tracking-[0.18em] text-white/70">FITNESS HUB</p>
           </div>
         </div>
       </div>
@@ -152,7 +152,7 @@ export function ShareSheet({ data, open, onClose }: { data: ShareData | null; op
           <Share2 size={16} /> {busy ? 'Erstelle Bild …' : 'Teilen'}
         </button>
       </div>
-      <p className="mt-2 text-[11.5px] text-label">Teilen öffnet Instagram, WhatsApp & Co. Sticker hat einen transparenten Hintergrund – ideal über dein eigenes Foto in der Story.</p>
+      <p className="mt-2 text-[12px] text-label">Teilen öffnet Instagram, WhatsApp & Co. Sticker hat einen transparenten Hintergrund – ideal über dein eigenes Foto in der Story.</p>
     </Sheet>
   )
 }

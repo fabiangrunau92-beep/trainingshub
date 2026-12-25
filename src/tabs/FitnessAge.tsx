@@ -85,7 +85,7 @@ function PositionBar({ meta, value, value30 }: { meta: Meta; value: number | nul
           />
         )}
       </div>
-      <div className="mt-1 flex justify-between text-[11px] text-label">
+      <div className="mt-1 flex justify-between text-[12px] text-label">
         <span>{meta.zones[0].label}</span>
         {zone && <span className="font-semibold" style={{ color: TONE[zone.tone] }}>{zone.label}</span>}
         <span>{meta.zones[meta.zones.length - 1].label}</span>
@@ -194,7 +194,7 @@ export function FitnessAge() {
           <p className="mt-1 text-xs text-label">
             ± {de1(unc.spread)} Jahre · Schätzung{vo2Measured ? '' : ', VO2max geschätzt'}
           </p>
-          <p className="mx-auto mt-1 max-w-72 text-[11.5px] leading-snug text-label">Eigene Schätzung aus großen Bevölkerungsstudien (Schlaf, Bewegung, VO2max, Ruhepuls), kein medizinisches oder biologisches Alter.</p>
+          <p className="mx-auto mt-1 max-w-72 text-[12px] leading-snug text-label">Eigene Schätzung aus großen Bevölkerungsstudien (Schlaf, Bewegung, VO2max, Ruhepuls), kein medizinisches oder biologisches Alter.</p>
           <div className="mt-4 flex items-center justify-center gap-3">
             <PaceGauge pace={h.paceOfAging} />
             <div className="text-left">

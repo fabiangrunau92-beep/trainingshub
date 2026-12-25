@@ -62,7 +62,7 @@ export function ZoneBars({ secs, bounds, names, unit = 'bpm', ftp }: Props) {
               <span className="truncate">
                 <span className="num mr-1.5" style={{ color: zoneColor(i, n) }}>Z{i + 1}</span>
                 <span className="text-text/85">{de(names?.[i])}</span>
-                {bounds?.length ? <span className="ml-1.5 text-[11px] text-label">{range(i, bounds, unit, ftp)}</span> : null}
+                {bounds?.length ? <span className="ml-1.5 text-[12px] text-label">{range(i, bounds, unit, ftp)}</span> : null}
               </span>
               <span className="num shrink-0">
                 {hm(s)} <span className="font-normal text-label">· {Math.round(p)} %</span>

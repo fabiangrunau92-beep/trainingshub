@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterNightStats, classify, nightEndingOn, nightPlan, toShifts, wakeForShift, localDay } from './shifts'
+import { nextFetchMin, wakeOn, afterNightStats, classify, nightEndingOn, nightPlan, toShifts, wakeForShift, localDay } from './shifts'
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).getTime()
 
@@ -40,5 +40,23 @@ describe('Dienste aus dem Kalender', () => {
     ])
     const rec: Record<string, number> = { [localDay(at(11, 12))]: 30, [localDay(at(15, 12))]: 40, [localDay(at(22, 12))]: 20 }
     expect(afterNightStats(all, (d) => rec[d] ?? null, localDay(at(22, 12)))).toEqual({ n: 2, avg: 35 })
+  })
+})
+
+describe('Morgen-Abruf', () => {
+  const night = toShifts([{ title: 'Nachtdienst', begin: at(21, 20), end: at(22, 6) }])
+  it('normaler Tag: 45 min nach dem Aufstehen', () => {
+    expect(nextFetchMin([], new Date(2026, 11, 22, 5, 0), 360, 7.5)).toBe(405)
+  })
+  it('nach dem Nachtdienst erst nach dem Tagschlaf', () => {
+    expect(nextFetchMin(night, new Date(2026, 11, 22, 6, 30), 360, 7.5)).toBe(6 * 60 + 45 + 450 + 15 + 45)
+    // am Vorabend geplant: heutiger Morgen vorbei, morgen endet der Nachtdienst
+    expect(nextFetchMin(night, new Date(2026, 11, 21, 18, 0), 360, 7.5)).toBe(6 * 60 + 45 + 450 + 15 + 45)
+    // danach wieder normal
+    expect(nextFetchMin(night, new Date(2026, 11, 22, 20, 0), 360, 7.5)).toBe(405)
+  })
+  it('Frühdienst: eine Stunde vor Dienstbeginn aufstehen', () => {
+    const f = toShifts([{ title: 'Frühdienst', begin: at(23, 7), end: at(23, 15) }])
+    expect(wakeOn(f, '2026-12-23', 420, 8)).toBe(360)
   })
 })

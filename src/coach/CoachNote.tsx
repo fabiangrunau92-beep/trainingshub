@@ -17,7 +17,7 @@ export function CoachView({ j }: { j: Judgement | null; compact?: boolean }) {
   return (
     <div className="mt-1 border-l-2 pl-2.5" style={{ borderColor: c }}>
       <p className="min-w-0 text-[13px] leading-snug text-label">
-        <span className="mr-1 inline-block rounded-sm px-1.5 py-px text-[11px] font-bold" style={{ background: `color-mix(in srgb, ${c} 22%, transparent)`, color: c }}>
+        <span className="mr-1 inline-block rounded-sm px-1.5 py-px text-[12px] font-bold" style={{ background: `color-mix(in srgb, ${c} 22%, transparent)`, color: c }}>
           {j.chip}
         </span>
         {j.text}

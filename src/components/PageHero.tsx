@@ -120,14 +120,14 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
         <h1 className="text-[20px] leading-tight font-extrabold tracking-tight">{title}</h1>
         {faith ? (
           <p className="mt-0.5 font-serif text-[13px] leading-snug italic">
-            „{wis.t}“ <span className="text-[11px] not-italic text-label">frei nach {wis.ref}</span>
+            „{wis.t}“ <span className="text-[12px] not-italic text-label">frei nach {wis.ref}</span>
           </p>
         ) : (
           <p className="mt-0.5 text-[13px] leading-snug text-label">{sub}</p>
         )}
       </div>
       {(w || sea.name) && (
-        <div className="mt-1 flex shrink-0 flex-col items-end gap-0.5 text-[11.5px] text-label">
+        <div className="mt-1 flex shrink-0 flex-col items-end gap-0.5 text-[12px] text-label">
           {w && (
             <span className="flex items-center gap-1">
               <SkyIcon s={w.sky} />

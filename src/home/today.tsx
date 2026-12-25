@@ -64,7 +64,7 @@ export function NowCard() {
       <LimitsWithAmpel hideSamePause={!!stop} />
       {w && (
         <p className="mt-3 border-t border-line pt-2.5 font-serif text-[13px] leading-snug italic">
-          {w.t} <span className="text-[11px] text-label not-italic">frei nach {w.ref}</span>
+          {w.t} <span className="text-[12px] text-label not-italic">frei nach {w.ref}</span>
         </p>
       )}
     </Card>
@@ -82,7 +82,7 @@ function ValueRow({ id, name, value, unit, chip, tone, right, onClick }: { id?: 
       </span>
       <span className="min-w-0">
         {chip && (
-          <span className="inline-block rounded-sm px-1.5 py-0.5 text-[11.5px] leading-tight font-bold" style={{ background: `color-mix(in srgb, ${tone} 22%, transparent)`, color: tone }}>
+          <span className="inline-block rounded-sm px-1.5 py-0.5 text-[12px] leading-tight font-bold" style={{ background: `color-mix(in srgb, ${tone} 22%, transparent)`, color: tone }}>
             {chip}
           </span>
         )}

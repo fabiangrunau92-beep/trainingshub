@@ -42,8 +42,8 @@ export function TodayBar() {
               >
                 {s.done && !active ? <Check size={16} /> : <s.I size={16} />}
               </span>
-              <span className={`text-[11px] ${active ? 'font-bold text-text' : 'text-label'}`}>{s.t}</span>
-              <span className="w-full text-[11.5px] leading-tight font-semibold break-words">{s.v}</span>
+              <span className={`text-[12px] ${active ? 'font-bold text-text' : 'text-label'}`}>{s.t}</span>
+              <span className="w-full text-[12px] leading-tight font-semibold break-words">{s.v}</span>
             </button>
           )
         })}

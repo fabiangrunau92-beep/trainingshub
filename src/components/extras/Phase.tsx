@@ -61,7 +61,7 @@ export function PhasePicker({ open, onClose }: { open: boolean; onClose: () => v
           )
         })}
       </div>
-      <p className="px-1 pt-2 text-[11.5px] text-label">Die Phase passt Vorschläge, Hinweise und Lumo an. Nichts wird an Intervals gesendet.</p>
+      <p className="px-1 pt-2 text-[12px] text-label">Die Phase passt Vorschläge, Hinweise und Lumo an. Nichts wird an Intervals gesendet.</p>
     </Sheet>
   )
 }

@@ -310,7 +310,7 @@ export function InfoSheet() {
                         {sc ? (
                           <>
                             {sc[1]}
-                            <span className="text-[11px] font-medium text-label">/100</span>
+                            <span className="text-[12px] font-medium text-label">/100</span>
                           </>
                         ) : (
                           v

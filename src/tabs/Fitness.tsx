@@ -37,13 +37,13 @@ function Kpi({ k, v, prev, unit = '' }: { k: string; v: number | null; prev?: nu
   const delta = v != null && prev != null && prev > 0 ? (v - prev) / prev : null
   return (
     <div className="rounded-xl border border-line px-2 py-2">
-      <p className="text-[11px] leading-tight break-words hyphens-auto text-label">{k}</p>
+      <p className="text-[12px] leading-tight break-words hyphens-auto text-label">{k}</p>
       <p className="num text-base">
         {v != null ? d1(v) : '–'}
-        <span className="ml-0.5 text-[11px] text-label">{unit}</span>
+        <span className="ml-0.5 text-[12px] text-label">{unit}</span>
       </p>
       {delta != null && Math.abs(delta) >= 0.01 && (
-        <p className="text-[11px]" style={{ color: delta > 0 ? colors.recGreen : colors.recRed }}>
+        <p className="text-[12px]" style={{ color: delta > 0 ? colors.recGreen : colors.recRed }}>
           {delta > 0 ? '+' : '−'}
           {Math.round(Math.abs(delta) * 100)} %
         </p>
@@ -91,7 +91,7 @@ export function SportView({ sport }: { sport: SportId }) {
         {sport !== 'strength' && s.decoupling != null && <Kpi k="Entkopplung" v={s.decoupling} unit="%" />}
         {sport !== 'strength' && s.cadence != null && <Kpi k={sport === 'ride' ? 'Ø Trittfrequenz' : 'Ø Schrittfrequenz'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : 'spm'} />}
       </div>
-      <p className="-mt-1 text-[11px] text-label">Einheiten, Stunden und Kilometer: Schnitt pro Woche der letzten 4 Wochen, Prozent im Vergleich zu den 4 Wochen davor.</p>
+      <p className="-mt-1 text-[12px] text-label">Einheiten, Stunden und Kilometer: Schnitt pro Woche der letzten 4 Wochen, Prozent im Vergleich zu den 4 Wochen davor.</p>
       <AdviceList list={advice} />
       <Card title="Analyse">
         <div className="space-y-2.5">
@@ -104,15 +104,15 @@ export function SportView({ sport }: { sport: SportId }) {
             ) : null,
           )}
         </div>
-        <p className="mt-2 text-[11px] text-label">Letzte 4 Wochen im Vergleich mit deinen Wochen im Jahr davor</p>
+        <p className="mt-2 text-[12px] text-label">Letzte 4 Wochen im Vergleich mit deinen Wochen im Jahr davor</p>
       </Card>
       {sport === 'ride' && <PowerCurveCard weight={b?.weight ?? null} />}
       <Card title="Umfang pro Woche">
         <ChartBox h={112} label="Umfang pro Woche">
           <ResponsiveContainer>
             <BarChart data={weeks} margin={{ top: 4, right: 0, bottom: 0, left: -28 }}>
-              <XAxis dataKey="l" tick={{ fill: colors.label, fontSize: 9 }} tickLine={false} axisLine={false} interval={2} />
-              <YAxis tick={{ fill: colors.label, fontSize: 9 }} tickLine={false} axisLine={false} />
+              <XAxis dataKey="l" tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} interval={2} />
+              <YAxis tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} />
               <Tooltip {...BAR_TIP} formatter={(v) => [`${d1(Number(v))} h`, 'Woche']} />
               <Bar dataKey="h" fill={colors.strain} radius={[3, 3, 0, 0]} />
             </BarChart>
@@ -166,7 +166,7 @@ function StepsView() {
           {wd.map((v, i) => (
             <div key={WD[i]} className="flex flex-1 flex-col items-center gap-1">
               <div className="w-full rounded-sm" style={{ height: `${v ? Math.max(6, (v / Math.max(...wd.map((x) => x ?? 0), 1)) * 56) : 4}px`, background: i === weakest ? colors.recYellow : colors.strain2 }} />
-              <span className="text-[10px] text-label">{WD[i]}</span>
+              <span className="text-[12px] text-label">{WD[i]}</span>
             </div>
           ))}
         </div>

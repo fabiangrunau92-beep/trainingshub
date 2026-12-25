@@ -43,8 +43,8 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
             {syncing && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rec-green" />}
           </span>
           <span className="flex min-w-0 flex-col items-start leading-none">
-            <span className="label hidden max-w-full truncate text-[11px] text-text min-[400px]:block">Fitness Hub</span>
-            <span className="num mt-0.5 text-[11px] font-medium text-label">
+            <span className="label hidden max-w-full truncate text-[12px] text-text min-[400px]:block">Fitness Hub</span>
+            <span className="num mt-0.5 text-[12px] font-medium text-label">
               {syncing ? 'Sync …' : lastSync ? format(lastSync, 'HH:mm') : 'offline'}
             </span>
           </span>

@@ -47,11 +47,11 @@ export function SleepTimeline({ compact = false }: { compact?: boolean }) {
         {t.b.paybackMin > 0 && <div className="absolute inset-y-0" style={{ left: pos(ideal), width: `calc(${pos(latest)} - ${pos(ideal)})`, background: `${colors.recGreen}55` }} title="Schuldabbau" />}
         <div className="absolute inset-y-0" style={{ left: pos(latest), width: `calc(${pos(wake)} - ${pos(latest)})`, background: `linear-gradient(90deg, ${colors.sleep}, ${colors.recGreen})` }} />
         {now > from && now < wake && <div className="absolute -inset-y-0 w-0.5 bg-white" style={{ left: pos(now) }} title="jetzt" />}
-        <span className="absolute top-1/2 -translate-y-1/2 pl-1.5 text-[11px] font-semibold text-bg" style={{ left: pos(latest) }}>
+        <span className="absolute top-1/2 -translate-y-1/2 pl-1.5 text-[12px] font-semibold text-bg" style={{ left: pos(latest) }}>
           {hm(t.b.needMin * 60)} h
         </span>
       </div>
-      <div className="relative mt-1 h-3.5 text-[10.5px] text-label">
+      <div className="relative mt-1 h-3.5 text-[12px] text-label">
         {ticks.map((m) => (
           <span key={m} className="num absolute -translate-x-1/2" style={{ left: pos(m) }}>
             {String((m / 60) % 24).padStart(2, '0')}
@@ -59,7 +59,7 @@ export function SleepTimeline({ compact = false }: { compact?: boolean }) {
         ))}
       </div>
       {!compact && (
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-label">
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-label">
           <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: `${colors.recGreen}55` }} /> Schuldabbau</span>
           <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: colors.sleep }} /> Bedarf</span>
           {last && <span className="flex items-center gap-1"><i className="inline-block h-1.5 w-3 rounded-sm bg-label/60" /> letzte Nacht</span>}
@@ -81,15 +81,15 @@ export function SleepPlanCard() {
     <Card title="Heute Nacht" action={<BedDouble size={14} className="text-label" aria-hidden />}>
       <div className="mb-3 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-md bg-rec-green/10 py-1.5">
-          <p className="text-[11px] text-label">Ideal ins Bett</p>
+          <p className="text-[12px] text-label">Ideal ins Bett</p>
           <p className="num text-2xl text-rec-green">{toClock(b.bedMin)}</p>
         </div>
         <div className="rounded-md bg-line/50 py-1.5">
-          <p className="text-[11px] text-label">Spätestens</p>
+          <p className="text-[12px] text-label">Spätestens</p>
           <p className="num text-2xl">{toClock(b.latestMin)}</p>
         </div>
         <div className="rounded-md bg-line/50 py-1.5">
-          <p className="text-[11px] text-label">{b.free ? `${WD[wd]} frei bis` : `Aufstehen ${WD[wd]}`}</p>
+          <p className="text-[12px] text-label">{b.free ? `${WD[wd]} frei bis` : `Aufstehen ${WD[wd]}`}</p>
           <p className="num text-2xl">{toClock(b.wakeMin)}</p>
         </div>
       </div>
@@ -122,15 +122,15 @@ function NightCard({ t }: { t: Tonight }) {
     <Card title="Nachtdienst heute" action={<BedDouble size={14} className="text-label" aria-hidden />}>
       <div className="mb-3 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-md bg-line/50 py-1.5">
-          <p className="text-[11px] text-label">Vorschlaf</p>
+          <p className="text-[12px] text-label">Vorschlaf</p>
           <p className="num text-2xl">{toClock(n.napMin)}</p>
         </div>
         <div className="rounded-md bg-rec-green/10 py-1.5">
-          <p className="text-[11px] text-label">Danach ins Bett</p>
+          <p className="text-[12px] text-label">Danach ins Bett</p>
           <p className="num text-2xl text-rec-green">{toClock(n.bedMin)}</p>
         </div>
         <div className="rounded-md bg-line/50 py-1.5">
-          <p className="text-[11px] text-label">Schlafen bis</p>
+          <p className="text-[12px] text-label">Schlafen bis</p>
           <p className="num text-2xl">{toClock(n.wakeMin)}</p>
         </div>
       </div>
@@ -155,12 +155,12 @@ export function WakeSettings() {
       <div className="flex items-center justify-between gap-3">
         <span>
           <span className="block text-[13px] font-medium">Normale Aufstehzeit</span>
-          <span className="block text-[11.5px] text-label">an Arbeitstagen</span>
+          <span className="block text-[12px] text-label">an Arbeitstagen</span>
         </span>
         <input type="time" value={work} onChange={(e) => apply(e.target.value || '06:00', free)} className="num min-h-10 rounded-md border border-line bg-bg px-2 text-sm" aria-label="Normale Aufstehzeit" />
       </div>
-      {cal && <p className="text-[11.5px] leading-snug text-label">Deine Dienste aus dem Kalender haben Vorrang: Aufstehzeit und freie Tage richten sich danach.</p>}
-      <p className="text-[13px] font-medium">Freie Tage <span className="text-[11.5px] font-normal text-label">· hier schlägt die App die Ausschlafzeit vor</span></p>
+      {cal && <p className="text-[12px] leading-snug text-label">Deine Dienste aus dem Kalender haben Vorrang: Aufstehzeit und freie Tage richten sich danach.</p>}
+      <p className="text-[13px] font-medium">Freie Tage <span className="text-[12px] font-normal text-label">· hier schlägt die App die Ausschlafzeit vor</span></p>
       <div className="flex flex-wrap gap-1">
         {[1, 2, 3, 4, 5, 6, 0].map((d) => (
           <button key={d} type="button" onClick={() => (tick(), apply(work, free.includes(d) ? free.filter((x) => x !== d) : [...free, d]))} className={`min-h-9 min-w-10 rounded-md border px-2 text-xs font-semibold ${free.includes(d) ? 'border-text bg-text text-bg' : 'border-line text-label'}`} aria-pressed={free.includes(d)}>

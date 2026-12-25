@@ -30,19 +30,19 @@ export function LoadScience({ len }: { len: number }) {
     <Card title="Trainingssteuerung">
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-xl border border-line px-1 py-2">
-          <p className="text-[11px] text-label">Akut : Chronisch</p>
+          <p className="text-[12px] text-label">Akut : Chronisch</p>
           <p className="num text-lg" style={{ color: a ? ACWR_COL[a.zone] : colors.label }}>{a ? d2(a.ratio) : '–'}</p>
-          <p className="text-[11px] text-label">{a ? ACWR_TXT[a.zone] : 'braucht 28 Tage Daten'}</p>
+          <p className="text-[12px] text-label">{a ? ACWR_TXT[a.zone] : 'braucht 28 Tage Daten'}</p>
         </div>
         <div className="rounded-xl border border-line px-1 py-2">
-          <p className="text-[11px] text-label">Monotonie</p>
+          <p className="text-[12px] text-label">Monotonie</p>
           <p className="num text-lg" style={{ color: m && m.monotony > 2 ? colors.recYellow : colors.text }}>{m ? d2(Math.min(m.monotony, 9.99)) : '–'}</p>
-          <p className="text-[11px] text-label">{m ? (m.monotony > 2 ? 'zu gleichförmig' : 'abwechslungsreich') : 'kein Training'}</p>
+          <p className="text-[12px] text-label">{m ? (m.monotony > 2 ? 'zu gleichförmig' : 'abwechslungsreich') : 'kein Training'}</p>
         </div>
         <div className="rounded-xl border border-line px-1 py-2">
-          <p className="text-[11px] text-label">Tageslast der Woche</p>
+          <p className="text-[12px] text-label">Tageslast der Woche</p>
           <p className="num text-lg">{m ? m.strain : '–'}</p>
-          <p className="text-[11px] text-label">Last × Monotonie</p>
+          <p className="text-[12px] text-label">Last × Monotonie</p>
         </div>
       </div>
       <p className="mt-3 mb-1 text-xs text-label">

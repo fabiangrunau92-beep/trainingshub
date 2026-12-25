@@ -61,3 +61,51 @@ export async function restore(file: string, secret: string) {
   const data = await decrypt(file, secret)
   for (const [k, v] of Object.entries(data)) if (k.startsWith('fh-')) localStorage.setItem(k, v)
 }
+
+/* ---------- Export zum Mitnehmen (unabhängig vom API-Key, ohne ihn) ---------- */
+
+export interface ExportFile {
+  app: 'fitness-hub'
+  version: 3
+  exportedAt: string
+  stores: Record<string, string>
+}
+
+/** API-Key aus den gespeicherten Einstellungen nehmen bzw. einsetzen */
+function withKey(settings: string, apiKey: string): string {
+  const j = JSON.parse(settings) as { state?: Record<string, unknown> }
+  return JSON.stringify({ ...j, state: { ...j.state, apiKey } })
+}
+
+export function buildExport(stores: Record<string, string>, at = new Date()): ExportFile {
+  const out = { ...stores }
+  if (out['fh-settings']) out['fh-settings'] = withKey(out['fh-settings'], '')
+  return { app: 'fitness-hub', version: 3, exportedAt: at.toISOString(), stores: out }
+}
+
+/** Prüft die ganze Datei, bevor etwas geschrieben wird; der aktuelle API-Key bleibt erhalten */
+export function readExport(d: { stores?: unknown }, apiKey: string): Record<string, string> {
+  if (!d.stores || typeof d.stores !== 'object') throw new Error('kein Export')
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(d.stores)) if (k.startsWith('fh-') && !SKIP.has(k) && typeof v === 'string') out[k] = v
+  if (!Object.keys(out).length) throw new Error('leerer Export')
+  if (out['fh-settings']) out['fh-settings'] = withKey(out['fh-settings'], apiKey)
+  return out
+}
+
+/** Android: Teilen-Menü (z. B. Google Drive); Browser: Download */
+export async function saveExport(): Promise<void> {
+  const text = JSON.stringify(buildExport(snapshot()), null, 2)
+  const name = `fitness-hub-backup-${new Date().toLocaleDateString('sv')}.json`
+  if (isNative()) {
+    const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')])
+    const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 })
+    await Share.share({ files: [uri], title: 'Fitness Hub Backup' })
+    return
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(a.href)
+}

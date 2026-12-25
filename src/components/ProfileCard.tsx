@@ -10,10 +10,10 @@ function Table({ p, fmt, color }: { p: Profile; fmt: (v: number) => string; colo
   return (
     <>
       <div className="grid grid-cols-[auto_repeat(3,minmax(0,1fr))] gap-x-2 gap-y-1.5 text-xs">
-        <span className="text-[11px] text-label" />
-        <span className="text-right text-[11px] text-label">90 Tage</span>
-        <span className="text-right text-[11px] text-label">12 Monate</span>
-        <span className="text-right text-[11px] text-label">Bestwert</span>
+        <span className="text-[12px] text-label" />
+        <span className="text-right text-[12px] text-label">90 Tage</span>
+        <span className="text-right text-[12px] text-label">12 Monate</span>
+        <span className="text-right text-[12px] text-label">Bestwert</span>
         {p.rows.map((r) => (
           <div key={r.key} className="contents">
             <span className="whitespace-nowrap text-label">{r.label}</span>
@@ -55,7 +55,7 @@ export function ProfileCard() {
           <Table p={rp} fmt={clock} color={colors.recGreen} />
         </div>
       )}
-      <p className="mt-2 text-[11px] text-label">Verglichen wird nur mit deinen eigenen Bestwerten aus Intervals.</p>
+      <p className="mt-2 text-[12px] text-label">Verglichen wird nur mit deinen eigenen Bestwerten aus Intervals.</p>
     </Card>
   )
 }

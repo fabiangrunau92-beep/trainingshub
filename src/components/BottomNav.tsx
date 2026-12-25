@@ -66,7 +66,7 @@ export function BottomNav() {
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke={active ? color : colors.label} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className="relative mt-1.5" aria-hidden>
                 {G[id]}
               </svg>
-              <span className="relative text-[11px] font-medium" style={{ color: active ? colors.text : colors.label }}>
+              <span className="relative text-[12px] font-medium" style={{ color: active ? colors.text : colors.label }}>
                 {label}
               </span>
             </button>

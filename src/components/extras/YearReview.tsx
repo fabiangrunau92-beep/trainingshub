@@ -43,7 +43,7 @@ function VizArt({ v, color }: { v: Viz; color: string }) {
         {v.v.map((x, i) => (
           <div key={i} className="flex flex-1 flex-col items-center gap-1">
             <motion.div initial={{ height: 0 }} animate={{ height: `${Math.max(3, (x / max) * 80)}px` }} transition={{ delay: 0.2 + i * 0.04, duration: 0.5 }} className="w-full rounded-t-[3px]" style={{ background: color, opacity: i === v.hi ? 1 : 0.35 }} />
-            <span className={`text-[10px] ${i === v.hi ? 'font-bold text-text' : 'text-label'}`}>{v.labels[i]}</span>
+            <span className={`text-[12px] ${i === v.hi ? 'font-bold text-text' : 'text-label'}`}>{v.labels[i]}</span>
           </div>
         ))}
       </div>

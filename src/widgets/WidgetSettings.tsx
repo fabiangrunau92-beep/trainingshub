@@ -30,7 +30,7 @@ export function WidgetSettings() {
   const setKind = useSettings((s) => s.setWidgetKind)
   return (
     <div className="space-y-3">
-      <p className="text-[11.5px] leading-snug text-label">Startbildschirm lange drücken → Widgets → Fitness Hub. Den Inhalt jedes Platzes wählst du hier, neue Inhalte kommen per Update.</p>
+      <p className="text-[12px] leading-snug text-label">Startbildschirm lange drücken → Widgets → Fitness Hub. Den Inhalt jedes Platzes wählst du hier, neue Inhalte kommen per Update.</p>
       {SLOTS.map((s) => {
         const cur = kindById(kinds[s.id] ?? DEFAULT_KINDS[s.id]).id
         const opts = KINDS.filter((k) => k.sizes.includes(s.size))

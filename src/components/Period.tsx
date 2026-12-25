@@ -122,7 +122,7 @@ function RangeBar({ a, f, color }: { a: NonNullable<ReturnType<typeof analyse>>;
         <div className="absolute inset-y-0 rounded" style={{ left: pos(Math.max(a.min, a.mean - a.sd)), right: `calc(100% - ${pos(Math.min(a.max, a.mean + a.sd))})`, background: color, opacity: 0.45 }} />
         <div className="absolute -top-1 h-4 w-0.5 bg-text" style={{ left: pos(a.mean) }} />
       </div>
-      <div className="flex justify-between text-[11px] text-label">
+      <div className="flex justify-between text-[12px] text-label">
         <span className="num">{f(a.min)}</span>
         <span>Normalbereich ± 1 SD</span>
         <span className="num">{f(a.max)}</span>
@@ -130,18 +130,18 @@ function RangeBar({ a, f, color }: { a: NonNullable<ReturnType<typeof analyse>>;
       <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line pt-2 text-center">
         <div>
           <p className="num text-sm">±{f(a.sd)}</p>
-          <p className="text-[11px] text-label">Streuung</p>
+          <p className="text-[12px] text-label">Streuung</p>
         </div>
         <div>
           <p className="num text-sm">
             {a.slopeWeek >= 0 ? '+' : '−'}
             {f(Math.abs(a.slopeWeek))}
           </p>
-          <p className="text-[11px] text-label">Trend / Woche</p>
+          <p className="text-[12px] text-label">Trend / Woche</p>
         </div>
         <div>
           <p className="num text-sm">{a.n}</p>
-          <p className="text-[11px] text-label">Tage mit Wert</p>
+          <p className="text-[12px] text-label">Tage mit Wert</p>
         </div>
       </div>
     </Card>
@@ -229,14 +229,14 @@ function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
                 <div className="absolute top-0 left-1/2 h-full w-px bg-label/60" />
                 <div className="absolute inset-y-0 rounded" style={{ background: c, width: `${w}%`, left: d.diff >= 0 ? '50%' : `${50 - w}%` }} />
               </div>
-              <p className="mt-0.5 text-[11px] text-label">
+              <p className="mt-0.5 text-[12px] text-label">
                 {d.hiLabel} gegenüber {d.key === 'sleep' ? 'kurzen Nächten' : 'ruhigen Tagen'} · Zusammenhang {Math.abs(d.r) < 2 / Math.sqrt(d.n) ? 'noch nicht eindeutig' : Math.abs(d.r) >= 0.5 ? 'stark' : Math.abs(d.r) >= 0.3 ? 'mittel' : 'schwach'} ({d.n} Tage)
               </p>
             </li>
           )
         })}
       </ul>
-      <p className="mt-2 text-[11px] text-label">Oberes gegen unteres Drittel · Zusammenhang, keine Ursache</p>
+      <p className="mt-2 text-[12px] text-label">Oberes gegen unteres Drittel · Zusammenhang, keine Ursache</p>
     </Card>
   )
 }
@@ -318,7 +318,7 @@ function CoachTop({ id }: { id: MetricId }) {
           {([['Ø 7 Tage', x.a7], ['Ø 30 Tage', x.a30], ['Ø 90 Tage', x.a90]] as const).map(([k, q]) => (
             <div key={k}>
               <p className="num text-base">{q != null ? def.fmt(q) : '–'}</p>
-              <p className="text-[11px] text-label">{k}</p>
+              <p className="text-[12px] text-label">{k}</p>
             </div>
           ))}
         </div>
@@ -360,9 +360,9 @@ function SameDay({ id, year }: { id: MetricId; year: DailyRow[] }) {
       <div className="grid grid-cols-3 gap-1.5">
         {items.slice(0, 6).map((x) => (
           <button key={x.k} type="button" onClick={() => (tick(), open(x.k))} className="min-w-0 rounded-md bg-line/50 px-1 py-2 text-center active:bg-line">
-            <span className="block text-[11px] leading-tight text-label">{x.def.label.replace(/ \(.*\)/, '')}</span>
+            <span className="block text-[12px] leading-tight text-label">{x.def.label.replace(/ \(.*\)/, '')}</span>
             <span className="num block text-base whitespace-nowrap" style={{ color: x.c }}>{x.def.fmt(x.v)}</span>
-            <span className="block text-[11px] text-label">{x.m != null ? `Ø ${x.def.fmt(x.m)}` : '\u00a0'}</span>
+            <span className="block text-[12px] text-label">{x.m != null ? `Ø ${x.def.fmt(x.m)}` : '\u00a0'}</span>
           </button>
         ))}
       </div>
@@ -427,7 +427,7 @@ function PatternBars({ bars, color, from }: { bars: { label: string; v: number; 
           </button>
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-[11px] text-label">
+      <div className="mt-1 flex justify-between text-[12px] text-label">
         <span>{bars[0].label}</span>
         <span>{bars.at(-1)!.label}</span>
       </div>
@@ -473,7 +473,7 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={ranges} />
       </div>
       <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r), band: a ? ([a.mean - a.sd, a.mean + a.sd] as [number, number]) : null }))} color={def.color} unit={def.unit} height={170} onPick={pickDay} />
-      <p className="-mt-1 text-[11px] text-label">Tippe auf einen Tag in der Kurve, um das Training dieses Tages zu öffnen.</p>
+      <p className="-mt-1 text-[12px] text-label">Tippe auf einen Tag in der Kurve, um das Training dieses Tages zu öffnen.</p>
           {a && <RangeBar a={a} f={f} color={def.color} />}
           {a && <Compare id={id} rows={rows} />}
         </>
@@ -492,8 +492,8 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
             <ChartBox h={96} label="Nach Wochentag">
               <ResponsiveContainer>
                 <BarChart data={wd} margin={{ top: 4, right: 0, bottom: 0, left: -28 }}>
-                  <XAxis dataKey="d" tick={{ fill: colors.label, fontSize: 10 }} tickLine={false} axisLine={false} />
-                  <YAxis tick={{ fill: colors.label, fontSize: 9 }} tickLine={false} axisLine={false} domain={['auto', 'auto']} tickFormatter={(v) => def.fmt(Number(v))} />
+                  <XAxis dataKey="d" tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} />
+                  <YAxis tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} domain={['auto', 'auto']} tickFormatter={(v) => def.fmt(Number(v))} />
                   <Tooltip {...BAR_TIP} formatter={(v) => [f(Number(v)), 'Ø']} />
                   <Bar dataKey="v" radius={[3, 3, 0, 0]}>
                     {wd.map((x) => (

@@ -46,7 +46,7 @@ export function WorkoutCurves({ s, foot, noHr }: { s: StreamInfo; foot: boolean;
             <div style={{ height: (wide ? 110 : 72) + (d.k === last ? 18 : 0) }} role="img" aria-label={`${d.t} über die Zeit, Schnitt ${d.f(m)}`}>
               <ResponsiveContainer>
                 <ComposedChart data={rows as ChartRow[]} syncId={id} margin={{ top: 4, right: 2, bottom: 0, left: 2 }}>
-                  <XAxis dataKey="min" type="number" domain={['dataMin', 'dataMax']} hide={d.k !== last} height={18} tickCount={5} tickFormatter={(x: number) => `${Math.round(x)} min`} tick={{ fill: colors.label, fontSize: 10 }} tickLine={false} axisLine={false} />
+                  <XAxis dataKey="min" type="number" domain={['dataMin', 'dataMax']} hide={d.k !== last} height={18} tickCount={5} tickFormatter={(x: number) => `${Math.round(x)} min`} tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} />
                   <YAxis hide domain={[lo - pad, hi + pad]} allowDataOverflow />
                   <Tooltip {...TIP} labelFormatter={(x) => clock(Number(x))} formatter={(x) => [d.f(Number(x)), '']} separator="" />
                   <ReferenceLine y={m} stroke={colors.label} strokeDasharray="3 4" strokeOpacity={0.5} />

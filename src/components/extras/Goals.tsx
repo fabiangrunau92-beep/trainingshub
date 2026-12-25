@@ -139,7 +139,7 @@ function GoalItem({ g }: { g: Goal }) {
       <div className="flex items-start gap-2.5">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-md" style={{ background: c + '22', color: c }}>
           <span className="num text-base leading-none">{days}</span>
-          <span className="text-[9px] leading-none">Tage</span>
+          <span className="text-[12px] leading-none">Tage</span>
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] leading-tight font-bold">{g.name}</p>
