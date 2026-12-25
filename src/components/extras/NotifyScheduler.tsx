@@ -10,6 +10,7 @@ import { useSettings } from '../../store/settingsStore'
 import { CHALLENGES, evalChallenge } from '../../utils/challenges'
 import { bedtime, toClock, toMin, usualWake } from '../../utils/sleepPlan'
 import { localDay, nextFetchMin, wakeOn } from '../../utils/shifts'
+import { dutyForm } from '../../utils/duty'
 import { useShifts } from '../../store/shiftStore'
 import { dayLimits, fmtLimit } from '../../utils/limits'
 import { useAutoRest } from './hooks'
@@ -72,7 +73,7 @@ export function NotifyScheduler() {
     // Tageslimit für morgen früh (Stand des letzten Abrufs, die Erholung kennt erst der Morgen)
     if (n.kinds.limit && data && !sick && phase?.kind !== 'rest') {
       const d = at(now, 1, 0)
-      const lim = dayLimits(data.activities, isoDay(d), { pause: null })
+      const lim = dayLimits(data.activities, isoDay(d), { pause: null, duty: dutyForm(shifts, isoDay(d)) })
       const usual = wakeOn(shifts, localDay(d.getTime()), wake[d.getDay()] ? toMin(wake[d.getDay()]) : 480, sleepGoal)
       if (lim.length) out.push({ id: 600, at: at(now, 1, usual + 30), title: 'Dein Limit heute', body: `${lim.map((l) => `${l.sport === 'run' ? 'Laufen' : 'Rad'} ${l.max > 0 ? `höchstens ${fmtLimit(l.max, l.unit)}` : 'heute Pause'}`).join(', ')}. Bei schlechter Erholung weniger.`, channel: CH.train, url: 'fitnesshub://tab/training' })
     }
@@ -95,7 +96,7 @@ export function NotifyScheduler() {
       if (weeks > 0) out.push({ id: 800, at: at(now, off, 7 * 60 + 30), title: g.name, body: `Noch ${weeks} Wochen. Tippe für dein Soll dieser Woche.`, channel: CH.train, url: 'fitnesshub://open/goals' })
     }
     return out.filter((x) => x.channel === CH.sleep || !quiet(x.at.getHours() * 60 + x.at.getMinutes(), n.quietFrom, n.quietTo))
-  }, [n, t, wake, auto, challenges, goals, phase, data, rows, now, sleepGoal])
+  }, [n, t, wake, auto, challenges, goals, phase, data, rows, now, sleepGoal, shifts])
 
   useEffect(() => {
     if (!isNative()) return

@@ -38,6 +38,12 @@ describe('Tageslimit', () => {
     const l = dayLimits([act(10, 'Run', 5, 40), act(10, 'Ride', 20, 60), act(0, 'Run', 7, 56)], DAY, ok)
     expect(l.map((x) => x.state)).toEqual(['over', 'pause'])
   })
+  it('Dienst senkt das Limit, aber nicht zusätzlich zu mäßiger Erholung', () => {
+    const a = [act(10, 'Run', 10, 80)]
+    const duty = { factor: 0.8, why: '6. Dienst in Folge' }
+    expect(sportLimit(a, DAY, 'run', { pause: null, duty })).toMatchObject({ max: 8.5, why: '6. Dienst in Folge' })
+    expect(sportLimit(a, DAY, 'run', { pause: null, duty, reduced: true })!.max).toBe(7.5)
+  })
   it('Pause, Verletzung und mäßige Erholung', () => {
     const a = [act(10, 'Run', 5, 40), act(10, 'VirtualRide', 20, 60)]
     expect(sportLimit(a, DAY, 'ride', { pause: 'krank' })!.state).toBe('pause')

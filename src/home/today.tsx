@@ -6,7 +6,7 @@ import { LEVEL_TONE } from '../coach/judge'
 import { TONE_COLOR } from '../coach/RowTile'
 import { useJudge } from '../coach/useCoach'
 import { Card } from '../components/Card'
-import { useDataStatus, useStop, useSuggestion } from '../components/extras/hooks'
+import { useDataStatus, useStop, useSuggestion, useTrainWindow } from '../components/extras/hooks'
 import { LimitsWithAmpel } from '../components/extras/LimitCard'
 import { useAcwr } from '../components/extras/smartHooks'
 import { BatteryScene } from '../components/Illustrations'
@@ -36,6 +36,7 @@ export function NowCard() {
   const sug = useSuggestion(date)
   const st = useDataStatus(date)
   const t = useTonight()
+  const win = useTrainWindow(date)
   const faith = useSettings((s) => s.verses)
   const tip = coachTip(m, today, stop)
   const hot = acwr?.zone === 'danger' || acwr?.zone === 'high'
@@ -58,6 +59,7 @@ export function NowCard() {
         {shift && (
           <span className="mt-1 block text-[13px] text-label">
             {KIND_LABEL[shift.kind]} {toClock(minOfDay(shift.start))} bis {toClock(minOfDay(shift.end))} Uhr
+            {win && !stop && `. Zeit für Training: ${toClock(win.from)} bis ${toClock(win.to)} Uhr`}
           </span>
         )}
       </SayLine>

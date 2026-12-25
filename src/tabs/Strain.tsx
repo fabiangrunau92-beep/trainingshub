@@ -1,3 +1,4 @@
+import { DutyCard } from '../components/extras/DutyCard'
 import { EffectCard } from '../components/extras/EffectCard'
 import { GearCard } from '../components/extras/Smart'
 import { LoadCard, TrainingCoach, TrainingFeed } from '../coach/TrainingCoach'
@@ -28,6 +29,7 @@ import { Ring } from '../components/Ring'
 import { ZoneBars } from '../components/ZoneBars'
 import { de1 } from '../lib/format'
 import { useUi } from '../store/uiStore'
+import { useShifts } from '../store/shiftStore'
 import { Trends } from './Trends'
 import { colors, recoveryColor } from '../theme/tokens'
 
@@ -98,6 +100,7 @@ const LABEL: Record<Sub, string> = { all: 'Übersicht', run: 'Laufen', ride: 'Ra
 export function Strain() {
   const { data } = useIntervals()
   const [sub, setSub] = useState<Sub>('all')
+  const duty = useShifts((s) => s.shifts.length > 0)
   const acts = data?.activities ?? []
   const subs = (['all', 'run', 'ride', 'strength'] as Sub[]).filter((s) => s === 'all' || acts.some((a) => SPORT_RE[s].test(a.type)))
   return (
@@ -110,6 +113,7 @@ export function Strain() {
           items={[
             { id: 'coach', title: 'Einordnung und Limits', node: <TrainingCoach /> },
             { id: 'advice', title: 'Verbessern', node: <PageAdvice id="strain" /> },
+            ...(duty ? [{ id: 'duty', title: 'Dienst und Belastung', node: <DutyCard /> }] : []),
             { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },
             { id: 'story', title: 'Wochenrückblick', node: <WeekStory /> },
             { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="training" /> },

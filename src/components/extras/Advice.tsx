@@ -13,6 +13,7 @@ import { colors } from '../../theme/tokens'
 import { monotony } from '../../utils/load'
 import { CAF_SLEEP_MG, caffeineAt, closedDays, durability, heatPenaltyPct, heatHrBpm, isTrainDay } from '../../utils/science'
 import { toClock } from '../../utils/sleepPlan'
+import { LONG_STREAK, longRun, streakAt } from '../../utils/duty'
 import { useShifts } from '../../store/shiftStore'
 import { afterNightStats, KIND_LABEL, minOfDay } from '../../utils/shifts'
 import type { HeroKey } from '../lumo/HeroScene'
@@ -79,6 +80,7 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
   const w = useNowWeather()
   const doses = useSmart((s) => s.caffeine)
   const shifts = useShifts((s) => s.shifts)
+  const shiftTo = useShifts((s) => s.to)
   const st = useDataStatus(date)
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
   const [now] = useState(() => Date.now())
@@ -158,6 +160,12 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       else if (a?.zone === 'sweet') out.push({ tone: 'good', t: 'Belastung im grünen Bereich: gleichmäßiger Aufbau. Eine Garantie gegen Verletzungen ist das nicht.' })
       const mo = monotony(closedDays(rows, isoDay(new Date())).slice(-7))
       if (mo && mo.monotony > 2) out.push({ tone: 'tip', t: 'Jeder Tag ähnlich hart. Mehr Wechsel aus hart und locker senkt das Übertrainingsrisiko (Foster).' })
+      // Lange Dienstserie früh ankündigen; läuft sie schon lange, steht der Abschlag am Limit
+      const run = shiftTo ? longRun(shifts, end, shiftTo) : null
+      if (run && streakAt(shifts, end) < LONG_STREAK) {
+        const f = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })
+        out.push({ tone: 'tip', t: `${run.n} Dienste in Folge von ${f(run.from)} bis ${f(run.to)}. In dieser Zeit den Umfang halten, nicht steigern.` })
+      }
       let on = 0
       for (let i = rows.length - 1; i >= 0 && isTrainDay(rows[i].load); i--) on++
       if (on >= 6) out.push({ tone: 'warn', t: `${on} Tage ohne Pause. Ein Ruhetag bringt jetzt mehr als eine weitere Einheit.` })
@@ -188,7 +196,7 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       }
     }
     return out
-  }, [rows, id, a, t, ill, w, doses, goal, now, data, end, shifts, st, zones, gear, gearLife])
+  }, [rows, id, a, t, ill, w, doses, goal, now, data, end, shifts, shiftTo, st, zones, gear, gearLife])
 }
 
 export function PageAdvice({ id }: { id: HeroKey }) {

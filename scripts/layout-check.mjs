@@ -13,7 +13,7 @@ import { createRequire } from 'module'
 const req = createRequire(import.meta.url)
 let pw
 try { pw = req('playwright') } catch { pw = createRequire('/usr/local/lib/node_modules/')('playwright') }
-const URL0 = process.argv[2] || 'http://localhost:4173/'
+const URL0 = process.argv[2] || 'http://localhost:4173/?shifts=plan'
 const iso = (i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)
 const W = Array.from({ length: 60 }, (_, k) => { const i = 59 - k; return { id: iso(i), hrv: 48 + 6 * Math.sin(i), restingHR: 52 + 2 * Math.cos(i), sleepSecs: i === 0 ? null : 26000 + 3000 * Math.sin(i), sleepScore: 80, steps: 9000 + 3000 * Math.sin(i / 3), ctl: 40 + k * 0.3, atl: 45, weight: k % 4 ? null : 77.4, rampRate: 1.2, sportInfo: [{ type: 'Ride', eftp: 213 }], sleepQuality: 2 } })
 const A = Array.from({ length: 40 }, (_, k) => { const run = k % 3 === 0, str = k % 3 === 2; return { id: 'a' + k, start_date_local: iso(k * 2) + 'T17:00:00', type: str ? 'WeightTraining' : run ? 'Run' : 'Ride', name: str ? 'Kraft' : run ? 'Lauf am Abend mit langem Namen' : 'Grundlage', moving_time: run ? 1900 + 20 * (k % 5) : 3600, elapsed_time: 3700, distance: str ? 0 : run ? 6000 + 200 * (k % 4) : 30000, average_speed: run ? 6000 / 1900 : 8.3, average_cadence: 85, icu_training_load: 50 + k, icu_hr_zone_times: [600, 1500, 900, 300, 120, 60, 20], icu_hr_zones: [130, 145, 155, 165, 172, 178, 190], icu_ftp: 250, average_watts: run ? null : 190, average_heartrate: 145, max_heartrate: 180 } })

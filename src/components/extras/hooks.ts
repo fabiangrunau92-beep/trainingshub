@@ -4,14 +4,17 @@ import { isoDay } from '../../api/intervals'
 import { useBody, useDaily, useDayMetrics, useIntervals, useReadiness } from '../../api/queries'
 import { dataStatus, type DataStatus } from '../../utils/dataStatus'
 import { reasons } from '../../utils/reasons'
-import { KIND_LABEL, minOfDay, shiftOn } from '../../utils/shifts'
-import { toClock } from '../../utils/sleepPlan'
+import { KIND_LABEL, minOfDay, shiftOn, wakeOn } from '../../utils/shifts'
+import { toClock, usualWake } from '../../utils/sleepPlan'
+import { useSettings } from '../../store/settingsStore'
 import { useExtras } from '../../store/extrasStore'
 import { SPORT_RE } from '../../utils/sport'
 import { useShifts } from '../../store/shiftStore'
 import { nightEndingOn } from '../../utils/shifts'
 import { autoRest, closedDays, ewmaAcwr, isTrainDay } from '../../utils/science'
 import { dayLimits, type Limit } from '../../utils/limits'
+import { dutyForm, trainWindow, type TrainWindow } from '../../utils/duty'
+import { useTonight } from '../../lib/useTonight'
 import { capSuggestion, suggest, type Suggestion } from '../../utils/suggest'
 import { bestWindow, forecast, sky, type Sky } from '../../utils/weather'
 
@@ -37,12 +40,25 @@ export function useLimits(date: Date): Limit[] {
   const rd = useReadiness(date)
   const rows = useDaily(date, 60)
   const phase = useExtras((s) => s.phase?.kind)
+  const shifts = useShifts((s) => s.shifts)
   const day = isoDay(date)
   return useMemo(() => {
     if (!data) return []
     const pause = phase === 'sick' ? 'Du bist krank: heute kein Sport.' : phase === 'rest' ? 'Du hast eine Ruhephase eingestellt.' : auto?.rest ? auto.why : null
-    return dayLimits(data.activities, day, { pause, injured: phase === 'injured', reduced: rd?.level === 'reduced', zone: ewmaAcwr(closedDays(rows, isoDay(new Date())))?.zone })
-  }, [data, auto, rd, rows, phase, day])
+    return dayLimits(data.activities, day, { pause, injured: phase === 'injured', reduced: rd?.level === 'reduced', zone: ewmaAcwr(closedDays(rows, isoDay(new Date())))?.zone, duty: dutyForm(shifts, day) })
+  }, [data, auto, rd, rows, phase, day, shifts])
+}
+
+/** Freies Zeitfenster für Training an einem Diensttag; null ohne Dienst oder ohne Platz */
+export function useTrainWindow(date: Date): TrainWindow | null {
+  const shifts = useShifts((s) => s.shifts)
+  const wake = useSettings((s) => s.wake)
+  const t = useTonight()
+  const day = isoDay(date)
+  return useMemo(() => {
+    const s = shiftOn(shifts, day)
+    return s && t ? trainWindow(s, wakeOn(shifts, day, usualWake(wake), t.targetH), t.b.bedMin) : null
+  }, [shifts, wake, t, day])
 }
 
 /** Sind alle Tageslimits auf Pause oder überschritten? Dann kein Aufruf zu mehr Last; Rückgabe = Grund */

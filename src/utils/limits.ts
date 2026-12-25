@@ -36,6 +36,8 @@ export interface LimitForm {
   injured?: boolean
   reduced?: boolean
   zone?: AcwrZone | null
+  /** Abschlag durch den Dienst heute (utils/duty) */
+  duty?: { factor: number; why: string } | null
 }
 
 const RULES = {
@@ -82,6 +84,12 @@ export function sportLimit(all: Activity[], day: string, sport: LimitSport, form
   if (form.reduced || form.zone === 'high') {
     cap *= 0.7
     why = form.zone === 'high' ? 'Deine Last ist zuletzt schnell gestiegen, deshalb heute 30 % weniger.' : 'Du bist nur mäßig erholt, deshalb heute 30 % weniger.'
+  }
+  // Abschläge nicht multiplizieren: der stärkere gilt
+  const cut = form.reduced || form.zone === 'high' ? 0.7 : 1
+  if (form.duty && form.duty.factor < cut) {
+    cap *= form.duty.factor / cut
+    why = form.duty.why
   }
   if (weekMax - last6 < cap) {
     cap = Math.max(0, weekMax - last6)
