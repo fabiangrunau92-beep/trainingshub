@@ -26,6 +26,10 @@ adb shell am start -W -n $PKG/.MainActivity; sleep 10
 adb exec-out screencap -p > smoke/4-resume.png
 adb logcat -d > smoke/logcat.txt
 grep -E "Capacitor/Console|chromium" smoke/logcat.txt > smoke/console.txt || true
+# Warum ein Prozess endete (auch ohne FATAL): Signal, Speichermangel, ANR, beendet durch das System
+grep -E "Fatal signal|tombstoned|DEBUG +:|lowmemorykiller|ANR in|has died|Force (stopping|finishing)|Killing .*$PKG|am_(crash|anr|kill|proc_died)|Zygote *: Process|FhNative|StackOverflow|OutOfMemory" smoke/logcat.txt > smoke/ende.txt || true
+echo "--- Prozessende ---"; grep -E "$PKG|Fatal|DEBUG|ANR|lowmemory|Zygote" smoke/ende.txt | tail -60
+adb shell dumpsys activity exit-info $PKG | head -40 | tee -a smoke/ende.txt
 fail=0
 if ! adb shell pidof $PKG >/dev/null; then echo "App läuft nicht mehr"; fail=1; fi
 if grep -E "FATAL EXCEPTION|AndroidRuntime: (java|Caused)" smoke/logcat.txt; then echo "Nativer Absturz"; fail=1; fi
