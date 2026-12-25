@@ -6,6 +6,7 @@
  *  - sich überlappende Texte
  *  - Zahlen/kurze Wörter, die mitten im Wort umbrechen (eine Zeile mit 1–3 Zeichen)
  * Aufruf: node scripts/layout-check.mjs [url]   (Vorschau: npx vite preview --port 4173)
+ * ONLY=2 prüft nur diese Größe (Index in SIZES) – so laufen mehrere Größen gleichzeitig.
  * Daten werden gemockt, Ergebnis landet in /tmp/layout-report.json; Exit-Code 1 bei Fehlern.
  */
 import { createRequire } from 'module'
@@ -78,7 +79,7 @@ const audit = () => {
 
 const b = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined })
 const report = []
-for (const { w, z, nokey } of SIZES) for (const theme of ['dark', 'light']) {
+for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SIZES) for (const theme of ['dark', 'light']) {
   if (theme === 'light' && w !== 390) continue
   const p = await b.newPage({ viewport: { width: w, height: 900 }, hasTouch: true, isMobile: w < 700, deviceScaleFactor: 1 })
   const PC = { list: ['42d', '90d', '1y', 'all'].map((id, k) => ({ id, label: id, secs: [5, 60, 300, 1200, 3600], watts: [850, 330, 255, 205, 175].map((w, i) => Math.round(w * (0.8 + k * 0.07 - (i === 0 ? 0.05 : 0)))), activity_id: Array(5).fill('a1'), powerModels: [{ criticalPower: 210, wPrime: 15800, ftp: 205 }] })) }
@@ -87,7 +88,7 @@ for (const { w, z, nokey } of SIZES) for (const theme of ['dark', 'light']) {
   const SS = [{ types: ['Ride', 'VirtualRide'], ftp: 250, lthr: 165, max_hr: 190 }, { types: ['Run'], threshold_pace: 3.2, lthr: 170, max_hr: 190 }]
   await p.route('https://intervals.icu/**', (r) => { const u = r.request().url(); r.fulfill({ json: u.includes('wellness') ? W : u.includes('activities') ? A : u.includes('power-curves') ? PC : u.includes('pace-curves') ? PA : u.includes('/gear') ? GEAR : u.includes('sport-settings') ? SS : { icu_date_of_birth: '1992-05-01', sex: 'M', icu_weight: 77 } }) })
   await p.route(/open-meteo/, (r) => r.fulfill({ json: {} }))
-  await p.addInitScript(([z, theme, nokey]) => { localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme }, version: 1 })); localStorage.setItem('fh-tour-v1', '1') }, [z, theme, nokey])
+  await p.addInitScript(([z, theme, nokey]) => { localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme }, version: 1 })); localStorage.setItem('fh-tour-v1', '1'); localStorage.setItem('fh-extras', JSON.stringify({ state: { briefSeen: new Date().toLocaleDateString('sv') }, version: 2 })) }, [z, theme, nokey])
   console.log("▶", w, z, theme, nokey ? "ohne Key" : ""); await p.goto(URL0); await p.waitForTimeout(2000)
   const check = async (where) => {
     await p.waitForTimeout(700)
@@ -120,7 +121,7 @@ for (const { w, z, nokey } of SIZES) for (const theme of ['dark', 'light']) {
 await b.close()
 const uniq = [...new Map(report.map((r) => [`${r.w}/${r.z}/${r.theme}|${r.where}|${r.kind}|${r.el}`, r])).values()]
 const fs = await import('fs')
-fs.writeFileSync('/tmp/layout-report.json', JSON.stringify(uniq, null, 1))
+fs.writeFileSync(`/tmp/layout-report${process.env.ONLY ?? ''}.json`, JSON.stringify(uniq, null, 1))
 const by = {}
 for (const r of uniq) (by[`${r.kind} · ${r.el}`] ??= []).push(`${r.where} @${r.w}${r.z !== 1 ? '×' + r.z : ''}${r.theme === 'light' ? ' hell' : ''}`)
 for (const [k, v] of Object.entries(by)) console.log(`${k}\n    ${[...new Set(v)].slice(0, 6).join(' | ')}${v.length > 6 ? ` (+${v.length - 6})` : ''}`)

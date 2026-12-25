@@ -212,7 +212,7 @@ function Bike({ spin }: { spin: boolean }) {
 }
 
 export function LumoCarrier({ scene, children, reduce }: { scene: Scene; children: ReactNode; reduce: boolean }) {
-  if (isS2(scene) && S2[scene].carrier) return <Carrier2 kind={S2[scene].carrier!} reduce={reduce}>{children}</Carrier2>
+  if (isS2(scene) && S2[scene].carrier) return <Carrier2 kind={S2[scene].carrier!} reduce={reduce}><div className="relative">{children}</div></Carrier2>
   if (scene === 'bike')
     return (
       <motion.div className="relative h-[100px] w-[110px]" animate={reduce ? undefined : { y: [0, -1.5, 0] }} transition={{ duration: 0.4, repeat: Infinity }}>
@@ -226,7 +226,7 @@ export function LumoCarrier({ scene, children, reduce }: { scene: Scene; childre
   if (scene === 'gym')
     return (
       <div className="relative">
-        <motion.svg viewBox="0 0 80 16" width="80" height="16" className="absolute top-[2px] left-1/2 -translate-x-1/2" animate={reduce ? undefined : { y: [0, -12, 0] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} aria-hidden>
+        <motion.svg viewBox="0 0 80 16" width="80" height="16" className="absolute top-[6px] left-1/2 -translate-x-1/2" animate={reduce ? undefined : { y: [0, -2, 0] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} aria-hidden>
           <rect x="4" y="2" width="8" height="12" rx="2" fill="#8E9AB3" />
           <rect x="68" y="2" width="8" height="12" rx="2" fill="#8E9AB3" />
           <rect x="12" y="6" width="56" height="4" fill="#C9D1E3" />
@@ -261,9 +261,9 @@ function Carrier2({ kind, children, reduce }: { kind: NonNullable<Scene2Def['car
     )
   if (kind === 'podium')
     return (
-      <div className="relative pb-[30px]">
+      <div className="relative pb-[16px]">
         {children}
-        <div className="absolute inset-x-[-8px] bottom-0 flex h-[30px] items-center justify-center rounded-t-[3px] text-sm font-extrabold text-[#1C2030]" style={{ background: '#E3B05F' }}>1</div>
+        <div className="absolute inset-x-[-8px] bottom-0 flex h-[16px] items-center justify-center rounded-t-[3px] text-[12px] leading-none font-extrabold text-[#1C2030]" style={{ background: '#E3B05F' }}>1</div>
       </div>
     )
   if (kind === 'basket')
@@ -302,7 +302,7 @@ export function lumoSpot(scene: Scene, fallback: string): string {
     case 'bed': return 'right-[8%] bottom-[22%]'
     case 'beach': return 'right-[30%] bottom-[14%]'
     case 'gym': return 'right-[18%] bottom-[16%]'
-    case 'hammock': return 'right-[20%] bottom-[30%]'
+    case 'hammock': return 'right-[20%] bottom-[14%]'
     case 'peek': return 'right-[8%] -bottom-[18%]'
     default: return isS2(scene) ? S2[scene].spot : fallback
   }

@@ -1,5 +1,5 @@
 /**
- * Lumo – das kleine Schaf mit Stirnband. Verbindet einen Gedanken (lumoWisdom) mit einer Analyse
+ * Lumo – der Datenforscher mit rosa Brille. Verbindet einen Gedanken (lumoWisdom) mit einer Analyse
  * aus den echten Daten. Auswahl: passendes Thema zur Lage, noch nicht gezeigte Sätze zuerst
  * (Verlauf in localStorage), tageweise stabil je Kontext.
  */

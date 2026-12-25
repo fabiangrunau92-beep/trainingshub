@@ -5,7 +5,7 @@ import { persist } from 'zustand/middleware'
 import { useIntervals, useStandings } from '../api/queries'
 import { useUi } from './uiStore'
 
-export const BODY_NAMES = ['Wollknäuel', 'Kuschelschaf', 'Spaziergänger', 'Lämmchen in Form', 'Freizeitsportler', 'Sportschaf', 'Läufer', 'Ausdauerschaf', 'Athlet', 'Kraftpaket', 'Wettkampfschaf', 'Champion'] as const
+export const BODY_NAMES = ['Stubenhocker', 'Schrittzähler', 'Hobbyforscher', 'Puls-Profi', 'Knopfsprenger', 'Nahtplatzer', 'Muskeldoktor', 'Datentier', 'Fetzenheld', 'Kraftwerk', 'Datengigant', 'Ultra-Titan'] as const
 export const BODY_MAX = BODY_NAMES.length - 1
 
 interface LumoBodyState {

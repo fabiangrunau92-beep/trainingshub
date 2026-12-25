@@ -1,12 +1,14 @@
 import { EXTRA2 } from './extras2'
 import type { Extra2 } from '../../lib/lumoOutfit'
 import { motion, type TargetAndTransition } from 'framer-motion'
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { clampStage, nerdArt, type Eyewear, type Face } from './nerdArt'
 import { useLumoBody } from '../../store/lumoStore'
 import { useExtras } from '../../store/extrasStore'
 import type { LumoMood } from '../../lib/lumo'
 import type { Ambient, Extra, Outfit } from '../../lib/lumoOutfit'
 
+const HEADGEAR: Outfit[] = ['helmet', 'nightcap', 'cap']
 const PINK = '#E86FA8'
 const GOLD = '#E3B05F'
 
@@ -248,7 +250,7 @@ const GESTURE_ANIM = {
   moonwalk: { x: [0, -10, -20, -10, 0], rotate: [0, -4, 0, -4, 0] },
   nod: {},
   headShake: {},
-  // nur Kopf, Ohren oder Arme
+  // nur Kopf, Haare oder Arme
   peek: {},
   perk: {},
   wave: {},
@@ -301,8 +303,8 @@ const HEAD_ANIM: Partial<Record<string, TargetAndTransition>> = {
   lean: { rotate: [0, -6, -6, 0] },
   dizzy: { rotate: [0, -12, 12, -10, 10, 0] },
 }
-/** Ohren klappen eigenständig */
-const EAR_ANIM: Partial<Record<string, number[]>> = {
+/** Haartolle wippt eigenständig */
+const TUFT_ANIM: Partial<Record<string, number[]>> = {
   perk: [0, -28, -28, 0],
   headShake: [0, 20, -20, 20, -20, 0],
   shake: [0, 25, -25, 25, -25, 25, 0],
@@ -377,271 +379,128 @@ function useGesture(enabled: boolean, ref: RefObject<SVGSVGElement | null>, scen
   return [g, () => (setG(rnd(pool ?? BIG)), setTimeout(() => setG('idle'), 2000))]
 }
 
-const WOOL = '#F6F1E7'
-const WOOL_EDGE = '#E4DCCB'
-const LEG = '#3B3F4A'
-const SKIN = '#F2D6C6'
-const FACE = '#F7E3D4'
-const INK = '#2A2235'
+const INK = '#1B1730'
 
+/** Hüte ersetzen Haartolle und Stirnband */
+const HATS = new Set<string>(['santa', 'party', 'crown', 'beanie', 'cowboy', 'bandana'])
+/** sitzen tiefer auf dem Kopf */
+const LOW = new Set<string>(['party', 'crown', 'cowboy', 'beanie', 'sunflower', 'clover', 'flower', 'leaf'])
+/** Teile, die Lumo in der rechten Hand hält (gezeichnet um x ≈ 82, y ≈ 68) */
+const HELD = new Set<string>(['balloon', 'bottle', 'umbrella', 'suitcase', 'egg', 'wand', 'heartballoon', 'coffee', 'bible', 'guitar', 'mic', 'dumbbell', 'trophy', 'flag', 'kite', 'lantern'])
+/** Brillen-Accessoires tauschen die eigene Brille aus, statt darüber zu liegen */
+const WEAR: Record<string, Eyewear> = { sunglasses: 'sun', nerd: 'horn', swimgoggles: 'swim', monocle: 'none', eyepatch: 'none' }
 
-/**
- * Lumo „Kleiner Sportler“: steht aufrecht, Kopf oben, Körper darunter. 12 Stufen wie die Ränge:
- * 1 Wollknäuel (dicker Bauch, Stummelärmchen) · 2 Kuschelschaf (Hausschuhe) · 3 Spaziergänger (Turnschuhe) ·
- * 4 Lämmchen in Form (Söckchen) · 5 Freizeitsportler (Trinkflasche) · 6 Sportschaf (Trikot) ·
- * 7 Läufer (Startnummer, Shorts) · 8 Ausdauerschaf (Uhr) · 9 Athlet (Bizeps, Waden) ·
- * 10 Kraftpaket (Muskelshirt, Bauchmuskeln, ein Arm angespannt) · 11 Wettkampfschaf (beide Arme, Silber) ·
- * 12 Champion (Gold, Glanz).
- */
-function LumoBody({ stage, sick, g = 'idle' }: { stage: number; sick: boolean; g?: string }) {
-  const t = Math.max(0, Math.min(11, stage))
-  const k = t / 11
-  const uid = useId().replace(/:/g, '')
-  const wool = sick ? '#E9EEE6' : WOOL
-  const rx = 20 - 7 * k
-  const ry = 13 - k
-  const cy = 74 - 4 * k
-  const bottom = cy + ry
-  const ground = 97
-  const legW = 8 - 1.6 * k
-  const legX = Math.max(5, rx * 0.42)
-  const shirt = t >= 5 ? (t >= 10 ? PINK : t >= 8 ? '#4E9FE0' : '#3FB5A0') : null
-  const tank = t >= 9
-  const shoe = t >= 9 ? PINK : t >= 6 ? '#4E9FE0' : '#F2F4F7'
-  const bicep = t >= 8 ? 1.5 + (t - 8) * 0.9 : 0
-  const armLen = t <= 2 ? 7 : t <= 3 ? 10 : 15
-  const shoulderY = cy - ry * 0.55
-  const arm = (d: 1 | -1, flex: boolean) => {
-    const sx = 50 + d * (rx + (flex ? 0 : 1))
-    if (flex)
-      return (
-        <g key={`a${d}`}>
-          <path d={`M${sx} ${shoulderY + 2} l${d * 10} 1 l${d * 1} -12`} stroke={SKIN} strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <ellipse cx={sx + d * 6} cy={shoulderY + 1} rx={3 + bicep * 0.55} ry={2.6 + bicep * 0.55} fill={SKIN} />
-          <circle cx={sx + d * 11} cy={shoulderY - 11} r="3.6" fill={SKIN} />
-          {t >= 8 && d === -1 && <rect x={sx + d * 11 - 3.6} y={shoulderY - 8.5} width="7.2" height="2.8" rx="1.4" fill={PINK} />}
-        </g>
-      )
-    const ex = sx + d * 4
-    const ey = shoulderY + armLen
-    return (
-      <g key={`a${d}`}>
-        <path d={`M${sx} ${shoulderY + 1} Q${sx + d * 5} ${shoulderY + armLen * 0.5} ${ex} ${ey}`} stroke={SKIN} strokeWidth="6" fill="none" strokeLinecap="round" />
-        {bicep > 0 && <ellipse cx={sx + d * 3.2} cy={shoulderY + armLen * 0.38} rx={2.4 + bicep * 0.4} ry={3 + bicep * 0.45} fill={SKIN} />}
-        <circle cx={ex} cy={ey} r="4" fill={SKIN} />
-        {t >= 7 && d === -1 && <rect x={ex - 3.4} y={ey - 6} width="6.8" height="2.6" rx="1.3" fill={PINK} />}
-        {(t === 4 || t === 5) && d === 1 && (
-          <g>
-            <rect x={ex - 2} y={ey - 11} width="5.5" height="11" rx="1.8" fill="#6BC3D3" />
-            <rect x={ex - 0.6} y={ey - 13} width="2.8" height="2.4" rx="0.8" fill="#E8EDF7" />
-          </g>
-        )}
-      </g>
-    )
-  }
-  return (
-    <g>
-      {t === 11 && <motion.circle cx="50" cy="56" r="46" fill="none" stroke={GOLD} strokeWidth="2.5" animate={{ opacity: [0.25, 0.6, 0.25] }} transition={{ duration: 2.4, repeat: Infinity }} />}
-      <ellipse cx="50" cy={ground + 1} rx={rx + 4} ry="2.6" fill="#000" opacity="0.18" />
-      {/* Beine */}
-      {[-1, 1].map((d) => {
-        const x = 50 + d * legX - legW / 2
-        const top = bottom - 5
-        const h = ground - top
-        const step = ['trot', 'sprint', 'dance', 'hopLeft', 'hopRight'].includes(g)
-        return (
-          <motion.g key={`${d}${g}`} animate={step ? { y: d > 0 ? [0, -4, 0, -4, 0] : [0, 0, -4, 0, -4, 0] } : { y: 0 }} transition={{ duration: 1.4 }}>
-            <rect x={x} y={top} width={legW} height={h} rx={legW / 2} fill={LEG} />
-            {t >= 8 && <ellipse cx={x + legW / 2 - d * 0.5} cy={top + h * 0.55} rx={legW * 0.66} ry={h * 0.18} fill={LEG} />}
-            {t >= 3 && <rect x={x - 0.3} y={ground - 6.5} width={legW + 0.6} height="2.6" fill="#F2F4F7" />}
-            {t === 1 && <ellipse cx={x + legW / 2} cy={ground - 1.2} rx={legW * 0.95} ry="2.8" fill="#F5A3C7" stroke="#fff" strokeWidth="0.7" strokeDasharray="1 1" />}
-            {t >= 2 && <rect x={x - 1.8} y={ground - 4} width={legW + 3.6} height="4.4" rx="2.2" fill={shoe} />}
-          </motion.g>
-        )
-      })}
-      {/* Körper aus Wolle mit Löckchen am Rand */}
-      {Array.from({ length: 14 }, (_, i) => {
-        const a = (i / 14) * Math.PI * 2
-        const r = 6.5 - 2.5 * k
-        return <circle key={i} cx={50 + Math.cos(a) * (rx - r * 0.45)} cy={cy + Math.sin(a) * (ry - r * 0.45)} r={r} fill={wool} stroke={WOOL_EDGE} strokeWidth="1" />
-      })}
-      <ellipse cx="50" cy={cy} rx={rx - 2} ry={ry - 2} fill={wool} />
-      {[-0.6, -0.2, 0.2, 0.6].map((f, i) => (
-        <path key={i} d={`M${50 + f * rx - 3} ${cy - ry * 0.55 + (i % 2) * 4} q3 -3.5 6 0`} stroke={WOOL_EDGE} strokeWidth="1.1" fill="none" strokeLinecap="round" />
-      ))}
-      {/* Bauch in den ersten Stufen */}
-      {t <= 3 && (
-        <g>
-          <ellipse cx="50" cy={cy + ry * 0.35} rx={rx * (0.88 - t * 0.08)} ry={ry * (0.72 - t * 0.1)} fill={wool} stroke={WOOL_EDGE} strokeWidth="1" />
-          <path d={`M47 ${cy + ry * 0.35} q3 2 6 0`} stroke={WOOL_EDGE} strokeWidth="1.1" fill="none" strokeLinecap="round" />
-        </g>
-      )}
-      {/* Trikot / Muskelshirt */}
-      {shirt && (
-        <g>
-          <clipPath id={`e${uid}`}>
-            <ellipse cx="50" cy={cy} rx={rx} ry={ry} />
-          </clipPath>
-          <g clipPath={`url(#e${uid})`}>
-            {tank ? <path d={`M${50 - rx * 0.62} ${cy - ry} L${50 - rx * 0.42} ${cy - ry * 0.3} L${50 - rx * 0.62} ${cy + ry} H${50 + rx * 0.62} L${50 + rx * 0.42} ${cy - ry * 0.3} L${50 + rx * 0.62} ${cy - ry}Z`} fill={shirt} /> : <rect x={50 - rx} y={cy - ry * 0.7} width={rx * 2} height={ry * 2} fill={shirt} />}
-            {t >= 6 && <rect x={50 - rx} y={cy + ry * 0.55} width={rx * 2} height={ry} fill="#2A3350" />}
-          </g>
-          {!tank && <path d={`M${50 - rx * 0.92} ${cy - ry * 0.62} Q50 ${cy - ry * 0.35} ${50 + rx * 0.92} ${cy - ry * 0.62}`} stroke="#ffffff55" strokeWidth="1.4" fill="none" />}
-          {t >= 9 && (
-            <g stroke="#ffffff70" strokeWidth="1.2" strokeLinecap="round">
-              <path d={`M50 ${cy - ry * 0.2} v${ry * 0.7}`} />
-              <path d={`M46.5 ${cy} h7 M46.8 ${cy + ry * 0.25} h6.4`} />
-            </g>
-          )}
-          {t >= 6 && t <= 8 && (
-            <g>
-              <rect x="44" y={cy - 4} width="12" height="8" rx="1" fill="#fff" />
-              <text x="50" y={cy + 2.2} fontSize="5.6" fontWeight="800" textAnchor="middle" fill="#1C2030">
-                {t + 1}
-              </text>
-            </g>
-          )}
-        </g>
-      )}
-      {/* hängende Arme vorne */}
-      {[-1, 1].map((d) => {
-        const flex = (d === 1 && t >= 9) || (d === -1 && t >= 10)
-        if (flex) return null
-        const swing = ['trot', 'sprint', 'dance', 'moonwalk'].includes(g)
-        const rot = g === 'wave' && d === 1 ? [0, -150, -125, -150, -125, -150, 0] : g === 'cheerArms' ? [0, d * -150, d * -150, d * -150, 0] : swing ? [0, d * 30, d * -30, d * 30, d * -30, 0] : g === 'stretch' ? [0, d * -120, d * -120, 0] : [0, d * 4, 0]
-        return (
-          <motion.g key={`${d}${g}`} animate={{ rotate: rot }} transition={g === 'idle' ? { duration: 3.6, repeat: Infinity, ease: 'easeInOut', delay: d > 0 ? 0.4 : 0 } : { duration: 1.4, ease: 'easeInOut' }} style={{ transformOrigin: `${50 + d * (rx + 1)}px ${shoulderY + 1}px`, transformBox: 'view-box' }}>
-            {arm(d as 1 | -1, false)}
-          </motion.g>
-        )
-      })}
-      {/* angespannte Arme vorne */}
-      {t >= 9 && arm(1, true)}
-      {t >= 10 && arm(-1, true)}
-      {/* Medaille */}
-      {t >= 10 && (
-        <g>
-          <path d={`M44 ${cy - ry - 1} L50 ${cy - 2} L56 ${cy - ry - 1}`} stroke={t === 11 ? '#D9475E' : '#4E9FE0'} strokeWidth="2.2" fill="none" />
-          <circle cx="50" cy={cy + 1} r="4.3" fill={t === 11 ? GOLD : '#C9D1E3'} stroke="#fff" strokeWidth="0.8" />
-          <text x="50" y={cy + 3} fontSize="5" fontWeight="800" textAnchor="middle" fill="#1C2030">
-            {t === 11 ? '1' : '2'}
-          </text>
-        </g>
-      )}
-      {t === 11 &&
-        [
-          [12, 30],
-          [88, 22],
-        ].map(([x, y], i) => <path key={i} d={`M${x} ${y - 4} l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z`} fill={GOLD} />)}
-    </g>
-  )
-}
+const Raw = ({ a }: { a: string }) => (a ? <g dangerouslySetInnerHTML={{ __html: a }} /> : null)
 
-/** Kopfwolle: runder Wollkranz um das Gesicht (Grundfigur Nr. 7) */
-function HeadWool({ sick }: { sick: boolean }) {
-  const wool = sick ? '#E9EEE6' : WOOL
-  return (
-    <g>
-      {Array.from({ length: 13 }, (_, i) => {
-        const a = (i / 13) * Math.PI * 2 - Math.PI / 2
-        return <circle key={i} cx={50 + Math.cos(a) * 27} cy={52 + Math.sin(a) * 24} r="9" fill={wool} stroke={WOOL_EDGE} strokeWidth="1.4" />
-      })}
-      <ellipse cx="50" cy="52" rx="27" ry="24" fill={wool} />
-    </g>
-  )
-}
-
-/** Stirnlocken über dem Gesicht */
-function Fringe({ sick }: { sick: boolean }) {
-  const wool = sick ? '#E9EEE6' : WOOL
-  return (
-    <g>
-      {[[41, 41, 6.5], [50, 38.5, 7.5], [59, 41, 6.5]].map(([x, y, r], i) => (
-        <circle key={i} cx={x} cy={y} r={r} fill={wool} stroke={WOOL_EDGE} strokeWidth="1.2" />
-      ))}
-    </g>
-  )
-}
-
-/** Lumo: kleines Schaf (eigene Figur, SVG) mit Outfit je Bereich und täglichem Überraschungs-Accessoire */
+/** Lumo: Datenforscher im Comic-Stil (nerdArt) mit Outfit je Bereich und täglichem Überraschungs-Accessoire. Bis 40 px nur Kopf und Schultern. */
 export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra = 'none', ambient = 'none', lively = true, stage, scene }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; lively?: boolean; stage?: number; scene?: string }) {
   const auto = useLumoBody()
-  const body = stage ?? auto
+  const body = clampStage(stage ?? auto)
   const sick = useExtras((x) => x.phase?.kind === 'sick') && stage == null
   const svgRef = useRef<SVGSVGElement>(null)
   const [g, poke] = useGesture(lively && mood !== 'sleepy', svgRef, scene)
-  const look = g === 'look'
-  const eyesClosed = mood === 'sleepy'
   const tired = mood === 'tired'
+  const hat = HEADGEAR.includes(outfit) || HATS.has(extra)
+  const held = HELD.has(extra)
+  const face: Face = sick ? 'tired' : mood === 'happy' || mood === 'calm' ? (stage == null ? 'happy' : 'own') : mood
+  const art = nerdArt(body, { face, wear: WEAR[extra] ?? 'own', hat, band: outfit === 'headband' && !hat, sick, holding: held })
+  const bust = size <= 40
+  const step = ['trot', 'sprint', 'dance', 'hopLeft', 'hopRight'].includes(g)
+  const swing = step || g === 'moonwalk'
+  const Z = art.zoom
+  const armRot = (d: number) => {
+    if (art.flex) return g === 'idle' ? [0, d * -3, 0] : [0, d * -9, 0, d * -9, 0]
+    if (g === 'wave' && d === 1) return [0, -150, -125, -150, -125, -150, 0]
+    if (g === 'cheerArms') return [0, d * -150, d * -150, d * -150, 0]
+    if (g === 'stretch') return [0, d * -120, d * -120, 0]
+    return swing ? [0, d * 25, d * -25, d * 25, d * -25, 0] : [0, d * 3, 0]
+  }
+  const arms = [0, 1].map((i) => {
+    const d = i ? 1 : -1
+    const a = art.arms[i]
+    return (
+      <motion.g key={`a${d}${g}`} animate={{ rotate: armRot(d) }} transition={g === 'idle' ? { duration: 3.6, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 } : { duration: 1.4, ease: 'easeInOut' }} style={{ transformOrigin: `${50 + (a.pivot[0] - 100) * Z}px ${97 + (a.pivot[1] - 262) * Z}px`, transformBox: 'view-box' }}>
+        <Raw a={a.art} />
+        {held && d === 1 && (
+          <g transform={`translate(${a.hand[0]} ${a.hand[1]}) scale(2) translate(-82 -70)`}>
+            <ExtraArt e={extra} />
+          </g>
+        )}
+      </motion.g>
+    )
+  })
   return (
     <motion.svg
       ref={svgRef}
       width={size}
       height={size}
-      viewBox="0 0 100 100"
+      viewBox={bust ? `${art.bust[0]} ${art.bust[1]} ${art.bust[2]} ${art.bust[2]}` : '0 0 100 100'}
       aria-hidden
-      overflow="visible"
+      overflow={bust ? 'hidden' : 'visible'}
       animate={mood === 'cheer' ? { y: [0, -6, 0] } : mood === 'sleepy' ? { rotate: [0, -3, 0] } : { y: [0, -2, 0] }}
       transition={{ duration: mood === 'cheer' ? 0.9 : 3, repeat: Infinity, ease: 'easeInOut' }}
       onClick={lively ? (e) => (e.stopPropagation(), poke()) : undefined}
-      style={lively ? { cursor: 'pointer', pointerEvents: 'auto' } : undefined}
+      style={{ ...(lively ? { cursor: 'pointer', pointerEvents: 'auto' } : {}), ...(bust ? { borderRadius: 6 } : {}) }}
     >
       <AmbientArt a={ambient} />
       <motion.g key={g} animate={GESTURE_ANIM[g]} transition={{ duration: LONG.includes(g) ? 1.8 : 1.1, ease: 'easeInOut' }} style={{ transformOrigin: '50px 92px', transformBox: 'view-box' }}>
-      <LumoBody stage={body} sick={sick} g={g} />
-      <motion.g animate={{ rotate: [0, 3, 0, -3, 0] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }} style={{ transformOrigin: '50px 52px', transformBox: 'view-box' }}>
-      <motion.g key={`h${g}`} animate={HEAD_ANIM[g] ?? { rotate: 0, x: 0, y: 0 }} transition={{ duration: LONG.includes(g) ? 1.8 : 1.2, ease: 'easeInOut' }} style={{ transformOrigin: '50px 52px', transformBox: 'view-box' }}>
-      <g transform="translate(50 35) scale(0.8) translate(-50 -50)">
-      <HeadWool sick={sick} />
-      {[-1, 1].map((d) => (
-        <motion.g key={`e${d}${g}`} animate={{ rotate: (EAR_ANIM[g] ?? [0, 0, 0, -18, 0, 0]).map((v) => v * d) }} transition={EAR_ANIM[g] ? { duration: 1.2 } : { duration: 5, repeat: Infinity, delay: d > 0 ? 2.2 : 0, times: [0, 0.8, 0.85, 0.88, 0.92, 1] }} style={{ transformOrigin: `${50 + d * 25}px 56px`, transformBox: 'view-box' }}>
-          <ellipse cx={50 + d * 29} cy="57" rx="9" ry="5" fill={SKIN} transform={`rotate(${(tired || eyesClosed ? 35 : -12) * -d} ${50 + d * 29} 57)`} />
-        </motion.g>
-      ))}
-      <ellipse cx="50" cy="59" rx="20" ry="17.5" fill={sick ? '#EFE6DA' : FACE} />
-      <Fringe sick={sick} />
-      <OutfitArt o={outfit} sleepy={eyesClosed} />
-      {eyesClosed ? (
-        <>
-          <path d="M37 57 q4 3 8 0" stroke={INK} strokeWidth="2" fill="none" strokeLinecap="round" />
-          <path d="M55 57 q4 3 8 0" stroke={INK} strokeWidth="2" fill="none" strokeLinecap="round" />
-        </>
-      ) : (
-        <motion.g animate={{ scaleY: [1, 1, 0.1, 1] }} transition={{ duration: 4.2, repeat: Infinity, times: [0, 0.9, 0.95, 1] }} style={{ transformOrigin: '50px 57px', transformBox: 'view-box' }}>
-          <motion.g animate={look ? { x: [0, -2, -2, 2, 2, 0] } : { x: 0 }} transition={{ duration: 1.5 }}>
-            {[41, 59].map((x) => {
-              const y = mood === 'think' ? 55 : 57
-              return (
-                <g key={x}>
-                  <ellipse cx={x} cy={y} rx="4.8" ry={tired ? 2.6 : 5.8} fill={INK} />
-                  {!tired && <circle cx={x - 1.5 + (mood === 'think' ? 1 : 0)} cy={y - 2} r="1.9" fill="#fff" />}
-                  {!tired && <circle cx={x + 1.5} cy={y + 1.8} r="0.9" fill="#fff" />}
+        <g transform={`translate(50 97) scale(${Z}) translate(-100 -262)`}>
+          {art.aura && (
+            <motion.g animate={{ opacity: [0.75, 1, 0.75] }} transition={{ duration: 1.6, repeat: Infinity }}>
+              <Raw a={art.aura} />
+            </motion.g>
+          )}
+          <ellipse cx="100" cy="264" rx={art.foot} ry="6" fill="#000" opacity="0.2" />
+          <Raw a={art.cape} />
+          {art.legs.map((l, i) => (
+            <motion.g key={`l${i}${g}`} animate={step ? { y: i ? [0, -11, 0, -11, 0] : [0, 0, -11, 0, -11, 0] } : { y: 0 }} transition={{ duration: 1.4 }}>
+              <Raw a={l} />
+            </motion.g>
+          ))}
+          <Raw a={art.neck} />
+          {art.flex && arms}
+          <Raw a={art.torso} />
+          {!art.flex && arms}
+          <motion.g animate={{ rotate: [0, 3, 0, -3, 0] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }} style={{ transformOrigin: `50px ${97 + (art.head.y - 262) * Z}px`, transformBox: 'view-box' }}>
+            <motion.g key={`h${g}`} animate={HEAD_ANIM[g] ?? { rotate: 0, x: 0, y: 0 }} transition={{ duration: LONG.includes(g) ? 1.8 : 1.2, ease: 'easeInOut' }} style={{ transformOrigin: `50px ${97 + (art.head.y - 262) * Z}px`, transformBox: 'view-box' }}>
+              <g transform={`translate(100 ${art.head.y}) scale(${art.head.scale}) translate(-100 -140)`}>
+                <Raw a={art.head.base} />
+                <motion.g key={mood} animate={mood === 'sleepy' ? { opacity: 1 } : { opacity: [1, 1, 0, 1, 1], x: g === 'look' ? [0, -4, -4, 4, 0] : 0 }} transition={{ duration: 4.2, repeat: Infinity, times: [0, 0.93, 0.95, 0.98, 1] }}>
+                  <Raw a={art.head.eyes} />
+                </motion.g>
+                <Raw a={art.head.mouth} />
+                <Raw a={art.head.glasses} />
+                {art.head.tuft && (
+                  <motion.g key={`t${g}`} animate={{ rotate: TUFT_ANIM[g] ?? [0, 0, 0, -10, 0, 0] }} transition={TUFT_ANIM[g] ? { duration: 1.2 } : { duration: 5, repeat: Infinity, times: [0, 0.8, 0.85, 0.88, 0.92, 1] }} style={{ transformOrigin: '50% 100%', transformBox: 'fill-box' }}>
+                    <Raw a={art.head.tuft} />
+                  </motion.g>
+                )}
+                <Raw a={art.head.hair} />
+                <Raw a={art.head.brows} />
+                {/* Mützen und Schmuck: Kopf-Koordinaten der Accessoires (Augen bei y = 57) */}
+                <g transform="translate(100 100) scale(2.33) translate(-50 -57)">
+                  {outfit !== 'headband' && <OutfitArt o={outfit} sleepy={mood === 'sleepy'} />}
+                  {!held && WEAR[extra] !== 'sun' && WEAR[extra] !== 'horn' && WEAR[extra] !== 'swim' && !(extra === 'cape' && art.flex) && (
+                    <g transform={LOW.has(extra) ? 'translate(0 9)' : undefined}>
+                      <ExtraArt e={extra} />
+                    </g>
+                  )}
+                  {sick && (
+                    <g>
+                      <rect x="52" y="67" width="16" height="3" rx="1.5" fill="#E8EDF7" stroke={INK} strokeWidth="1" transform="rotate(18 52 68)" />
+                      <circle cx="67" cy="73" r="2.4" fill="#E5484D" stroke={INK} strokeWidth="1" />
+                    </g>
+                  )}
                 </g>
-              )
-            })}
+              </g>
+            </motion.g>
           </motion.g>
-          {tired && <path d="M36 51 l9 2 M64 51 l-9 2" stroke={INK} strokeWidth="2" strokeLinecap="round" />}
-        </motion.g>
-      )}
-      <ellipse cx="33" cy="65" rx="5" ry="3.3" fill="#FF9FB8" opacity="0.65" />
-      <ellipse cx="67" cy="65" rx="5" ry="3.3" fill="#FF9FB8" opacity="0.65" />
-      {mood === 'cheer' ? (
-        <g>
-          <path d="M44.5 65 q5.5 7 11 0z" fill={INK} />
-          <path d="M47.5 68.2 q2.5 -2 5 0 q-2.5 1.6 -5 0z" fill="#FF7AA0" />
+          {art.bolts && (
+            <motion.g animate={{ opacity: [1, 0.35, 1, 0.6, 1] }} transition={{ duration: 1.8, repeat: Infinity }}>
+              <Raw a={art.bolts} />
+            </motion.g>
+          )}
         </g>
-      ) : tired ? <path d="M46 69 q4 -2.5 8 0" stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" /> : mood === 'think' ? <path d="M47 68 h6" stroke={INK} strokeWidth="1.8" strokeLinecap="round" /> : <path d="M46 66 q4 3.6 8 0" stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" />}
-      {sick && (
-        <g>
-          <rect x="54" y="63" width="16" height="3" rx="1.5" fill="#E8EDF7" transform="rotate(18 54 64)" />
-          <circle cx="69" cy="69" r="2.4" fill="#E5484D" />
-          <circle cx="38" cy="62" r="3.4" fill="#9FD3A8" opacity="0.5" />
-        </g>
-      )}
-      <ExtraArt e={extra} />
-      </g>
-      </motion.g>
-      </motion.g>
       </motion.g>
       {tired && <path d="M68 28 q4 6 0 8 q-4 -2 0 -8z" fill="#9BB5DA" />}
       {mood === 'sleepy' && (

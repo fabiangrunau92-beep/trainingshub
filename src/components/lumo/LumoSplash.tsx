@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
 import { LumoFace } from './LumoFace'
 
-const LINES = ['Lumo wacht auf …', 'Wolle sortieren …', 'Daten holen …', 'Gähn. Los geht’s!']
+const LINES = ['Lumo wacht auf …', 'Brille putzen …', 'Daten holen …', 'Gähn. Los geht’s!']
 
 /**
  * Start-Animation: Lumo wacht auf, streckt sich, hüpft – und bleibt, bis die Daten geladen sind und

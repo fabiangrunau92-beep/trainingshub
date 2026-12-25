@@ -3,7 +3,7 @@ import { judge } from './judge'
 import { METRICS } from './metrics'
 
 const hist = Array.from({ length: 200 }, (_, i) => 50 + (i % 21) - 10) // 40…60
-describe('Trainerschaf-Einordnung', () => {
+describe('Datentrainer-Einordnung', () => {
   it('HRV weit über dem eigenen Verlauf = Spitzenwert mit Begründung', () => {
     const j = judge(METRICS.hrv, 70, hist)!
     expect(j.level).toBe('top')

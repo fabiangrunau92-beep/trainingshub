@@ -1,6 +1,6 @@
 import type { MetricDef } from './judge'
 
-/** Alle bewerteten Kennzahlen mit den Sätzen des Trainerschafs (eigene Texte) */
+/** Alle bewerteten Kennzahlen mit den Sätzen des Datentrainers (eigene Texte) */
 const M = (key: string, label: string, unit: string, better: MetricDef['better'], dec: number, hi: string, mid: string, lo: string): MetricDef => ({ key, label, unit, better, dec, say: { hi, mid, lo } })
 
 export const METRICS: Record<string, MetricDef> = Object.fromEntries(

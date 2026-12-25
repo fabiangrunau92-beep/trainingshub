@@ -102,7 +102,7 @@ export function BodyPicker() {
           const open = i == null || i <= stage
           const on = pick === i
           return (
-            <button key={i ?? 'auto'} type="button" disabled={!open} onClick={() => (tick(), setPick(i))} className={`relative flex w-[76px] shrink-0 flex-col items-center rounded-md border p-1.5 ${on ? 'border-text bg-line' : 'border-line'} ${open ? '' : 'opacity-45'}`} aria-pressed={on}>
+            <button key={i ?? 'auto'} type="button" disabled={!open} onClick={() => (tick(), setPick(i))} className={`relative flex w-[96px] shrink-0 flex-col items-center rounded-md border p-1.5 ${on ? 'border-text bg-line' : 'border-line'} ${open ? '' : 'opacity-45'}`} aria-pressed={on}>
               <LumoFace size={52} stage={i ?? now} lively={false} />
               <span className="mt-0.5 w-full text-center text-[11px] leading-tight">{i == null ? 'Automatisch' : BODY_NAMES[i]}</span>
               {!open && (

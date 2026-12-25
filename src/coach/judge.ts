@@ -1,5 +1,5 @@
 /**
- * Trainerschaf: ordnet jeden Wert gegen die eigene Vergangenheit ein – komplett auf dem Gerät, ohne Internet.
+ * Datentrainer: ordnet jeden Wert gegen die eigene Vergangenheit ein – komplett auf dem Gerät, ohne Internet.
  * Methode: Perzentil im eigenen Jahresverlauf (robust gegen Ausreißer), Abstand zum 30-Tage-Schnitt
  * und Trend (Schnitt 7 Tage gegen die 21 Tage davor). Keine erfundenen Normen: Vergleich nur mit dir selbst.
  */

@@ -18,7 +18,7 @@ import { LEVEL_TONE } from './judge'
 import { TONE_COLOR } from './RowTile'
 import { useJudge } from './useCoach'
 
-/** Training oben: animierte Kachel, das Trainerschaf als roter Faden (Ampel → Form → Woche → heute) */
+/** Training oben: animierte Kachel, der Datentrainer als roter Faden (Ampel → Form → Woche → heute) */
 export function TrainingCoach() {
   const date = useUi((s) => s.date)
   const a = useAcwr()
@@ -46,7 +46,7 @@ export function TrainingCoach() {
         </div>
         <div className="min-w-0 flex-1">
           <p className="label" style={{ color: colors.strain }}>
-            Trainerschaf
+            Datentrainer
           </p>
           <p className="mt-0.5 text-[14px] leading-snug">
             {s1}

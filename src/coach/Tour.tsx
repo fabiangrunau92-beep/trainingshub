@@ -6,7 +6,7 @@ import type { LumoMood } from '../lib/lumo'
 
 const KEY = 'fh-tour-v1'
 const STEPS: { t: string; d: string; mood: LumoMood }[] = [
-  { t: 'Hallo, ich bin Lumo, dein Trainerschaf', d: 'Ich ordne jeden deiner Werte ein, immer im Vergleich mit dir selbst. Alles läuft auf deinem Handy, auch ohne Internet.', mood: 'cheer' },
+  { t: 'Hallo, ich bin Lumo, dein Datentrainer', d: 'Ich ordne jeden deiner Werte ein, immer im Vergleich mit dir selbst. Alles läuft auf deinem Handy, auch ohne Internet.', mood: 'cheer' },
   { t: 'Kachel antippen = Analyse', d: 'Erst kommt meine Einschätzung mit Tipps, dann die Kurven über 30, 90 und 365 Tage. Tippst du auf einen Tag in der Kurve, öffnet sich das Training dieses Tages.', mood: 'happy' },
   { t: 'Seiten nach deinem Geschmack', d: 'Unten auf jeder Seite steht „Seite anpassen“. Dort ziehst du Abschnitte am Griff an ihren Platz oder blendest sie aus. Auf der Startseite geht das über den Stift.', mood: 'think' },
   { t: 'Ich wachse mit dir', d: 'Je fitter du wirst, desto sportlicher sehe ich aus: 12 Stufen. Wirst du krank oder machst Pause, merke ich das auch. Los geht’s!', mood: 'cheer' },

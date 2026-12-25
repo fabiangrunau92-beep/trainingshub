@@ -486,7 +486,7 @@ export interface WidgetDef {
 export const WIDGETS: Record<WidgetId, WidgetDef> = {
   hero: { title: 'Ringe', desc: 'Schlaf, Erholung, Belastung', sizes: ['full'], Comp: Hero },
   today: { title: 'Heute-Leiste', desc: 'Schlaf, Erholung, Training, Abend', sizes: ['full'], Comp: TodayBar },
-  weekstory: { title: 'Wochengeschichte', desc: 'Deine Woche, erzählt vom Trainerschaf', sizes: ['full'], Comp: WeekStory },
+  weekstory: { title: 'Wochengeschichte', desc: 'Deine Woche, erzählt vom Datentrainer', sizes: ['full'], Comp: WeekStory },
   advice: { title: 'Verbessern', desc: 'Achtung, Tipps und was gut läuft', sizes: ['full'], Comp: HomeAdvice },
   readiness: { title: 'Trainingsbereitschaft', desc: 'intensiv, normal, reduziert oder Pause', sizes: ['full', 'half'], Comp: ReadinessCard },
   insights: { title: 'Hinweise', desc: 'Zusammenhänge aus HRV, Schlaf, Last', sizes: ['full', 'half'], Comp: () => <InsightsCard empty /> },

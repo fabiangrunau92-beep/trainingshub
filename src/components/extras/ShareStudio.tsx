@@ -30,14 +30,14 @@ export interface ShareData {
 const QUIPS = [
   'Lumo hat nachgezählt. Stimmt.',
   'Die Beine sagen nein, die Daten sagen ja.',
-  'Vom Schaf geprüft. Wolle bleibt trocken.',
+  'Vom Labor geprüft. Kittel hält noch.',
   'Kein Filter. Nur Puls.',
   'Sofa wurde informiert.',
-  'Mähr geht immer.',
+  'Signifikant verschwitzt.',
   'Gemessen, nicht geträumt.',
-  'Heute nicht im Stall geblieben.',
+  'Heute nicht im Labor geblieben.',
   'Laktat? Kenn ich. Aufgeben? Nie gehört.',
-  'Training ist, wenn die Herde zuschaut.',
+  'Training ist, wenn die Kurve mitläuft.',
 ]
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)
 

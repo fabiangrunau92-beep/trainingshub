@@ -99,7 +99,7 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
     if (comp.length) lines.push(`Im Vergleich zu deinen letzten ${prev.length} ${many}: ${comp.join(', ')}.`)
     else lines.push(`Sehr ähnlich wie deine letzten ${prev.length} ${many}: Dauer, Tempo und Puls im gewohnten Rahmen.`)
   } else {
-    lines.push(`Erst ${prev.length === 0 ? 'keine' : prev.length} frühere ${prev.length === 1 ? one : many} zum Vergleich. Ab drei vergleicht das Trainerschaf mit deinem Schnitt.`)
+    lines.push(`Erst ${prev.length === 0 ? 'keine' : prev.length} frühere ${prev.length === 1 ? one : many} zum Vergleich. Ab drei vergleicht der Datentrainer mit deinem Schnitt.`)
   }
 
   // 3. Bestwerte der letzten 90 Tage

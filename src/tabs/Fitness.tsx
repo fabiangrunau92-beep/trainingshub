@@ -90,7 +90,7 @@ export function SportView({ sport }: { sport: SportId }) {
         {sport !== 'strength' && s.cadence != null && <Kpi k={sport === 'ride' ? 'Ø Trittfrequenz' : 'Ø Schrittfrequenz'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : 'spm'} />}
       </div>
       <p className="-mt-1 text-[11px] text-label">Einheiten, Stunden und Kilometer: Schnitt pro Woche der letzten 4 Wochen, Prozent im Vergleich zu den 4 Wochen davor.</p>
-      <Card title="Trainerschaf">
+      <Card title="Datentrainer">
         <div className="space-y-2.5">
           {coach.map(({ k, j }) =>
             j ? (
