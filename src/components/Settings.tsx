@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Download, RefreshCw, Trash2, Upload, User, T
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { queryClient, useProfile } from '../api/queries'
 import { tick } from '../lib/haptics'
+import { ThemePicker } from './ThemePicker'
 import { Segmented } from './Segmented'
 import { WeightField } from './WeightField'
 import { APK_URL } from '../lib/links'
@@ -21,44 +22,44 @@ import { openUi } from '../native/bus'
 import { isNative } from '../native/native'
 import { useBackup } from '../store/securityStore'
 import { useUi } from '../store/uiStore'
-import { colors, easeOutExpo } from '../theme/tokens'
+import { alpha, colors, easeOutExpo } from '../theme/tokens'
 
 type Manual = ReturnType<typeof useSettings.getState>['manual']
 
 const SEC: Record<string, [LucideIcon, string]> = {
-  Profil: [User, '#4E9FE0'],
-  Ziele: [Target, '#4CC38A'],
-  Leistung: [Gauge, '#4E9FE0'],
-  Schlaf: [Moon, '#9BB5DA'],
-  Mitteilungen: [Bell, '#E3B05F'],
-  Verbindung: [Link2, '#6BC3D3'],
-  Darstellung: [Palette, '#A98BE8'],
-  Widgets: [Smartphone, '#E86FA8'],
-  Extras: [Sparkles, '#E3B05F'],
-  Bedienung: [Hand, '#E3B05F'],
-  Sicherheit: [ShieldCheck, '#4CC38A'],
-  Daten: [Database, '#8A94A6'],
-  App: [InfoI, '#8A94A6'],
+  Profil: [User, colors.strain],
+  Ziele: [Target, colors.recGreen],
+  Leistung: [Gauge, colors.strain],
+  Schlaf: [Moon, colors.sleep],
+  Mitteilungen: [Bell, colors.recYellow],
+  Verbindung: [Link2, colors.strain2],
+  Darstellung: [Palette, colors.violet],
+  Widgets: [Smartphone, colors.recRed],
+  Extras: [Sparkles, colors.recYellow],
+  Bedienung: [Hand, colors.recYellow],
+  Sicherheit: [ShieldCheck, colors.recGreen],
+  Daten: [Database, colors.label],
+  App: [InfoI, colors.label],
 }
 
 /** 4 flache Gruppen statt vieler Bereiche: ein Tipp zeigt alle zugehörigen Abschnitte untereinander */
 const GROUPS: { name: string; icon: LucideIcon; color: string; secs: string[] }[] = [
-  { name: 'Ich', icon: User, color: '#4E9FE0', secs: ['Profil', 'Leistung', 'Ziele', 'Schlaf'] },
-  { name: 'Aussehen', icon: Palette, color: '#A98BE8', secs: ['Darstellung', 'Widgets', 'Bedienung'] },
-  { name: 'Extras', icon: Sparkles, color: '#E3B05F', secs: ['Extras', 'Mitteilungen'] },
-  { name: 'System', icon: Link2, color: '#6BC3D3', secs: ['Verbindung', 'Sicherheit', 'Daten', 'App'] },
+  { name: 'Ich', icon: User, color: colors.strain, secs: ['Profil', 'Leistung', 'Ziele', 'Schlaf'] },
+  { name: 'Aussehen', icon: Palette, color: colors.violet, secs: ['Darstellung', 'Widgets', 'Bedienung'] },
+  { name: 'Extras', icon: Sparkles, color: colors.recYellow, secs: ['Extras', 'Mitteilungen'] },
+  { name: 'System', icon: Link2, color: colors.strain2, secs: ['Verbindung', 'Sicherheit', 'Daten', 'App'] },
 ]
 
 const ActiveSec = createContext('Ich')
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const active = useContext(ActiveSec)
-  const [I, c] = SEC[title] ?? [InfoI, '#8A94A6']
+  const [I, c] = SEC[title] ?? [InfoI, colors.label]
   if (!GROUPS.find((g) => g.name === active)?.secs.includes(title)) return null
   return (
     <section className="mb-4">
       <h2 className="mb-1.5 flex items-center gap-2 px-1 text-xs font-semibold tracking-wide text-label uppercase">
-        <span className="grid h-5 w-5 place-items-center rounded-md" style={{ background: c + '26', color: c }}>
+        <span className="grid h-5 w-5 place-items-center rounded-md" style={{ background: alpha(c, 15), color: c }}>
           <I size={12} aria-hidden />
         </span>
         {title}
@@ -114,7 +115,7 @@ export function SettingsPage() {
   const { settingsOpen, setSettingsOpen, notify } = useUi(useShallow((s) => ({ settingsOpen: s.settingsOpen, setSettingsOpen: s.setSettingsOpen, notify: s.notify })))
   const [widgetsOpen, setWidgetsOpen] = useState(true)
   const [sec, setSec] = useState('Ich')
-  const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()
+  const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()
   const backupOn = useBackup((s) => s.on)
   const setBackupOn = useBackup((s) => s.setOn)
   const brief = useExtras((s) => s.brief)
@@ -365,9 +366,7 @@ export function SettingsPage() {
             </Section>
 
             <Section title="Darstellung">
-              <Row label="Design">
-                <Segmented label="Design" value={theme} onChange={setTheme} options={[{ v: 'dark', t: 'Dunkel' }, { v: 'light', t: 'Hell' }, { v: 'system', t: 'Auto' }]} />
-              </Row>
+              <ThemePicker />
               <Row label="Glaube" hint="Verse, Lumos Gedanken, Segen, Stille, Dankbarkeit">
                 <Toggle on={verses} onChange={(v) => setFlag('verses', v)} label="Glaube" />
               </Row>

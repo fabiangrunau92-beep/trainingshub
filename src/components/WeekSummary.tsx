@@ -4,7 +4,7 @@ import { useIntervals } from '../api/queries'
 import { de1, hm } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { alpha, colors } from '../theme/tokens'
 import { addDaysIso, type Activity } from '../utils/biometricsEngine'
 import { monday, SPORT_RE } from '../utils/sport'
 import { Card } from './Card'
@@ -99,7 +99,7 @@ export function WeekSummary() {
         </div>
         <div className="mt-1.5 flex h-12 items-end gap-[3px]">
           {r.weeks.map((w, i) => (
-            <div key={w.start} className="flex-1 rounded-t-sm" title={`${w.start}: ${hm(w.h * 3600)} h`} style={{ height: `${w.h ? Math.max(3, (w.h / maxH) * 48) : 2}px`, background: i === 11 ? colors.strain : colors.strain + '66' }} />
+            <div key={w.start} className="flex-1 rounded-t-sm" title={`${w.start}: ${hm(w.h * 3600)} h`} style={{ height: `${w.h ? Math.max(3, (w.h / maxH) * 48) : 2}px`, background: i === 11 ? colors.strain : alpha(colors.strain, 40) }} />
           ))}
         </div>
       </div>

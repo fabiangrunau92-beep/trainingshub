@@ -12,7 +12,7 @@ import { LumoFace } from '../components/lumo/LumoFace'
 import { de1, hm, typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { alpha, colors } from '../theme/tokens'
 import { workoutStory } from '../utils/workoutStory'
 import { activityLoad, addDaysIso, strainFromLoad } from '../utils/biometricsEngine'
 import { LEVEL_TONE } from './judge'
@@ -37,7 +37,7 @@ export function TrainingCoach() {
   const s3 = stop ? ` ${stop}` : tsb == null ? '' : tsb < -25 ? ' Deine Ermüdung ist hoch, Erholung hat Vorrang.' : tsb > 5 ? ' Du bist frisch und belastbar.' : ' Deine Form liegt im Aufbaubereich.'
   const mood = a?.zone === 'danger' ? 'tired' : tsb != null && tsb > 5 ? 'cheer' : 'happy'
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="card relative overflow-hidden p-3.5" style={{ background: `linear-gradient(135deg, ${colors.strain}26, transparent 55%), var(--color-card)` }}>
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="card relative overflow-hidden p-3.5" style={{ background: `linear-gradient(135deg, ${alpha(colors.strain, 15)}, transparent 55%), var(--color-card)` }}>
       <div className="relative flex items-start gap-3">
         <div className="shrink-0">
           <LumoFace size={72} mood={mood} outfit="headband" scene="training" />

@@ -5,14 +5,14 @@ import { Sheet } from './Sheet'
 import { useStandings, type DomainStanding } from '../api/queries'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { alpha, colors, ui } from '../theme/tokens'
 import { DOMAIN_LABEL, LEAGUE_COLORS, tierMin, tierNames, TIERS, type Domain } from '../utils/leagues'
 
-const PINK = '#E86FA8'
+const PINK = colors.recRed
 
 /** Stufen-Abzeichen: Schild, Winkel je Unterstufe, Stern ab Stufe 9, Kranz ab 11 */
 export function TierBadge({ tier, size = 48, dim = false }: { tier: number; size?: number; dim?: boolean }) {
-  const c = LEAGUE_COLORS[tier]
+  const c = ui(LEAGUE_COLORS[tier])
   const chev = (tier % 3) + 1
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden style={{ opacity: dim ? 0.3 : 1 }}>
@@ -54,7 +54,7 @@ function Form({ s }: { s: DomainStanding }) {
 function TierBar({ v, color, h = 8 }: { v: number; color: string; h?: number }) {
   return (
     <div className="relative overflow-hidden rounded-sm bg-line" style={{ height: h }}>
-      <motion.div className="absolute inset-y-0 left-0" style={{ background: `linear-gradient(90deg, ${color}aa, ${color})`, boxShadow: `0 0 10px ${color}` }} initial={{ width: 0 }} animate={{ width: `${Math.max(3, v * 10)}%` }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
+      <motion.div className="absolute inset-y-0 left-0" style={{ background: `linear-gradient(90deg, ${alpha(color, 67)}, ${color})`, boxShadow: `0 0 10px ${color}` }} initial={{ width: 0 }} animate={{ width: `${Math.max(3, v * 10)}%` }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
       {Array.from({ length: 9 }, (_, i) => (
         <div key={i} className="absolute inset-y-0 w-px bg-bg/60" style={{ left: `${(i + 1) * 10}%` }} />
       ))}
@@ -72,7 +72,7 @@ export function LeagueCard({ d, big = false, figure }: { d: Domain; big?: boolea
   const s = all?.[d]
   if (!s?.now) return null
   const n = s.now
-  const c = LEAGUE_COLORS[n.league]
+  const c = ui(LEAGUE_COLORS[n.league])
   const delta = s.week ? n.score - s.week.score : null
   const names = tierNames(d)
   const toNext = n.league < TIERS - 1 ? tierMin(n.league + 1) - n.score : 0
@@ -82,11 +82,11 @@ export function LeagueCard({ d, big = false, figure }: { d: Domain; big?: boolea
         type="button"
         onClick={() => (tick(), setOpen(true))}
         className="card relative block w-full overflow-hidden p-3 text-left active:scale-[0.99]"
-        style={{ background: `linear-gradient(135deg, ${c}30, transparent 55%), var(--color-card)`, borderColor: c + '55' }}
+        style={{ background: `linear-gradient(135deg, ${alpha(c, 19)}, transparent 55%), var(--color-card)`, borderColor: alpha(c, 33) }}
         aria-label={`Rang ${DOMAIN_LABEL[d]}: ${n.name}, Details öffnen`}
       >
         <div className="flex items-center gap-3">
-          <motion.div initial={{ scale: 0.7, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 12 }} style={{ filter: `drop-shadow(0 0 10px ${c}88)` }}>
+          <motion.div initial={{ scale: 0.7, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 12 }} style={{ filter: `drop-shadow(0 0 10px ${alpha(c, 53)})` }}>
             {figure ?? <TierBadge tier={n.league} size={big ? 68 : 52} />}
           </motion.div>
           <div className="min-w-0 flex-1">
@@ -102,7 +102,7 @@ export function LeagueCard({ d, big = false, figure }: { d: Domain; big?: boolea
                 </span>
               )}
               {n.zone !== 'mid' && (
-                <span className="rounded-sm px-1.5 py-px text-[12px] font-semibold" style={{ background: (n.zone === 'up' ? colors.recGreen : PINK) + '33', color: n.zone === 'up' ? colors.recGreen : PINK }}>
+                <span className="rounded-sm px-1.5 py-px text-[12px] font-semibold" style={{ background: alpha(n.zone === 'up' ? colors.recGreen : PINK, 20), color: n.zone === 'up' ? colors.recGreen : PINK }}>
                   {n.zone === 'up' ? 'Nächste Stufe nah' : 'Stufe wackelt'}
                 </span>
               )}
@@ -128,7 +128,7 @@ export function LeagueCard({ d, big = false, figure }: { d: Domain; big?: boolea
 /** Detailansicht: Abzeichen, XP, Verlauf, Werte wie Spieler-Attribute, Stufenleiter */
 function LeagueDetail({ s }: { s: DomainStanding }) {
   const n = s.now!
-  const c = LEAGUE_COLORS[n.league]
+  const c = ui(LEAGUE_COLORS[n.league])
   const names = tierNames(s.d)
   const hist = s.history
   const lo = Math.max(0, Math.min(...hist.map((h) => h.score), n.score) - 4)
@@ -143,7 +143,7 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
   const weakest = [...n.parts].sort((a, b) => a.v * a.w - b.v * b.w)[0]
   return (
     <div className="space-y-4">
-      <div className="relative -mx-4 -mt-4 flex flex-col items-center overflow-hidden px-4 pt-6 pb-4" style={{ background: `radial-gradient(70% 90% at 50% 0%, ${c}55, transparent 70%)` }}>
+      <div className="relative -mx-4 -mt-4 flex flex-col items-center overflow-hidden px-4 pt-6 pb-4" style={{ background: `radial-gradient(70% 90% at 50% 0%, ${alpha(c, 33)}, transparent 70%)` }}>
         <motion.div initial={{ scale: 0.4, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 140, damping: 10 }} style={{ filter: `drop-shadow(0 0 18px ${c})` }}>
           <TierBadge tier={n.league} size={110} />
         </motion.div>
@@ -169,9 +169,9 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
               const y2 = y(Math.max(lo, t.a))
               return (
                 <g key={t.i}>
-                  <rect x={0} y={y1} width={PW} height={Math.max(0, y2 - y1)} fill={LEAGUE_COLORS[t.i]} opacity={t.i === n.league ? 0.16 : t.i % 2 ? 0.05 : 0.09} />
+                  <rect x={0} y={y1} width={PW} height={Math.max(0, y2 - y1)} fill={ui(LEAGUE_COLORS[t.i])} opacity={t.i === n.league ? 0.16 : t.i % 2 ? 0.05 : 0.09} />
                   {y2 - y1 >= 9 && (
-                    <text x={PW + 6} y={(y1 + y2) / 2 + 3} fontSize="8.5" fontWeight={t.i === n.league ? 700 : 400} fill={t.i === n.league ? LEAGUE_COLORS[t.i] : 'var(--color-label)'}>
+                    <text x={PW + 6} y={(y1 + y2) / 2 + 3} fontSize="8.5" fontWeight={t.i === n.league ? 700 : 400} fill={t.i === n.league ? ui(LEAGUE_COLORS[t.i]) : 'var(--color-label)'}>
                       Stufe {t.i + 1}
                     </text>
                   )}
@@ -207,7 +207,7 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
       </div>
 
       {weakest && n.league < TIERS - 1 && (
-        <div className="rounded-lg border p-3 text-xs leading-snug" style={{ borderColor: c + '66', background: c + '14' }}>
+        <div className="rounded-lg border p-3 text-xs leading-snug" style={{ borderColor: alpha(c, 40), background: alpha(c, 8) }}>
           <span className="font-semibold">So steigst du auf: </span>
           „{weakest.label}“ hat den größten Hebel – hier bringt jeder Fortschritt am meisten Punkte.
         </div>
@@ -225,7 +225,7 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
             .map((nm, i) => ({ nm, i }))
             .reverse()
             .map(({ nm, i }) => (
-              <li key={nm} className={`flex items-center gap-2 rounded-md px-2 py-1 text-xs ${i === n.league ? 'font-bold' : i > n.league ? 'text-label' : ''}`} style={i === n.league ? { background: c + '26' } : undefined}>
+              <li key={nm} className={`flex items-center gap-2 rounded-md px-2 py-1 text-xs ${i === n.league ? 'font-bold' : i > n.league ? 'text-label' : ''}`} style={i === n.league ? { background: alpha(c, 15) } : undefined}>
                 <TierBadge tier={i} size={22} dim={i > n.league} />
                 <span className="flex-1 truncate">{nm}</span>
                 <span className="num text-[12px] text-label">ab {Math.round(tierMin(i))}</span>

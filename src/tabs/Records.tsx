@@ -6,7 +6,7 @@ import type { PaceCurve, PowerCurve } from '../api/intervals'
 import { Card } from '../components/Card'
 import { ProfileCard } from '../components/ProfileCard'
 import { VerseLine } from '../components/Faith'
-import { colors } from '../theme/tokens'
+import { alpha, colors } from '../theme/tokens'
 import { clock, records, type Rec } from '../utils/records'
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(2, 4)}`
@@ -73,16 +73,16 @@ export function Records() {
   return (
     <div className="space-y-3">
       {peak && (
-        <div className="relative overflow-hidden rounded-xl border p-4" style={{ borderColor: '#E3B05F66', background: 'radial-gradient(120% 90% at 90% 0%, #E3B05F33, transparent 60%), var(--color-card)' }}>
+        <div className="relative overflow-hidden rounded-xl border p-4" style={{ borderColor: alpha(colors.recYellow, 40), background: `radial-gradient(120% 90% at 90% 0%, ${alpha(colors.recYellow, 20)}, transparent 60%), var(--color-card)` }}>
           <div className="flex items-center gap-3">
-            <Trophy size={40} style={{ color: '#E3B05F' }} aria-hidden />
+            <Trophy size={40} style={{ color: colors.recYellow }} aria-hidden />
             <div className="flex-1">
-              <p className="text-[12px] font-bold tracking-[0.2em]" style={{ color: '#E3B05F' }}>HÖCHSTE FITNESSFORM</p>
+              <p className="text-[12px] font-bold tracking-[0.2em]" style={{ color: colors.recYellow }}>HÖCHSTE FITNESSFORM</p>
               <p className="num text-2xl">{peak.v.toFixed(1).replace('.', ',')} <span className="text-xs text-label">Punkte · {dmy(peak.date)}</span></p>
               {rec.form.now != null && (
                 <>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
-                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, (rec.form.now / peak.v) * 100)}%`, background: '#E3B05F' }} />
+                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, (rec.form.now / peak.v) * 100)}%`, background: colors.recYellow }} />
                   </div>
                   <p className="mt-0.5 text-xs text-label">Jetzt {Math.round((rec.form.now / peak.v) * 100)} % davon</p>
                 </>
@@ -107,7 +107,7 @@ export function Records() {
       <ProfileCard />
       {rec.all.length > 0 && (
         <Card title="Allzeit-Rekorde">
-          <RecList l={rec.all} color="#E3B05F" />
+          <RecList l={rec.all} color={colors.recYellow} />
         </Card>
       )}
       {powRows.length > 0 && (

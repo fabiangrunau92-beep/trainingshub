@@ -79,8 +79,8 @@ export function TrendChart({ data, color, unit, height = 160, onPick }: { data: 
           {wide && <Line dataKey="ma" stroke={color} strokeOpacity={0.45} strokeWidth={3} dot={false} connectNulls isAnimationActive={false} />}
           <Line dataKey="line" stroke={color} strokeWidth={2} dot={false} tooltipType="none" isAnimationActive={false} />
           <Line dataKey="value" stroke="none" dot={{ r: wide ? 2.5 : 2, fill: color, stroke: color }} activeDot={{ r: 4 }} isAnimationActive={false} />
-          {wide && d.max.value != null && <ReferenceDot x={d.max.label} y={d.max.value} r={4} fill={color} stroke="#fff" label={{ value: `Hoch ${r1(d.max.value)}`, position: d.pMax, fill: colors.text, fontSize: 11 }} />}
-          {wide && d.min.value != null && d.min !== d.max && <ReferenceDot x={d.min.label} y={d.min.value} r={4} fill={color} stroke="#fff" label={{ value: `Tief ${r1(d.min.value)}`, position: d.pMin, fill: colors.text, fontSize: 11 }} />}
+          {wide && d.max.value != null && <ReferenceDot x={d.max.label} y={d.max.value} r={4} fill={color} stroke={colors.card} label={{ value: `Hoch ${r1(d.max.value)}`, position: d.pMax, fill: colors.text, fontSize: 11 }} />}
+          {wide && d.min.value != null && d.min !== d.max && <ReferenceDot x={d.min.label} y={d.min.value} r={4} fill={color} stroke={colors.card} label={{ value: `Tief ${r1(d.min.value)}`, position: d.pMin, fill: colors.text, fontSize: 11 }} />}
         </ComposedChart>
       </ResponsiveContainer>
     </div>

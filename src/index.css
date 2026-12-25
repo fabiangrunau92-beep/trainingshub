@@ -1,26 +1,212 @@
 @import 'tailwindcss';
 
-/* Design-Tokens Fitness Hub (Nachtblau) */
+/* Schrift nur für das Design „Cartoon“, wird erst dort geladen */
+@font-face {
+  font-family: 'Fredoka';
+  src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 600; /* Bold wäre bei kleinen Zahlen zu fett */
+  font-display: swap;
+}
+
+/* Farbnamen für Tailwind; die Werte je Design stehen darunter */
 @theme {
   --color-bg: #0A1120;
   --color-card: #141F36;
   --color-line: #233254;
-  --card-bg: linear-gradient(165deg, #1A2848 0%, #141F36 45%, #121B30 100%);
-  --card-edge: rgba(130, 160, 230, 0.14);
-  --card-glow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 20px -12px rgba(0, 0, 0, 0.6);
   --color-text: #ffffff;
   --color-label: #8E9AB3;
-
   --color-rec-green: #4CC38A;
   --color-rec-yellow: #E3B05F;
   --color-rec-red: #E86FA8;
   --color-strain: #4E9FE0;
   --color-strain-2: #6BC3D3;
   --color-sleep: #9BB5DA;
-
   --radius-card: 10px;
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/*
+ * Designs. data-theme steht am <html> (theme/themes.ts), gilt aber auch für Teilbereiche
+ * (Vorschau in den Einstellungen, Teilen-Bild bleibt immer dunkel).
+ * Jedes Design setzt ALLE Variablen, damit nichts vom äußeren Design durchscheint.
+ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #0A1120;
+  --color-card: #141F36;
+  --color-line: #233254;
+  --color-text: #ffffff;
+  --color-label: #8E9AB3;
+  --color-rec-green: #4CC38A;
+  --color-rec-yellow: #E3B05F;
+  --color-rec-red: #E86FA8;
+  --color-strain: #4E9FE0;
+  --color-strain-2: #6BC3D3;
+  --color-sleep: #9BB5DA;
+  --color-violet: #A98BE8;
+  --color-indigo: #7D8CE8;
+  --color-danger: #E5484D;
+  --g-green: var(--color-rec-green);
+  --g-yellow: var(--color-rec-yellow);
+  --g-red: var(--color-rec-red);
+  --g-strain: var(--color-strain);
+  --g-strain-2: var(--color-strain-2);
+  --g-sleep: var(--color-sleep);
+  --keep: 100%;
+  --card-bg: linear-gradient(165deg, #1A2848 0%, #141F36 45%, #121B30 100%);
+  --card-edge: rgba(130, 160, 230, 0.14);
+  --card-bw: 1px;
+  --card-glow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 20px -12px rgba(0, 0, 0, 0.6);
+  --radius-card: 10px;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ring-ink: transparent;
+  --ring-band: rgba(255, 255, 255, 0.55);
+  --page: radial-gradient(90% 50% at 15% -10%, #1C3466 0%, transparent 60%), radial-gradient(70% 40% at 100% 105%, #2A1F55 0%, transparent 60%);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #EFF3F9;
+  --color-card: #ffffff;
+  --color-line: #DCE3EE;
+  --color-text: #131A28;
+  --color-label: #586378;
+  --color-rec-green: #127045;
+  --color-rec-yellow: #7F5500;
+  --color-rec-red: #AB2A65;
+  --color-strain: #1B69B0;
+  --color-strain-2: #0B6879;
+  --color-sleep: #4A68A3;
+  --color-violet: #7150BF;
+  --color-indigo: #4A58C2;
+  --color-danger: #C22F36;
+  --g-green: #22A567;
+  --g-yellow: #EA9A0C;
+  --g-red: #DE4587;
+  --g-strain: #2F86DA;
+  --g-strain-2: #1E9AB0;
+  --g-sleep: #6B8BCB;
+  --keep: 58%;
+  --card-bg: #ffffff;
+  --card-edge: #DFE5EF;
+  --card-bw: 1px;
+  --card-glow: 0 1px 2px rgba(25, 45, 85, 0.05), 0 8px 20px -14px rgba(25, 45, 85, 0.25);
+  --radius-card: 10px;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ring-ink: transparent;
+  --ring-band: rgba(19, 26, 40, 0.55);
+  --page: radial-gradient(90% 45% at 15% -10%, #D5E5FB 0%, transparent 65%);
+}
+
+/* echtes Schwarz: auf OLED bleiben die Punkte aus */
+[data-theme='black'] {
+  color-scheme: dark;
+  --color-bg: #000000;
+  --color-card: #0C0C0D;
+  --color-line: #27272A;
+  --color-text: #F5F5F6;
+  --color-label: #9A9AA2;
+  --color-rec-green: #3DDC84;
+  --color-rec-yellow: #FFC145;
+  --color-rec-red: #FF6FAE;
+  --color-strain: #45A5FF;
+  --color-strain-2: #4FD8E8;
+  --color-sleep: #A9BEFF;
+  --color-violet: #B794FF;
+  --color-indigo: #8C9BFF;
+  --color-danger: #FF5A5F;
+  --g-green: var(--color-rec-green);
+  --g-yellow: var(--color-rec-yellow);
+  --g-red: var(--color-rec-red);
+  --g-strain: var(--color-strain);
+  --g-strain-2: var(--color-strain-2);
+  --g-sleep: var(--color-sleep);
+  --keep: 100%;
+  --card-bg: #0C0C0D;
+  --card-edge: #242427;
+  --card-bw: 1px;
+  --card-glow: none;
+  --radius-card: 10px;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ring-ink: transparent;
+  --ring-band: rgba(255, 255, 255, 0.55);
+  --page: none;
+}
+
+/* Comicheft: dicke Tuschelinien, harte Schatten, Druckraster */
+[data-theme='cartoon'] {
+  color-scheme: light;
+  --color-bg: #E3F4FF;
+  --color-card: #ffffff;
+  --color-line: #D3DFEC;
+  --color-text: #1B1833;
+  --color-label: #4F4C6B;
+  --color-rec-green: #08713A;
+  --color-rec-yellow: #944900;
+  --color-rec-red: #BD1059;
+  --color-strain: #0A57C6;
+  --color-strain-2: #00697D;
+  --color-sleep: #6440D8;
+  --color-violet: #8A2FCB;
+  --color-indigo: #4338CA;
+  --color-danger: #D11F26;
+  --g-green: #1FB85C;
+  --g-yellow: #FFA51F;
+  --g-red: #FF3D8B;
+  --g-strain: #2A85FF;
+  --g-strain-2: #12AFC4;
+  --g-sleep: #8B66F5;
+  --keep: 58%;
+  --card-bg: #ffffff;
+  --card-edge: #1B1833;
+  --card-bw: 2.5px;
+  --card-glow: 3px 4px 0 #1B1833;
+  --radius-card: 18px;
+  --font-sans: 'Fredoka', system-ui, Roboto, sans-serif;
+  --ring-ink: #1B1833;
+  --ring-band: #FFB800;
+  --page: radial-gradient(circle, #7CC4F2 22%, transparent 24%) 0 0 / 12px 12px, linear-gradient(#A6DBFA, #A6DBFA);
+}
+
+/* Wanderkarte bei Nacht: Wald, Höhenlinien, Wegzeichen-Farben */
+[data-theme='contour'] {
+  color-scheme: dark;
+  --color-bg: #0F1D17;
+  --color-card: #182B22;
+  --color-line: #2C4437;
+  --color-text: #F2F0E2;
+  --color-label: #A3B5A6;
+  --color-rec-green: #8ED65F;
+  --color-rec-yellow: #F5C242;
+  --color-rec-red: #FF8A9E;
+  --color-strain: #6CC4F0;
+  --color-strain-2: #5FD6BC;
+  --color-sleep: #C5B9F2;
+  --color-violet: #D09BEA;
+  --color-indigo: #9BA8F5;
+  --color-danger: #FF6B52;
+  --g-green: var(--color-rec-green);
+  --g-yellow: var(--color-rec-yellow);
+  --g-red: var(--color-rec-red);
+  --g-strain: var(--color-strain);
+  --g-strain-2: var(--color-strain-2);
+  --g-sleep: var(--color-sleep);
+  --keep: 100%;
+  --card-bg: #182B22;
+  --card-edge: #34503F;
+  --card-bw: 1px;
+  --card-glow: 0 8px 18px -12px rgba(0, 0, 0, 0.7);
+  --radius-card: 4px;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ring-ink: transparent;
+  --ring-band: rgba(242, 240, 226, 0.55);
+  --page: url('./theme/hoehenlinien.svg') 0 0 / 360px 540px;
+}
+
+@utility page-bg {
+  background: var(--page), var(--color-bg);
 }
 
 @layer base {
@@ -28,16 +214,15 @@
   body,
   #root {
     height: 100%;
-    background:
-      radial-gradient(90% 50% at 15% -10%, #1C3466 0%, transparent 60%),
-      radial-gradient(70% 40% at 100% 105%, #2A1F55 0%, transparent 60%),
-      var(--color-bg);
-    background-attachment: fixed;
     color: var(--color-text);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
+  }
+  html {
+    background: var(--page), var(--color-bg);
+    background-attachment: fixed;
   }
   button,
   [role='tab'],
@@ -48,10 +233,56 @@
   }
 }
 
+/* Besonderheiten einzelner Designs */
+@layer base {
+  /* Knöpfe und Kästchen direkt auf dem Punktraster brauchen einen ruhigen Grund */
+  [data-theme='cartoon'] main :is(button.border, .border.border-line) {
+    background: var(--color-card);
+  }
+}
+/* Leuchteffekt der Ringe nur auf dunklem Grund */
+[data-theme='light'] circle[filter],
+[data-theme='cartoon'] circle[filter] {
+  filter: none;
+}
+/* Flächen (Ringe, Balken, Kurven, Punkte) dürfen auf hellem Grund leuchten, Schrift braucht dort dunklere Töne */
+:is(circle, rect, path, .rounded-full:empty, .rounded-t-sm:empty) {
+  --color-rec-green: var(--g-green);
+  --color-rec-yellow: var(--g-yellow);
+  --color-rec-red: var(--g-red);
+  --color-strain: var(--g-strain);
+  --color-strain-2: var(--g-strain-2);
+  --color-sleep: var(--g-sleep);
+}
+html[data-theme='cartoon'] {
+  & main :is([role='tablist'], [role='radiogroup']).border {
+    background: var(--color-card);
+    border-color: #1B1833;
+    border-width: 2px;
+  }
+  & .card {
+    border-color: var(--card-edge) !important;
+  }
+  & .bg-text.text-bg {
+    background: #FFD43B;
+    color: #1B1833;
+    box-shadow: inset 0 0 0 2px #1B1833;
+  }
+  & .label {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+  }
+  & nav,
+  & header {
+    border-color: #1B1833;
+  }
+}
+
 @utility card {
-  background: var(--card-bg, var(--color-card));
-  border: 1px solid var(--card-edge, var(--color-line));
-  box-shadow: var(--card-glow, none);
+  background: var(--card-bg);
+  border: var(--card-bw) solid var(--card-edge);
+  box-shadow: var(--card-glow);
   border-radius: var(--radius-card);
 }
 
@@ -80,16 +311,4 @@
 @keyframes wiggle {
   from { transform: rotate(-0.4deg); }
   to { transform: rotate(0.4deg); }
-}
-
-/* Helles Design */
-html.light {
-  --color-bg: #f3f4f6;
-  --color-card: #ffffff;
-  --color-line: #e2e4e9;
-  --card-bg: #ffffff;
-  --card-edge: #e2e4e9;
-  --card-glow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --color-text: #15171b;
-  --color-label: #6a6f78;
 }

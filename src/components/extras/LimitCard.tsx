@@ -6,7 +6,7 @@ import { useLimits } from './hooks'
 import { Ampel } from './Smart'
 import { useAcwr } from './smartHooks'
 
-const TONE: Record<LimitState, string> = { pause: colors.sleep, ok: colors.recGreen, near: colors.recYellow, over: '#E86FA8' }
+const TONE: Record<LimitState, string> = { pause: colors.sleep, ok: colors.recGreen, near: colors.recYellow, over: colors.recRed }
 const SPORT = { run: { I: Footprints, t: 'Laufen' }, ride: { I: Bike, t: 'Radfahren' } }
 
 function Row({ l, short }: { l: Limit; short?: boolean }) {

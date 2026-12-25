@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { ThemePref } from '../theme/themes'
 
 interface SettingsState {
   apiKey: string
@@ -23,8 +24,8 @@ interface SettingsState {
   /** Reiter beim Start */
   startTab: 'overview' | 'sleep' | 'recovery' | 'strain' | 'age'
   setPref: <K extends 'lumoName' | 'textScale' | 'startTab'>(k: K, v: SettingsState[K]) => void
-  theme: 'dark' | 'light' | 'system'
-  setTheme: (t: 'dark' | 'light' | 'system') => void
+  theme: ThemePref
+  setTheme: (t: ThemePref) => void
   /** Weckzeit je Wochentag (0 = So … 6 = Sa), 'HH:MM'; leer = frei/ausschlafen */
   wake: string[]
   setWake: (day: number, t: string) => void

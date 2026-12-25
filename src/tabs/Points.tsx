@@ -44,17 +44,17 @@ export function Points() {
           p && { id: 'streaks', title: 'Serien', hint: 'Tage und Wochen in Folge', more: true, node: (
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-line p-2 text-center">
-              <Flame size={16} className="mx-auto" style={{ color: '#E3B05F' }} aria-hidden />
+              <Flame size={16} className="mx-auto" style={{ color: colors.recYellow }} aria-hidden />
               <p className="num text-lg">{p.dayStreak}</p>
               <p className="text-[12px] text-label">Tage in Folge</p>
             </div>
             <div className="rounded-xl border border-line p-2 text-center">
-              <Flame size={16} className="mx-auto" style={{ color: '#E86FA8' }} aria-hidden />
+              <Flame size={16} className="mx-auto" style={{ color: colors.recRed }} aria-hidden />
               <p className="num text-lg">{p.weekStreak}</p>
               <p className="text-[12px] text-label">Wochen ≥ 3 Einheiten</p>
             </div>
             <div className="rounded-xl border border-line p-2 text-center">
-              <Trophy size={16} className="mx-auto" style={{ color: '#E3B05F' }} aria-hidden />
+              <Trophy size={16} className="mx-auto" style={{ color: colors.recYellow }} aria-hidden />
               <p className="num text-lg">{de1(p.best)}</p>
               <p className="text-[12px] text-label">Höchste Form · {p.bestDate.slice(5, 7)}/{p.bestDate.slice(2, 4)}</p>
             </div>
@@ -77,7 +77,7 @@ export function Points() {
                       </span>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
-                      <motion.div className="h-full rounded-full" style={{ background: done >= 1 ? '#4CC38A' : c }} initial={{ width: 0 }} animate={{ width: `${done * 100}%` }} transition={{ duration: 0.8 }} />
+                      <motion.div className="h-full rounded-full" style={{ background: done >= 1 ? colors.recGreen : c }} initial={{ width: 0 }} animate={{ width: `${done * 100}%` }} transition={{ duration: 0.8 }} />
                     </div>
                   </li>
                 )

@@ -24,10 +24,10 @@ import { Ring } from '../components/Ring'
 import { Segmented } from '../components/Segmented'
 import { hm, hoursDe } from '../lib/format'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { alpha, colors, ui } from '../theme/tokens'
 
 const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
-const LVL_COL = { gut: colors.recGreen, leicht: '#F0A6C8', deutlich: '#E886B4', hoch: PINK }
+const LVL_COL = { gut: colors.recGreen, leicht: ui('#F0A6C8'), deutlich: ui('#E886B4'), hoch: PINK }
 
 function SleepBankCard({ b }: { b: SleepBank }) {
   const debt = Math.max(0, -b.balanceH)
@@ -65,7 +65,7 @@ function SleepBankCard({ b }: { b: SleepBank }) {
           const ok = n.deltaH != null && n.deltaH >= -0.25
           return (
             <div key={n.date} className="flex flex-col items-center gap-1">
-              <div className="grid h-8 w-8 place-items-center rounded-full text-[12px] font-semibold" style={{ background: n.deltaH == null ? 'var(--color-line)' : ok ? colors.recGreen + '33' : PINK + '33', color: n.deltaH == null ? undefined : ok ? colors.recGreen : PINK }}>
+              <div className="grid h-8 w-8 place-items-center rounded-full text-[12px] font-semibold" style={{ background: n.deltaH == null ? 'var(--color-line)' : ok ? alpha(colors.recGreen, 20) : alpha(PINK, 20), color: n.deltaH == null ? undefined : ok ? colors.recGreen : PINK }}>
                 {n.sleepH != null ? hm(n.sleepH * 3600) : '–'}
               </div>
               <span className="text-[12px] text-label">{WDS[new Date(n.date + 'T12:00:00Z').getUTCDay()]}</span>
@@ -189,7 +189,7 @@ function SleepDay() {
               <ReferenceLine y={8} stroke={colors.label} strokeDasharray="3 3" />
               <Bar dataKey="h" radius={[4, 4, 0, 0]}>
                 {bars.map((b) => (
-                  <Cell key={b.label} fill={b.pct != null && b.pct >= 85 ? colors.sleep : `${colors.sleep}77`} />
+                  <Cell key={b.label} fill={b.pct != null && b.pct >= 85 ? colors.sleep : alpha(colors.sleep, 47)} />
                 ))}
               </Bar>
             </BarChart>

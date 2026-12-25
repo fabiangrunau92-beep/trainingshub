@@ -129,7 +129,7 @@ export function LabsCard() {
                 add(draft.rows.filter((r) => r.on && r.value > 0).map((r) => ({ date: draft.date, name: r.name, value: r.value, unit: r.unit })))
                 setDraft(null)
               }}
-              className="min-h-11 w-full rounded-md text-sm font-semibold text-[#0A1120]"
+              className="min-h-11 w-full rounded-md text-sm font-semibold text-bg"
               style={{ background: colors.recGreen }}
             >
               Speichern
@@ -204,7 +204,7 @@ export function VaccineCard() {
               add({ name, date, every: VACCINES.find((v) => v.name === name)?.every ?? undefined })
               setOpen(false)
             }}
-            className="min-h-11 w-full rounded-md text-sm font-semibold text-[#0A1120]"
+            className="min-h-11 w-full rounded-md text-sm font-semibold text-bg"
             style={{ background: colors.recGreen }}
           >
             Speichern

@@ -7,7 +7,7 @@ import { tick } from '../../lib/haptics'
 import { useExtras, type Goal, type GoalKind } from '../../store/extrasStore'
 import { useSettings } from '../../store/settingsStore'
 import { useUi } from '../../store/uiStore'
-import { colors } from '../../theme/tokens'
+import { alpha, colors } from '../../theme/tokens'
 import { CHALLENGES, evalChallenge, type ChallengeDef } from '../../utils/challenges'
 import { GOAL_GROUPS, GOAL_LABEL, isEvent, planGoal, planVolume, planWeight } from '../../utils/goal'
 import { SPORT_RE } from '../../utils/sport'
@@ -137,7 +137,7 @@ function GoalItem({ g }: { g: Goal }) {
   return (
     <li className="rounded-md border border-line p-3">
       <div className="flex items-start gap-2.5">
-        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-md" style={{ background: c + '22', color: c }}>
+        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-md" style={{ background: alpha(c, 13), color: c }}>
           <span className="num text-base leading-none">{days}</span>
           <span className="text-[12px] leading-none">Tage</span>
         </div>

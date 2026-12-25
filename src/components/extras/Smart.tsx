@@ -9,7 +9,7 @@ import { useTonight } from '../../lib/useTonight'
 import { useSettings } from '../../store/settingsStore'
 import { useSmart, type FieldMetric } from '../../store/smartStore'
 import { useUi } from '../../store/uiStore'
-import { colors } from '../../theme/tokens'
+import { colors, ui } from '../../theme/tokens'
 import { addDaysIso, type WellnessDay } from '../../utils/biometricsEngine'
 import { pearson } from '../../utils/drivers'
 import { CAF_HALF_H, CAF_SLEEP_MG, caffeineAt, changes, durability, lastCoffeeBefore, type AcwrZone } from '../../utils/science'
@@ -19,21 +19,21 @@ import { useAcwr, useCommute } from './smartHooks'
 
 const d2 = (v: number) => v.toFixed(2).replace('.', ',')
 const int = (v: number) => Math.round(v).toLocaleString('de-DE')
-export const ACWR_COLOR: Record<AcwrZone, string> = { low: '#8E9AB3', sweet: colors.recGreen, high: colors.recYellow, danger: '#E5484D' }
+export const ACWR_COLOR: Record<AcwrZone, string> = { low: colors.label, sweet: colors.recGreen, high: colors.recYellow, danger: colors.danger }
 export const ACWR_TEXT: Record<AcwrZone, string> = { low: 'unterfordert', sweet: 'optimal', high: 'erhöht', danger: 'stark gestiegen' }
 
 /* ------------------------------ Belastungsampel (Warnsignal, keine Verletzungsprognose) ------------------------------ */
 export function Ampel({ zone, size = 12 }: { zone: AcwrZone | null; size?: number }) {
   const on = (z: AcwrZone[]) => zone != null && z.includes(zone)
   const L = [
-    ['#E5484D', on(['danger'])],
+    [colors.danger, on(['danger'])],
     [colors.recYellow, on(['high'])],
     [colors.recGreen, on(['sweet', 'low'])],
   ] as const
   return (
     <span className="inline-flex flex-col gap-[3px] rounded-[4px] bg-black/60 p-[3px]" aria-label={zone ? ACWR_TEXT[zone] : 'keine Daten'}>
       {L.map(([c, a], i) => (
-        <span key={i} className="block rounded-full" style={{ width: size, height: size, background: a ? c : '#2a3044', boxShadow: a ? `0 0 8px ${c}` : undefined }} />
+        <span key={i} className="block rounded-full" style={{ width: size, height: size, background: a ? c : colors.line, boxShadow: a ? `0 0 8px ${c}` : undefined }} />
       ))}
     </span>
   )
@@ -166,7 +166,7 @@ export function GearCard() {
         {list.map((g) => {
           const lim = life[g.id] ?? g.limitKm ?? defaultLife(g.type, g.name)
           const p = lim ? Math.min(1, g.km / lim) : null
-          const col = p == null ? colors.strain : p > 0.9 ? '#E5484D' : p > 0.75 ? colors.recYellow : colors.recGreen
+          const col = p == null ? colors.strain : p > 0.9 ? colors.danger : p > 0.75 ? colors.recYellow : colors.recGreen
           return (
             <li key={g.id}>
               <button type="button" className="w-full text-left" onClick={() => setEdit(g.id)}>
@@ -211,7 +211,7 @@ const FEEL: { k: keyof WellnessDay; t: string; inv: boolean }[] = [
   { k: 'motivation', t: 'Motivation', inv: false },
 ]
 /** Intervals-Skala 1 (gut) … 4 (schlecht) bzw. bei Stimmung/Motivation 1 = sehr gut */
-const feelCol = (v: number | null | undefined) => (v == null ? 'var(--color-line)' : v <= 1 ? colors.recGreen : v <= 2 ? '#8FCB76' : v <= 3 ? colors.recYellow : '#E5484D')
+const feelCol = (v: number | null | undefined) => (v == null ? 'var(--color-line)' : v <= 1 ? colors.recGreen : v <= 2 ? ui('#8FCB76') : v <= 3 ? colors.recYellow : colors.danger)
 export function FeelCard() {
   const { data } = useIntervals()
   const end = isoDay(useUi((s) => s.date))
@@ -362,7 +362,7 @@ export function DurabilityCard() {
   const end = isoDay(useUi((s) => s.date))
   const r = useMemo(() => (data ? durability(data.activities, end) : null), [data, end])
   if (!r) return null
-  const col = r.rating === 'gut' ? colors.recGreen : r.rating === 'mittel' ? colors.recYellow : '#E5484D'
+  const col = r.rating === 'gut' ? colors.recGreen : r.rating === 'mittel' ? colors.recYellow : colors.danger
   const max = Math.max(10, ...r.list.map((x) => Math.abs(x.dec)))
   return (
     <Card title="Durchhaltevermögen">
@@ -375,7 +375,7 @@ export function DurabilityCard() {
           <div key={x.date + x.dec} className="flex items-center gap-2 text-[12px]">
             <span className="w-12 shrink-0 text-label">{x.date.slice(8, 10)}.{x.date.slice(5, 7)}.</span>
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
-              <div className="h-full rounded-full" style={{ width: `${(Math.abs(x.dec) / max) * 100}%`, background: Math.abs(x.dec) < 5 ? colors.recGreen : Math.abs(x.dec) < 8 ? colors.recYellow : '#E5484D' }} />
+              <div className="h-full rounded-full" style={{ width: `${(Math.abs(x.dec) / max) * 100}%`, background: Math.abs(x.dec) < 5 ? colors.recGreen : Math.abs(x.dec) < 8 ? colors.recYellow : colors.danger }} />
             </div>
             <span className="num w-20 shrink-0 text-right">{de1(x.dec)} % · {x.min}′</span>
           </div>

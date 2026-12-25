@@ -77,17 +77,9 @@ export default function App() {
   const reduceMotion = useSettings((s) => s.reduceMotion)
   const heroes = useSettings((s) => s.heroes)
   const textScale = useSettings((s) => s.textScale)
-  const theme = useSettings((s) => s.theme)
   useEffect(() => {
     ;(document.getElementById('root') as HTMLElement & { style: { zoom: string } }).style.zoom = String(textScale)
   }, [textScale])
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: light)')
-    const apply = () => document.documentElement.classList.toggle('light', theme === 'light' || (theme === 'system' && mq.matches))
-    apply()
-    mq.addEventListener('change', apply)
-    return () => mq.removeEventListener('change', apply)
-  }, [theme])
   const onTouchStart = (e: React.TouchEvent) => {
     const el = e.target as HTMLElement
     touch.current = el.closest('[data-noswipe],.recharts-wrapper,input,textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }

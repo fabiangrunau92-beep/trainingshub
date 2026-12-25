@@ -1,3 +1,4 @@
+import { alpha, colors } from '../../theme/tokens'
 import { wisdomFor } from '../../lib/lumoWisdom'
 /**
  * Ruhetag als Zeit mit Gott (automatischer Ruhetag):
@@ -95,8 +96,8 @@ export function RestDayView({ why, show }: { why: string; show: () => void }) {
   const thought = wisdomFor(isoDay(now), ['rest', 'thanks'], 5)
   return (
     <div className="space-y-3">
-      <div className="card relative overflow-hidden p-4" style={{ background: 'linear-gradient(160deg, #E3B05F22, transparent 60%), var(--color-card)' }}>
-        <p className="label" style={{ color: '#E3B05F' }}>
+      <div className="card relative overflow-hidden p-4" style={{ background: `linear-gradient(160deg, ${alpha(colors.recYellow, 13)}, transparent 60%), var(--color-card)` }}>
+        <p className="label" style={{ color: colors.recYellow }}>
           Ruhetag · Zeit mit Gott
         </p>
         <p className="mt-1 text-xl font-bold">Heute darfst du ruhen.</p>

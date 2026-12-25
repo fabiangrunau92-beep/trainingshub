@@ -1,3 +1,4 @@
+import { colors } from '../../theme/tokens'
 /**
  * Werte direkt vom Handy (Health Connect), die Intervals nicht liefert oder später liefert:
  * Sauerstoff, Atemfrequenz, niedrigster Puls, Schritte, dazu HRV/Ruhepuls als Gegenprobe.
@@ -49,8 +50,8 @@ export function HcCard() {
   if (!v || !v.day) return null
   const d = v.day
   const rows: [string, string, string | null, string?][] = [
-    ['Sauerstoff', d.spo2 != null ? `${Math.round(d.spo2)} %` : '–', v.base.spo2 != null ? `Ø ${Math.round(v.base.spo2)} %` : null, v.spo2Low ? '#E86FA8' : undefined],
-    ['Atemfrequenz', d.resp != null ? `${f1(d.resp)} /min` : '–', v.base.resp != null ? `Ø ${f1(v.base.resp)}` : null, v.respUp != null && v.respUp >= 1 ? '#E3B05F' : undefined],
+    ['Sauerstoff', d.spo2 != null ? `${Math.round(d.spo2)} %` : '–', v.base.spo2 != null ? `Ø ${Math.round(v.base.spo2)} %` : null, v.spo2Low ? colors.recRed : undefined],
+    ['Atemfrequenz', d.resp != null ? `${f1(d.resp)} /min` : '–', v.base.resp != null ? `Ø ${f1(v.base.resp)}` : null, v.respUp != null && v.respUp >= 1 ? colors.recYellow : undefined],
     ['Niedrigster Puls', d.hrMin != null ? `${Math.round(d.hrMin)} bpm` : '–', v.base.hrMin != null ? `Ø ${Math.round(v.base.hrMin)}` : null],
     ['Schritte', d.steps != null ? Math.round(d.steps).toLocaleString('de-DE') : '–', v.base.steps != null ? `Ø ${Math.round(v.base.steps).toLocaleString('de-DE')}` : null],
     ['HRV (Uhr)', d.hrv != null ? `${Math.round(d.hrv)} ms` : '–', v.base.hrv != null ? `Ø ${Math.round(v.base.hrv)}` : null],

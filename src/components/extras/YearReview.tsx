@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { useDaily, useIntervals, useStandings } from '../../api/queries'
 import { wisdomFor } from '../../lib/lumoWisdom'
 import { useSettings } from '../../store/settingsStore'
-import { colors } from '../../theme/tokens'
+import { alpha, colors, ui } from '../../theme/tokens'
 import { LEAGUE_COLORS } from '../../utils/leagues'
 import { SPORT_RE } from '../../utils/sport'
 import { LumoFace } from '../lumo/LumoFace'
@@ -64,7 +64,7 @@ function VizArt({ v, color }: { v: Viz; color: string }) {
       <svg viewBox={`0 0 ${W} ${H + 14}`} className="mx-auto mt-5 w-full max-w-xs" aria-hidden>
         <motion.path d={`${d} L${W} ${H} L0 ${H}Z`} fill={color} opacity={0.15} />
         <motion.path d={d} stroke={color} strokeWidth="2.5" fill="none" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2 }} />
-        {pk && <circle cx={pk[0]} cy={pk[1]} r="5" fill={color} stroke="#fff" strokeWidth="2" />}
+        {pk && <circle cx={pk[0]} cy={pk[1]} r="5" fill={color} stroke={colors.card} strokeWidth="2" />}
         {MON3.map((m, i) => (
           <text key={i} x={(i + 0.5) * (W / 12)} y={H + 12} fontSize="9" textAnchor="middle" fill="currentColor" opacity="0.5">{m}</text>
         ))}
@@ -164,16 +164,16 @@ function useYearSlides(year: number): Slide[] {
     const out: Slide[] = [
       { k: 'h', big: n0(hours), unit: 'Std.', title: 'in Bewegung', sub: `${acts.length} Einheiten an ${activeDays} Tagen`, color: colors.recGreen, viz: { kind: 'heat', v: heat.slice(0, Math.ceil(heat.length / 7) * 7) } },
     ]
-    if (runKm > 0) out.push({ k: 'run', big: n0(runKm), unit: 'km', title: 'gelaufen', sub: lRun?.distanceM ? `Längster Lauf: ${f1(lRun.distanceM / 1000)} km am ${lRun.date.slice(8, 10)}.${lRun.date.slice(5, 7)}.` : undefined, color: '#6BC3D3', viz: { kind: 'bars', v: kmMonth(SPORT_RE.run), labels: MON3, hi: new Date().getMonth() } })
-    if (rideKm > 0) out.push({ k: 'ride', big: n0(rideKm), unit: 'km', title: 'geradelt', sub: lRide?.distanceM ? `Längste Fahrt: ${n0(lRide.distanceM / 1000)} km am ${lRide.date.slice(8, 10)}.${lRide.date.slice(5, 7)}.` : undefined, color: '#7D8CE8', viz: { kind: 'bars', v: kmMonth(SPORT_RE.ride), labels: MON3, hi: new Date().getMonth() } })
-    out.push({ k: 'm', big: MON[topM], title: 'dein aktivster Monat', sub: `${f1(byMonth[topM])} Std. Training`, color: '#E3B05F', viz: { kind: 'bars', v: byMonth, labels: MON3, hi: topM } })
+    if (runKm > 0) out.push({ k: 'run', big: n0(runKm), unit: 'km', title: 'gelaufen', sub: lRun?.distanceM ? `Längster Lauf: ${f1(lRun.distanceM / 1000)} km am ${lRun.date.slice(8, 10)}.${lRun.date.slice(5, 7)}.` : undefined, color: colors.strain2, viz: { kind: 'bars', v: kmMonth(SPORT_RE.run), labels: MON3, hi: new Date().getMonth() } })
+    if (rideKm > 0) out.push({ k: 'ride', big: n0(rideKm), unit: 'km', title: 'geradelt', sub: lRide?.distanceM ? `Längste Fahrt: ${n0(lRide.distanceM / 1000)} km am ${lRide.date.slice(8, 10)}.${lRide.date.slice(5, 7)}.` : undefined, color: colors.indigo, viz: { kind: 'bars', v: kmMonth(SPORT_RE.ride), labels: MON3, hi: new Date().getMonth() } })
+    out.push({ k: 'm', big: MON[topM], title: 'dein aktivster Monat', sub: `${f1(byMonth[topM])} Std. Training`, color: colors.recYellow, viz: { kind: 'bars', v: byMonth, labels: MON3, hi: topM } })
     const mix = [
-      { l: 'Laufen', re: SPORT_RE.run, c: '#6BC3D3' },
-      { l: 'Radfahren', re: SPORT_RE.ride, c: '#7D8CE8' },
-      { l: 'Kraft', re: SPORT_RE.strength, c: '#E86FA8' },
+      { l: 'Laufen', re: SPORT_RE.run, c: colors.strain2 },
+      { l: 'Radfahren', re: SPORT_RE.ride, c: colors.indigo },
+      { l: 'Kraft', re: SPORT_RE.strength, c: colors.recRed },
     ].map((x) => ({ l: x.l, c: x.c, v: acts.filter((a) => x.re.test(a.type)).reduce((s, a) => s + (a.durationSec ?? 0) / 3600, 0) }))
     const other = hours - mix.reduce((s, x) => s + x.v, 0)
-    const parts = [...mix, { l: 'Sonstiges', c: '#8E9AB3', v: Math.max(0, other) }].filter((x) => x.v > 0.5)
+    const parts = [...mix, { l: 'Sonstiges', c: colors.label, v: Math.max(0, other) }].filter((x) => x.v > 0.5)
     if (parts.length >= 2) {
       const top = [...parts].sort((a, b) => b.v - a.v)[0]
       out.push({ k: 'mix', big: `${Math.round((top.v / hours) * 100)} %`, title: `${top.l} war dein Ding`, sub: 'Anteil an deinen Trainingsstunden', color: top.c, viz: { kind: 'donut', parts } })
@@ -181,9 +181,9 @@ function useYearSlides(year: number): Slide[] {
     const byWd = new Array(7).fill(0)
     for (const a of acts) byWd[(new Date(a.date + 'T12:00:00Z').getUTCDay() + 6) % 7] += 1
     const topWd = byWd.indexOf(Math.max(...byWd))
-    out.push({ k: 'wd', big: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][topWd], title: 'dein Trainingstag', sub: `${byWd[topWd]} Einheiten an diesem Wochentag`, color: '#4CC38A', viz: { kind: 'bars', v: byWd, labels: WD, hi: topWd } })
+    out.push({ k: 'wd', big: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][topWd], title: 'dein Trainingstag', sub: `${byWd[topWd]} Einheiten an diesem Wochentag`, color: colors.recGreen, viz: { kind: 'bars', v: byWd, labels: WD, hi: topWd } })
     const hm = acts.reduce((s, a) => s + (a.elevationM ?? 0), 0)
-    if (hm >= 3000) out.push({ k: 'hm', big: n0(hm), unit: 'Hm', title: 'bergauf', sub: `${f1(hm / 2962)}× auf die Zugspitze (ab Meereshöhe)`, color: '#A98BE8', viz: { kind: 'peaks', n: hm / 2962 } })
+    if (hm >= 3000) out.push({ k: 'hm', big: n0(hm), unit: 'Hm', title: 'bergauf', sub: `${f1(hm / 2962)}× auf die Zugspitze (ab Meereshöhe)`, color: colors.violet, viz: { kind: 'peaks', n: hm / 2962 } })
     const days = [...new Set(acts.map((a) => a.date))].sort()
     let best = 0
     let cur = 0
@@ -191,17 +191,17 @@ function useYearSlides(year: number): Slide[] {
       cur = i && Date.parse(days[i]) - Date.parse(days[i - 1]) === 86400000 ? cur + 1 : 1
       best = Math.max(best, cur)
     }
-    if (best >= 3) out.push({ k: 'streak', big: String(best), unit: 'Tage', title: 'längste Serie am Stück', sub: 'jeden Tag mindestens eine Einheit', color: '#E3B05F' })
+    if (best >= 3) out.push({ k: 'streak', big: String(best), unit: 'Tage', title: 'längste Serie am Stück', sub: 'jeden Tag mindestens eine Einheit', color: colors.recYellow })
     if (peak) out.push({ k: 'ctl', big: n0(peak.v), unit: 'Fitness', title: 'Höchststand des Jahres', sub: `erreicht am ${peak.d.slice(8, 10)}.${peak.d.slice(5, 7)}.`, color: colors.recGreen, viz: { kind: 'line', v: yr.filter((_, i) => i % 3 === 0).map((r) => r.ctl), peak: peak.v } })
     if (sl.length >= 30) {
       const sm = new Array(12).fill(0)
       const sn = new Array(12).fill(0)
       for (const r of yr) if (r.sleepH) (sm[+r.date.slice(5, 7) - 1] += r.sleepH, sn[+r.date.slice(5, 7) - 1]++)
       const avgM = sm.map((s, i) => (sn[i] ? s / sn[i] : 0))
-      out.push({ k: 'sleep', big: f1(sl.reduce((s, v) => s + v, 0) / sl.length), unit: 'Std.', title: 'Schlaf pro Nacht', sub: `aus ${sl.length} gemessenen Nächten`, color: '#A98BE8', viz: { kind: 'bars', v: avgM, labels: MON3, hi: avgM.indexOf(Math.max(...avgM)) } })
+      out.push({ k: 'sleep', big: f1(sl.reduce((s, v) => s + v, 0) / sl.length), unit: 'Std.', title: 'Schlaf pro Nacht', sub: `aus ${sl.length} gemessenen Nächten`, color: colors.violet, viz: { kind: 'bars', v: avgM, labels: MON3, hi: avgM.indexOf(Math.max(...avgM)) } })
     }
     const fit = st?.fitness.now
-    if (fit && curYear) out.push({ k: 'lg', big: fit.name, title: 'Gesamtfitness heute', sub: `${n0(fit.score)} Punkte`, color: LEAGUE_COLORS[fit.league] ?? colors.recGreen })
+    if (fit && curYear) out.push({ k: 'lg', big: fit.name, title: 'Gesamtfitness heute', sub: `${n0(fit.score)} Punkte`, color: ui(LEAGUE_COLORS[fit.league]) ?? colors.recGreen })
     return out
   }, [data, rows, st, year, curYear])
 }
@@ -211,7 +211,7 @@ function Story({ year, onClose }: { year: number; onClose: () => void }) {
   const verses = useSettings((s) => s.verses)
   const [i, setI] = useState(0)
   const verse = useMemo(() => wisdomFor(`${year}-12-31`, ['thanks', 'hope']), [year])
-  const all = verses ? [...slides, { k: 'v', big: '', title: verse.t, sub: `frei nach ${verse.ref}`, color: '#E9E4D4' }] : slides
+  const all = verses ? [...slides, { k: 'v', big: '', title: verse.t, sub: `frei nach ${verse.ref}`, color: colors.text }] : slides
   if (!slides.length) return <p className="p-4 text-sm text-label">Für {year} liegen noch keine Aktivitäten vor.</p>
   const s = all[Math.min(i, all.length - 1)]
   const go = (d: number) => setI((v) => Math.max(0, Math.min(all.length - 1, v + d)))
@@ -222,7 +222,7 @@ function Story({ year, onClose }: { year: number; onClose: () => void }) {
           <span key={x.k} className="h-1 flex-1 rounded-sm" style={{ background: j <= i ? s.color : colors.line }} />
         ))}
       </div>
-      <div className="relative flex min-h-[420px] flex-col items-center justify-center overflow-hidden rounded-lg text-center" style={{ background: `radial-gradient(circle at 50% 30%, ${s.color}33, transparent 70%)` }}>
+      <div className="relative flex min-h-[420px] flex-col items-center justify-center overflow-hidden rounded-lg text-center" style={{ background: `radial-gradient(circle at 50% 30%, ${alpha(s.color, 20)}, transparent 70%)` }}>
         <AnimatePresence mode="wait">
           <motion.div key={s.k} initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4 }} className="w-full px-4">
             {s.k === 'v' ? (
@@ -287,14 +287,14 @@ export function YearReviewButton({ banner = false }: { banner?: boolean }) {
       <button
         onClick={() => setOpen(true)}
         className="card flex w-full items-center gap-3 p-3 text-left"
-        style={{ background: `linear-gradient(110deg, ${colors.card}, #2A2350)` }}
+        style={{ background: `linear-gradient(110deg, ${colors.card}, color-mix(in srgb, ${colors.violet} 22%, ${colors.card}))` }}
       >
         <LumoFace mood="happy" size={44} outfit="medal" extra="party" />
         <span className="flex-1">
           <span className="block text-sm font-semibold">Dein Jahr {year} in Bildern</span>
           <span className="block text-xs text-label">Stunden, Kilometer, Rekorde – zum Durchtippen</span>
         </span>
-        <Sparkles size={20} color="#E3B05F" />
+        <Sparkles size={20} color={colors.recYellow} />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={`Jahresrückblick ${year}`}>
         <div className="flex gap-1 px-4 pt-3">

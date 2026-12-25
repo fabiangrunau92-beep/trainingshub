@@ -1,8 +1,9 @@
+import { colors, ui } from '../theme/tokens'
 import { motion } from 'framer-motion'
 import { hm } from '../lib/format'
 
 /** Farbverlauf für beliebig viele Zonen (grau → blau → grün → gelb → orange → rot → violett) */
-const PALETTE = ['#8E929B', '#4E9FE0', '#4CC38A', '#D8C46E', '#E3B05F', '#E86FA8', '#A68BE0']
+const PALETTE = [ui('#8E929B'), colors.strain, colors.recGreen, ui('#D8C46E'), colors.recYellow, colors.recRed, colors.violet]
 const zoneColor = (i: number, n: number) => PALETTE[Math.round((i / Math.max(1, n - 1)) * (Math.min(n, PALETTE.length) - 1))] ?? PALETTE[PALETTE.length - 1]
 
 /** Intervals-Zonennamen (englisch) → deutsch */

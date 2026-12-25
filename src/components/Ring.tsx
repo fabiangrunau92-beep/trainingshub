@@ -39,6 +39,7 @@ export function Ring({ progress, color, value, label, sub, size = 104, stroke = 
               </feMerge>
             </filter>
           </defs>
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--ring-ink)" strokeWidth={stroke + 4} />
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={colors.line} strokeWidth={stroke} />
           {band && (
             <circle
@@ -46,8 +47,7 @@ export function Ring({ progress, color, value, label, sub, size = 104, stroke = 
               cy={size / 2}
               r={r + stroke / 2 + 2}
               fill="none"
-              stroke={colors.text}
-              strokeOpacity={0.55}
+              stroke="var(--ring-band)"
               strokeWidth={2}
               strokeDasharray={`${(band[1] - band[0]) * 2 * Math.PI * (r + stroke / 2 + 2)} 9999`}
               strokeDashoffset={-band[0] * 2 * Math.PI * (r + stroke / 2 + 2)}

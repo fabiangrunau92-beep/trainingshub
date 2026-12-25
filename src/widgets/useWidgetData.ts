@@ -3,7 +3,7 @@ import { isoDay } from '../api/intervals'
 import { useBody, useDayMetrics, useHealthspan, useIntervals, useReadiness, useStandings, useSeries, useWellnessDay } from '../api/queries'
 import { useLumo } from '../components/lumo/useLumo'
 import type { Domain } from '../utils/leagues'
-import { PINK, useTonight } from '../lib/useTonight'
+import { useTonight } from '../lib/useTonight'
 import { useSettings } from '../store/settingsStore'
 import { records } from '../utils/records'
 import { deltaIfBed, toClock } from '../utils/sleepPlan'
@@ -53,7 +53,7 @@ export function useWidgetData(): WidgetData | null {
     if (t) {
       const cells = Array.from({ length: 20 }, (_, i) => {
         const d = deltaIfBed(t.b, (20 * 60 + i * 15) % 1440)
-        return d >= -0.01 ? '#4CC38A' : PINK + (d < -1.5 ? 'FF' : d < -0.75 ? 'BB' : '77')
+        return d >= -0.01 ? '#4CC38A' : '#E86FA8' + (d < -1.5 ? 'FF' : d < -0.75 ? 'BB' : '77')
       })
       const bm = t.b.bedMin < 720 ? t.b.bedMin + 1440 : t.b.bedMin
       bed = { bed: toClock(t.b.bedMin), wake: toClock(t.b.wakeMin), free: t.b.free, cells, mark: bm >= 1200 && bm <= 1500 ? (bm - 1200) / 300 : null }

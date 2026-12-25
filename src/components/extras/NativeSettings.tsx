@@ -145,7 +145,7 @@ export function HealthConnectRow() {
         )}
       </Line>
       {h.enabled && probed && (
-        <div className="mb-2 rounded-md bg-white/5 p-3">
+        <div className="mb-2 rounded-md bg-text/5 p-3">
           <p className="mb-2 text-sm font-medium">Angekommen in den letzten 7 Tagen</p>
           <div className="divide-y divide-line text-sm">
             {PROBE_TYPES.map(([k, label]) => {

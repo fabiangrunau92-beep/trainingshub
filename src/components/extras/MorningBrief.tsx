@@ -7,7 +7,7 @@ import { useLumoLook } from '../lumo/useLook'
 import { useExtras } from '../../store/extrasStore'
 import { onOpenUi } from '../../native/bus'
 import { useSettings } from '../../store/settingsStore'
-import { recoveryColor } from '../../theme/tokens'
+import { alpha, colors, recoveryColor } from '../../theme/tokens'
 import { LEVEL_LABEL } from '../../utils/readiness'
 import { LumoFace } from '../lumo/LumoFace'
 import { useLumo } from '../lumo/useLumo'
@@ -43,8 +43,8 @@ export function SabbathCard() {
   if (!auto?.rest) return null
   const evening = now.getHours() >= 17
   return (
-    <div className="card relative overflow-hidden p-4" style={{ background: 'linear-gradient(135deg, #E3B05F26, transparent 60%), var(--color-card)' }}>
-      <p className="label" style={{ color: '#E3B05F' }}>
+    <div className="card relative overflow-hidden p-4" style={{ background: `linear-gradient(135deg, ${alpha(colors.recYellow, 15)}, transparent 60%), var(--color-card)` }}>
+      <p className="label" style={{ color: colors.recYellow }}>
         Ruhetag
       </p>
       <p className="mt-1 text-lg font-bold">Heute darfst du ruhen.</p>

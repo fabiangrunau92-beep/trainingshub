@@ -10,7 +10,7 @@ import { LEVEL_TONE } from '../coach/judge'
 import { LumoFace } from './lumo/LumoFace'
 import { AdviceCard, usePageAdvice } from './extras/Advice'
 import type { HeroKey } from './lumo/HeroScene'
-import { colors } from '../theme/tokens'
+import { alpha, colors } from '../theme/tokens'
 import { Card } from './Card'
 import { BAR_TIP } from './chartTip'
 import { Segmented } from './Segmented'
@@ -106,7 +106,7 @@ export function AnalysisSheet() {
   )
 }
 
-const PINK = '#E86FA8'
+const PINK = colors.recRed
 
 /** Min–Max-Spanne mit Ø und letztem Wert, dazu Streuung, Trend, Anzahl */
 function RangeBar({ a, f, color }: { a: NonNullable<ReturnType<typeof analyse>>; f: (v: number) => string; color: string }) {
@@ -166,14 +166,14 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
         {res.map((x) => {
           const d = x.now! - x.prev!
           const rel = x.prev ? d / Math.abs(x.prev) : 0
-          const c = Math.abs(rel) < 0.01 || def.better == null ? '#8E9AB3' : good(d) ? colors.recGreen : PINK
+          const c = Math.abs(rel) < 0.01 || def.better == null ? colors.label : good(d) ? colors.recGreen : PINK
           return (
             <li key={x.t} className="grid grid-cols-[1fr_auto_56px] items-center gap-2 text-xs">
               <span className="text-label">{x.t}</span>
               <span className="num whitespace-nowrap">
                 {def.fmt(x.prev!)} → {def.fmt(x.now!)}
               </span>
-              <span className="num rounded px-1.5 py-0.5 text-center text-xs whitespace-nowrap" style={{ background: c + '22', color: c }}>
+              <span className="num rounded px-1.5 py-0.5 text-center text-xs whitespace-nowrap" style={{ background: alpha(c, 13), color: c }}>
                 {d >= 0 ? '+' : '−'}
                 {Math.abs(rel * 100).toFixed(0)} %
               </span>
@@ -187,7 +187,7 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
             <span className="text-label">Letzter Wert im Zeitraum</span>
             <span className="num">{def.better == null ? 'höher' : 'besser'} als {def.better === 'down' ? 100 - pct : pct} % der Tage</span>
           </div>
-          <div className={`relative mt-1.5 h-1.5 rounded ${def.better == null ? 'bg-line' : 'bg-gradient-to-r from-[#E86FA8] via-[#E3B05F] to-[#4CC38A]'}`}>
+          <div className={`relative mt-1.5 h-1.5 rounded ${def.better == null ? 'bg-line' : 'bg-gradient-to-r from-rec-red via-rec-yellow to-rec-green'}`}>
             <div className="absolute -top-1 h-3.5 w-1 rounded bg-text" style={{ left: `calc(${def.better === 'down' ? 100 - pct : pct}% - 2px)` }} />
           </div>
         </div>

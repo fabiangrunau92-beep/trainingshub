@@ -94,7 +94,7 @@ function Body({ a }: { a: Activity }) {
               ...(a.avgWatts ? [['Ø Leistung', `${Math.round(a.avgWatts)} W`] as [string, string]] : []),
               ...(a.kcal ? [['Kalorien', `${Math.round(a.kcal)} kcal`] as [string, string]] : []),
             ],
-            color: foot ? colors.recGreen : ride ? colors.strain : '#E3B05F',
+            color: foot ? colors.recGreen : ride ? colors.strain : colors.recYellow,
             outfit: ride ? 'helmet' : foot ? 'headband' : 'cap',
             extra: 'sunglasses',
             seed: a.id,

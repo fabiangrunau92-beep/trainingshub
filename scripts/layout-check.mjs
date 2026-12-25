@@ -82,8 +82,10 @@ const audit = (el0) => {
 
 const b = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined })
 const report = []
-for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SIZES) for (const theme of ['dark', 'light']) {
+for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SIZES) for (const theme of ['dark', 'light', 'cartoon']) {
   if (theme === 'light' && w !== 390) continue
+  // Cartoon hat eine eigene Schrift: auf den engsten Größen mitprüfen (Schwarz/Höhenlinien unterscheiden sich nur in Farben)
+  if (theme === 'cartoon' && (nokey || !(w === 344 || w === 320))) continue
   const p = await b.newPage({ viewport: { width: w, height: 900 }, hasTouch: true, isMobile: w < 700, deviceScaleFactor: 1 })
   const PC = { list: ['42d', '90d', '1y', 'all'].map((id, k) => ({ id, label: id, secs: [5, 60, 300, 1200, 3600], watts: [850, 330, 255, 205, 175].map((w, i) => Math.round(w * (0.8 + k * 0.07 - (i === 0 ? 0.05 : 0)))), activity_id: Array(5).fill('a1'), powerModels: [{ criticalPower: 210, wPrime: 15800, ftp: 205 }] })) }
   const PA = { list: ['90d', '1y', 'all'].map((id, k) => ({ id, label: id, distance: [1000, 5000, 10000, 21097.5], values: [250, 1400, 2950, 6600].map((t) => Math.round(t * (1.08 - k * 0.04))), activity_id: Array(4).fill('a0') })) }
@@ -177,7 +179,7 @@ const uniq = [...new Map(report.map((r) => [`${r.w}/${r.z}/${r.theme}|${r.where}
 const fs = await import('fs')
 fs.writeFileSync(`/tmp/layout-report${process.env.ONLY ?? ''}.json`, JSON.stringify(uniq, null, 1))
 const by = {}
-for (const r of uniq) (by[`${r.kind} · ${r.el}`] ??= []).push(`${r.where} @${r.w}${r.z !== 1 ? '×' + r.z : ''}${r.theme === 'light' ? ' hell' : ''}`)
+for (const r of uniq) (by[`${r.kind} · ${r.el}`] ??= []).push(`${r.where} @${r.w}${r.z !== 1 ? '×' + r.z : ''}${r.theme === 'dark' ? '' : ' ' + r.theme}`)
 for (const [k, v] of Object.entries(by)) console.log(`${k}\n    ${[...new Set(v)].slice(0, 6).join(' | ')}${v.length > 6 ? ` (+${v.length - 6})` : ''}`)
 console.log(`\n${uniq.length} Befunde`)
 process.exit(uniq.length ? 1 : 0)

@@ -1,3 +1,4 @@
+import { colors } from '../theme/tokens'
 import { wisdomFor, type Theme } from '../lib/lumoWisdom'
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
@@ -223,7 +224,7 @@ export function StilleTile() {
       <button type="button" onClick={() => (tick(), setOpen(true))} className="card relative h-full w-full overflow-hidden p-3.5 text-left">
         <svg className="pointer-events-none absolute -right-4 -bottom-4 opacity-50" width="100" height="100" viewBox="0 0 100 100" aria-hidden>
           {[40, 30, 20].map((r) => (
-            <circle key={r} cx="50" cy="50" r={r} fill="none" stroke="#9BB5DA" strokeWidth="1.5" />
+            <circle key={r} cx="50" cy="50" r={r} fill="none" stroke={colors.sleep} strokeWidth="1.5" />
           ))}
         </svg>
         <p className="label">Stille-Minute</p>

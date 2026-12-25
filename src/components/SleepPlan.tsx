@@ -4,7 +4,7 @@ import { hm } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useTonight } from '../lib/useTonight'
 import { useSettings } from '../store/settingsStore'
-import { colors } from '../theme/tokens'
+import { alpha, colors } from '../theme/tokens'
 import { toClock } from '../utils/sleepPlan'
 import { useHealth } from '../store/healthStore'
 import { Card } from './Card'
@@ -44,9 +44,9 @@ export function SleepTimeline({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       <div className="relative h-9 overflow-hidden rounded-md bg-line/70">
-        {t.b.paybackMin > 0 && <div className="absolute inset-y-0" style={{ left: pos(ideal), width: `calc(${pos(latest)} - ${pos(ideal)})`, background: `${colors.recGreen}55` }} title="Schuldabbau" />}
+        {t.b.paybackMin > 0 && <div className="absolute inset-y-0" style={{ left: pos(ideal), width: `calc(${pos(latest)} - ${pos(ideal)})`, background: alpha(colors.recGreen, 33) }} title="Schuldabbau" />}
         <div className="absolute inset-y-0" style={{ left: pos(latest), width: `calc(${pos(wake)} - ${pos(latest)})`, background: `linear-gradient(90deg, ${colors.sleep}, ${colors.recGreen})` }} />
-        {now > from && now < wake && <div className="absolute -inset-y-0 w-0.5 bg-white" style={{ left: pos(now) }} title="jetzt" />}
+        {now > from && now < wake && <div className="absolute -inset-y-0 w-0.5 bg-text" style={{ left: pos(now) }} title="jetzt" />}
         <span className="absolute top-1/2 -translate-y-1/2 pl-1.5 text-[12px] font-semibold text-bg" style={{ left: pos(latest) }}>
           {hm(t.b.needMin * 60)} h
         </span>
@@ -60,10 +60,10 @@ export function SleepTimeline({ compact = false }: { compact?: boolean }) {
       </div>
       {!compact && (
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-label">
-          <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: `${colors.recGreen}55` }} /> Schuldabbau</span>
+          <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: alpha(colors.recGreen, 33) }} /> Schuldabbau</span>
           <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: colors.sleep }} /> Bedarf</span>
           {last && <span className="flex items-center gap-1"><i className="inline-block h-1.5 w-3 rounded-sm bg-label/60" /> letzte Nacht</span>}
-          {now > from && now < wake && <span className="flex items-center gap-1"><i className="inline-block h-2 w-0.5 bg-white" /> jetzt</span>}
+          {now > from && now < wake && <span className="flex items-center gap-1"><i className="inline-block h-2 w-0.5 bg-text" /> jetzt</span>}
         </div>
       )}
     </div>

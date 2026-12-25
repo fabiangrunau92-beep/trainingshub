@@ -6,7 +6,7 @@ import { colors } from '../../theme/tokens'
 import { patterns } from '../../utils/patterns'
 import { Card } from '../Card'
 
-const TONE = { good: colors.recGreen, warn: colors.recYellow, info: '#6BC3D3' } as const
+const TONE = { good: colors.recGreen, warn: colors.recYellow, info: colors.strain2 } as const
 
 /** Muster-Detektor: wiederkehrende Zusammenhänge aus dem letzten Jahr */
 export function PatternsCard() {

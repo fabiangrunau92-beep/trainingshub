@@ -1,3 +1,4 @@
+import { colors } from '../theme/tokens'
 import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
 import { useDayMetrics, useIntervals } from '../api/queries'
@@ -9,7 +10,7 @@ import { useShifts } from '../store/shiftStore'
 import { HOME_MIN, nightEndingOn, nightPlan, shiftOn, wakeForShift, type NightPlan, type Shift } from '../utils/shifts'
 import { bedtime, toClock, usualWake, type Bedtime } from '../utils/sleepPlan'
 
-export const PINK = '#E86FA8'
+export const PINK = colors.recRed
 export type { Shift }
 
 /** Schlafbedarf heute Nacht + Plan für morgen früh */

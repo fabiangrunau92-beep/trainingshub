@@ -10,11 +10,14 @@ import { LumoWall, PoseWall } from './components/lumo/LumoWall'
 import { BODY_NAMES } from './store/lumoStore'
 import { dehydrateOptions, persistMaxAge, persister, queryClient } from './api/queries'
 import './index.css'
+import { initTheme } from './theme/themes'
 import { ErrorBoundary } from './components/ErrorBoundary'
 
 // Fehler außerhalb von React sichtbar machen (landen in logcat als Capacitor/Console)
 window.addEventListener('error', (e) => console.error('FH-ERROR', e.message, e.filename, e.lineno))
 window.addEventListener('unhandledrejection', (e) => console.error('FH-REJECT', String((e.reason as Error)?.stack ?? e.reason)))
+
+initTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

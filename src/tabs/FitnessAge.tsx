@@ -10,11 +10,11 @@ import { AgeBadge, Aurora } from '../components/Illustrations'
 import { de1 } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { colors, ui } from '../theme/tokens'
 import { neutral, type HealthspanInputs, type MetricKey, type Sex } from '../utils/healthspan'
 
 type Tone = 'bad' | 'warn' | 'good' | 'max'
-const TONE: Record<Tone, string> = { bad: colors.recRed, warn: colors.recYellow, good: colors.recGreen, max: '#5b8f6e' }
+const TONE: Record<Tone, string> = { bad: colors.recRed, warn: colors.recYellow, good: colors.recGreen, max: ui('#5b8f6e') }
 
 interface Zone {
   to: number
@@ -78,7 +78,7 @@ function PositionBar({ meta, value, value30 }: { meta: Meta; value: number | nul
         {value != null && (
           <motion.span
             className="absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-2 border-bg shadow"
-            style={{ background: '#fff' }}
+            style={{ background: colors.text }}
             initial={{ left: '0%' }}
             animate={{ left: `calc(${pos(value)}% - 8px)` }}
             transition={{ duration: reduce ? 0 : 1, ease: [0.22, 1, 0.36, 1] }}
@@ -140,7 +140,7 @@ function PaceGauge({ pace }: { pace: number }) {
       <path d={arc(45, 90)} stroke={colors.recYellow} strokeWidth="8" fill="none" opacity=".8" />
       <path d={arc(90, 180)} stroke={colors.recRed} strokeWidth="8" fill="none" strokeLinecap="round" opacity=".8" />
       <motion.g initial={{ rotate: -90 }} animate={{ rotate: angle }} transition={{ duration: reduce ? 0 : 1.4, ease: [0.22, 1, 0.36, 1] }} style={{ originX: '60px', originY: '60px' }}>
-        <line x1="60" y1="60" x2="60" y2="18" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        <line x1="60" y1="60" x2="60" y2="18" stroke={colors.text} strokeWidth="3" strokeLinecap="round" />
       </motion.g>
       <circle cx="60" cy="60" r="5" fill={col} />
       <text x="8" y="69" fill={colors.label} fontSize="8">−1x</text>
