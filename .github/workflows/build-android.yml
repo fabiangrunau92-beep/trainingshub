@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main, fitness-hub-v3]
+    branches: [main, fitness-hub-v3, fitness-hub-native]
   workflow_dispatch:
 
 permissions:
@@ -31,8 +31,19 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap sync android
+      # eigener Signaturschlüssel, sobald FH_KEYSTORE_B64 und FH_KEYSTORE_PASSWORD als Secrets hinterlegt sind
+      - name: Signaturschlüssel
+        env:
+          B64: ${{ secrets.FH_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$B64" ]; then
+            echo "$B64" | base64 -d > "$RUNNER_TEMP/fitnesshub.jks"
+            echo "FH_KEYSTORE=$RUNNER_TEMP/fitnesshub.jks" >> "$GITHUB_ENV"
+          fi
       - name: Gradle assembleRelease (R8, arm64)
         working-directory: android
+        env:
+          FH_KEYSTORE_PASSWORD: ${{ secrets.FH_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
@@ -130,6 +141,8 @@ jobs:
           node scripts/layout-check.mjs
 
   release:
+    # fitness-hub-native ist nur ein Prüfbau, ohne Veröffentlichung
+    if: github.ref_name != 'fitness-hub-native'
     needs: [apk, smoke, layout]
     runs-on: ubuntu-latest
     steps:

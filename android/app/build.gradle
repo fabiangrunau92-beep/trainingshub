@@ -33,6 +33,15 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // eigener, geheimer Schlüssel aus den GitHub-Secrets; ohne ihn bleibt es beim bisherigen Debug-Key
+        if (System.getenv("FH_KEYSTORE")) {
+            fitnesshub {
+                storeFile file(System.getenv("FH_KEYSTORE"))
+                storePassword System.getenv("FH_KEYSTORE_PASSWORD")
+                keyAlias 'fitnesshub'
+                keyPassword System.getenv("FH_KEYSTORE_PASSWORD")
+            }
+        }
     }
     buildTypes {
         debug {
@@ -40,7 +49,7 @@ android {
         }
         release {
             // gleiche Signatur wie bisher → Update ohne Deinstallation; R8 entfernt ungenutzten Code
-            signingConfig signingConfigs.debug
+            signingConfig System.getenv("FH_KEYSTORE") ? signingConfigs.fitnesshub : signingConfigs.debug
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.work.Constraints;
+import androidx.work.Data;
 import androidx.work.ExistingWorkPolicy;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.NetworkType;
@@ -63,6 +64,7 @@ public class FhWorker extends Worker {
         wm.cancelUniqueWork("fh-bg");
         if (!on) {
             wm.cancelUniqueWork("fh-morning");
+            wm.cancelUniqueWork("fh-retry");
             return;
         }
         int morning = 7 * 60;
@@ -83,21 +85,36 @@ public class FhWorker extends Worker {
         wm.enqueueUniqueWork("fh-morning", fromWorker ? ExistingWorkPolicy.APPEND_OR_REPLACE : ExistingWorkPolicy.REPLACE, r);
     }
 
+    /** Schlaf noch nicht in Intervals (Uhr spät abgeglichen): stündlich erneut, höchstens zweimal am Tag */
+    private static void retryLater(Context c, int tries) {
+        Constraints cs = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build();
+        OneTimeWorkRequest r = new OneTimeWorkRequest.Builder(FhWorker.class)
+            .setInitialDelay(1, TimeUnit.HOURS)
+            .setConstraints(cs)
+            .setInputData(new Data.Builder().putInt("tries", tries).build())
+            .build();
+        // eigener Name: der Auftrag für den nächsten Morgen bleibt unberührt
+        WorkManager.getInstance(c).enqueueUniqueWork("fh-retry", ExistingWorkPolicy.APPEND_OR_REPLACE, r);
+    }
+
     @NonNull
     @Override
     public Result doWork() {
+        int tries = getInputData().getInt("tries", 0);
         Context c = getApplicationContext();
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String cfgS = sp.getString("bg_cfg", null);
         if (cfgS == null) return Result.success();
         // nächsten Morgen planen (auch wenn dieser Lauf scheitert)
         try {
-            schedule(c, true, true);
+            if (tries == 0) schedule(c, true, true);
         } catch (Exception ignored) {
         }
         try {
             JSONObject cfg = new JSONObject(cfgS);
-            snapshot(sp, cfg);
+            snapshot(sp, cfg, tries > 0);
+            String day = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+            if (tries < 2 && cfg.optBoolean("snap", false) && !day.equals(sp.getString("bg_sleep_day", ""))) retryLater(c, tries + 1);
             JSONArray rules = cfg.optJSONArray("rules");
             if (rules == null) return Result.success();
             String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
@@ -128,7 +145,7 @@ public class FhWorker extends Worker {
      * Daten der letzten 3 Tage holen und für die App ablegen (bg_snap), damit sie beim Öffnen
      * sofort aktuell ist. Einmal am Tag (morgens), nachts nie.
      */
-    private void snapshot(SharedPreferences sp, JSONObject cfg) {
+    private void snapshot(SharedPreferences sp, JSONObject cfg, boolean retry) {
         if (!cfg.optBoolean("snap", false)) return;
         Calendar cal = Calendar.getInstance();
         int hour = cal.get(Calendar.HOUR_OF_DAY);
@@ -136,7 +153,7 @@ public class FhWorker extends Worker {
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         String today = f.format(cal.getTime());
         long last = sp.getLong("bg_snap_at", 0);
-        if (System.currentTimeMillis() - last < 3 * 3600000L) return;
+        if (!retry && System.currentTimeMillis() - last < 3 * 3600000L) return;
         cal.add(Calendar.DAY_OF_YEAR, -2);
         String q = "oldest=" + f.format(cal.getTime()) + "&newest=" + today;
         String auth = cfg.optString("auth");

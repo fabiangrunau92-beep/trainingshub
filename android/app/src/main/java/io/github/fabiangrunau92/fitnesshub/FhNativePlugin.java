@@ -181,7 +181,7 @@ public class FhNativePlugin extends Plugin {
         r.put("sdk", Build.VERSION.SDK_INT);
         r.put("model", Build.MODEL);
         r.put("maker", Build.MANUFACTURER);
-        r.put("nativeVersion", 3);
+        r.put("nativeVersion", 4);
         call.resolve(r);
     }
 
