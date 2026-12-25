@@ -28,7 +28,7 @@ const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness']
 const SUBS = { Training: ['Übersicht', 'Laufen', 'Rad', 'Kraft'], Fitness: ['Stand', 'Rekorde', 'Körper'] }
 const SETTINGS = ['Ich', 'Aussehen', 'Extras', 'System']
 
-const audit = () => {
+const audit = (el0) => {
   const vw = document.documentElement.clientWidth
   const out = []
   const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity !== 0 }
@@ -36,7 +36,7 @@ const audit = () => {
   const clipped = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'hidden' || o === 'clip') && p.getBoundingClientRect().right <= vw + 1) return true } return false }
   const name = (el) => (el.innerText || el.getAttribute('aria-label') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 50)
   const hiddenAnc = (el) => el.closest('[aria-hidden="true"], svg, .recharts-wrapper, [data-layout-skip], .sr-only')
-  const root = document.querySelector('[role="dialog"]:not([aria-hidden="true"])') || document.body
+  const root = (el0 instanceof Element && el0) || document.querySelector('[role="dialog"]:not([aria-hidden="true"])') || document.body
   const els = [...root.querySelectorAll('*')].filter((e) => vis(e) && !hiddenAnc(e))
   for (const el of els) {
     const r = el.getBoundingClientRect()
@@ -91,6 +91,8 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
   const SS = [{ types: ['Ride', 'VirtualRide'], ftp: 250, lthr: 165, max_hr: 190 }, { types: ['Run'], threshold_pace: 3.2, lthr: 170, max_hr: 190 }]
   await p.route('https://intervals.icu/**', (r) => { const u = r.request().url(); r.fulfill({ json: /\/activity\/[^/?]+\/streams/.test(u) ? STREAMS(/activity\/([^/?]+)/.exec(u)[1]) : /\/activity\//.test(u) ? DETAIL(/activity\/([^/?]+)/.exec(u)[1]) : u.includes('wellness') ? W : u.includes('activities') ? A : u.includes('power-curves') ? PC : u.includes('pace-curves') ? PA : u.includes('/gear') ? GEAR : u.includes('sport-settings') ? SS : { icu_date_of_birth: '1992-05-01', sex: 'M', icu_weight: 77 } }) })
   await p.route(/open-meteo/, (r) => r.fulfill({ json: {} }))
+  // Update-Blatt: erfundene neue Version mit kurzen und sehr langen Einträgen
+  await p.route(/github/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { version: 'abcdef1', date: new Date().toISOString(), checksum: 'x', size: 860226, commits: [{ h: 'abcdef123456', p: [], t: ['Kurzer Punkt', 'Backup-Export mit Labor/Impfungen über Teilen-Menü, Morgen-Abruf nach Nachtdienst, Trainingsbelastungsauswertung', 'Zahlen hinter jeder Aussage'] }] } }))
   await p.addInitScript(([z, theme, nokey]) => { localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme }, version: 1 })); localStorage.setItem('fh-tour-v1', '1'); localStorage.setItem('fh-extras', JSON.stringify({ state: { briefSeen: new Date().toLocaleDateString('sv') }, version: 2 })) }, [z, theme, nokey])
   console.log("▶", w, z, theme, nokey ? "ohne Key" : ""); await p.goto(URL0); await p.waitForTimeout(2000)
   const check = async (where) => {
@@ -161,6 +163,13 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     await p.getByRole('button', { name: s, exact: true }).first().click().catch(() => {})
     await check(`Einstellungen › ${s}`)
   }
+  await p.getByRole('button', { name: 'Nach Update suchen' }).click().catch(() => {})
+  const upd = p.getByRole('dialog', { name: 'App-Update' })
+  if (await upd.getByRole('button', { name: 'Installieren' }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false)) {
+    await p.waitForTimeout(500)
+    // nur das Blatt prüfen (die Einstellungen liegen dahinter)
+    for (const x of await upd.evaluate(audit)) report.push({ w, z, theme, where: 'App-Update', ...x })
+  } else report.push({ w, z, theme, where: 'Einstellungen › System', kind: 'Update-Blatt fehlt', el: 'App-Update' })
   await p.close()
 }
 await b.close()

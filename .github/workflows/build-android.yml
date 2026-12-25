@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Historie für „Das ist neu“ in update.json
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -39,13 +41,16 @@ jobs:
       - run: cp android/app/build/outputs/apk/release/app-release.apk FitnessHub-latest.apk && ls -la FitnessHub-latest.apk
       # Web-Bundle fürs Live-Update in der App (index.html im Wurzelverzeichnis des Zips)
       - name: Web-Bundle packen
-        run: cd dist && zip -qr "../web-${GITHUB_SHA::7}.zip" .
+        run: |
+          (cd dist && zip -qr "../web-${GITHUB_SHA::7}.zip" .)
+          node scripts/update-json.mjs "web-${GITHUB_SHA::7}.zip" > update.json
       - uses: actions/upload-artifact@v4
         with:
           name: FitnessHub-${{ github.ref_name }}
           path: |
             FitnessHub-latest.apk
             web-*.zip
+            update.json
 
   # Starttest: dieselbe Release-APK (R8) für x86_64 im Emulator starten, mit Testschlüssel durch die App führen;
   # Absturz, JS-Fehler oder schwarzer Bildschirm → kein Release
@@ -143,6 +148,6 @@ jobs:
           TAG: apk-${{ github.ref_name }}
         run: |
           gh release delete "$TAG" --cleanup-tag -y -R "$GITHUB_REPOSITORY" || true
-          gh release create "$TAG" FitnessHub-latest.apk web-*.zip -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+          gh release create "$TAG" FitnessHub-latest.apk web-*.zip update.json -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Fitness Hub APK (${{ github.ref_name }})" \
             --notes "Automatischer Build von ${GITHUB_SHA::7}, im Emulator gestartet. Installieren: APK herunterladen und öffnen."

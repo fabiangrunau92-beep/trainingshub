@@ -30,6 +30,7 @@ import { JournalSheet } from './components/JournalSheet'
 import { WeekStrip } from './components/WeekStrip'
 import { tick } from './lib/haptics'
 import { initUpdater } from './lib/updater'
+import { UpdateSheet } from './components/UpdateSheet'
 import { WorkoutSheet } from './components/WorkoutSheet'
 import { PullToRefresh } from './components/PullToRefresh'
 import { useSettings } from './store/settingsStore'
@@ -192,6 +193,7 @@ export default function App() {
       <SettingsPage />
       {hasKey && <MorningBrief />}
       {hasKey && <NotifyScheduler />}
+      <UpdateSheet />
       <AppLock />
       <LumoSplash />
       <AnimatePresence>

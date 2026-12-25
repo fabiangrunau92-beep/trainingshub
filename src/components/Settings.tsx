@@ -7,7 +7,9 @@ import { queryClient, useProfile } from '../api/queries'
 import { tick } from '../lib/haptics'
 import { Segmented } from './Segmented'
 import { WeightField } from './WeightField'
-import { BUILD, initUpdater } from '../lib/updater'
+import { APK_URL } from '../lib/links'
+import { BUILD, checkForUpdate } from '../lib/updater'
+import { useUpdate } from '../store/updateStore'
 import { useHome, type HomePrefs, type WidgetItem } from '../store/homeStore'
 import { useJournal, type JournalEntry } from '../store/journalStore'
 import { useSettings } from '../store/settingsStore'
@@ -20,8 +22,6 @@ import { isNative } from '../native/native'
 import { useBackup } from '../store/securityStore'
 import { useUi } from '../store/uiStore'
 import { colors, easeOutExpo } from '../theme/tokens'
-
-export const APK_URL = 'https://github.com/fabiangrunau92-beep/trainingshub/releases/download/apk-fitness-hub-v3/FitnessHub-latest.apk'
 
 type Manual = ReturnType<typeof useSettings.getState>['manual']
 
@@ -119,6 +119,7 @@ export function SettingsPage() {
   const setBackupOn = useBackup((s) => s.setOn)
   const brief = useExtras((s) => s.brief)
   const setBrief = useExtras((s) => s.setBrief)
+  const updateReady = useUpdate((u) => u.status === 'available')
   const { data: prof } = useProfile()
   const file = useRef<HTMLInputElement>(null)
   const [keyEdit, setKeyEdit] = useState(false)
@@ -458,10 +459,10 @@ export function SettingsPage() {
             </Section>
 
             <Section title="App">
-              <Row label="Version" hint="lädt neue Versionen beim Start selbst nach">
+              <Row label="Version" hint="sucht beim Start nach Neuem und fragt vor dem Installieren">
                 <span className="num text-sm text-label">{BUILD}</span>
               </Row>
-              <Row label="Nach Update suchen" onClick={() => void initUpdater(notify, true)}>
+              <Row label="Nach Update suchen" hint={updateReady ? 'Neue Version verfügbar' : undefined} onClick={() => (tick(), void checkForUpdate(true))}>
                 <RefreshCw size={18} className="text-label" />
               </Row>
               <a href={APK_URL} target="_blank" rel="noreferrer" className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2 active:bg-line/60">
