@@ -90,7 +90,8 @@ function GoalItem({ g }: { g: Goal }) {
   let body: React.ReactNode = null
   let c: string = colors.recGreen
   if (isEvent(g.kind) && ctl != null) {
-    const p = planGoal(g.kind, g.date, today, ctl, ctl14, g.km)
+    const ctl0 = g.start ? data?.wellness.find((w) => w.date === g.start)?.ctl : null
+    const p = planGoal(g.kind, g.date, today, ctl, ctl14, g.km, ctl0)
     c = ST[p.status]
     body = (
       <>

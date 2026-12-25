@@ -10,7 +10,7 @@ import { useExtras } from '../../store/extrasStore'
 import { SPORT_RE } from '../../utils/sport'
 import { useShifts } from '../../store/shiftStore'
 import { nightEndingOn } from '../../utils/shifts'
-import { autoRest, ewmaAcwr } from '../../utils/science'
+import { autoRest, closedDays, ewmaAcwr, isTrainDay } from '../../utils/science'
 import { dayLimits, type Limit } from '../../utils/limits'
 import { capSuggestion, suggest, type Suggestion } from '../../utils/suggest'
 import { bestWindow, forecast, sky, type Sky } from '../../utils/weather'
@@ -24,7 +24,7 @@ export function useAutoRest(date: Date): { rest: boolean; why: string; streak: n
   return useMemo(() => {
     if (!rows.length) return null
     const daily = rows.map((r) => r.load)
-    const a = ewmaAcwr(daily)
+    const a = ewmaAcwr(closedDays(rows, isoDay(new Date())))
     const afterNight = nightEndingOn(shifts, day) != null
     return autoRest({ daily, zone: a?.zone ?? null, tsb: rows.at(-1)?.tsb ?? null, readiness: rd?.score ?? null, level: rd?.level ?? null, afterNight })
   }, [rows, rd, shifts, day])
@@ -41,8 +41,15 @@ export function useLimits(date: Date): Limit[] {
   return useMemo(() => {
     if (!data) return []
     const pause = phase === 'sick' ? 'Du bist krank: heute kein Sport.' : phase === 'rest' ? 'Du hast eine Ruhephase eingestellt.' : auto?.rest ? auto.why : null
-    return dayLimits(data.activities, day, { pause, injured: phase === 'injured', reduced: rd?.level === 'reduced', zone: ewmaAcwr(rows.map((r) => r.load))?.zone })
+    return dayLimits(data.activities, day, { pause, injured: phase === 'injured', reduced: rd?.level === 'reduced', zone: ewmaAcwr(closedDays(rows, isoDay(new Date())))?.zone })
   }, [data, auto, rd, rows, phase, day])
+}
+
+/** Sind alle Tageslimits auf Pause oder überschritten? Dann kein Aufruf zu mehr Last; Rückgabe = Grund */
+export function useStop(date: Date): string | null {
+  const l = useLimits(date)
+  if (!l.length || !l.every((x) => x.state === 'pause' || x.state === 'over')) return null
+  return l.find((x) => x.state === 'over') ? 'Du bist über deinem Tageslimit.' : l[0].why
 }
 
 /** Datenqualität eines Tages (was fehlt, wie alt ist der Abruf) */
@@ -99,7 +106,7 @@ function useSuggestionCore(date: Date): Suggestion | null {
     const acts = data.activities.filter((a) => a.date > rows[0]?.date && a.date <= day)
     const runs = acts.filter((a) => SPORT_RE.run.test(a.type)).length
     const rides = acts.filter((a) => SPORT_RE.ride.test(a.type)).length
-    const loads = rows.map((r) => r.load).filter((l) => l > 0).sort((a, b) => a - b)
+    const loads = rows.map((r) => r.load).filter(isTrainDay).sort((a, b) => a - b)
     const hard = loads.length ? loads[Math.floor(loads.length * 0.75)] : Infinity
     let hardDaysAgo: number | null = null
     for (let i = rows.length - 2; i >= 0; i--)

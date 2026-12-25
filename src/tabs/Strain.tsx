@@ -16,8 +16,10 @@ import { SPORT_RE } from '../utils/sport'
 import { SportView } from './Fitness'
 import { LoadScience } from '../components/LoadScience'
 import { useDayActivities, useDayMetrics, useSportZones, useWellnessDay } from '../api/queries'
+import { activityLoad } from '../utils/biometricsEngine'
 import { ActivityList } from '../components/ActivityList'
 import { Card } from '../components/Card'
+import { useStop } from '../components/extras/hooks'
 import { LimitCard } from '../components/extras/LimitCard'
 import { SuggestionCard } from '../components/extras/SuggestionCard'
 import { Aurora, FlameScene } from '../components/Illustrations'
@@ -34,14 +36,15 @@ function StrainDay() {
   const m = useDayMetrics(date)
   const acts = useDayActivities(date)
   const w = useWellnessDay(date)
-  const dayLoad = acts.reduce((x, a) => x + (a.load ?? 0), 0)
+  const dayLoad = acts.reduce((x, a) => x + (activityLoad(a) ?? 0), 0)
   const zones = acts.reduce<number[]>((z, a) => {
     a.hrZoneSecs?.forEach((s, i) => (z[i] = (z[i] ?? 0) + s))
     return z
   }, [])
   const sz = useSportZones(acts.find((a) => a.hrZoneSecs)?.type ?? acts[0]?.type)
   const t = m?.target
-  const state = !m || !t ? null : m.strain < t[0] ? `Noch ${de1(t[0] - m.strain)} bis zum Zielbereich.` : m.strain > t[1] ? 'Über dem Ziel – Erholung einplanen.' : 'Im Zielbereich.'
+  const stop = useStop(date)
+  const state = !m || !t ? null : stop ? 'Für heute genug.' : m.strain < t[0] ? `Noch ${de1(t[0] - m.strain)} bis zum Zielbereich.` : m.strain > t[1] ? 'Über dem Ziel – Erholung einplanen.' : 'Im Zielbereich.'
   return (
     <div className="space-y-3">
       <Card className="overflow-hidden" onClick={() => openInfo('strain')}>

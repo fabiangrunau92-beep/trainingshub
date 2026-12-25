@@ -93,7 +93,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         text: [
           'Die Tageslast sagt, wie stark dein Herz-Kreislauf heute gefordert war, egal durch welchen Sport: 0 ist ein Ruhetag, um 10 eine lockere Stunde, ab 14 eine harte Einheit, ab 18 sehr hart. Die Skala geht bis 21. Die Skala ist logarithmisch: je höher du schon bist, desto mehr Training braucht der nächste Punkt.',
           'Berechnung: 6,2 × ln(1 + Last ÷ 22). Die Last kommt aus Intervals.icu, sonst aus der Zeit in den Herzfrequenz-Zonen.',
-          'Das Ziel richtet sich nach deiner Erholung: grün 14–18, gelb 8–13,9, rot unter 8.',
+          'Das Ziel richtet sich nach deiner Erholung und deiner Fitness (CTL): an grünen Tagen das 1,5- bis 2,5-Fache deiner gewohnten Tageslast, an gelben das 0,75- bis 1,5-Fache, an roten weniger.',
         ],
         tab: 'strain',
       }

@@ -26,6 +26,14 @@ describe('ACWR / Monotonie / Verteilung', () => {
     expect(m.monotony).toBeCloseTo(400 / 7 / 53.45, 1)
     expect(monotony([0, 0, 0, 0, 0, 0, 0])).toBeNull()
   })
+  it('Treff-Index nur bei locker > hart > mittel', () => {
+    const d = (l: number, m: number, h: number) => distribution([act('2026-12-01', { hrZoneSecs: [l * 100, 0, m * 100, 0, h * 100, 0, 0] })])
+    expect(d(80, 9, 11).model).toBe('überwiegend locker')
+    expect(d(80, 0, 20).model).toBe('polarisiert')
+    expect(d(100, 0, 0)).toMatchObject({ model: 'pyramidal', pi: null })
+    expect(d(75, 20, 5)).toMatchObject({ model: 'pyramidal', pi: null })
+    expect(d(20, 20, 60).model).toBe('intensitätsbetont')
+  })
   it('polarisiert vs. schwellenbetont (7 HF-Zonen)', () => {
     const pol = distribution([act('2026-12-01', { hrZoneSecs: [3000, 4000, 200, 100, 500, 300, 0] })])
     expect(pol.model).toBe('polarisiert')

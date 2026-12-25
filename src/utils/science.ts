@@ -16,6 +16,16 @@ export interface Acwr {
 }
 export const acwrZone = (r: number): AcwrZone => (r < 0.8 ? 'low' : r <= 1.3 ? 'sweet' : r <= 1.5 ? 'high' : 'danger')
 
+/** Ab dieser Last zählt ein Tag als Trainingstag; kurze Fußwege (Last 3–9) sind kein Training */
+export const TRAIN_DAY_LOAD = 15
+export const isTrainDay = (load: number) => load >= TRAIN_DAY_LOAD
+
+/** Der laufende Tag zählt erst mit, wenn schon Last da ist: Sonst senkt die Null von heute morgens die Quote */
+export const closedDays = (rows: { date: string; load: number }[], today: string): number[] => {
+  const v = rows.map((r) => r.load)
+  return rows.at(-1)?.date === today && v.at(-1) === 0 ? v.slice(0, -1) : v
+}
+
 /** Exponentiell gewichtetes Akut:Chronisch-Verhältnis; λ = 2/(N+1), N = 7 bzw. 28 Tage. Mind. 28 Tage. */
 export function ewmaAcwr(daily: number[]): Acwr | null {
   if (daily.length < 28) return null
@@ -169,7 +179,7 @@ export function changes(defs: { key: string; label: string; now: number | null; 
  */
 export function autoRest(o: { daily: number[]; zone: AcwrZone | null; tsb: number | null; readiness: number | null; level?: string | null; afterNight?: boolean }): { rest: boolean; why: string; streak: number } {
   let streak = 0
-  for (let i = o.daily.length - 2; i >= 0 && o.daily[i] > 0; i--) streak++
+  for (let i = o.daily.length - 2; i >= 0 && isTrainDay(o.daily[i]); i--) streak++
   // Tagschlaf nach Nachtdienst ist kürzer und flacher; Training verschiebt den Schlaf weiter (Åkerstedt 2003)
   if (o.afterNight) return { rest: true, why: 'Nach dem Nachtdienst: heute Schlaf nachholen statt Training, höchstens ein lockerer Spaziergang.', streak }
   if (o.zone === 'danger') return { rest: true, why: 'Belastungsampel rot: Die Last ist zuletzt deutlich schneller gestiegen als gewohnt.', streak }

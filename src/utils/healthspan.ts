@@ -161,7 +161,7 @@ export const WEIGHTS: Record<MetricKey, number> = Object.fromEntries(METRICS.map
 
 export type Contributions = Record<MetricKey, number | null>
 
-export function fitnessAgeFrom(inputs: HealthspanInputs, age: number, sex: Sex): { fitnessAge: number; ageDelta: number; contributions: Contributions } {
+export function fitnessAgeFrom(inputs: HealthspanInputs, age: number, sex: Sex): { fitnessAge: number; ageDelta: number; rawDelta: number; contributions: Contributions } {
   const contributions = {} as Contributions
   let delta = 0
   for (const k of METRICS) {
@@ -174,7 +174,7 @@ export function fitnessAgeFrom(inputs: HealthspanInputs, age: number, sex: Sex):
     contributions[k] = Math.round(c * 100) / 100
     delta += c
   }
-  return { fitnessAge: Math.round((age + delta) * 10) / 10, ageDelta: Math.round(delta * 10) / 10, contributions }
+  return { fitnessAge: Math.round((age + delta) * 10) / 10, ageDelta: Math.round(delta * 10) / 10, rawDelta: delta, contributions }
 }
 
 /* ------------------------- Tageswerte → Fenster ------------------------- */
@@ -258,7 +258,7 @@ export function computeHealthspan(days: HealthDay[], age: number, sex: Sex, fall
   const cur = fitnessAgeFrom(inputs, age, sex)
   // Projektion: 6 Monate mit den 30-Tage-Werten, chronologisch +0,5 Jahre
   const proj = fitnessAgeFrom(inputs30, age + 0.5, sex)
-  const pace = clamp((age + 0.5 + proj.ageDelta - (age + cur.ageDelta)) / 0.5, -1, 3)
+  const pace = clamp((0.5 + proj.rawDelta - cur.rawDelta) / 0.5, -1, 3)
   return {
     status: valid30 >= MIN_VALID_30 ? 'OK' : 'INSUFFICIENT_DATA',
     fitnessAge: cur.fitnessAge,

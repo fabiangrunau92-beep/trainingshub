@@ -76,9 +76,10 @@ export function records(acts: Activity[], days: WellnessDay[]): Records {
 
 /** Zeit h:mm:ss / m:ss */
 export const clock = (sec: number) => {
+  sec = Math.round(sec)
   const h = Math.floor(sec / 3600)
   const m = Math.floor((sec % 3600) / 60)
-  const s = Math.round(sec % 60)
+  const s = sec % 60
   const ss = String(s).padStart(2, '0')
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
 }

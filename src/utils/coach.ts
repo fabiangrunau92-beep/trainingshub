@@ -8,12 +8,14 @@ export interface CoachTip {
 }
 
 /** Regelbasierter Tagestipp aus Recovery, Strain und Schlaf */
-export function coachTip(m: DayMetrics | null, isToday: boolean): CoachTip {
+export function coachTip(m: DayMetrics | null, isToday: boolean, stop: string | null = null): CoachTip {
   if (!m) return { title: 'Keine Daten', text: 'Verbinde Intervals.icu, damit Erholung, Schlaf und Belastung berechnet werden.' }
   if (m.status === 'nodata') return { title: 'Keine Morgenwerte', text: 'Für diesen Tag fehlen HRV und Ruhepuls. Uhr synchronisieren oder Wellness in Intervals.icu prüfen.' }
   if (m.status === 'baseline')
     return { title: 'Baseline im Aufbau', text: 'Noch zu wenig Vortage für deinen Normalbereich. Ab 3 Tagen gibt es einen ersten Erholungswert, ab 14 Tagen ist er stabil.' }
 
+  // Tageslimit erreicht oder Pause: keine Aufforderung zu mehr Last
+  if (stop && m.zone !== 'red') return { title: 'Für heute genug', text: `Erholung ${m.recovery} %. ${stop}` }
   const [lo, hi] = m.target!
   const rest = m.strain >= lo
   const sleepLine =

@@ -17,6 +17,14 @@ describe('Schlaf in 24 Stunden', () => {
     expect(l[0].napMin).toBe(40)
     expect(l[0].napCount).toBe(1)
   })
+  it('dieselbe Nacht aus zwei Apps zählt einmal', () => {
+    const l = groupSleeps([
+      { start: t('2026-12-23', '23:00'), end: t('2026-12-24', '06:00') },
+      { start: t('2026-12-23', '23:10'), end: t('2026-12-24', '06:30') },
+      { start: t('2026-12-24', '01:00'), end: t('2026-12-24', '02:00') },
+    ])
+    expect(l[0].min).toBe(450)
+  })
   it('nach Nachtdienst: Tagschlaf ist Hauptschlaf', () => {
     const l = groupSleeps([
       { start: t('2026-12-24', '08:00'), end: t('2026-12-24', '13:00') },

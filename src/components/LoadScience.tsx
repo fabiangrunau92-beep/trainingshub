@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import { useDaily, useIntervals } from '../api/queries'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { isoDay } from '../api/intervals'
-import { acwr, distribution, monotony } from '../utils/load'
+import { distribution, monotony } from '../utils/load'
+import { closedDays } from '../utils/science'
+import { useAcwr } from './extras/smartHooks'
 import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
 import { Card } from './Card'
@@ -15,14 +17,15 @@ const ACWR_TXT = { low: 'unterfordert', sweet: 'im grÃ¼nen Bereich', high: 'erhÃ
 export function LoadScience({ len }: { len: number }) {
   const date = useUi((s) => s.date)
   const { data } = useIntervals()
-  const rows = useDaily(date, Math.max(28, len))
+  const rows = useDaily(date, 8)
+  const a = useAcwr()
   const end = isoDay(date)
   const r = useMemo(() => {
-    const loads = rows.map((x) => x.load)
+    const loads = closedDays(rows, isoDay(new Date()))
     const acts = (data?.activities ?? []).filter((a) => a.date <= end && a.date > addDaysIso(end, -len))
-    return { a: acwr(loads), m: monotony(loads.slice(-7)), d: distribution(acts) }
+    return { m: monotony(loads.slice(-7)), d: distribution(acts) }
   }, [rows, data, end, len])
-  const { a, m, d } = r
+  const { m, d } = r
   return (
     <Card title="Trainingssteuerung">
       <div className="grid grid-cols-3 gap-2 text-center">

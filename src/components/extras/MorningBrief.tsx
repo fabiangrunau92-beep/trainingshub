@@ -15,7 +15,10 @@ import { Sheet } from '../Sheet'
 import { LimitCard } from './LimitCard'
 import { useAutoRest, useWeather } from './hooks'
 
-const hm = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
+const hm = (h: number) => {
+  const m = Math.round(h * 60)
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
+}
 
 export function WeatherLine() {
   const w = useWeather()

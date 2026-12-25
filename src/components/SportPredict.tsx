@@ -40,7 +40,9 @@ export function RunAnalysis() {
   const last8 = r.strides.slice(-8)
   const avgSpm = last8.length ? last8.reduce((s, x) => s + x.spm, 0) / last8.length : null
   const avgM = last8.length ? last8.reduce((s, x) => s + x.m, 0) / last8.length : null
-  const tandaM = r.km8 >= 10 && r.pace8 ? tanda(r.km8, r.pace8) : null
+  // Tanda gilt für Marathonzeiten von 2:45 bis 3:36 h (n = 46); weit außerhalb nicht anzeigen
+  const tandaRaw = r.km8 >= 30 && r.pace8 ? tanda(r.km8, r.pace8) : null
+  const tandaM = tandaRaw != null && tandaRaw >= 9000 && tandaRaw <= 14400 ? tandaRaw : null
 
   return (
     <>

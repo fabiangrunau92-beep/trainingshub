@@ -44,11 +44,11 @@ type Raw = Record<string, unknown>
 const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const s = (v: unknown): string => (typeof v === 'string' ? v : '')
 
-/** sportInfo: [{ type: 'Ride', eftp, … }] → eFTP fürs Rad (sonst erster Eintrag mit eFTP) */
+/** sportInfo: [{ type: 'Ride', eftp, … }] → eFTP fürs Rad (nie die Laufleistung: andere Skala) */
 function rideEftp(v: unknown): number | null {
   if (!Array.isArray(v)) return null
   const rows = v as { type?: unknown; eftp?: unknown }[]
-  const ride = rows.find((x) => x?.type === 'Ride' && n(x.eftp) != null) ?? rows.find((x) => n(x?.eftp) != null)
+  const ride = rows.find((x) => x?.type === 'Ride' && n(x.eftp) != null)
   return ride ? n(ride.eftp) : null
 }
 

@@ -11,7 +11,7 @@ import { useSmart } from '../../store/smartStore'
 import { useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
 import { monotony } from '../../utils/load'
-import { CAF_SLEEP_MG, caffeineAt, durability, heatPenaltyPct, heatHrBpm } from '../../utils/science'
+import { CAF_SLEEP_MG, caffeineAt, closedDays, durability, heatPenaltyPct, heatHrBpm, isTrainDay } from '../../utils/science'
 import { toClock } from '../../utils/sleepPlan'
 import { useShifts } from '../../store/shiftStore'
 import { afterNightStats, KIND_LABEL, minOfDay } from '../../utils/shifts'
@@ -156,10 +156,10 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       else if (a?.zone === 'high') out.push({ tone: 'warn', t: `Belastungsampel gelb (${de1(a.ratio)}): Last nicht weiter steigern.` })
       else if (a?.zone === 'low') out.push({ tone: 'tip', t: 'Weniger Last als gewohnt. Wer aufbauen will: höchstens ~10 % pro Woche mehr.' })
       else if (a?.zone === 'sweet') out.push({ tone: 'good', t: 'Belastung im grünen Bereich: gleichmäßiger Aufbau. Eine Garantie gegen Verletzungen ist das nicht.' })
-      const mo = monotony(rows.slice(-7).map((r) => r.load))
+      const mo = monotony(closedDays(rows, isoDay(new Date())).slice(-7))
       if (mo && mo.monotony > 2) out.push({ tone: 'tip', t: 'Jeder Tag ähnlich hart. Mehr Wechsel aus hart und locker senkt das Übertrainingsrisiko (Foster).' })
       let on = 0
-      for (let i = rows.length - 1; i >= 0 && rows[i].load > 0; i--) on++
+      for (let i = rows.length - 1; i >= 0 && isTrainDay(rows[i].load); i--) on++
       if (on >= 6) out.push({ tone: 'warn', t: `${on} Tage ohne Pause. Ein Ruhetag bringt jetzt mehr als eine weitere Einheit.` })
       if (w && w.temp >= 22) out.push({ tone: 'tip', t: `${Math.round(w.temp)} °C: rechne mit ≈ ${de1(heatPenaltyPct(w.temp))} % langsamerem Tempo und ≈ +${heatHrBpm(w.temp)} Puls. Nach Gefühl laufen, nicht nach Pace.` })
       if (w && w.temp <= 0) out.push({ tone: 'tip', t: `${Math.round(w.temp)} °C: 10 Minuten länger einlaufen, Intervalle eher drinnen.` })

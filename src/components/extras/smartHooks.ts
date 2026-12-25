@@ -4,12 +4,12 @@ import { useDaily, useIntervals } from '../../api/queries'
 import { useSettings } from '../../store/settingsStore'
 import { useUi } from '../../store/uiStore'
 import { addDaysIso, type Activity } from '../../utils/biometricsEngine'
-import { ewmaAcwr, type Acwr } from '../../utils/science'
+import { closedDays, ewmaAcwr, type Acwr } from '../../utils/science'
 
 /** EWMA-ACWR für den gewählten Tag (60 Tage Lastverlauf) */
 export function useAcwr(): Acwr | null {
   const rows = useDaily(useUi((s) => s.date), 60)
-  return useMemo(() => ewmaAcwr(rows.map((r) => r.load)), [rows])
+  return useMemo(() => ewmaAcwr(closedDays(rows, isoDay(new Date()))), [rows])
 }
 
 const COMMUTE_RX = /arbeit|pendel|commute|work|büro|buero|dienst/i

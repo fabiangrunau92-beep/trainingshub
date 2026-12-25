@@ -78,8 +78,9 @@ export interface GoalPlan {
 
 const DAY = 86400000
 
-export function planGoal(kind: EventKind, date: string, today: string, ctl: number, ctl14: number | null, km?: number): GoalPlan {
-  const target = targetCtl(kind, ctl, km)
+export function planGoal(kind: EventKind, date: string, today: string, ctl: number, ctl14: number | null, km?: number, startCtl?: number | null): GoalPlan {
+  // „Fitness +10“ zählt ab dem Start des Ziels, sonst wandert das Ziel mit jedem Fortschritt mit
+  const target = targetCtl(kind, startCtl ?? ctl, km)
   const weeks = Math.max(0, (Date.parse(date) - Date.parse(today)) / DAY / 7)
   const build = Math.max(0.5, weeks - 1)
   const need = Math.max(0, (target - ctl) / build)

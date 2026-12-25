@@ -1,4 +1,4 @@
-import { ewmaAcwr } from '../../utils/science'
+import { useAcwr } from '../extras/smartHooks'
 import { useMemo, useState } from 'react'
 import { isoDay } from '../../api/intervals'
 import { useDayMetrics, useDaily, useStandings } from '../../api/queries'
@@ -15,6 +15,7 @@ export function useLumoFacts(ctx: LumoContext): LumoFacts | null {
   const date = useUi((s) => s.date)
   const m = useDayMetrics(date)
   const rows = useDaily(date, 28)
+  const acwr = useAcwr()
   const st = useStandings(date)
   const t = useTonight()
   const goal = useSettings((s) => s.manual.sleepGoalH)
@@ -40,7 +41,7 @@ export function useLumoFacts(ctx: LumoContext): LumoFacts | null {
       sleepGoalH: goal ?? t?.targetH ?? 8,
       debtH: t ? Math.max(0, -t.bank.balanceH) : null,
       strain: m.strain,
-      acwr: ewmaAcwr(rows.map((r) => r.load))?.ratio ?? null,
+      acwr: acwr?.ratio ?? null,
       ctl,
       ctlWeek: ctl != null && ctl7 != null ? ctl - ctl7 : null,
       league: s?.now ? { name: s.now.name, zone: s.now.zone, delta: s.week ? s.now.score - s.week.score : null, domain: DOMAIN_LABEL[d] } : null,
@@ -49,7 +50,7 @@ export function useLumoFacts(ctx: LumoContext): LumoFacts | null {
       wkg: wkg ? Number(wkg.raw.replace(',', '.')) : null,
       hour,
     }
-  }, [m, rows, st, t, goal, ctx, hour])
+  }, [m, rows, acwr, st, t, goal, ctx, hour])
 }
 
 export function useLumo(ctx: LumoContext, slot = 0): LumoLine | null {

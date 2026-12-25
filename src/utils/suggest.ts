@@ -41,13 +41,14 @@ export function suggest(o: { level: ReadinessLevel | null; score: number | null;
   }
   const recentHard = o.hardDaysAgo != null && o.hardDaysAgo < 2
   if (o.level === 'high' && !recentHard && tsb > -15) {
-    const m = round5(base)
+    // Dauer nie kürzer als die Bausteine zusammen (Einrollen, Intervalle, Ausrollen)
+    const m = Math.max(sp === 'ride' ? 65 : 45, round5(base))
     if (sp === 'ride')
       return { kind: 'intervals', sport: sp, title: 'VO₂max-Intervalle 5 × 4 min', minutes: m, intensity: 'Zone 5', why: 'Hohe Bereitschaft und frische Form – ideal für einen Qualitätsreiz.', steps: `- 15m Z2\n5x\n- 4m Z5\n- 4m Z1\n\n- ${Math.max(10, m - 55)}m Z2` }
     return { kind: 'intervals', sport: sp, title: 'Intervalle 5 × 3 min', minutes: m, intensity: 'Zone 4–5', why: 'Hohe Bereitschaft und frische Form – ideal für einen Qualitätsreiz.', steps: `- 15m Z2 HR\n5x\n- 3m Z5 HR\n- 2m Z1 HR\n\n- ${Math.max(5, m - 40)}m Z2 HR` }
   }
   if (!recentHard && tsb > -10) {
-    const m = round5(base * 1.1)
+    const m = Math.max(sp === 'ride' ? 70 : 50, round5(base * 1.1))
     if (sp === 'ride') return { kind: 'tempo', sport: sp, title: 'Sweet Spot 3 × 10 min', minutes: m, intensity: 'Zone 3–4', why: 'Normale Bereitschaft: kontrollierter Reiz knapp unter der Schwelle.', steps: `- 15m Z2\n3x\n- 10m 88-94%\n- 5m Z1\n\n- ${Math.max(10, m - 60)}m Z2` }
     return { kind: 'tempo', sport: sp, title: 'Tempodauerlauf 3 × 8 min', minutes: m, intensity: 'Zone 3', why: 'Normale Bereitschaft: kontrollierter Tempo-Reiz.', steps: `- 15m Z2 HR\n3x\n- 8m Z3 HR\n- 2m Z1 HR\n\n- ${Math.max(5, m - 45)}m Z2 HR` }
   }

@@ -89,9 +89,13 @@ export const RUNS = [
 ] as const
 
 export const clockS = (sec: number) => {
+  sec = Math.round(sec)
   const h = Math.floor(sec / 3600)
   const m = Math.floor((sec % 3600) / 60)
-  const s = Math.round(sec % 60)
+  const s = sec % 60
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`
 }
-export const paceS = (secPerKm: number) => `${Math.floor(secPerKm / 60)}:${String(Math.round(secPerKm % 60)).padStart(2, '0')}`
+export const paceS = (secPerKm: number) => {
+  const s = Math.round(secPerKm)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}

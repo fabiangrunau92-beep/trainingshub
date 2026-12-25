@@ -35,6 +35,11 @@ export function hrIssueOf(a: Activity, baseEf: number | null): string | null {
   return null
 }
 
+/** Lauf: Intervals liefert ohne Wattmesser keine Effizienz → Meter pro Herzschlag (immer dieselbe Einheit, auch mit Laufwatt) */
+export function withRunEf(list: Activity[]): Activity[] {
+  return list.map((a) => (/Run/.test(a.type) ? { ...a, ef: !a.hrIssue && a.avgSpeed && a.avgHr && a.avgHr > 80 ? (a.avgSpeed * 60) / a.avgHr : null } : a))
+}
+
 export function markHrIssues(list: Activity[]): Activity[] {
   const by = new Map<string, number[]>()
   for (const a of list) {

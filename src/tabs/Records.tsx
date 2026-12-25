@@ -127,7 +127,7 @@ export function Records() {
             {runRows.map(({ l, b }) => {
               const m = RUN.find((x) => x[1] === l)![0]
               const sp = b!.t / (m / 1000)
-              return <Tile key={l} k={l} v={clock(b!.t)} sub={`${Math.floor(sp / 60)}:${String(Math.round(sp % 60)).padStart(2, '0')} /km`} date={b!.act ? byId.get(b!.act) : undefined} color={colors.recGreen} />
+              return <Tile key={l} k={l} v={clock(b!.t)} sub={`${clock(sp)} /km`} date={b!.act ? byId.get(b!.act) : undefined} color={colors.recGreen} />
             })}
           </Grid>
         </Card>

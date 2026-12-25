@@ -11,6 +11,7 @@ import {
   sleepPerformance,
   stats,
   strainFromLoad,
+  targetStrain,
   zoneLoad,
   type Activity,
   type WellnessDay,
@@ -91,14 +92,15 @@ describe('Strain', () => {
     expect(strainFromLoad(100)).toBe(10.6) // 6.2*ln(1+100/22)
     expect(strainFromLoad(100000)).toBe(21)
   })
-  it('Zonen-Fallback in Minuten, Z6/Z7 wie Z5', () => {
-    expect(zoneLoad([600, 600, 0, 0, 0])).toBe(30) // 10*1 + 10*2
-    expect(zoneLoad([0, 0, 0, 0, 0, 60, 60])).toBe(16)
+  it('Zonen-Fallback auf der TSS-Skala: 1 h an der Schwelle = 100', () => {
+    expect(zoneLoad([3600, 0, 0, 0, 0])).toBeCloseTo(30)
+    expect(zoneLoad([0, 0, 0, 0, 3600, 0, 0])).toBeCloseTo(100)
+    expect(zoneLoad([600, 600, 0, 0, 0])).toBeCloseTo(14.17, 1)
     expect(zoneLoad(null)).toBeNull()
     expect(zoneLoad([0, 0])).toBeNull()
   })
   it('Tages-Strain summiert Loads vor dem log, nutzt load vor Zonen', () => {
-    const acts = [act('2026-12-18', { load: 50, hrZoneSecs: [6000] }), act('2026-12-18', { load: null, hrZoneSecs: [3000] })]
+    const acts = [act('2026-12-18', { load: 50, hrZoneSecs: [6000] }), act('2026-12-18', { load: null, hrZoneSecs: [6000] })]
     expect(dayStrain(acts, '2026-12-18')).toBe(strainFromLoad(100))
     expect(dayStrain(acts, '2026-12-17')).toBe(0)
   })
@@ -143,7 +145,7 @@ describe('computeDay', () => {
     expect(m.status).toBe('building')
     expect(m.recovery).toBe(65) // ohne Schlaf 60/40, beide Z=0
     expect(m.zone).toBe('yellow')
-    expect(m.target).toEqual([8, 13.9])
+    expect(m.target).toEqual(targetStrain('yellow', null))
   })
 
   it('stabile Baseline + gute Werte → ok, grün', () => {
@@ -156,7 +158,10 @@ describe('computeDay', () => {
     expect(m.sleepPct).toBe(100)
     expect(m.recovery!).toBeGreaterThanOrEqual(90)
     expect(m.zone).toBe('green')
-    expect(m.target).toEqual([14, 18])
+    expect(m.target).toEqual(targetStrain('green', null))
+    // Ziel wächst mit der Fitness; am Tag selbst zählt der Stand vom Vortag
+    const fit = computeDay(days.map((d) => ({ ...d, ctl: d.date === D ? 99 : 60 })), [], D)
+    expect(fit.target).toEqual([strainFromLoad(90), strainFromLoad(150)])
   })
 
   it('HRV-Fallback auf SDNN, ln-Raum mit Untergrenze 0,05, erst ab 7 Messtagen', () => {

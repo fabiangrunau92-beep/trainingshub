@@ -32,7 +32,7 @@ export interface Distribution {
   high: number
   /** Polarisations-Index nach Treff 2019, > 2 = polarisiert */
   pi: number | null
-  model: 'polarisiert' | 'pyramidal' | 'schwellenbetont' | 'zu wenig Daten'
+  model: 'polarisiert' | 'pyramidal' | 'überwiegend locker' | 'schwellenbetont' | 'intensitätsbetont' | 'zu wenig Daten'
   totalH: number
 }
 
@@ -57,7 +57,11 @@ export function distribution(acts: Activity[]): Distribution {
   const tot = low + mid + high
   if (tot < 1800) return { low: 0, mid: 0, high: 0, pi: null, model: 'zu wenig Daten', totalH: tot / 3600 }
   const f = [low / tot, mid / tot, high / tot]
-  const pi = f[1] > 0 && f[2] > 0 ? Math.round(Math.log10((f[0] / f[1]) * f[2] * 100) * 100) / 100 : null
-  const model = pi != null && pi > 2 && f[0] > f[2] && f[2] > f[1] ? 'polarisiert' : f[0] > f[1] && f[1] >= f[2] ? 'pyramidal' : 'schwellenbetont'
+  // Treff 2019: Index nur bei Struktur locker > hart > mittel; ohne Mittelzone mit 0,01 gerechnet
+  const structure = f[0] > f[2] && f[2] > f[1]
+  const raw = !structure ? null : f[1] > 0 ? Math.log10((f[0] / f[1]) * f[2] * 100) : f[2] > 0.01 ? Math.log10((f[0] / 0.01) * (f[2] - 0.01) * 100) : null
+  const pi = raw == null ? null : Math.round(raw * 100) / 100
+  const model =
+    raw != null && raw > 2 ? 'polarisiert' : f[0] >= 0.75 && structure ? 'überwiegend locker' : f[0] > f[1] && f[1] >= f[2] ? 'pyramidal' : f[1] >= f[2] ? 'schwellenbetont' : 'intensitätsbetont'
   return { low: f[0], mid: f[1], high: f[2], pi, model, totalH: tot / 3600 }
 }

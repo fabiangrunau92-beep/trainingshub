@@ -27,11 +27,11 @@ export function groupSleeps(segs: Seg[]): SleepSession[] {
   const blocks: { start: number; end: number; min: number }[] = []
   for (const x of s) {
     const cur = blocks.at(-1)
-    const min = (x.end - x.start) / 60000
     if (cur && x.start - cur.end <= MERGE_GAP_MS) {
+      // Überlappung nur einmal zählen (dieselbe Nacht aus zwei Apps, z. B. Zepp und Garmin)
+      cur.min += Math.max(0, x.end - Math.max(x.start, cur.end)) / 60000
       cur.end = Math.max(cur.end, x.end)
-      cur.min += min
-    } else blocks.push({ start: x.start, end: x.end, min })
+    } else blocks.push({ start: x.start, end: x.end, min: (x.end - x.start) / 60000 })
   }
   const byDay = new Map<string, typeof blocks>()
   for (const b of blocks) {

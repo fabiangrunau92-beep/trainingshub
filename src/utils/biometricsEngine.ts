@@ -174,17 +174,24 @@ export const rhrZ = (rhr: number, b: Baseline) => (b.mean - rhr) / Math.max(b.sd
 
 /* -------------------------------- Strain ------------------------------- */
 
-export const ZONE_WEIGHTS = [1, 2, 3.5, 5.5, 8] as const
+/**
+ * Last je Minute und HF-Zone auf der TSS-Skala (1 h an der Schwelle = 100, also 1,67/min), Stundenwerte nach
+ * Friel: Z1 30, Z2 55, Z3 70, Z4 80, Z5a 100, Z5b 120, Z5c 140. Gegen die Puls-Last von Intervals nachgerechnet
+ * (39/40, 76/74, 25/27). Bei 5 Zonen steht Z5 für 5a–5c (Mittel 120).
+ */
+const ZONE_7 = [30, 55, 70, 80, 100, 120, 140].map((x) => x / 60)
+const ZONE_5 = [30, 55, 70, 80, 120].map((x) => x / 60)
 
-/** Load aus HF-Zonen (Sekunden) – Zonen > 5 zählen wie Z5 */
+/** Load aus HF-Zonen (Sekunden), nur wenn Intervals keine Last liefert */
 export function zoneLoad(zoneSecs: Maybe<number[]>): number | null {
   if (!zoneSecs?.length) return null
+  const wt = zoneSecs.length > 5 ? ZONE_7 : ZONE_5
   let sum = 0
   let any = false
   zoneSecs.forEach((s, i) => {
     if (!isNum(s) || s <= 0) return
     any = true
-    sum += (s / 60) * ZONE_WEIGHTS[Math.min(i, 4)]
+    sum += (s / 60) * wt[Math.min(i, wt.length - 1)]
   })
   return any ? sum : null
 }
@@ -255,10 +262,21 @@ export function recoveryFromZ(z: number): number {
 export type Zone = 'green' | 'yellow' | 'red'
 export const recoveryZone = (pct: number): Zone => (pct >= 67 ? 'green' : pct >= 34 ? 'yellow' : 'red')
 
-export const TARGET_STRAIN: Record<Zone, [number, number]> = {
-  green: [14, 18],
-  yellow: [8, 13.9],
-  red: [0, 7.9],
+/**
+ * Tagesziel als Vielfaches deiner gewohnten Tageslast (CTL, mind. 20). Obergrenze Grün 2,5: Bei gleichmäßigem
+ * Training hält ein einzelner Tag bis zum 2,8-Fachen die Belastungsquote (EWMA 7/28) unter 1,3.
+ * Vorher fest 14–18 = Last 188–379, das passt nur zu CTL über 100.
+ */
+export const TARGET_FACTOR: Record<Zone, [number, number]> = {
+  green: [1.5, 2.5],
+  yellow: [0.75, 1.5],
+  red: [0, 0.75],
+}
+const TARGET_CTL_MIN = 20
+export function targetStrain(zone: Zone, ctl: number | null): [number, number] {
+  const base = Math.max(ctl ?? 0, TARGET_CTL_MIN)
+  const [lo, hi] = TARGET_FACTOR[zone]
+  return [strainFromLoad(lo * base), strainFromLoad(hi * base)]
 }
 
 /* ------------------------------ Tagesbild ------------------------------ */
@@ -353,6 +371,8 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
     status = used.some((b) => b.building) ? 'building' : 'ok'
   }
   const zone = recovery != null ? recoveryZone(recovery) : null
+  // Stand vom Vortag: das Ziel soll nicht mit der Einheit von heute mitwandern
+  const ctl = days.reduce<WellnessDay | null>((b, d) => (d.ctl != null && d.date < date && (!b || d.date > b.date) ? d : b), null)?.ctl ?? w?.ctl ?? null
   const dayActs = acts.filter((a) => a.date === date)
   const methodNote = method === 'sdnn' ? 'HRV nur als SDNN vorhanden (nicht mit rMSSD vergleichbar)' : null
   const recQ: [Quality, string | null][] =
@@ -389,7 +409,7 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
     status,
     zone,
     strain: dayStrain(acts, date),
-    target: zone ? TARGET_STRAIN[zone] : null,
+    target: zone ? targetStrain(zone, ctl) : null,
     respiration: w && isNum(w.respiration) ? w.respiration : null,
     spO2: w && isNum(w.spO2) ? w.spO2 : null,
     hrvMethod: method,

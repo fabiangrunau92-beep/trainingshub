@@ -1,5 +1,6 @@
 /** Fitness-Alter, VO2max, Energie-Akku und Fitnesspunkte – reine Funktionen */
 import type { WellnessDay } from './biometricsEngine'
+import { phi } from './leagues'
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -83,7 +84,7 @@ export function fitnessAge(vo2: number | null, age: number | null, sex: 'M' | 'F
     }
   if (vo2 > t[0][1]) fa = Math.max(20, 20 - (vo2 - t[0][1]) / 0.35)
   const n = normVo2(age, sex)
-  const percentile = clamp(Math.round(50 + 34.1 * ((vo2 - n.mean) / n.sd) * 0.98), 1, 99)
+  const percentile = clamp(Math.round(phi((vo2 - n.mean) / n.sd) * 100), 1, 99)
   const rounded = Math.round(fa)
   return { fitnessAge: rounded, age, delta: age - rounded, percentile, norm: n.mean }
 }

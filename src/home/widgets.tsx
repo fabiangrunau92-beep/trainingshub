@@ -18,6 +18,7 @@ import { SleepTimeline } from '../components/SleepPlan'
 import { useTonight } from '../lib/useTonight'
 import { LeagueTable, TierBadge } from '../components/League'
 import { LumoCard } from '../components/lumo/LumoCard'
+import { useStop } from '../components/extras/hooks'
 import { LimitCard } from '../components/extras/LimitCard'
 import { SuggestionCard } from '../components/extras/SuggestionCard'
 import { SabbathCard, WeatherLine } from '../components/extras/MorningBrief'
@@ -178,7 +179,8 @@ function Hero() {
 function Tip() {
   const date = useUi((s) => s.date)
   const m = useDayMetrics(date)
-  const tip = coachTip(m, isTodaySelected(date))
+  const stop = useStop(date)
+  const tip = coachTip(m, isTodaySelected(date), stop)
   const recCol = m?.recovery != null ? recoveryColor(m.recovery) : colors.text
   const Art = m?.zone === 'red' ? MoonScene : m?.zone === 'green' ? FlameScene : HeartScene
   return (
@@ -394,6 +396,7 @@ function Goal() {
   const date = useUi((s) => s.date)
   const m = useDayMetrics(date)
   const t = m?.target
+  const stop = useStop(date)
   const p = t && m ? Math.min(1, m.strain / t[1]) : 0
   return (
     <Card title="Tagesziel Belastung">
@@ -403,7 +406,7 @@ function Goal() {
             <span className="absolute top-0 bottom-0 bg-text/20" style={{ left: `${(t[0] / t[1]) * 100}%`, right: 0 }} />
             <motion.div className="h-full rounded-full" style={{ background: colors.strain }} initial={{ width: 0 }} animate={{ width: `${p * 100}%` }} />
           </div>
-          <p className="text-xs text-label">{de1(m.strain)} von {de1(t[0])}–{de1(t[1])} · {m.strain >= t[0] ? (m.strain > t[1] ? 'über dem Ziel' : 'im Zielbereich') : `noch ${de1(t[0] - m.strain)}`}</p>
+          <p className="text-xs text-label">{de1(m.strain)} von {de1(t[0])}–{de1(t[1])} · {m.strain >= t[0] ? (m.strain > t[1] ? 'über dem Ziel' : 'im Zielbereich') : stop ? 'für heute genug' : `noch ${de1(t[0] - m.strain)}`}</p>
         </>
       ) : (
         <p className="text-sm text-label">Ziel braucht einen Erholungswert.</p>

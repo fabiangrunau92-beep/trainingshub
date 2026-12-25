@@ -56,7 +56,11 @@ const C = { green: '#4CC38A', yellow: '#E3B05F', red: '#E86FA8', pink: '#E86FA8'
 const recCol = (p: number | null) => (p == null ? '#9AA2AE' : p >= 67 ? C.green : p >= 34 ? C.yellow : C.red)
 const r0 = (v: number | null | undefined) => (v == null ? '–' : String(Math.round(v)))
 const d1 = (v: number) => v.toFixed(1).replace('.', ',')
-const hm = (h: number | null) => (h == null ? '–' : `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`)
+const hm = (h: number | null) => {
+  if (h == null) return '–'
+  const m = Math.round(h * 60)
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
+}
 const sgn = (v: number | null) => (v == null || Math.abs(v) < 0.1 ? '' : `${v > 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(1).replace('.', ',')}`)
 const leagueSpec = (d: WidgetData, k: Domain): Spec => {
   const l = d.leagues[k]

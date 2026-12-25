@@ -1,4 +1,4 @@
-import { markHrIssues } from '../utils/hrQuality'
+import { markHrIssues, withRunEf } from '../utils/hrQuality'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import { QueryClient, useQuery } from '@tanstack/react-query'
 import { isToday } from 'date-fns'
@@ -11,7 +11,7 @@ import { useHealth } from '../store/healthStore'
 import { useShifts } from '../store/shiftStore'
 import { shiftOn, wakeForShift, type Shift } from '../utils/shifts'
 import { usualWake } from '../utils/sleepPlan'
-import { addDaysIso, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
+import { activityLoad, addDaysIso, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 import { league, type League } from '../utils/rank'
 import { fitnessParts, matches, pointsOf, recoveryParts, rideParts, runParts, sleepParts, standing, trainingParts, type Domain, type Match, type Row as LRow, type Standing } from '../utils/leagues'
 import { energy, energyParts, fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type EnergyParts, type FitnessAge, type FitnessPoints } from '../utils/fitness'
@@ -57,7 +57,7 @@ export function useIntervals() {
 let hrMemo: [IntervalsData | null, IntervalsData | null] = [null, null]
 function cleanHr(d: IntervalsData): IntervalsData {
   if (hrMemo[0] === d) return hrMemo[1]!
-  const out = { ...d, activities: markHrIssues(d.activities), wellness: cleanWeights(d.wellness) }
+  const out = { ...d, activities: withRunEf(markHrIssues(d.activities)), wellness: cleanWeights(d.wellness) }
   hrMemo = [d, out]
   return out
 }
@@ -344,7 +344,7 @@ export function useDaily(date: Date, days: number): DailyRow[] {
     if (!data) return []
     const wBy = new Map(data.wellness.map((w) => [w.date, w]))
     const loadBy = new Map<string, number>()
-    for (const a of data.activities) loadBy.set(a.date, (loadBy.get(a.date) ?? 0) + (a.load ?? 0))
+    for (const a of data.activities) loadBy.set(a.date, (loadBy.get(a.date) ?? 0) + (activityLoad(a) ?? 0))
     const out: DailyRow[] = []
     for (let i = days - 1; i >= 0; i--) {
       const d = addDaysIso(end, -i)
