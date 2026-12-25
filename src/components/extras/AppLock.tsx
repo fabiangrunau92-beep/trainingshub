@@ -35,7 +35,7 @@ export function AppLock() {
   if (!locked) return null
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-bg">
-      <LumoFace size={96} mood="think" outfit="headband" lively={false} />
+      <LumoFace size={96} mood="think" outfit="headband" />
       <p className="text-lg font-semibold">Fitness Hub ist gesperrt</p>
       <button type="button" onClick={() => void unlock()} className="flex min-h-12 items-center gap-2 rounded-md bg-text px-5 font-semibold text-bg">
         <Fingerprint size={20} /> Entsperren

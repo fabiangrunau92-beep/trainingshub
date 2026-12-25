@@ -1,7 +1,7 @@
 import { EXTRA2 } from './extras2'
 import type { Extra2 } from '../../lib/lumoOutfit'
-import { motion, type TargetAndTransition } from 'framer-motion'
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { motion } from './still'
+import { STILL, poseFor, type Pose } from './poses'
 import { clampStage, nerdArt, type Eyewear, type Face } from './nerdArt'
 import { useLumoBody } from '../../store/lumoStore'
 import { useExtras } from '../../store/extrasStore'
@@ -236,149 +236,6 @@ function AmbientArt({ a }: { a: Ambient }) {
   )
 }
 
-const GESTURE_ANIM = {
-  idle: {},
-  hop: { y: [0, -12, 0, -5, 0], scaleY: [1, 0.92, 1.05, 0.97, 1] },
-  wiggle: { rotate: [0, -8, 8, -6, 6, 0] },
-  tilt: {},
-  look: {},
-  stretch: { scaleX: [1, 1.12, 0.94, 1], scaleY: [1, 0.9, 1.08, 1] },
-  // 30 neue Bewegungen
-  doubleHop: { y: [0, -10, 0, -16, 0], scaleY: [1, 0.9, 1.06, 0.9, 1] },
-  bounceBall: { y: [0, -18, 0, -10, 0, -4, 0], scaleY: [1, 1.05, 0.85, 1.03, 0.9, 1, 1] },
-  shiver: { x: [0, -2, 2, -2, 2, -1, 1, 0] },
-  moonwalk: { x: [0, -10, -20, -10, 0], rotate: [0, -4, 0, -4, 0] },
-  nod: {},
-  headShake: {},
-  // nur Kopf, Haare oder Arme
-  peek: {},
-  perk: {},
-  wave: {},
-  cheerArms: { y: [0, -6, 0, -6, 0] },
-  squash: { scaleY: [1, 0.7, 1.15, 1], scaleX: [1, 1.25, 0.9, 1] },
-  dance: { rotate: [0, -10, 10, -10, 10, 0], y: [0, -4, 0, -4, 0, 0] },
-  sway: { rotate: [0, 5, -5, 5, 0], x: [0, 3, -3, 3, 0] },
-  tiptoe: { scaleY: [1, 1.12, 1.12, 1], y: [0, -3, -3, 0] },
-  sneeze: { scale: [1, 1.06, 1.06, 0.92, 1], x: [0, 0, 0, -6, 0] },
-  hiccup: { y: [0, -6, 0, 0, -6, 0] },
-  wobble: { skewX: [0, 10, -10, 6, -6, 0] },
-  zoom: { scale: [1, 1.3, 1] },
-  shrink: { scale: [1, 0.6, 0.6, 1] },
-  sidestepL: { x: [0, -12, -12, 0] },
-  sidestepR: { x: [0, 12, 12, 0] },
-  hopLeft: { x: [0, -8, -16, -8, 0], y: [0, -10, 0, -10, 0] },
-  hopRight: { x: [0, 8, 16, 8, 0], y: [0, -10, 0, -10, 0] },
-  dizzy: { rotate: [0, 15, -15, 12, -12, 0], x: [0, 4, -4, 3, -3, 0] },
-  float: { y: [0, -14, -14, 0], rotate: [0, -3, 3, 0] },
-  sprint: { y: [0, -2, 0, -2, 0, -2, 0, -2, 0], x: [0, 1, 0, -1, 0, 1, 0, -1, 0] },
-  bow: { scaleY: [1, 0.85, 0.85, 1], y: [0, 4, 4, 0], rotate: [0, 6, 6, 0] },
-  yawn: { scaleY: [1, 1.1, 1.1, 0.95, 1], scaleX: [1, 0.95, 0.95, 1.05, 1] },
-  jelly: { scaleX: [1, 1.15, 0.9, 1.05, 0.98, 1], scaleY: [1, 0.85, 1.1, 0.96, 1.02, 1] },
-  pendulum: { rotate: [0, 10, -10, 7, -7, 3, 0] },
-  // passend zur Umgebung
-  graze: { rotate: [0, 9, 9, 7, 9, 0], y: [0, 2, 2, 2, 2, 0] },
-  rear: { rotate: [0, -12, -12, 0], y: [0, -3, -3, 0] },
-  trot: { x: [0, 4, 8, 4, 0], y: [0, -4, 0, -4, 0] },
-  shake: { x: [0, -2, 2, -2, 2, -2, 2, 0], rotate: [0, -3, 3, -3, 3, -3, 3, 0] },
-  lean: { rotate: [0, -7, -7, 0] },
-  lie: { scaleY: [1, 0.82, 0.82, 1], y: [0, 6, 6, 0] },
-} satisfies Record<string, TargetAndTransition>
-
-/** Kopf bewegt sich eigenständig (Drehpunkt Hals) */
-const HEAD_ANIM: Partial<Record<string, TargetAndTransition>> = {
-  nod: { rotate: [0, 8, 0, 8, 0], y: [0, 2, 0, 2, 0] },
-  headShake: { rotate: [0, -10, 10, -10, 10, 0] },
-  tilt: { rotate: [0, 16, 16, 0] },
-  peek: { rotate: [0, -14, -14, 14, 14, 0], x: [0, -2, -2, 2, 2, 0] },
-  look: { x: [0, -3, -3, 3, 3, 0], rotate: [0, -5, -5, 5, 5, 0] },
-  perk: { y: [0, -4, -4, 0], rotate: [0, -4, 4, 0] },
-  graze: { rotate: [0, 22, 20, 22, 0], y: [0, 9, 10, 9, 0] },
-  yawn: { rotate: [0, -12, -12, 0], y: [0, -2, -2, 0] },
-  sneeze: { rotate: [0, -8, -8, 14, 0], y: [0, -2, -2, 3, 0] },
-  bow: { rotate: [0, 14, 14, 0], y: [0, 4, 4, 0] },
-  rear: { rotate: [0, -10, -10, 0] },
-  dance: { rotate: [0, 10, -10, 10, -10, 0] },
-  shake: { rotate: [0, -12, 12, -12, 12, -12, 12, 0] },
-  wave: { rotate: [0, 8, 8, 8, 0] },
-  lean: { rotate: [0, -6, -6, 0] },
-  dizzy: { rotate: [0, -12, 12, -10, 10, 0] },
-}
-/** Haartolle wippt eigenständig */
-const TUFT_ANIM: Partial<Record<string, number[]>> = {
-  perk: [0, -28, -28, 0],
-  headShake: [0, 20, -20, 20, -20, 0],
-  shake: [0, 25, -25, 25, -25, 25, 0],
-  sneeze: [0, 0, -30, 10, 0],
-  hop: [0, -20, 10, 0],
-  doubleHop: [0, -20, 10, -20, 10, 0],
-  bounceBall: [0, -25, 15, -15, 0],
-  sprint: [0, 15, 0, 15, 0, 15, 0],
-  trot: [0, 15, 0, 15, 0],
-}
-type Gesture = keyof typeof GESTURE_ANIM
-const GESTURES = (Object.keys(GESTURE_ANIM) as Gesture[]).filter((g) => g !== 'idle')
-const LONG: Gesture[] = ['bounceBall', 'moonwalk', 'dizzy', 'pendulum', 'jelly', 'dance', 'hopLeft', 'hopRight', 'sprint', 'graze', 'trot', 'shake', 'lie']
-
-const BIG: Gesture[] = ['wave', 'peek', 'perk', 'bounceBall', 'moonwalk', 'dance', 'hopLeft', 'hopRight', 'doubleHop', 'jelly', 'squash', 'float', 'sneeze', 'bow', 'graze', 'rear', 'trot']
-/** Bewegungen je Umgebung */
-const SCENE_MOVES: [RegExp, Gesture[]][] = [
-  [/bike|velodrome|pass/, ['lean', 'nod', 'sprint', 'lean']],
-  [/track|finish|forest|bridge|city|rainwalk/, ['trot', 'sprint', 'doubleHop', 'hopRight']],
-  [/beach|lake|pool/, ['shake', 'sway', 'float', 'shake']],
-  [/gym|podium|stage/, ['squash', 'cheerArms', 'bow', 'wave', 'rear', 'jelly']],
-  [/home|bed|hammock|library|cafe|kitchen|office|train|plane|starhill|moon|lighthouse|doctor/, ['yawn', 'nod', 'peek', 'stretch', 'lie', 'wave', 'perk']],
-  [/meadow|garden|autumnpark|summit|camping|yoga/, ['graze', 'hop', 'perk', 'rear', 'peek', 'graze']],
-  [/ski|sled|sauna/, ['shiver', 'lean', 'shake']],
-  [/xmas|fireworks|easter|church|balloon/, ['doubleHop', 'dance', 'wave', 'cheerArms', 'bow']],
-]
-const movesFor = (scene?: string) => SCENE_MOVES.find(([r]) => scene && r.test(scene))?.[1] ?? null
-const rnd = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)]
-
-/**
- * Bewegungen: sobald Lumo ins Bild kommt, eine große Bewegung (Rolle, Salto …),
- * danach alle 3–8 s eine zufällige. Außerhalb des Bildes oder bei verborgener App: Pause (Akku).
- */
-function useGesture(enabled: boolean, ref: RefObject<SVGSVGElement | null>, scene?: string): [Gesture, () => void] {
-  const pool = movesFor(scene)
-  const [g, setG] = useState<Gesture>('idle')
-  useEffect(() => {
-    const el = ref.current
-    if (!enabled || !el) return
-    let t: ReturnType<typeof setTimeout> | undefined
-    let back: ReturnType<typeof setTimeout> | undefined
-    let seen = false
-    const play = (x: Gesture) => {
-      setG(x)
-      clearTimeout(back)
-      back = setTimeout(() => setG('idle'), LONG.includes(x) ? 2000 : 1400)
-    }
-    const loop = (first: boolean) => {
-      clearTimeout(t)
-      t = setTimeout(() => {
-        if (!seen || document.hidden) return
-        play(pool && Math.random() < 0.8 ? rnd(pool) : first || Math.random() < 0.7 ? rnd(BIG) : rnd(GESTURES))
-        loop(false)
-      }, first ? 700 : 2500 + Math.random() * 3500)
-    }
-    const io = new IntersectionObserver(([e]) => {
-      const now = e.isIntersecting && e.intersectionRatio > 0.3
-      if (now && !seen) loop(true)
-      if (!now) clearTimeout(t)
-      seen = now
-    }, { threshold: [0, 0.3, 1] })
-    io.observe(el)
-    const vis = () => (document.hidden ? clearTimeout(t) : seen && loop(true))
-    document.addEventListener('visibilitychange', vis)
-    return () => {
-      io.disconnect()
-      document.removeEventListener('visibilitychange', vis)
-      clearTimeout(t)
-      clearTimeout(back)
-    }
-  }, [enabled, ref, pool])
-  return [g, () => (setG(rnd(pool ?? BIG)), setTimeout(() => setG('idle'), 2000))]
-}
-
 const INK = '#1B1730'
 
 /** Hüte ersetzen Haartolle und Stirnband */
@@ -392,95 +249,50 @@ const WEAR: Record<string, Eyewear> = { sunglasses: 'sun', nerd: 'horn', swimgog
 
 const Raw = ({ a }: { a: string }) => (a ? <g dangerouslySetInnerHTML={{ __html: a }} /> : null)
 
-/** Lumo: Datenforscher im Comic-Stil (nerdArt) mit Outfit je Bereich und Accessoire aus Garderobe oder Phase. Bis 40 px nur Kopf und Schultern. */
-export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra = 'none', ambient = 'none', lively = true, stage, scene }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; lively?: boolean; stage?: number; scene?: string }) {
+/**
+ * Lumo: Datenforscher im Comic-Stil als festes Bild (nerdArt) in einer von 100 Haltungen (poses).
+ * Ohne `pose` sucht poseFor eine Haltung passend zu Szene und Stimmung aus. Bis 40 px nur Kopf und Schultern.
+ */
+export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra = 'none', ambient = 'none', stage, scene, pose, spot = '' }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; stage?: number; scene?: string; pose?: Pose; /** Stelle in der App, damit nebeneinander verschiedene Haltungen stehen */ spot?: string }) {
   const auto = useLumoBody()
   const body = clampStage(stage ?? auto)
   const sick = useExtras((x) => x.phase?.kind === 'sick') && stage == null
-  const svgRef = useRef<SVGSVGElement>(null)
-  const [g, poke] = useGesture(lively && mood !== 'sleepy', svgRef, scene)
-  const tired = mood === 'tired'
-  const hat = HEADGEAR.includes(outfit) || HATS.has(extra)
-  const held = HELD.has(extra)
-  const face: Face = sick ? 'tired' : mood === 'happy' || mood === 'calm' ? (stage == null ? 'happy' : 'own') : mood
-  const art = nerdArt(body, { face, wear: WEAR[extra] ?? 'own', hat, band: outfit === 'headband' && !hat, sick, holding: held })
   const bust = size <= 40
-  const step = ['trot', 'sprint', 'dance', 'hopLeft', 'hopRight'].includes(g)
-  const swing = step || g === 'moonwalk'
+  const held = HELD.has(extra)
+  const ps = pose ?? (bust ? STILL : poseFor(`${spot}${size}${outfit}`, sick ? 'sick' : mood, sick ? 'doctor' : scene, held))
+  const hat = HEADGEAR.includes(outfit) || HATS.has(extra)
+  const base: Face = mood === 'happy' || mood === 'calm' ? (stage == null ? 'happy' : 'own') : mood
+  const face: Face = sick ? 'tired' : mood === 'tired' || mood === 'sleepy' ? (ps.face === 'bliss' || ps.face === 'sleepy' ? ps.face : mood) : (ps.face ?? base)
+  const sleeping = face === 'sleepy'
+  const art = nerdArt(body, { face, wear: WEAR[extra] ?? 'own', hat, band: outfit === 'headband' && !hat, sick, pose: ps })
   const Z = art.zoom
-  const armRot = (d: number) => {
-    if (art.flex) return g === 'idle' ? [0, d * -3, 0] : [0, d * -9, 0, d * -9, 0]
-    if (g === 'wave' && d === 1) return [0, -150, -125, -150, -125, -150, 0]
-    if (g === 'cheerArms') return [0, d * -150, d * -150, d * -150, 0]
-    if (g === 'stretch') return [0, d * -120, d * -120, 0]
-    return swing ? [0, d * 25, d * -25, d * 25, d * -25, 0] : [0, d * 3, 0]
-  }
-  const arms = [0, 1].map((i) => {
-    const d = i ? 1 : -1
-    const a = art.arms[i]
-    return (
-      <motion.g key={`a${d}${g}`} animate={{ rotate: armRot(d) }} transition={g === 'idle' ? { duration: 3.6, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 } : { duration: 1.4, ease: 'easeInOut' }} style={{ transformOrigin: `${50 + (a.pivot[0] - 100) * Z}px ${97 + (a.pivot[1] - 262) * Z}px`, transformBox: 'view-box' }}>
-        <Raw a={a.art} />
-        {held && d === 1 && (
-          <g transform={`translate(${a.hand[0]} ${a.hand[1]}) scale(2) translate(-82 -70)`}>
-            <ExtraArt e={extra} />
-          </g>
-        )}
-      </motion.g>
-    )
-  })
   return (
-    <motion.svg
-      ref={svgRef}
+    <svg
       width={size}
       height={size}
       viewBox={bust ? `${art.bust[0]} ${art.bust[1]} ${art.bust[2]} ${art.bust[2]}` : '0 0 100 100'}
       aria-hidden
+      data-pose={ps.id}
       overflow={bust ? 'hidden' : 'visible'}
-      animate={mood === 'cheer' ? { y: [0, -6, 0] } : mood === 'sleepy' ? { rotate: [0, -3, 0] } : { y: [0, -2, 0] }}
-      transition={{ duration: mood === 'cheer' ? 0.9 : 3, repeat: Infinity, ease: 'easeInOut' }}
-      onClick={lively ? (e) => (e.stopPropagation(), poke()) : undefined}
-      style={{ ...(lively ? { cursor: 'pointer', pointerEvents: 'auto' } : {}), ...(bust ? { borderRadius: 6 } : {}) }}
+      style={bust ? { borderRadius: 6 } : undefined}
     >
       <AmbientArt a={ambient} />
-      <motion.g key={g} animate={GESTURE_ANIM[g]} transition={{ duration: LONG.includes(g) ? 1.8 : 1.1, ease: 'easeInOut' }} style={{ transformOrigin: '50px 92px', transformBox: 'view-box' }}>
-        <g transform={`translate(50 97) scale(${Z}) translate(-100 -262)`}>
-          {art.aura && (
-            <motion.g animate={{ opacity: [0.75, 1, 0.75] }} transition={{ duration: 1.6, repeat: Infinity }}>
-              <Raw a={art.aura} />
-            </motion.g>
-          )}
-          <ellipse cx="100" cy="264" rx={art.foot} ry="6" fill="#000" opacity="0.2" />
-          <Raw a={art.cape} />
-          {art.legs.map((l, i) => (
-            <motion.g key={`l${i}${g}`} animate={step ? { y: i ? [0, -11, 0, -11, 0] : [0, 0, -11, 0, -11, 0] } : { y: 0 }} transition={{ duration: 1.4 }}>
-              <Raw a={l} />
-            </motion.g>
-          ))}
-          <Raw a={art.neck} />
-          {art.flex && arms}
-          <Raw a={art.torso} />
-          {!art.flex && arms}
-          <motion.g animate={{ rotate: [0, 3, 0, -3, 0] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }} style={{ transformOrigin: `50px ${97 + (art.head.y - 262) * Z}px`, transformBox: 'view-box' }}>
-            <motion.g key={`h${g}`} animate={HEAD_ANIM[g] ?? { rotate: 0, x: 0, y: 0 }} transition={{ duration: LONG.includes(g) ? 1.8 : 1.2, ease: 'easeInOut' }} style={{ transformOrigin: `50px ${97 + (art.head.y - 262) * Z}px`, transformBox: 'view-box' }}>
+      <g transform={`translate(50 97) scale(${Z}) translate(-100 -262)`}>
+        <Raw a={art.aura} />
+        <ellipse cx="100" cy="264" rx={art.foot} ry="6" fill="#000" opacity="0.2" />
+        <Raw a={art.under} />
+        <g transform={art.body}>
+          <Raw a={art.legs} />
+          <g transform={art.lean}>
+            <Raw a={art.behind} />
+            <Raw a={art.front} />
+            <g transform={`rotate(${art.head.tilt} 100 ${art.head.y})`}>
               <g transform={`translate(100 ${art.head.y}) scale(${art.head.scale}) translate(-100 -140)`}>
-                <Raw a={art.head.base} />
-                <motion.g key={mood} animate={mood === 'sleepy' ? { opacity: 1 } : { opacity: [1, 1, 0, 1, 1], x: g === 'look' ? [0, -4, -4, 4, 0] : 0 }} transition={{ duration: 4.2, repeat: Infinity, times: [0, 0.93, 0.95, 0.98, 1] }}>
-                  <Raw a={art.head.eyes} />
-                </motion.g>
-                <Raw a={art.head.mouth} />
-                <Raw a={art.head.glasses} />
-                {art.head.tuft && (
-                  <motion.g key={`t${g}`} animate={{ rotate: TUFT_ANIM[g] ?? [0, 0, 0, -10, 0, 0] }} transition={TUFT_ANIM[g] ? { duration: 1.2 } : { duration: 5, repeat: Infinity, times: [0, 0.8, 0.85, 0.88, 0.92, 1] }} style={{ transformOrigin: '50% 100%', transformBox: 'fill-box' }}>
-                    <Raw a={art.head.tuft} />
-                  </motion.g>
-                )}
-                <Raw a={art.head.hair} />
-                <Raw a={art.head.brows} />
+                <Raw a={art.head.art} />
                 {/* Mützen und Schmuck: Kopf-Koordinaten der Accessoires (Augen bei y = 57) */}
                 <g transform="translate(100 100) scale(2.33) translate(-50 -57)">
-                  {outfit !== 'headband' && <OutfitArt o={outfit} sleepy={mood === 'sleepy'} />}
-                  {!held && WEAR[extra] !== 'sun' && WEAR[extra] !== 'horn' && WEAR[extra] !== 'swim' && !(extra === 'cape' && art.flex) && (
+                  {outfit !== 'headband' && <OutfitArt o={outfit} sleepy={sleeping} />}
+                  {!held && WEAR[extra] !== 'sun' && WEAR[extra] !== 'horn' && WEAR[extra] !== 'swim' && !(extra === 'cape' && body >= 5) && (
                     <g transform={LOW.has(extra) ? 'translate(0 9)' : undefined}>
                       <ExtraArt e={extra} />
                     </g>
@@ -493,25 +305,18 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
                   )}
                 </g>
               </g>
-            </motion.g>
-          </motion.g>
-          {art.bolts && (
-            <motion.g animate={{ opacity: [1, 0.35, 1, 0.6, 1] }} transition={{ duration: 1.8, repeat: Infinity }}>
-              <Raw a={art.bolts} />
-            </motion.g>
-          )}
+            </g>
+            <Raw a={art.top} />
+            {held && (
+              <g transform={`translate(${art.hand[0]} ${art.hand[1]}) scale(2) translate(-82 -70)`}>
+                <ExtraArt e={extra} />
+              </g>
+            )}
+          </g>
         </g>
-      </motion.g>
-      {tired && <path d="M68 28 q4 6 0 8 q-4 -2 0 -8z" fill="#9BB5DA" />}
-      {mood === 'sleepy' && (
-        <motion.text x="74" y="24" fontSize="12" fontWeight="700" fill="#9BB5DA" animate={{ opacity: [0, 1, 0], y: [26, 18, 12] }} transition={{ duration: 2.4, repeat: Infinity }}>
-          z
-        </motion.text>
-      )}
-      {mood === 'cheer' &&
-        [[16, 22], [84, 20], [88, 60]].map(([x, y], i) => (
-          <motion.path key={i} d={`M${x} ${y - 4} l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z`} fill={GOLD} animate={{ scale: [0.6, 1.2, 0.6] }} transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.3 }} style={{ transformOrigin: `${x}px ${y}px`, transformBox: 'view-box' }} />
-        ))}
-    </motion.svg>
+        <Raw a={art.bolts} />
+        <Raw a={art.over} />
+      </g>
+    </svg>
   )
 }

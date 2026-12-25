@@ -282,7 +282,7 @@ function CoachTop({ id }: { id: MetricId }) {
       <Card>
         <div className="flex items-start gap-3">
           <div className="shrink-0">
-            <LumoFace size={48} mood={MOOD_OF[tone]} lively={false} />
+            <LumoFace size={48} mood={MOOD_OF[tone]} />
           </div>
           <div className="min-w-0">
             <p className="flex flex-wrap items-baseline gap-2">

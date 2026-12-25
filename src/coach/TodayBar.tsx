@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { BedDouble, Check, Dumbbell, HeartPulse, Moon } from 'lucide-react'
 import { useState } from 'react'
 import { useDayActivities, useDayMetrics } from '../api/queries'
@@ -37,14 +36,12 @@ export function TodayBar() {
           return (
             <button key={s.t} type="button" onClick={() => (tick(), s.go())} className="relative flex min-w-0 flex-col items-center gap-1 rounded-md px-0.5 py-1 text-center active:bg-line/50">
               {i > 0 && <span className="absolute top-[22px] -left-1/2 h-0.5 w-full" style={{ background: steps[i - 1].done ? steps[i - 1].c : colors.line, opacity: 0.6 }} aria-hidden />}
-              <motion.span
+              <span
                 className="relative z-[1] grid h-9 w-9 place-items-center rounded-full border-2"
                 style={{ borderColor: s.done || active ? s.c : colors.line, background: active ? `color-mix(in srgb, ${s.c} 22%, var(--color-card))` : 'var(--color-card)', color: s.done || active ? s.c : colors.label }}
-                animate={active ? { scale: [1, 1.08, 1] } : undefined}
-                transition={{ duration: 2, repeat: Infinity }}
               >
                 {s.done && !active ? <Check size={16} /> : <s.I size={16} />}
-              </motion.span>
+              </span>
               <span className={`text-[11px] ${active ? 'font-bold text-text' : 'text-label'}`}>{s.t}</span>
               <span className="w-full text-[11.5px] leading-tight font-semibold break-words">{s.v}</span>
             </button>

@@ -1,5 +1,5 @@
 import { useTonight } from '../../lib/useTonight'
-import { motion } from 'framer-motion'
+import { motion } from './still'
 import { isoDay } from '../../api/intervals'
 import type { LumoContext } from '../../lib/lumo'
 import { useLumoLook } from './useLook'

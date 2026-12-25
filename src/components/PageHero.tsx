@@ -1,6 +1,6 @@
 import { wisdomFor, type Theme } from '../lib/lumoWisdom'
 import { useSettings } from '../store/settingsStore'
-import { motion } from 'framer-motion'
+import { motion } from './lumo/still'
 import { useState } from 'react'
 import { isoDay } from '../api/intervals'
 import type { LumoContext } from '../lib/lumo'
@@ -11,7 +11,7 @@ import { Cloud, CloudFog, CloudLightning, CloudRain, Snowflake, Sun } from 'luci
 import { SKY_LABEL, type Sky } from '../utils/weather'
 import { useNowWeather } from './extras/hooks'
 import { season, type Ambient } from '../lib/lumoOutfit'
-import { ENTER, LumoCarrier, SceneBack, Traveller, lumoSpot, useHeroState, useReducedMotion } from './lumo/HeroScene'
+import { LumoCarrier, SceneBack, lumoSpot, useHeroState } from './lumo/HeroScene'
 import { Ampel, ACWR_TEXT } from './extras/Smart'
 import { BadgeRow } from './extras/Badges'
 
@@ -85,13 +85,11 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
   const hs = useHeroState(id)
   const faith = useSettings((s) => s.verses)
   const wis = wisdomFor(day, WIS[id])
-  const reduce = !!useReducedMotion()
   const lumoPos = lumoSpot(hs.scene, id === 'age' ? 'right-[11%] bottom-[34%]' : id === 'sleep' ? 'right-[12%] bottom-[22%]' : 'right-[18%] bottom-[8%]')
   const [hr] = useState(() => new Date().getHours())
   const night = id === 'sleep' || hr >= 20 || hr < 6
   const mood = hs.mood ?? (hs.scene === 'bed' ? 'sleepy' : c.mood2)
-  const face = <LumoFace scene={hs.scene} mood={mood} size={hs.scene === 'bike' ? 50 : hs.scene === 'peek' ? 76 : 64} outfit={hs.scene === 'bike' ? 'helmet' : look.outfit} extra={wet && !sea.festive ? 'umbrella' : hs.scene === 'beach' ? 'sunglasses' : look.extra} ambient={ambient} />
-  const e = ENTER[hs.enter]
+  const face = <LumoFace scene={hs.scene} mood={mood} spot={id} size={hs.scene === 'peek' ? 76 : 68} outfit={hs.scene === 'bike' ? 'helmet' : look.outfit} extra={wet && !sea.festive ? 'umbrella' : hs.scene === 'beach' ? 'sunglasses' : look.extra} ambient={ambient} />
   const showAmpel = hs.zone === 'danger' || hs.zone === 'high'
   return (
     <>
@@ -101,13 +99,9 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
       <svg viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
         {hs.scene === 'default' || hs.scene === 'peek' ? <Props id={id} /> : <SceneBack scene={hs.scene} night={night} />}
       </svg>
-      {hs.scene === 'track' || hs.scene === 'city' ? (
-        <Traveller scene={hs.scene} reduce={reduce}>{face}</Traveller>
-      ) : (
-        <motion.div className={`absolute ${lumoPos}`} initial={reduce ? false : e.initial} animate={e.animate} transition={{ type: 'spring', stiffness: 110, damping: 13, delay: 0.15 }}>
-          <LumoCarrier scene={hs.scene} reduce={reduce}>{face}</LumoCarrier>
-        </motion.div>
-      )}
+      <div className={`absolute ${lumoPos}`}>
+        <LumoCarrier scene={hs.scene}>{face}</LumoCarrier>
+      </div>
       {showAmpel && (
         <motion.div className="absolute top-2 right-2" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }} title={hs.zone ? ACWR_TEXT[hs.zone] : ''}>
           <Ampel zone={hs.zone} size={9} />

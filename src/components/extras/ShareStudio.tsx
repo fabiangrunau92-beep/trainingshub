@@ -95,7 +95,7 @@ function Art({ d, style, quip }: { d: ShareData; style: Style; quip: string }) {
           </div>
         )}
         <div className={`flex items-end gap-3 ${story ? 'mt-8' : 'mt-5'} ${sticker ? 'justify-center' : ''}`}>
-          <LumoFace mood={d.mood ?? 'cheer'} size={sticker ? 74 : 86} outfit={d.outfit ?? 'medal'} extra={d.extra ?? 'sunglasses'} lively={false} />
+          <LumoFace mood={d.mood ?? 'cheer'} size={sticker ? 74 : 86} outfit={d.outfit ?? 'medal'} extra={d.extra ?? 'sunglasses'} />
           <div className={`pb-2 ${sticker ? 'text-left' : ''}`}>
             <p className="max-w-[210px] rounded-md rounded-bl-none bg-white px-2.5 py-1.5 text-[13px] leading-snug font-semibold text-[#141B2D]">{quip}</p>
             <p className="mt-1.5 text-[11px] font-bold tracking-[0.18em] text-white/70">FITNESS HUB</p>

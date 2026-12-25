@@ -1,8 +1,8 @@
 /**
  * „Jesus geht mit dir“: Jesus als freundliche Cartoon-Figur im Stil von Lumo, mit Wanderstab,
- * Lumo läuft daneben. Würdevoll: ruhige Haltung, warmer Schein, keine Witze.
+ * Lumo geht daneben. Würdevoll: ruhige Haltung, warmer Schein, keine Witze.
  */
-import { motion, useReducedMotion } from 'framer-motion'
+import { poseById } from './poses'
 import { LumoFace } from './LumoFace'
 
 const SKIN = '#E9B98F'
@@ -13,10 +13,9 @@ const GOLD = '#E3B05F'
 const WOOD = '#8B6A44'
 
 export function JesusWalk({ size = 150 }: { size?: number }) {
-  const reduce = useReducedMotion()
   return (
     <div className="relative" style={{ width: size * 1.45, height: size }} aria-label="Jesus geht mit dir" role="img">
-      <motion.svg viewBox="0 0 100 100" width={size} height={size} className="absolute top-0 left-0" overflow="visible" animate={reduce ? undefined : { y: [0, -1.2, 0] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}>
+      <svg viewBox="0 0 100 100" width={size} height={size} className="absolute top-0 left-0" overflow="visible">
         <circle cx="46" cy="30" r="21" fill={GOLD} opacity="0.18" />
         <circle cx="46" cy="30" r="18" fill="none" stroke={GOLD} strokeWidth="1.6" opacity="0.85" />
         {/* Füße */}
@@ -43,9 +42,9 @@ export function JesusWalk({ size = 150 }: { size?: number }) {
         <circle cx="39" cy="33.5" r="2" fill="#E88A8A" opacity="0.35" />
         <circle cx="53" cy="33.5" r="2" fill="#E88A8A" opacity="0.35" />
         <path d="M43 35.5 Q46 38 49 35.5" stroke="#7A3A2A" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-      </motion.svg>
+      </svg>
       <div className="absolute bottom-0" style={{ left: size * 0.78 }}>
-        <LumoFace size={size * 0.62} mood="happy" outfit="headband" stage={2} lively={false} />
+        <LumoFace size={size * 0.62} mood="happy" outfit="headband" stage={2} pose={poseById('spazieren')} />
       </div>
     </div>
   )

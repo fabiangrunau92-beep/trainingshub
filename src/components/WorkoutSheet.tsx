@@ -94,7 +94,7 @@ export function WorkoutSheet() {
             <div className="mb-3 rounded-lg border border-line p-3" style={{ borderLeft: `3px solid ${story.tone === 'good' ? colors.recGreen : story.tone === 'warn' ? colors.recYellow : colors.strain2}` }}>
               <div className="flex items-start gap-2.5">
                 <div className="shrink-0">
-                  <LumoFace size={40} mood={story.tone === 'good' ? 'cheer' : story.tone === 'warn' ? 'think' : 'happy'} lively={false} />
+                  <LumoFace size={40} mood={story.tone === 'good' ? 'cheer' : story.tone === 'warn' ? 'think' : 'happy'} />
                 </div>
                 <div className="min-w-0">
                   <p className="label">Analyse</p>
