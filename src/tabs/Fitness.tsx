@@ -91,7 +91,7 @@ export function SportView({ sport }: { sport: SportId }) {
         {sport !== 'strength' && s.decoupling != null && <Kpi k="Entkopplung" v={s.decoupling} unit="%" />}
         {sport !== 'strength' && s.cadence != null && <Kpi k={sport === 'ride' ? 'Ø Trittfrequenz' : 'Ø Schrittfrequenz'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : 'spm'} />}
       </div>
-      <p className="-mt-1 text-[12px] text-label">Einheiten, Stunden und Kilometer: Schnitt pro Woche der letzten 4 Wochen, Prozent im Vergleich zu den 4 Wochen davor.</p>
+      <p className="paper -mt-1 text-[12px] text-label">Einheiten, Stunden und Kilometer: Schnitt pro Woche der letzten 4 Wochen, Prozent im Vergleich zu den 4 Wochen davor.</p>
       <AdviceList list={advice} />
       <Card title="Analyse">
         <div className="space-y-2.5">

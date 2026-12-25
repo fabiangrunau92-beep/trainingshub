@@ -60,6 +60,9 @@ const INTRO: Partial<Record<TabId, [string, string]>> = {
   age: ['Fitness', 'Ränge, Bestleistungen und dein Fitness-Alter.'],
 }
 
+/** Geräuschwort im Comic-Design */
+const BANG: Partial<Record<TabId, string>> = { sleep: 'Zzzz!', recovery: 'Ahhh!', strain: 'Wumm!', age: 'Zack!' }
+
 export default function App() {
   useWidgetSync()
   useHealthAutoSync()
@@ -163,8 +166,9 @@ export default function App() {
                     <MotionConfig reducedMotion={on && !reduceMotion ? 'user' : 'always'}>
                     {INTRO[t] && heroes && <Hero id={t as HeroId} title={INTRO[t]![0]} sub={INTRO[t]![1]} />}
                     {INTRO[t] && !heroes && (
-                      <div className="mb-3 px-1">
+                      <div className="mb-3 flex items-center justify-between px-1">
                         <h1 className="text-2xl font-bold tracking-tight">{INTRO[t]![0]}</h1>
+                        <span className="bang" aria-hidden><span>{BANG[t]}</span></span>
                       </div>
                     )}
                     <S />

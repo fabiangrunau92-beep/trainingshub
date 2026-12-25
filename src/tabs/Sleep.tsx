@@ -199,7 +199,7 @@ function SleepDay() {
           ) },
           { id: 'league', title: 'Rang Schlaf', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="sleep" /> },
           versesOn && { id: 'verse', title: 'Nachtgedanke', last: true, node: (
-        <p className="px-2 pt-1 text-center font-serif text-xs italic text-label">
+        <p className="paper mx-auto px-2 pt-1 text-center font-serif text-xs italic text-label">
           „{nv.t}“ <span className="not-italic">frei nach {nv.ref}</span>
         </p>
           ) },

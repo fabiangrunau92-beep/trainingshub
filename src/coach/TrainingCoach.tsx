@@ -39,14 +39,14 @@ export function TrainingCoach() {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="card relative overflow-hidden p-3.5" style={{ background: `linear-gradient(135deg, ${alpha(colors.strain, 15)}, transparent 55%), var(--color-card)` }}>
       <div className="relative flex items-start gap-3">
-        <div className="shrink-0">
+        <div className="say-face shrink-0">
           <LumoFace size={72} mood={mood} outfit="headband" scene="training" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="label" style={{ color: colors.strain }}>
             Einordnung
           </p>
-          <p className="mt-0.5 text-[14px] leading-snug">
+          <p className="say mt-0.5 text-[14px] leading-snug">
             {s1}
             {s2}
             {s3}

@@ -87,7 +87,7 @@ export function Overview() {
   return (
     <div className={prefs.compact ? 'space-y-2' : 'space-y-3'}>
       <div className="flex items-end justify-between px-1 pt-1">
-        <div>
+        <div className="paper">
           {prefs.greeting && (
             <p className="text-lg font-semibold">
               {greeting()}

@@ -54,7 +54,7 @@ export function NowCard() {
   return (
     <Card title={today ? 'Heute' : 'An diesem Tag'}>
       <SayLine ctx="home">
-        <b className="block text-[16px] leading-tight">{title}</b>
+        <b className="headline block text-[16px] leading-tight">{title}</b>
         <span className="mt-1 block">{why.length ? why.join(' ') : 'Alle Werte liegen in deinem üblichen Bereich.'}</span>
         {shift && (
           <span className="mt-1 block text-[13px] text-label">

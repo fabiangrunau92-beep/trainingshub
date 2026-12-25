@@ -73,7 +73,7 @@ export function Records() {
   return (
     <div className="space-y-3">
       {peak && (
-        <div className="relative overflow-hidden rounded-xl border p-4" style={{ borderColor: alpha(colors.recYellow, 40), background: `radial-gradient(120% 90% at 90% 0%, ${alpha(colors.recYellow, 20)}, transparent 60%), var(--color-card)` }}>
+        <div className="card relative overflow-hidden p-4" style={{ borderColor: alpha(colors.recYellow, 40), background: `radial-gradient(120% 90% at 90% 0%, ${alpha(colors.recYellow, 20)}, transparent 60%), var(--color-card)` }}>
           <div className="flex items-center gap-3">
             <Trophy size={40} style={{ color: colors.recYellow }} aria-hidden />
             <div className="flex-1">
@@ -103,7 +103,7 @@ export function Records() {
           </div>
         ))}
       </div>
-      {rec.totals.since && <p className="-mt-1 text-center text-[12px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
+      {rec.totals.since && <p className="paper -mt-1 mx-auto text-center text-[12px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
       <ProfileCard />
       {rec.all.length > 0 && (
         <Card title="Allzeit-Rekorde">

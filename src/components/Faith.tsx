@@ -245,7 +245,7 @@ export function VerseLine({ th }: { th: Theme[] }) {
   const t = w.t
   const r = `frei nach ${w.ref}`
   return (
-    <figure className="mx-auto max-w-md px-4 pt-3 pb-1 text-center">
+    <figure className="paper mx-auto max-w-md px-4 pt-3 pb-1 text-center">
       <div className="mx-auto mb-2 flex items-center gap-2 text-label/60" aria-hidden>
         <span className="h-px flex-1 bg-line" />
         <span className="text-[12px]">✝</span>
