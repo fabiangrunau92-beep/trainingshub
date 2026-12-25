@@ -392,7 +392,7 @@ function ValueRow({ v, open, onToggle }: { v: ActValue; open: boolean; onToggle:
   return (
     <li>
       <button type="button" aria-expanded={open} data-value={v.k} onClick={onToggle} className="flex min-h-11 w-full items-center gap-2 py-1.5 text-left active:bg-line/40">
-        <span className="min-w-0 flex-1 text-[13px] leading-snug text-label">{v.label}</span>
+        <span className="min-w-0 flex-1 break-words hyphens-auto text-[13px] leading-snug text-label">{v.label}</span>
         <span className="num max-w-[60%] break-words text-right text-[14px]">{v.show}</span>
         <ChevronDown size={15} className={`shrink-0 text-label ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
