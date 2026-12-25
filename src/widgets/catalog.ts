@@ -22,7 +22,7 @@ export interface WLeague {
 
 export interface WidgetData {
   date: string
-  acwr: { ratio: number; zone: 'low' | 'sweet' | 'high' | 'danger' } | null
+  acwr: { ratio: number; zone: 'low' | 'sweet' | 'high' | 'danger' | 'restart' } | null
   hour: number
   m: DayMetrics | null
   readiness: Readiness | null
@@ -86,13 +86,14 @@ export interface Kind {
   build: (d: WidgetData, size: WSize) => Spec
 }
 
-const ACWR_C = { low: '#8E9AB3', sweet: '#4CC38A', high: '#E3B05F', danger: '#E5484D' }
-const ACWR_T = { low: 'Unterfordert', sweet: 'Optimal', high: 'Erhöht', danger: 'Stark gestiegen' }
+const ACWR_C = { low: '#8E9AB3', sweet: '#4CC38A', high: '#E3B05F', danger: '#E5484D', restart: '#4E9FE0' }
+const ACWR_T = { low: 'Weniger als sonst', sweet: 'Wie gewohnt', high: 'Erhöht', danger: 'Stark gestiegen', restart: 'Wiedereinstieg' }
 const ACWR_TIP = {
   low: 'Last liegt unter deinem Gewohnten. Du kannst steigern.',
   sweet: 'Last passt zu deinem Training. So weitermachen.',
   high: 'Last steigt schnell. Heute eher locker bleiben.',
-  danger: 'Last ist viel zu schnell gestiegen. Heute Ruhe.',
+  danger: 'Last ist stark gestiegen. Heute höchstens die Hälfte.',
+  restart: 'Nach wenig Training wirkt jede Einheit groß. Langsam steigern.',
 }
 const REC_T = (p: number | null) => (p == null ? 'Keine Daten' : p >= 67 ? 'Grün' : p >= 34 ? 'Gelb' : 'Rot')
 const REC_TIP = (p: number | null) => (p == null ? 'Noch keine Erholungsdaten für heute.' : p >= 67 ? 'Gut erholt. Heute geht auch etwas Intensives.' : p >= 34 ? 'Mittel erholt. Lieber locker oder moderat trainieren.' : 'Wenig erholt. Heute Erholung vor Leistung.')

@@ -1,7 +1,7 @@
 /** Health Connect: Schlafzeiten (Bett/Aufstehen) lokal übernehmen – Intervals liefert keine Uhrzeiten */
 import type { SleepSession } from '../store/healthStore'
 import { isNative } from './native'
-import { groupSleeps } from '../utils/sleep24'
+import { groupSleeps, oneSource } from '../utils/sleep24'
 
 
 export async function healthAvailable(): Promise<boolean> {
@@ -28,13 +28,14 @@ export async function readSleeps(days = 30): Promise<SleepSession[]> {
   const { samples } = await Health.readSamples({ dataType: 'sleep', startDate: start.toISOString(), endDate: end.toISOString(), limit: 3000 })
   const segs = samples
     .filter((s) => s.sleepState !== 'awake' && s.sleepState !== 'inBed')
-    .map((s) => ({ start: new Date(s.startDate).getTime(), end: new Date(s.endDate).getTime() }))
-  return groupSleeps(segs)
+    .map((s) => ({ start: new Date(s.startDate).getTime(), end: new Date(s.endDate).getTime(), src: s.sourceId ?? s.sourceName, stages: s.stages?.map((x) => ({ stage: x.stage, min: x.durationMinutes })) }))
+  return groupSleeps(oneSource(segs))
 }
 
 /** Datencheck: wie viele Werte je Typ in den letzten 7 Tagen ankamen */
 export const PROBE_TYPES = [
   ['sleep', 'Schlaf'],
+  ['stages', 'Schlafphasen'],
   ['heartRate', 'Puls'],
   ['restingHeartRate', 'Ruhepuls'],
   ['heartRateVariability', 'HRV'],
@@ -51,12 +52,15 @@ export async function probeHealth(days = 7): Promise<Partial<Record<ProbeType, n
   const start = new Date(end.getTime() - days * 86400000)
   const out: Partial<Record<ProbeType, number>> = {}
   for (const [t] of PROBE_TYPES) {
+    if (t === 'stages') continue // steckt in den Schlafdaten
     try {
       // Puls kommt als Serien mit tausenden Einzelwerten → nur wenige Datensätze lesen (sonst Speicherüberlauf, App stürzt ab)
       const { samples } = await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: t === 'heartRate' ? 3 : 200 })
       out[t] = samples.length
+      if (t === 'sleep') out.stages = samples.filter((s) => s.hasStageData || s.stages?.length).length
     } catch {
       out[t] = -1
+      if (t === 'sleep') out.stages = -1
     }
   }
   return out
@@ -78,26 +82,40 @@ const dayOf = (iso: string) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** Messungen der Quelle mit den meisten Einträgen, gleiche Zeitpunkte nur einmal */
+export function mainSource<T extends { startDate: string; sourceId?: string; sourceName?: string }>(l: T[]): T[] {
+  const by = new Map<string, Map<string, T>>()
+  for (const s of l) {
+    const k = s.sourceId ?? s.sourceName ?? ''
+    if (!by.has(k)) by.set(k, new Map())
+    by.get(k)!.set(s.startDate, s)
+  }
+  return [...([...by.values()].sort((a, b) => b.size - a.size)[0]?.values() ?? [])]
+}
+
 export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
   const { Health } = await import('@capgo/capacitor-health')
   const end = new Date()
   const start = new Date(end.getTime() - days * 86400000)
   const out: Record<string, HcDay> = {}
-  const get = async (t: ProbeType) => {
+  type Read = Exclude<ProbeType, 'stages'>
+  const get = async (t: Read) => {
     try {
       return (await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: 2000 })).samples
     } catch {
       return []
     }
   }
-  const acc = (t: ProbeType, key: keyof HcDay, how: 'sum' | 'avg' | 'last' | 'min') => {
+  const acc = (t: Read, key: keyof HcDay, how: 'sum' | 'avg' | 'last' | 'min') => {
     return get(t).then((l) => {
-      const by = new Map<string, number[]>()
+      const by = new Map<string, typeof l>()
       for (const s of l) {
         const d = dayOf(t === 'oxygenSaturation' || t === 'respiratoryRate' || t === 'heartRateVariability' || t === 'restingHeartRate' ? s.endDate : s.startDate)
-        by.set(d, [...(by.get(d) ?? []), s.value])
+        by.set(d, [...(by.get(d) ?? []), s])
       }
-      for (const [d, v] of by) {
+      for (const [d, all] of by) {
+        // schreiben mehrere Apps denselben Wert, zählt je Tag nur die mit den meisten Messungen
+        const v = mainSource(all).map((s) => s.value)
         const r = how === 'sum' ? v.reduce((a, b) => a + b, 0) : how === 'avg' ? v.reduce((a, b) => a + b, 0) / v.length : how === 'min' ? Math.min(...v) : v.at(-1)!
         ;(out[d] ??= {})[key] = Math.round(r * 10) / 10
       }

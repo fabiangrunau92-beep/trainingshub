@@ -12,6 +12,7 @@ import { useUi } from '../../store/uiStore'
 import { colors, ui } from '../../theme/tokens'
 import { addDaysIso, type WellnessDay } from '../../utils/biometricsEngine'
 import { pearson } from '../../utils/drivers'
+import { mixed } from '../../utils/eras'
 import { CAF_HALF_H, CAF_SLEEP_MG, caffeineAt, changes, durability, lastCoffeeBefore, type AcwrZone } from '../../utils/science'
 import { Card } from '../Card'
 import { Sheet } from '../Sheet'
@@ -19,8 +20,8 @@ import { useAcwr, useCommute } from './smartHooks'
 
 const d2 = (v: number) => v.toFixed(2).replace('.', ',')
 const int = (v: number) => Math.round(v).toLocaleString('de-DE')
-export const ACWR_COLOR: Record<AcwrZone, string> = { low: colors.label, sweet: colors.recGreen, high: colors.recYellow, danger: colors.danger }
-export const ACWR_TEXT: Record<AcwrZone, string> = { low: 'unterfordert', sweet: 'optimal', high: 'erhöht', danger: 'stark gestiegen' }
+export const ACWR_COLOR: Record<AcwrZone, string> = { low: colors.label, sweet: colors.recGreen, high: colors.recYellow, danger: colors.danger, restart: colors.strain }
+export const ACWR_TEXT: Record<AcwrZone, string> = { low: 'weniger als sonst', sweet: 'wie gewohnt', high: 'erhöht', danger: 'stark gestiegen', restart: 'Wiedereinstieg' }
 
 /* ------------------------------ Belastungsampel (Warnsignal, keine Verletzungsprognose) ------------------------------ */
 export function Ampel({ zone, size = 12 }: { zone: AcwrZone | null; size?: number }) {
@@ -28,7 +29,7 @@ export function Ampel({ zone, size = 12 }: { zone: AcwrZone | null; size?: numbe
   const L = [
     [colors.danger, on(['danger'])],
     [colors.recYellow, on(['high'])],
-    [colors.recGreen, on(['sweet', 'low'])],
+    [colors.recGreen, on(['sweet', 'low', 'restart'])],
   ] as const
   return (
     <span className="inline-flex flex-col gap-[3px] rounded-[4px] bg-black/60 p-[3px]" aria-label={zone ? ACWR_TEXT[zone] : 'keine Daten'}>
@@ -412,12 +413,12 @@ export function ChangesCard() {
       return v.length >= 5 ? v.reduce((s, x) => s + x, 0) / v.length : null
     }
     return changes([
-      { key: 'hrv', label: 'HRV', now: av(a, (r) => r.hrv), prev: av(b, (r) => r.hrv), better: 'up' },
-      { key: 'rhr', label: 'Ruhepuls', now: av(a, (r) => r.rhr), prev: av(b, (r) => r.rhr), better: 'down', minPct: 2 },
-      { key: 'sleep', label: 'Schlaf', now: av(a, (r) => r.sleepH), prev: av(b, (r) => r.sleepH), better: 'up' },
+      { key: 'hrv', label: 'HRV', now: av(a, (r) => r.hrv), prev: av(b, (r) => r.hrv), better: 'up', other: mixed(rows, (r) => r.hrv) },
+      { key: 'rhr', label: 'Ruhepuls', now: av(a, (r) => r.rhr), prev: av(b, (r) => r.rhr), better: 'down', minPct: 2, other: mixed(rows, (r) => r.rhr) },
+      { key: 'sleep', label: 'Schlaf', now: av(a, (r) => r.sleepH), prev: av(b, (r) => r.sleepH), better: 'up', other: mixed(rows, (r) => r.sleepH) },
       { key: 'load', label: 'Trainingslast', now: av(a, (r) => r.load), prev: av(b, (r) => r.load), better: null, minPct: 10 },
       { key: 'ctl', label: 'Fitness (CTL)', now: a.at(-1)?.ctl ?? null, prev: b.at(-1)?.ctl ?? null, better: 'up' },
-      { key: 'steps', label: 'Schritte', now: av(a, (r) => r.steps), prev: av(b, (r) => r.steps), better: 'up', minPct: 8 },
+      { key: 'steps', label: 'Schritte', now: av(a, (r) => r.steps), prev: av(b, (r) => r.steps), better: 'up', minPct: 8, other: mixed(rows, (r) => r.steps) },
       { key: 'weight', label: 'Gewicht', now: av(a, (r) => r.weight), prev: av(b, (r) => r.weight), better: null, minPct: 1 },
     ]).slice(0, 5)
   }, [rows])
@@ -427,7 +428,7 @@ export function ChangesCard() {
       <ul className="space-y-2">
         {list.map((c) => {
           const col = c.good == null ? colors.strain : c.good ? colors.recGreen : colors.recYellow
-          const tip = TIP[c.key]?.[c.delta > 0 ? (c.key === 'rhr' ? 1 : 0) : c.key === 'rhr' ? 0 : 1]
+          const tip = c.other ? 'Vorher mit einer anderen Uhr gemessen, deshalb nur grob vergleichbar.' : TIP[c.key]?.[c.delta > 0 ? (c.key === 'rhr' ? 1 : 0) : c.key === 'rhr' ? 0 : 1]
           return (
             <li key={c.key} className="flex gap-2.5">
               <span className="num w-14 shrink-0 text-right text-sm font-bold" style={{ color: col }}>

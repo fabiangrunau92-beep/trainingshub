@@ -2,7 +2,7 @@ import { colors } from '../../theme/tokens'
 /**
  * Werte direkt vom Handy (Health Connect), die Intervals nicht liefert oder später liefert:
  * Sauerstoff, Atemfrequenz, niedrigster Puls, Schritte, dazu HRV/Ruhepuls als Gegenprobe.
- * Atemfrequenz steigt vor Infekten oft um ≥ 1 Atemzug/min (Miller et al. 2020, PNAS 117:24346).
+ * Atemfrequenz steigt vor Infekten oft um ≥ 1 Atemzug/min (Miller et al. 2020, PLoS ONE 15(12):e0243693; kleine Studie eines Herstellers, nur ein Hinweis).
  */
 import { useMemo } from 'react'
 import { isoDay } from '../../api/intervals'

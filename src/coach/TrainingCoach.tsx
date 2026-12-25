@@ -32,7 +32,7 @@ export function TrainingCoach() {
   const prev = rows.slice(0, -7)
   const avgWeek = prev.length >= 14 ? (prev.reduce((s, r) => s + r.load, 0) / prev.length) * 7 : null
   const wRel = avgWeek ? Math.round(((week - avgWeek) / avgWeek) * 100) : null
-  const s1 = a ? `Belastungsampel ${ACWR_TEXT[a.zone]}.` : 'Noch zu wenig Training für die Ampel.'
+  const s1 = a ? `Belastungsampel: ${ACWR_TEXT[a.zone]}.` : 'Noch zu wenig Training für die Ampel.'
   const s2 = wRel == null ? '' : Math.abs(wRel) < 10 ? ' Diese Woche trainierst du so viel wie sonst.' : wRel > 0 ? ` Diese Woche ${wRel} % mehr Last als üblich.` : ` Diese Woche ${-wRel} % weniger Last als üblich.`
   const s3 = stop ? ` ${stop}` : tsb == null ? '' : tsb < -25 ? ' Deine Ermüdung ist hoch, Erholung hat Vorrang.' : tsb > 5 ? ' Du bist frisch und belastbar.' : ' Deine Form liegt im Aufbaubereich.'
   const mood = a?.zone === 'danger' ? 'tired' : tsb != null && tsb > 5 ? 'cheer' : 'happy'

@@ -10,8 +10,8 @@ import { colors } from '../theme/tokens'
 import { Card } from './Card'
 
 const d2 = (v: number) => v.toFixed(2).replace('.', ',')
-const ACWR_COL = { low: colors.label, sweet: colors.recGreen, high: colors.recYellow, danger: colors.recRed }
-const ACWR_TXT = { low: 'unterfordert', sweet: 'im grünen Bereich', high: 'erhöht', danger: 'stark gestiegen' }
+const ACWR_COL = { low: colors.label, sweet: colors.recGreen, high: colors.recYellow, danger: colors.recRed, restart: colors.strain }
+const ACWR_TXT = { low: 'weniger als sonst', sweet: 'wie gewohnt', high: 'erhöht', danger: 'stark gestiegen', restart: 'Wiedereinstieg' }
 
 /** ACWR, Monotonie, Intensitätsverteilung für den gewählten Zeitraum */
 export function LoadScience({ len }: { len: number }) {

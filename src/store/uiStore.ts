@@ -2,7 +2,7 @@ import type { MetricId } from '../lib/metricDefs'
 import { addDays, isToday, startOfDay } from 'date-fns'
 import { create } from 'zustand'
 
-export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' | 'sleepDur' | 'energy' | 'weight' | 'fitAge' | 'points' | 'spo2' | 'readiness'
+export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' | 'sleepDur' | 'energy' | 'weight' | 'fitAge' | 'points' | 'spo2' | 'readiness' | 'vo2'
 
 export type Period = 'day' | 'week' | 'month'
 

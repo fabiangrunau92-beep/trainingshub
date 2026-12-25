@@ -64,6 +64,8 @@ export interface Activity {
   /** Herkunft in Intervals, z. B. GARMIN_CONNECT, UPLOAD, ZWIFT */
   source?: string | null
   durationSec: number | null
+  /** Dauer mit Pausen (Uhrzeit Ende − Start) */
+  elapsedSec?: number | null
   distanceM: number | null
   load: number | null // icu_training_load
   hrZoneSecs: number[] | null // Sekunden je HF-Zone (Z1..Zn)

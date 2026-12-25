@@ -19,6 +19,8 @@ import { SubTabs } from './SubTabs'
 import { FindingList, Fold, Rows } from './Findings'
 import { metricMore, metricPatterns } from '../utils/details'
 import { metricPoints, reasonsFor } from '../utils/metricInsights'
+import { alignEras, isDevice, mixed } from '../utils/eras'
+import { firstValue } from '../coach/useCoach'
 import { tick } from '../lib/haptics'
 import { TrendChart } from './TrendChart'
 
@@ -59,14 +61,15 @@ function StatTile({ id, len }: { id: MetricId; len: number }) {
   const def = METRICS[id]
   const st = periodStat(def, rows, len)
   const delta = st.value != null && st.prev != null ? st.value - st.prev : null
-  const good = delta == null || def.better == null || Math.abs(delta) < 1e-9 ? null : (delta > 0) === (def.better === 'up')
+  const other = isDevice(id) && mixed(rows, def.get)
+  const good = delta == null || other || def.better == null || Math.abs(delta) < 1e-9 ? null : (delta > 0) === (def.better === 'up')
   return (
     <button type="button" onClick={() => open(id)} className="card p-3 text-left active:scale-[0.98] transition-transform">
       <span className="label block truncate">{def.label}{def.agg === 'sum' ? ' Σ' : ' Ø'}</span>
       <span className="num text-xl">{st.value != null ? def.fmt(st.value) : '–'}</span>
       {def.unit && <span className="ml-1 text-xs text-label">{def.unit}</span>}
       <span className="block text-xs" style={{ color: good == null ? colors.label : good ? colors.recGreen : colors.recRed }}>
-        {delta == null ? '–' : `${delta >= 0 ? '+' : '−'}${def.fmt(Math.abs(delta))} gegenüber vorher`}
+        {delta == null ? '–' : `${delta >= 0 ? '+' : '−'}${def.fmt(Math.abs(delta))} ${other ? 'zur alten Uhr' : 'gegenüber vorher'}`}
       </span>
       <Bars values={rows.slice(-len).map(def.get)} color={def.color} rel={def.agg === 'avg' && def.id !== 'strain'} />
     </button>
@@ -156,8 +159,10 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
     { t: '30 Tage im Vergleich zum Monat davor', len: 30 },
     { t: '90 Tage im Vergleich zu davor', len: 90 },
   ].filter((x) => rows.length >= x.len * 2)
-  const pct = percentileOfLast(rows, def.get)
-  const res = items.map((x) => ({ ...x, ...periodCompare(rows, def.get, x.len) })).filter((x) => x.now != null && x.prev != null)
+  const dev = isDevice(id)
+  const era = rows.at(-1)?.era
+  const pct = percentileOfLast(dev ? rows.filter((r) => r.era === era) : rows, def.get)
+  const res = items.map((x) => ({ ...x, ...periodCompare(rows, def.get, x.len), other: dev && mixed(rows.slice(-2 * x.len), def.get) })).filter((x) => x.now != null && x.prev != null)
   if (!res.length && pct == null) return null
   const good = (d: number) => (def.better === 'down' ? d < 0 : d > 0)
   return (
@@ -166,10 +171,13 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
         {res.map((x) => {
           const d = x.now! - x.prev!
           const rel = x.prev ? d / Math.abs(x.prev) : 0
-          const c = Math.abs(rel) < 0.01 || def.better == null ? colors.label : good(d) ? colors.recGreen : PINK
+          const c = x.other || Math.abs(rel) < 0.01 || def.better == null ? colors.label : good(d) ? colors.recGreen : PINK
           return (
             <li key={x.t} className="grid grid-cols-[1fr_auto_56px] items-center gap-2 text-xs">
-              <span className="text-label">{x.t}</span>
+              <span className="text-label">
+                {x.t}
+                {x.other && ' (mit alter Uhr)'}
+              </span>
               <span className="num whitespace-nowrap">
                 {def.fmt(x.prev!)} → {def.fmt(x.now!)}
               </span>
@@ -196,7 +204,8 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
   )
 }
 
-const SKIP: Partial<Record<MetricId, string[]>> = { load: ['load', 'load2', 'tsb'], strain: ['load', 'load2', 'tsb'], ctl: ['load', 'load2', 'tsb'], tsb: ['tsb', 'load', 'load2'], atl: ['load', 'load2', 'tsb'], rampRate: ['load', 'load2', 'tsb'], eftp: ['load', 'load2'], sleepH: ['sleep'], steps: ['steps'] }
+/** Faktoren, die im Zielwert schon stecken (Schlaf in der Erholung, Last in der Fitness): sonst Zirkelschluss */
+const SKIP: Partial<Record<MetricId, string[]>> = { recovery: ['sleep'], load: ['load', 'load2', 'tsb'], strain: ['load', 'load2', 'tsb'], ctl: ['load', 'load2', 'tsb'], tsb: ['tsb', 'load', 'load2'], atl: ['load', 'load2', 'tsb'], rampRate: ['load', 'load2', 'tsb'], eftp: ['load', 'load2'], sleepH: ['sleep'], steps: ['steps'] }
 
 /** Werte, die sich über Wochen aufbauen: Vortag und Wochentag sagen darüber nichts aus */
 const SLOW: MetricId[] = ['ctl', 'atl', 'tsb', 'eftp', 'rampRate']
@@ -204,7 +213,7 @@ const SLOW: MetricId[] = ['ctl', 'atl', 'tsb', 'eftp', 'rampRate']
 /** Einflussfaktoren: wie stark hängt die Metrik an Training, Schlaf, Form, Schritten */
 function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
   const def = METRICS[id]
-  const list = useMemo(() => drivers(rows, def.get, SKIP[id]), [rows, def, id])
+  const list = useMemo(() => drivers(alignEras(rows, isDevice(id) ? ['sleepH', 'steps', id as keyof DailyRow] : ['sleepH', 'steps']), def.get, SKIP[id]), [rows, def, id])
   const shown = list.filter((d) => Math.abs(d.r) >= 0.1).slice(0, 4)
   if (!shown.length) return null
   const max = Math.max(...shown.map((d) => Math.abs(d.diff)), 1e-9)
@@ -265,7 +274,9 @@ function CoachTop({ id }: { id: MetricId }) {
   const v = year.length ? def.get(year[year.length - 1]) : null
   const j = useJudge(id, v, late ?? undefined)
   const x = useMemo(() => {
-    const vals = year.map((r) => ({ d: r.date, v: def.get(r) }))
+    // Körperwerte nur mit derselben Uhr vergleichen
+    const era = year.at(-1)?.era
+    const vals = (isDevice(id) ? year.filter((r) => r.era === era) : year).map((r) => ({ d: r.date, v: def.get(r) }))
     const avgOf = (n: number) => {
       const l = vals.slice(-n).map((r) => r.v).filter((q): q is number => q != null)
       return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null
@@ -283,15 +294,15 @@ function CoachTop({ id }: { id: MetricId }) {
       }
     const yl = vals.map((r) => r.v).filter((q): q is number => q != null)
     const rank = v != null && def.better && yl.length >= 30 ? 1 + yl.filter((q) => (up ? q > v : q < v)).length : null
-    return { a7: avgOf(7), a30: avgOf(30), a90: avgOf(90), best, streak, rank, n: yl.length }
-  }, [year, def, v])
+    return { a7: avgOf(7), a30: avgOf(30), a90: avgOf(90), best, streak, rank, n: yl.length, one: vals.length < year.length }
+  }, [year, def, v, id])
   const tone = j ? LEVEL_TONE[j.level] : 'info'
   const c = TONE_C[tone]
   const facts = [
     x.best && `Bester Wert der letzten 30 Tage: ${f(x.best.v)} am ${short(x.best.d)}`,
     x.streak >= 2 && `Seit ${x.streak} Tagen ${def.better === 'down' ? 'unter' : 'über'} deinem Schnitt, eine gute Serie.`,
-    x.rank != null && x.rank <= 10 && `Einer deiner ${x.rank === 1 ? 'besten' : `${x.rank} besten`} Tage im letzten Jahr.`,
-    x.rank != null && x.rank > 10 && `Platz ${x.rank} von ${x.n} Tagen im letzten Jahr.`,
+    x.rank != null && x.rank <= 10 && `Einer deiner ${x.rank === 1 ? 'besten' : `${x.rank} besten`} Tage ${x.one ? 'mit dieser Uhr' : 'im letzten Jahr'}.`,
+    x.rank != null && x.rank > 10 && `Platz ${x.rank} von ${x.n} Tagen ${x.one ? 'mit dieser Uhr' : 'im letzten Jahr'}.`,
   ].filter((q): q is string => !!q)
   return (
     <div className="space-y-3">
@@ -459,9 +470,15 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
     openAnalysis(null)
     openWorkout(acts[0].id)
   }
-  // beginnen die Werte erst innerhalb des Zeitraums, bringen längere Zeiträume nichts Neues
-  const firstIdx = rows.findIndex((r) => def.get(r) != null)
-  const ranges = [{ v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }].filter((o) => firstIdx <= 0 || range < 0 || (o.v > 0 && o.v <= range))
+  // längere Zeiträume nur anbieten, wenn sie ältere Werte zeigen (auch die früherer Uhren)
+  const { year } = useYearTo(id)
+  const oldest = (data && firstValue(data, id)) || year.find((r) => def.get(r) != null)?.date
+  const depth = oldest ? Math.ceil((date.getTime() - Date.parse(oldest)) / 86400000) + 1 : 0
+  const ranges = [{ v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }].filter((o, i) => i === 0 || o.v === pick || depth > [0, 30, 90, 365][i])
+  // frühere Uhr grau, Normalbereich nur aus der jetzigen
+  const era = rows.at(-1)?.era
+  const older = isDevice(id) && rows.some((r) => r.era !== era && def.get(r) != null)
+  const now = older ? analyse(def, rows.filter((r) => r.era === era)) : a
   const f = (v: number) => `${def.fmt(v)}${def.unit ? ' ' + def.unit : ''}`
   const wd = a?.weekday.map((v, i) => ({ d: WD[i], v })) ?? []
   return (
@@ -472,7 +489,8 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
         <span className="rounded border border-line px-2 py-0.5 text-xs text-label">{def.src}</span>
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={ranges} />
       </div>
-      <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r), band: a ? ([a.mean - a.sd, a.mean + a.sd] as [number, number]) : null }))} color={def.color} unit={def.unit} height={170} onPick={pickDay} />
+      <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r), old: older && r.era !== era, band: now && !(older && r.era !== era) ? ([now.mean - now.sd, now.mean + now.sd] as [number, number]) : null }))} color={def.color} unit={def.unit} height={170} onPick={pickDay} />
+      {older && <p className="-mt-1 text-[12px] text-label">Grau: mit einer früheren Uhr gemessen. Jede Uhr misst etwas anders.</p>}
       <p className="-mt-1 text-[12px] text-label">Tippe auf einen Tag in der Kurve, um das Training dieses Tages zu öffnen.</p>
           {a && <RangeBar a={a} f={f} color={def.color} />}
           {a && <Compare id={id} rows={rows} />}

@@ -11,7 +11,7 @@ const sd = (v: number[]) => {
   return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1))
 }
 
-export type AcwrZone = 'low' | 'sweet' | 'high' | 'danger'
+export type { AcwrZone } from './science'
 
 /** Belastungsquote: EINE Rechnung in der ganzen App (exponentiell, utils/science ewmaAcwr) */
 export { ewmaAcwr as acwr } from './science'

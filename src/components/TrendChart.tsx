@@ -8,6 +8,8 @@ export interface TrendPoint {
   label: string
   value: number | null
   band?: [number, number] | null
+  /** mit einer früheren Uhr gemessen: grau */
+  old?: boolean
 }
 
 const r1 = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',')
@@ -51,7 +53,8 @@ export function TrendChart({ data, color, unit, height = 160, onPick }: { data: 
     if (!vals.length) return null
     const rows = src.map((x, i) => {
       const win = data.slice(Math.max(0, i - 6), i + 1).map((y) => y.value).filter((v): v is number => v != null)
-      return { ...x, ma: win.length >= 3 ? win.reduce((a, b) => a + b, 0) / win.length : null }
+      const o = !!x.old
+      return { ...x, now: o ? null : x.value, was: o ? x.value : null, lineNow: o ? null : x.line, lineWas: o ? x.line : null, ma: win.length >= 3 ? win.reduce((a, b) => a + b, 0) / win.length : null }
     })
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length
     const iMax = src.findIndex((x) => x.value === Math.max(...vals))
@@ -71,14 +74,16 @@ export function TrendChart({ data, color, unit, height = 160, onPick }: { data: 
           <Tooltip
             {...TIP}
             formatter={(v, n) =>
-              v == null ? ['kein Wert', 'Messung'] : n === 'band' && Array.isArray(v) ? [`${Math.round(Number(v[0]))}–${Math.round(Number(v[1]))} ${unit}`, 'Normal'] : [`${r1(Number(v))} ${unit}`, n === 'ma' ? '7-Tage-Schnitt' : 'Wert']
+              v == null ? ['kein Wert', 'Messung'] : n === 'band' && Array.isArray(v) ? [`${Math.round(Number(v[0]))}–${Math.round(Number(v[1]))} ${unit}`, 'Normal'] : [`${r1(Number(v))} ${unit}`, n === 'ma' ? '7-Tage-Schnitt' : n === 'was' ? 'Wert, frühere Uhr' : 'Wert']
             }
           />
           <Area dataKey="band" stroke="none" fill={color} fillOpacity={0.12} connectNulls isAnimationActive={false} />
           {wide && <ReferenceLine y={d.mean} stroke={colors.label} strokeDasharray="4 4" label={{ value: `Ø ${r1(d.mean)}`, position: 'right', fill: colors.label, fontSize: 11 }} />}
           {wide && <Line dataKey="ma" stroke={color} strokeOpacity={0.45} strokeWidth={3} dot={false} connectNulls isAnimationActive={false} />}
-          <Line dataKey="line" stroke={color} strokeWidth={2} dot={false} tooltipType="none" isAnimationActive={false} />
-          <Line dataKey="value" stroke="none" dot={{ r: wide ? 2.5 : 2, fill: color, stroke: color }} activeDot={{ r: 4 }} isAnimationActive={false} />
+          <Line dataKey="lineWas" stroke={colors.label} strokeWidth={2} dot={false} tooltipType="none" isAnimationActive={false} />
+          <Line dataKey="was" stroke="none" dot={{ r: wide ? 2.5 : 2, fill: colors.label, stroke: colors.label }} activeDot={{ r: 4 }} isAnimationActive={false} />
+          <Line dataKey="lineNow" stroke={color} strokeWidth={2} dot={false} tooltipType="none" isAnimationActive={false} />
+          <Line dataKey="now" stroke="none" dot={{ r: wide ? 2.5 : 2, fill: color, stroke: color }} activeDot={{ r: 4 }} isAnimationActive={false} />
           {wide && d.max.value != null && <ReferenceDot x={d.max.label} y={d.max.value} r={4} fill={color} stroke={colors.card} label={{ value: `Hoch ${r1(d.max.value)}`, position: d.pMax, fill: colors.text, fontSize: 11 }} />}
           {wide && d.min.value != null && d.min !== d.max && <ReferenceDot x={d.min.label} y={d.min.value} r={4} fill={color} stroke={colors.card} label={{ value: `Tief ${r1(d.min.value)}`, position: d.pMin, fill: colors.text, fontSize: 11 }} />}
         </ComposedChart>

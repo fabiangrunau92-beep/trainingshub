@@ -14,6 +14,32 @@ export interface SleepSession {
   /** weitere Schlafblöcke am selben Tag (Nickerchen, Tagschlaf) in Minuten */
   napMin?: number
   napCount?: number
+  /** Schlafphasen in Minuten, nur wenn die Uhr sie liefert */
+  deep?: number
+  rem?: number
+  light?: number
+  awake?: number
+}
+
+/** so lange bleiben Werte aus Health Connect gespeichert */
+const KEEP_DAYS = 1100
+const oldest = () => new Date(Date.now() - KEEP_DAYS * 86400000).toISOString().slice(0, 10)
+
+/**
+ * Neue Werte in den Bestand einfügen, je Datum genau einer. Der erste Tag eines Abrufs ist angeschnitten:
+ * Gibt es ihn schon, bleibt der alte Wert.
+ */
+export function mergeSleeps(old: SleepSession[], neu: SleepSession[]): SleepSession[] {
+  const by = new Map(old.map((s) => [s.date, s]))
+  const first = neu.reduce((m, s) => (s.date < m ? s.date : m), '9999')
+  for (const s of neu) if (s.date !== first || !by.has(s.date)) by.set(s.date, s)
+  return [...by.values()].filter((s) => s.date >= oldest()).sort((a, b) => a.date.localeCompare(b.date))
+}
+export function mergeDaily(old: Record<string, HcDay>, neu: Record<string, HcDay>): Record<string, HcDay> {
+  const first = Object.keys(neu).sort()[0]
+  const out = { ...old }
+  for (const [d, v] of Object.entries(neu)) out[d] = d === first ? { ...v, ...old[d] } : { ...old[d], ...v }
+  return Object.fromEntries(Object.entries(out).filter(([d]) => d >= oldest()).sort(([a], [b]) => a.localeCompare(b)))
 }
 
 interface HealthState {
@@ -39,13 +65,17 @@ export const useHealth = create<HealthState>()(
       setEnabled: (enabled) => set({ enabled }),
       sleeps: [],
       lastSleep: null,
-      setSleeps: (sleeps) => set({ sleeps, lastSleep: sleeps.at(-1) ?? null }),
+      setSleeps: (l) =>
+        set((s) => {
+          const sleeps = mergeSleeps(s.sleeps, l)
+          return { sleeps, lastSleep: sleeps.at(-1) ?? null }
+        }),
       lastSync: 0,
       setSync: (lastSync) => set({ lastSync }),
       probe: {},
       setProbe: (probe) => set({ probe }),
       daily: {},
-      setDaily: (daily) => set({ daily }),
+      setDaily: (d) => set((s) => ({ daily: mergeDaily(s.daily, d) })),
     }),
     { name: 'fh-health', version: 1 },
   ),

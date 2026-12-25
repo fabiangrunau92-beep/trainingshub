@@ -81,12 +81,12 @@ export function sportLimit(all: Activity[], day: string, sport: LimitSport, form
   const weekMax = Math.max(usual * 1.3, cap * 3)
   const week = last6 + done
 
-  if (form.reduced || form.zone === 'high') {
-    cap *= 0.7
-    why = form.zone === 'high' ? 'Deine Last ist zuletzt schnell gestiegen, deshalb heute 30 % weniger.' : 'Du bist nur mäßig erholt, deshalb heute 30 % weniger.'
-  }
   // Abschläge nicht multiplizieren: der stärkere gilt
-  const cut = form.reduced || form.zone === 'high' ? 0.7 : 1
+  const cut = form.zone === 'danger' ? 0.5 : form.reduced || form.zone === 'high' ? 0.7 : 1
+  if (cut < 1) {
+    cap *= cut
+    why = form.zone === 'danger' ? 'Deine Last ist zuletzt stark gestiegen, deshalb heute nur die Hälfte.' : form.zone === 'high' ? 'Deine Last ist zuletzt schnell gestiegen, deshalb heute 30 % weniger.' : 'Du bist nur mäßig erholt, deshalb heute 30 % weniger.'
+  }
   if (form.duty && form.duty.factor < cut) {
     cap *= form.duty.factor / cut
     why = form.duty.why

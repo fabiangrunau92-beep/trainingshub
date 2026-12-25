@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
-import { useBody, useDayMetrics, useIntervals, useSeries } from '../api/queries'
+import { useBody, useDaily, useDayMetrics, useIntervals, useVo2Series } from '../api/queries'
 import { LEVEL_TONE } from '../coach/judge'
 import { TONE_COLOR } from '../coach/RowTile'
 import { useJudge } from '../coach/useCoach'
@@ -11,7 +11,7 @@ import { LimitsWithAmpel } from '../components/extras/LimitCard'
 import { useAcwr } from '../components/extras/smartHooks'
 import { BatteryScene } from '../components/Illustrations'
 import { SayLine } from '../components/lumo/SayLine'
-import { Sparkline } from '../components/Sparkline'
+import { DayChart } from '../components/DayChart'
 import { de1, hm, typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { wisdomFor } from '../lib/lumoWisdom'
@@ -73,46 +73,57 @@ export function NowCard() {
   )
 }
 
-function ValueRow({ id, name, value, unit, chip, tone, right, onClick }: { id?: string; name: string; value: string; unit: string; chip?: string; tone?: string; right: ReactNode; onClick: () => void }) {
+function ValueRow({ id, info, name, value, unit, chip, tone = colors.label, right, chart, onClick }: { id?: string; info?: string; name: string; value: string; unit: string; chip?: string; tone?: string; right?: ReactNode; chart?: ReactNode; onClick: () => void }) {
   return (
-    <button type="button" data-analysis={id} onClick={() => (tick(), onClick())} className="grid min-h-14 w-full grid-cols-[5rem_1fr_minmax(0,6.5rem)_16px] items-center gap-2 py-2 text-left active:bg-line/40">
-      <span className="min-w-0">
-        <span className="block text-xs text-label">{name}</span>
-        <span className="whitespace-nowrap">
-          <span className="num text-xl leading-tight">{value}</span> <span className="text-xs text-label">{unit}</span>
-        </span>
-      </span>
-      <span className="min-w-0">
-        {chip && (
-          <span className="inline-block rounded-sm px-1.5 py-0.5 text-[12px] leading-tight font-bold" style={{ background: `color-mix(in srgb, ${tone} 22%, transparent)`, color: tone }}>
-            {chip}
+    <button type="button" data-analysis={id} data-info={info} onClick={() => (tick(), onClick())} className="block w-full py-2.5 text-left active:bg-line/40">
+      <span className="flex min-h-9 items-center gap-2">
+        <span className="shrink-0">
+          <span className="block text-xs text-label">{name}</span>
+          <span className="whitespace-nowrap">
+            <span className="num text-xl leading-tight">{value}</span> <span className="text-xs text-label">{unit}</span>
           </span>
-        )}
+        </span>
+        <span className="min-w-0 flex-1 text-right">
+          {chip && (
+            <span className="inline-block rounded-sm px-1.5 py-0.5 text-[12px] leading-tight font-bold" style={{ background: `color-mix(in srgb, ${tone} 22%, transparent)`, color: tone }}>
+              {chip}
+            </span>
+          )}
+        </span>
+        {right}
+        <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
       </span>
-      <span className="flex justify-end">{right}</span>
-      <ChevronRight size={16} className="text-label" aria-hidden />
+      {chart && <span className="mt-2 block">{chart}</span>}
     </button>
   )
 }
 
-/** HRV, Ruhepuls und Energie in einer Karte */
+const band = (b: { mean: number; sd: number } | null | undefined): [number, number] | null => (b ? [b.mean - b.sd, b.mean + b.sd] : null)
+
+/** HRV, Ruhepuls, VO2max und Energie in einer Karte */
 export function ValuesCard() {
   const date = useUi((s) => s.date)
   const openAnalysis = useUi((s) => s.openAnalysis)
   const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
-  const s = useSeries(date, 14)
-  const e = useBody(date)?.energy ?? null
+  const s = useDaily(date, 30)
+  const vs = useVo2Series(date, 90)
+  const b = useBody(date)
+  const e = b?.energy ?? null
+  const era = s.at(-1)?.era
+  const pts = (k: 'hrv' | 'rhr') => s.map((d) => ({ date: d.date, v: d[k], old: d.era !== era }))
   const jh = useJudge('hrv', m?.hrv)
   const jr = useJudge('rhr', m?.restingHR)
   const n = (v: number | null | undefined) => (v == null ? '–' : String(Math.round(v)))
   return (
     <Card title="Werte" className="pb-2">
       <div className="-mt-2 divide-y divide-line">
-        <ValueRow id="hrv" name="HRV" value={n(m?.hrv)} unit="ms" chip={jh?.chip} tone={jh ? TONE_COLOR[LEVEL_TONE[jh.level]] : undefined} right={<Sparkline values={s.map((d) => d.hrv)} color={colors.recGreen} height={34} />} onClick={() => openAnalysis('hrv')} />
-        <ValueRow id="rhr" name="Ruhepuls" value={n(m?.restingHR)} unit="bpm" chip={jr?.chip} tone={jr ? TONE_COLOR[LEVEL_TONE[jr.level]] : undefined} right={<Sparkline values={s.map((d) => d.restingHR)} color={colors.recRed} height={34} />} onClick={() => openAnalysis('rhr')} />
-        <ValueRow name="Energie" value={n(e)} unit="%" chip={e == null ? undefined : e >= 60 ? 'Gut' : e >= 30 ? 'Mittel' : 'Niedrig'} tone={e == null ? undefined : e >= 60 ? colors.recGreen : e >= 30 ? colors.recYellow : colors.recRed} right={<BatteryScene level={e} size={44} />} onClick={() => openInfo('energy')} />
+        <ValueRow id="hrv" name="HRV" value={n(m?.hrv)} unit="ms" chip={jh?.chip} tone={jh ? TONE_COLOR[LEVEL_TONE[jh.level]] : undefined} chart={<DayChart points={pts('hrv')} color={colors.recGreen} band={band(m?.hrvBase)} minSpan={16} />} onClick={() => openAnalysis('hrv')} />
+        <ValueRow id="rhr" name="Ruhepuls" value={n(m?.restingHR)} unit="bpm" chip={jr?.chip} tone={jr ? TONE_COLOR[LEVEL_TONE[jr.level]] : undefined} chart={<DayChart points={pts('rhr')} color={colors.recRed} band={band(m?.rhrBase)} minSpan={8} />} onClick={() => openAnalysis('rhr')} />
+        {b?.vo2.best != null && <ValueRow info="vo2" name="VO₂max" value={n(b.vo2.best)} unit="ml/kg/min" chip={b.vo2.list.some((x) => x.key === 'watch') ? 'von der Uhr' : 'geschätzt'} chart={<DayChart points={vs} color={colors.strain2} minSpan={6} />} onClick={() => openInfo('vo2')} />}
+        <ValueRow info="energy" name="Energie" value={n(e)} unit="%" chip={e == null ? undefined : e >= 60 ? 'Gut' : e >= 30 ? 'Mittel' : 'Niedrig'} tone={e == null ? undefined : e >= 60 ? colors.recGreen : e >= 30 ? colors.recYellow : colors.recRed} right={<BatteryScene level={e} size={44} />} onClick={() => openInfo('energy')} />
       </div>
+      <p className="mt-1 border-t border-line pt-2 text-[12px] text-label">HRV und Ruhepuls: jeder Punkt ist ein Tag, die helle Fläche dein Normalbereich.</p>
     </Card>
   )
 }

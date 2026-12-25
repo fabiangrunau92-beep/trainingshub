@@ -1,13 +1,15 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useEffect, type ReactNode } from 'react'
-import { useBody, useDayMetrics, useHealthspan, useReadiness } from '../api/queries'
+import { isoDay } from '../api/intervals'
+import { useBody, useDayMetrics, useHealthspan, useIntervals, useReadiness } from '../api/queries'
+import { normVo2 } from '../utils/fitness'
 import { LEVEL_LABEL, type Readiness } from '../utils/readiness'
 import { QUALITY_LABEL, SOURCE_LABEL, type QualityInfo, type Source } from '../utils/quality'
 import { de1, hm, hoursDe } from '../lib/format'
 import { useUi, type InfoKey, type TabId } from '../store/uiStore'
 import type { MetricId } from '../lib/metricDefs'
 import { colors, recoveryColor } from '../theme/tokens'
-import type { DayMetrics } from '../utils/biometricsEngine'
+import { addDaysIso, type DayMetrics } from '../utils/biometricsEngine'
 import type { BodyMetrics } from '../api/queries'
 import { AgeBadge, BatteryScene, FlameScene, HeartScene, MoonScene, SummitScene } from './Illustrations'
 import { Sheet } from './Sheet'
@@ -30,7 +32,7 @@ const zTxt = (z: number | null) => (z == null ? '–' : `${z >= 0 ? '+' : '−'}
 
 const ANALYSIS: Partial<Record<InfoKey, MetricId>> = { recovery: 'recovery', sleep: 'sleepPct', strain: 'strain', hrv: 'hrv', rhr: 'rhr', sleepDur: 'sleepH', weight: 'weight', points: 'ctl', readiness: 'recovery', resp: 'respiration', spo2: 'spO2' }
 
-function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readiness | null, hs: ReturnType<typeof useHealthspan> = null): Info {
+function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readiness | null, hs: ReturnType<typeof useHealthspan> = null, dupes = 0): Info {
   const rc = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
   switch (k) {
     case 'recovery':
@@ -239,6 +241,27 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         ],
         tab: 'recovery',
       }
+    case 'vo2': {
+      const v = b?.vo2
+      const watch = v?.list.some((e) => e.key === 'watch')
+      const norm = b?.age ? normVo2(b.age, b.sex) : null
+      return {
+        source: watch ? 'I' : 'S',
+        title: 'VO₂max',
+        art: <HeartScene color={colors.strain2} />,
+        value: f0(v?.best),
+        unit: 'ml/kg/min',
+        color: colors.strain2,
+        facts: [...(v?.list ?? []).map((e): [string, string] => [e.name, de1(e.value)]), ...(norm ? [['Schnitt in deinem Alter', `${f0(norm.mean)} ± ${f0(norm.sd)}`] as [string, string]] : [])],
+        text: [
+          'Die VO₂max sagt, wie viel Sauerstoff dein Körper bei voller Belastung aufnehmen kann. Je höher, desto besser die Ausdauer.',
+          watch ? 'Der Wert kommt von deiner Uhr.' : `Deine Uhr liefert keinen Wert an Intervals, deshalb rechnet die App selbst${(v?.list.length ?? 0) > 1 ? ' und nimmt die Mitte aus beiden Wegen' : ''}${(v?.list.length ?? 0) > 1 ? ` (${v!.list.map((e) => Math.round(e.value)).join(' und ')})` : ''}. Das ist eine grobe Einordnung, genau misst nur ein Labor. Aussagekräftiger als die Zahl ist ihr Verlauf.`,
+          ...(watch ? [] : (v?.list ?? []).map((e) => `${e.name}: ${e.formula}.`)),
+          'Die Kurve zeigt nur Tage, die auf demselben Weg berechnet sind. Der Schnitt in deinem Alter stammt aus der norwegischen HUNT-Studie.',
+        ],
+        tab: 'age',
+      }
+    }
     case 'points':
       return {
         source: 'I',
@@ -254,6 +277,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
               ['In 7 Tagen ohne Training', String(b.points.restIn7)],
               ['Hoch (42 Tage)', String(b.points.peak)],
               ['Ermüdung (ATL)', f0(b.atl)],
+              ...(dupes ? ([['Doppelte Aufnahmen abgezogen', String(dupes)]] as [string, string][]) : []),
               ['Form (CTL − ATL)', b.ctl != null && b.atl != null ? String(Math.round(b.ctl) - Math.round(b.atl)) : '–'],
               ['Ramp Rate', b.rampRate != null ? `${de1(b.rampRate)} / Woche` : '–'],
               ['eFTP (Rad)', b.eftp != null ? `${Math.round(b.eftp)} W` : '–'],
@@ -275,13 +299,15 @@ export function InfoSheet() {
   const m = useDayMetrics(date)
   const b = useBody(date)
   const hs = useHealthspan(date)
+  const day = isoDay(date)
+  const dupes = useIntervals().data?.removed?.filter((x) => x.load > 0 && x.date <= day && x.date > addDaysIso(day, -180)).length ?? 0
   const r = useReadiness(date)
   const direct = useUi((s) => s.infoDirect)
   // Antippen = zuerst Datentrainer-Analyse; die Erklärung gibt es dort per Knopf
   useEffect(() => {
     if (info && ANALYSIS[info] && !direct) openAnalysis(ANALYSIS[info]!)
   }, [info, direct, openAnalysis])
-  const i = info && !(ANALYSIS[info] && !direct) ? build(info, m, b, r, hs) : null
+  const i = info && !(ANALYSIS[info] && !direct) ? build(info, m, b, r, hs, dupes) : null
   return (
     <Sheet open={!!i} onClose={() => openInfo(null)} title={i?.title ?? ''}>
       {i && (

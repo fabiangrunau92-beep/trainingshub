@@ -6,6 +6,7 @@ import type { DailyRow } from '../api/queries'
 import type { MetricDef } from '../lib/metricDefs'
 import type { Activity } from './biometricsEngine'
 import type { More } from './details'
+import { alignEras, isDevice, mixed } from './eras'
 import type { Tone } from './workoutInsights'
 
 export interface Point {
@@ -73,10 +74,14 @@ export function metricPoints(def: MetricDef, rows: DailyRow[], acts: Activity[])
   const good = (d: number): Tone => (def.better == null ? 'info' : d > 0 === (def.better === 'up') ? 'good' : 'warn')
   const sums = def.agg === 'sum'
 
+  // Uhrenwechsel im Zeitraum: Zahlen zeigen, aber nicht als besser oder schlechter werten
+  const dev = isDevice(id)
+  const swap = (l: DailyRow[]) => dev && mixed(l, (r) => def.get(r))
+
   // 1. Entwicklung: 7 Tage gegen die 28 davor, 28 gegen 28
   const a = win(7, 0)
   const b = win(35, 7)
-  if (!sums && a.length >= 4 && b.length >= 7) {
+  if (!sums && a.length >= 4 && b.length >= 7 && !swap(rows.slice(-35))) {
     const x = mean(a)!
     const y = mean(b)!
     const s = sd(b) || Math.abs(y) * 0.02
@@ -91,7 +96,8 @@ export function metricPoints(def: MetricDef, rows: DailyRow[], acts: Activity[])
     const x = mean(m28)!
     const y = mean(yr)!
     const same = def.fmt(x) === def.fmt(y)
-    out.push({ id: 'year', title: 'Vor einem Jahr', value: f(y), tone: same ? 'ok' : good(x - y), text: same ? 'Du stehst heute genau dort, wo du vor einem Jahr warst.' : `Heute liegt dein Vier-Wochen-Schnitt bei ${f(x)}, also ${f(Math.abs(x - y))} ${x > y ? 'höher' : 'niedriger'}.` })
+    const old = swap([...rows.slice(0, 28), ...rows.slice(-28)])
+    out.push({ id: 'year', title: 'Vor einem Jahr', value: f(y), tone: old ? 'info' : same ? 'ok' : good(x - y), text: old ? `Damals mit einer anderen Uhr gemessen. Heute liegt dein Vier-Wochen-Schnitt bei ${f(x)}, der Unterschied kann auch an der Uhr liegen.` : same ? 'Du stehst heute genau dort, wo du vor einem Jahr warst.' : `Heute liegt dein Vier-Wochen-Schnitt bei ${f(x)}, also ${f(Math.abs(x - y))} ${x > y ? 'höher' : 'niedriger'}.` })
   }
   // 3. Schwankung
   if (['hrv', 'rhr', 'sleepH', 'recovery'].includes(id) && m28.length >= 10) {
@@ -103,6 +109,8 @@ export function metricPoints(def: MetricDef, rows: DailyRow[], acts: Activity[])
   }
   // 4. Was nach ähnlichen Tagen folgte
   if (['recovery', 'hrv', 'rhr', 'sleepH', 'sleepPct'].includes(id) && last != null) {
+    // frühere Uhren auf das heutige Niveau verschoben, damit auch alte Tage zählen
+    const vals = alignEras(rows, [id as keyof DailyRow]).map((r) => def.get(r))
     const all = nn(vals.slice(0, -1))
     const tol = sd(all) * 0.4
     if (all.length >= 20 && tol > 0) {
@@ -224,7 +232,7 @@ export function monthSleep(rows: DailyRow[], goalH: number): Point[] {
   const out: Point[] = []
   const cur = rows.slice(-28)
   const s = nn(cur.map((r) => r.sleepH))
-  const p = nn(rows.slice(-56, -28).map((r) => r.sleepH))
+  const p = mixed(rows.slice(-56), (r) => r.sleepH) ? [] : nn(rows.slice(-56, -28).map((r) => r.sleepH))
   if (s.length < 7) return out
   const m = mean(s)!
   const pm = p.length >= 7 ? mean(p) : null
@@ -234,7 +242,7 @@ export function monthSleep(rows: DailyRow[], goalH: number): Point[] {
   const best = [...cur].filter((r) => r.sleepH != null).sort((a, b) => b.sleepH! - a.sleepH!)
   if (best.length >= 7) out.push({ id: 'span', title: 'Kürzeste und längste Nacht', value: `${hmH(best.at(-1)!.sleepH!)} bis ${hmH(best[0].sleepH!)} h`, tone: 'info', text: `Am kürzesten in der Nacht zum ${short(best.at(-1)!.date)}, am längsten in der Nacht zum ${short(best[0].date)}` })
   // Wirkung auf die HRV: längere gegen kürzere Hälfte der Nächte
-  const pr = rows.slice(-90).filter((r) => r.sleepH != null && r.hrv != null).sort((a, b) => a.sleepH! - b.sleepH!)
+  const pr = alignEras(rows.slice(-90), ['sleepH', 'hrv']).filter((r) => r.sleepH != null && r.hrv != null).sort((a, b) => a.sleepH! - b.sleepH!)
   if (pr.length >= 12) {
     const k = pr.length >> 1
     const lows = pr.slice(0, k).map((r) => r.hrv!)
@@ -259,6 +267,7 @@ export function monthRecovery(rows: DailyRow[]): Point[] {
   }
   const cmp = (k: 'hrv' | 'rhr', title: string, unit: string, up: boolean) => {
     const x = nn(rows.slice(-7).map((r) => r[k]))
+    if (mixed(rows.slice(-35), (r) => r[k])) return
     const y = nn(rows.slice(-35, -7).map((r) => r[k]))
     if (x.length < 4 || y.length < 5) return
     const a = mean(x)!
@@ -270,7 +279,7 @@ export function monthRecovery(rows: DailyRow[]): Point[] {
   cmp('hrv', 'HRV', 'ms', true)
   cmp('rhr', 'Ruhepuls', 'bpm', false)
   // Morgen nach Training gegen Morgen nach Ruhetag
-  const l = rows.slice(-90)
+  const l = alignEras(rows.slice(-90), ['hrv'])
   const after: number[] = []
   const rest: number[] = []
   for (let i = 1; i < l.length; i++) if (l[i].hrv != null) (l[i - 1].load >= 15 ? after : rest).push(l[i].hrv!)

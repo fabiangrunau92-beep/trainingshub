@@ -1,4 +1,5 @@
 import type { Activity, WellnessDay } from '../utils/biometricsEngine'
+import { mergeRemoved, uniqueActivities, uniqueDays, type Removed } from '../utils/unique'
 
 const API = 'https://intervals.icu/api/v1/'
 
@@ -123,6 +124,7 @@ export function toActivity(r: Raw): Activity | null {
     name: s(r.name),
     source: s(r.source) || null,
     durationSec: n(r.moving_time) ?? n(r.elapsed_time),
+    elapsedSec: n(r.elapsed_time),
     distanceM: n(r.distance),
     load: n(r.icu_training_load),
     hrZoneSecs: zones,
@@ -170,40 +172,11 @@ export interface IntervalsData {
   fetchedAt: number
   /** Zeitpunkt des letzten Komplettabrufs; fehlt bei alten Caches → Komplettabruf */
   fullAt?: number
+  /** entfernte Doppelaufnahmen (utils/unique); fehlt bei alten Caches → Komplettabruf */
+  removed?: Removed[]
 }
 
 /** HISTORY_START Tage Wellness + Aktivitäten parallel laden */
-const tSec = (iso: string) => Date.parse(iso + 'Z') / 1000
-/** Informationsgehalt einer Aufnahme (für die Wahl zwischen Duplikaten) */
-const richness = (a: Activity) => (a.load ?? 0) + (a.hrZoneSecs?.length ? 50 : 0) + (a.powerZoneSecs?.length ? 50 : 0) + (a.source === 'GARMIN_CONNECT' ? 5 : 0)
-
-/**
- * Doppelte Aufnahmen derselben Einheit (z. B. Uhr-Upload + Garmin-Import) zusammenführen:
- * überlappen sich zwei Einheiten zu mehr als 50 % der kürzeren, bleibt die mit mehr Daten.
- * Leere Einträge (ohne Typ, z. B. von Strava gesperrte Details) und 0-Minuten-Einträge fallen weg.
- */
-export function dedupeActivities(list: Activity[]): Activity[] {
-  const acts = list.filter((a) => a.type && (a.durationSec ?? 0) > 0).sort((x, y) => x.start.localeCompare(y.start))
-  const out: Activity[] = []
-  for (const a of acts) {
-    const a0 = tSec(a.start)
-    const a1 = a0 + (a.durationSec ?? 0)
-    let i = -1
-    // sortiert: nur Einträge desselben Tags am Ende prüfen
-    for (let j = out.length - 1; j >= 0 && out[j].date === a.date; j--) {
-      const b0 = tSec(out[j].start)
-      const b1 = b0 + (out[j].durationSec ?? 0)
-      if (Math.min(a1, b1) - Math.max(a0, b0) > 0.5 * Math.min(a1 - a0, b1 - b0)) {
-        i = j
-        break
-      }
-    }
-    if (i < 0) out.push(a)
-    else if (richness(a) > richness(out[i])) out[i] = a
-  }
-  return out
-}
-
 /**
  * Im Hintergrund (nativer WorkManager) geholte Rohdaten der letzten Tage in den Cache einfügen.
  * Tage im Ausschnitt ersetzen den Cache; ältere bleiben.
@@ -213,10 +186,12 @@ export function mergeSnap(prev: IntervalsData, rawW: unknown, rawA: unknown, at:
   const na = (Array.isArray(rawA) ? rawA : []).map(toActivity).filter((x): x is Activity => x != null)
   if (!nw.length && !na.length) return prev
   const from = [...nw.map((x) => x.date), ...na.map((x) => x.date)].sort()[0]
+  const u = uniqueActivities([...prev.activities.filter((x) => x.date < from), ...na])
   return {
     ...prev,
-    wellness: [...prev.wellness.filter((x) => x.date < from || !nw.some((y) => y.date === x.date)), ...nw].sort((x, y) => x.date.localeCompare(y.date)),
-    activities: dedupeActivities([...prev.activities.filter((x) => x.date < from), ...na]),
+    wellness: uniqueDays([...prev.wellness.filter((x) => x.date < from || !nw.some((y) => y.date === x.date)), ...nw]),
+    activities: u.kept,
+    removed: prev.removed && mergeRemoved(prev.removed.filter((x) => x.date < from), u.removed),
     fetchedAt: Math.max(prev.fetchedAt, at),
   }
 }
@@ -227,7 +202,7 @@ export function mergeSnap(prev: IntervalsData, rawW: unknown, rawA: unknown, at:
  */
 export async function fetchIntervals(key: string, athleteId: string, signal?: AbortSignal, prev?: IntervalsData | null): Promise<IntervalsData> {
   const newest = isoDay(new Date())
-  const inc = !!prev?.fullAt && Date.now() - prev.fullAt < FULL_EVERY_MS
+  const inc = !!prev?.fullAt && !!prev.removed && Date.now() - prev.fullAt < FULL_EVERY_MS
   const oldest = inc ? isoDay(new Date(Date.now() - REHISTORY_START * 86400000)) : HISTORY_START
   const q = `oldest=${oldest}&newest=${newest}`
   const [w, a] = await Promise.all([
@@ -238,9 +213,11 @@ export async function fetchIntervals(key: string, athleteId: string, signal?: Ab
   const na = (Array.isArray(a) ? a : []).map(toActivity).filter((x): x is Activity => x != null)
   const keepW = inc && prev ? prev.wellness.filter((x) => x.date < oldest) : []
   const keepA = inc && prev ? prev.activities.filter((x) => x.date < oldest) : []
+  const u = uniqueActivities([...keepA, ...na])
   return {
-    wellness: [...keepW, ...nw].sort((x, y) => x.date.localeCompare(y.date)),
-    activities: dedupeActivities([...keepA, ...na]),
+    wellness: uniqueDays([...keepW, ...nw]),
+    activities: u.kept,
+    removed: mergeRemoved(inc ? prev?.removed?.filter((x) => x.date < oldest) : [], u.removed),
     fetchedAt: Date.now(),
     fullAt: inc && prev ? prev.fullAt : Date.now(),
   }

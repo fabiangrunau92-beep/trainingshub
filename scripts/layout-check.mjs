@@ -127,6 +127,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     await loc.first().click()
     const dlg = p.locator('[role="dialog"]').first()
     await dlg.waitFor({ timeout: 3000 }).catch(() => {})
+    if (!views.length) await check(where)
     for (const v of views) {
       await dlg.getByRole('tab', { name: v, exact: true }).click({ timeout: 3000 }).catch(() => report.push({ w, z, theme, where, kind: 'Unterreiter fehlt', el: v }))
       await check(`${where} › ${v}`)
@@ -149,6 +150,8 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       seen.add(k)
       await checkSheet(`Wert ${k}`, p.locator(`[data-analysis="${k}"]:visible`), ['Analyse', 'Verlauf', 'Muster'])
     }
+    const inf = p.locator('[data-info]:visible')
+    for (let i = 0, n = await inf.count(); i < n; i++) await checkSheet(`Erklärung ${await inf.nth(i).getAttribute('data-info')}`, inf.nth(i), [])
   }
   for (const t of TABS) {
     await p.getByRole('tab', { name: t, exact: true }).first().click().catch(() => {})

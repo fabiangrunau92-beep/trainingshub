@@ -119,6 +119,8 @@ export function HealthConnectRow() {
   const agoTxt = ago == null ? 'noch nie' : ago < 2 ? 'gerade eben' : ago < 120 ? `vor ${ago} Minuten` : ago < 2880 ? `vor ${Math.round(ago / 60)} Stunden` : `vor ${Math.round(ago / 1440)} Tagen`
   const probed = Object.keys(h.probe).length > 0
   const none = probed && PROBE_TYPES.every(([k]) => (h.probe[k] ?? 0) <= 0)
+  // der Datencheck einer älteren Version kennt manche Zeilen noch nicht
+  const types = PROBE_TYPES.filter(([k]) => h.probe[k] != null)
   return (
     <div>
       <Line t="Health Connect" d={avail === false ? 'auf diesem Gerät nicht verfügbar (nur in der App)' : h.enabled ? `verbunden · Abgleich ${agoTxt}` : 'Schlafzeiten, Puls, HRV vom Handy (Zepp, Samsung …)'}>
@@ -148,12 +150,12 @@ export function HealthConnectRow() {
         <div className="mb-2 rounded-md bg-text/5 p-3">
           <p className="mb-2 text-sm font-medium">Angekommen in den letzten 7 Tagen</p>
           <div className="divide-y divide-line text-sm">
-            {PROBE_TYPES.map(([k, label]) => {
+            {types.map(([k, label]) => {
               const v = h.probe[k] ?? 0
               return (
                 <div key={k} className="flex items-center justify-between gap-3 py-1.5">
                   <span className="min-w-0 truncate text-label">{label}</span>
-                  <span className={`shrink-0 whitespace-nowrap ${v > 0 ? 'text-rec-green' : 'text-label'}`}>{v > 0 ? (k === 'heartRate' ? 'kommt an' : `${v >= 200 ? '200+' : v} Werte`) : v < 0 ? 'nicht freigegeben' : 'keine'}</span>
+                  <span className={`shrink-0 whitespace-nowrap ${v > 0 ? 'text-rec-green' : 'text-label'}`}>{v > 0 ? (k === 'heartRate' ? 'kommt an' : k === 'stages' ? `${v} Nächte` : `${v >= 200 ? '200+' : v} Werte`) : v < 0 ? 'nicht freigegeben' : 'keine'}</span>
                 </div>
               )
             })}

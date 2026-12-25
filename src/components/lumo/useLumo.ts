@@ -41,7 +41,7 @@ export function useLumoFacts(ctx: LumoContext): LumoFacts | null {
       sleepGoalH: goal ?? t?.targetH ?? 8,
       debtH: t ? Math.max(0, -t.bank.balanceH) : null,
       strain: m.strain,
-      acwr: acwr?.ratio ?? null,
+      acwr: acwr && acwr.zone !== 'restart' ? acwr.ratio : null,
       ctl,
       ctlWeek: ctl != null && ctl7 != null ? ctl - ctl7 : null,
       league: s?.now ? { name: s.now.name, zone: s.now.zone, delta: s.week ? s.now.score - s.week.score : null, domain: DOMAIN_LABEL[d] } : null,

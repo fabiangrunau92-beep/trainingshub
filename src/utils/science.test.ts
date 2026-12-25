@@ -6,6 +6,8 @@ describe('science', () => {
     expect(ewmaAcwr(Array(40).fill(50))!.ratio).toBeCloseTo(1, 1)
     const spike = [...Array(33).fill(40), ...Array(7).fill(120)]
     expect(ewmaAcwr(spike)!.zone).toBe('danger')
+    // Wiedereinstieg nach Pause: Quote über 2, aber nur 131 Last in 7 Tagen
+    expect(ewmaAcwr([...Array(53).fill(0), 26, 0, 0, 0, 38, 24, 43])).toMatchObject({ zone: 'restart' })
     expect(ewmaAcwr(Array(10).fill(50))).toBeNull()
   })
   it('Koffein: Peak ~45 min, Halbwertszeit 5 h', () => {
@@ -47,8 +49,9 @@ describe('autoRest', () => {
     expect(autoRest({ daily: [0, 50, 50, 50, 50, 50, 50, 0], zone: 'sweet', tsb: 0, readiness: 70 }).rest).toBe(true)
     expect(autoRest({ daily: [0, 0, 50, 50, 50, 50, 50, 0], zone: 'sweet', tsb: 0, readiness: 70 }).rest).toBe(false)
   })
-  it('ruht bei roter Ampel oder tiefer Form', () => {
-    expect(autoRest({ daily: [], zone: 'danger', tsb: 0, readiness: 80 }).rest).toBe(true)
+  it('ruht bei tiefer Form, bei roter Ampel nur mit mäßiger Erholung', () => {
+    expect(autoRest({ daily: [], zone: 'danger', tsb: 0, readiness: 50, level: 'reduced' }).rest).toBe(true)
+    expect(autoRest({ daily: [], zone: 'danger', tsb: 0, readiness: 80, level: 'high' }).rest).toBe(false)
     expect(autoRest({ daily: [], zone: 'sweet', tsb: -35, readiness: 80 }).rest).toBe(true)
   })
 })

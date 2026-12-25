@@ -1,3 +1,4 @@
+import type { DayPoint } from '../utils/dayChart'
 import { markHrIssues, withRunEf } from '../utils/hrQuality'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import { defaultShouldDehydrateQuery, QueryClient, useQuery, type Query } from '@tanstack/react-query'
@@ -6,6 +7,8 @@ import { useMemo } from 'react'
 import { useSettings } from '../store/settingsStore'
 import { dayOf } from './dayCache'
 import { cleanWeights } from '../utils/weightQuality'
+import { eraOf, eraStarts } from '../utils/eras'
+import { cleanFitness, mergeRemoved, uniqueActivities, uniqueDays } from '../utils/unique'
 import { useCalib } from '../store/calibStore'
 import { useHealth } from '../store/healthStore'
 import { useShifts } from '../store/shiftStore'
@@ -56,11 +59,16 @@ export function useIntervals() {
   })
 }
 
-/** Puls-Ausreißer markieren und aus Puls-Trends nehmen (Cache bleibt roh, Ergebnis gemerkt je Datenstand) */
+/**
+ * Einziger Zugang zu den Rohdaten: Sperre gegen Doppelte (utils/unique), CTL/ATL ohne Doppelte,
+ * Puls-Ausreißer markieren und aus Puls-Trends nehmen (Cache bleibt roh, Ergebnis gemerkt je Datenstand)
+ */
 let hrMemo: [IntervalsData | null, IntervalsData | null] = [null, null]
 function cleanHr(d: IntervalsData): IntervalsData {
   if (hrMemo[0] === d) return hrMemo[1]!
-  const out = { ...d, activities: withRunEf(markHrIssues(d.activities)), wellness: cleanWeights(d.wellness) }
+  const u = uniqueActivities(d.activities)
+  const removed = mergeRemoved(d.removed, u.removed)
+  const out = { ...d, removed, activities: withRunEf(markHrIssues(u.kept)), wellness: cleanWeights(cleanFitness(uniqueDays(d.wellness), removed)) }
   hrMemo = [d, out]
   return out
 }
@@ -183,6 +191,39 @@ export interface BodyMetrics {
   missing: string[]
 }
 
+type Prof = ReturnType<typeof useProfile>['data']
+const maxHrOf = (data: IntervalsData, prof: Prof) => prof?.maxHr ?? (Math.max(0, ...data.activities.map((a) => a.maxHr ?? 0)) || null)
+
+/** VO2max an einem Tag: Uhr, sonst aus eFTP und Gewicht sowie Puls (Ruhepuls = Ø 7 Tage, stabiler als Einzelwert) */
+function vo2At(data: IntervalsData, prof: Prof, sex: 'M' | 'F', weight: number | null, maxHr: number | null, day: string) {
+  const from = addDaysIso(day, -7)
+  const rhrs = data.wellness.filter((w) => w.date <= day && w.date > from && w.restingHR != null).map((w) => w.restingHR as number)
+  const measured = data.wellness.findLast((w) => w.date <= day && w.vo2max != null)?.vo2max ?? null
+  const eftp = data.wellness.findLast((w) => w.date <= day && w.eftp != null)?.eftp ?? null
+  const vo2 = vo2Estimates({ sex, weight, ftp: eftp ?? prof?.ftp ?? null, ftpLabel: eftp != null ? 'eFTP' : 'FTP', maxHr, restingHR: rhrs.length ? rhrs.reduce((a, b) => a + b, 0) / rhrs.length : null, measured })
+  return { eftp, vo2 }
+}
+
+/** Verlauf der VO2max; nur Tage, an denen sie auf demselben Weg entsteht wie heute (sonst sähe ein Wechsel wie ein Sprung aus) */
+export function useVo2Series(date: Date, days: number): DayPoint[] {
+  const { data } = useIntervals()
+  const { data: prof } = useProfile()
+  const manual = useSettings((s) => s.manual)
+  const end = isoDay(date)
+  return useMemo(() => {
+    if (!data) return []
+    const maxHr = maxHrOf(data, prof)
+    const at = (d: string) => vo2At(data, prof, manual.sex ?? prof?.sex ?? 'M', manual.weight ?? lastWeight(data.wellness, d) ?? prof?.weight ?? null, maxHr, d).vo2
+    const way = (v: ReturnType<typeof at>) => v.list.map((e) => e.key).join()
+    const now = way(at(end))
+    return Array.from({ length: days }, (_, i) => {
+      const d = addDaysIso(end, i - days + 1)
+      const v = at(d)
+      return { date: d, v: way(v) === now ? v.best : null }
+    })
+  }, [data, prof, manual, end, days])
+}
+
 /** Körperwerte: Gewicht, VO2max, Fitness-Alter, Energie-Akku, Fitnesspunkte */
 export function useBody(date: Date): BodyMetrics | null {
   const { data } = useIntervals()
@@ -200,13 +241,7 @@ export function useBody(date: Date): BodyMetrics | null {
     const birth = manual.birthYear ?? prof?.birthYear ?? null
     const age = birth ? Number(day.slice(0, 4)) - birth : null
     const sex = manual.sex ?? prof?.sex ?? 'M'
-    // Ruhepuls: Ø der letzten 7 Tage (stabiler als Einzelwert)
-    const rhrs = data.wellness.filter((w) => w.date <= day && w.date > addDaysIso(day, -7) && w.restingHR != null).map((w) => w.restingHR as number)
-    const rhr = rhrs.length ? rhrs.reduce((a, b) => a + b, 0) / rhrs.length : null
-    const measured = [...data.wellness].reverse().find((w) => w.date <= day && w.vo2max != null)?.vo2max ?? null
-    const maxHr = prof?.maxHr ?? (Math.max(0, ...data.activities.map((a) => a.maxHr ?? 0)) || null)
-    const eftp = [...data.wellness].reverse().find((w) => w.date <= day && w.eftp != null)?.eftp ?? null
-    const vo2 = vo2Estimates({ sex, weight, ftp: eftp ?? prof?.ftp ?? null, ftpLabel: eftp != null ? 'eFTP' : 'FTP', maxHr, restingHR: rhr, measured })
+    const { eftp, vo2 } = vo2At(data, prof, sex, weight, maxHrOf(data, prof), day)
     const missing = [!age && 'Geburtsjahr', vo2.best == null && 'VO2max-Grundlage (FTP + Gewicht oder HFmax)'].filter(Boolean) as string[]
     const awake = isToday(date) ? hoursSinceWake(wakeMin) : 16
     const w = data.wellness.find((x) => x.date === day)
@@ -323,6 +358,8 @@ export function useInsights(date: Date): Insight[] {
 /** Tageszeile für Perioden- und Tiefenanalyse */
 export interface DailyRow {
   date: string
+  /** Nummer der Messreihe (utils/eras): ändert sich beim Uhrenwechsel */
+  era?: number
   recovery: number | null
   hrv: number | null
   rhr: number | null
@@ -345,13 +382,23 @@ export interface DailyRow {
   bodyFat?: number | null
 }
 
+const eraMemo = new WeakMap<object, string[]>()
+/** Beginn jeder Messreihe, einmal je Datenstand */
+export function erasOf(data: { wellness: WellnessDay[] }): string[] {
+  let e = eraMemo.get(data)
+  if (!e) eraMemo.set(data, (e = eraStarts(data.wellness)))
+  return e
+}
+
 /** `days` Tageszeilen bis `date` (ältester zuerst) */
 export function useDaily(date: Date, days: number): DailyRow[] {
   const { data } = useIntervals()
   const end = isoDay(date)
   const ver = useCalib((s) => s.ver)
+  const hc = useHealth((s) => s.daily)
   return useMemo(() => {
     if (!data) return []
+    const eras = erasOf(data)
     const wBy = new Map(data.wellness.map((w) => [w.date, w]))
     const loadBy = new Map<string, number>()
     for (const a of data.activities) loadBy.set(a.date, (loadBy.get(a.date) ?? 0) + (activityLoad(a) ?? 0))
@@ -362,6 +409,7 @@ export function useDaily(date: Date, days: number): DailyRow[] {
       const w = wBy.get(d)
       out.push({
         date: d,
+        era: eraOf(eras, d),
         recovery: m.recovery,
         hrv: m.hrv,
         rhr: m.restingHR,
@@ -378,14 +426,14 @@ export function useDaily(date: Date, days: number): DailyRow[] {
         eftp: w?.eftp ?? null,
         rampRate: w?.rampRate ?? null,
         avgSleepingHR: w?.avgSleepingHR ?? null,
-        respiration: w?.respiration ?? null,
-        spO2: w?.spO2 ?? null,
+        respiration: w?.respiration ?? hc[d]?.resp ?? null,
+        spO2: w?.spO2 ?? hc[d]?.spo2 ?? null,
         vo2max: w?.vo2max ?? null,
         bodyFat: w?.bodyFat ?? null,
       })
     }
     return out
-  }, [data, end, days, ver]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, end, days, ver, hc]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** GPS-Strecke einer Aktivität (lazy, lange gecacht) */
