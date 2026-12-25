@@ -392,7 +392,7 @@ const WEAR: Record<string, Eyewear> = { sunglasses: 'sun', nerd: 'horn', swimgog
 
 const Raw = ({ a }: { a: string }) => (a ? <g dangerouslySetInnerHTML={{ __html: a }} /> : null)
 
-/** Lumo: Datenforscher im Comic-Stil (nerdArt) mit Outfit je Bereich und täglichem Überraschungs-Accessoire. Bis 40 px nur Kopf und Schultern. */
+/** Lumo: Datenforscher im Comic-Stil (nerdArt) mit Outfit je Bereich und Accessoire aus Garderobe oder Phase. Bis 40 px nur Kopf und Schultern. */
 export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra = 'none', ambient = 'none', lively = true, stage, scene }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; lively?: boolean; stage?: number; scene?: string }) {
   const auto = useLumoBody()
   const body = clampStage(stage ?? auto)

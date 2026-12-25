@@ -1,6 +1,7 @@
 import { EffectCard } from '../components/extras/EffectCard'
 import { GearCard } from '../components/extras/Smart'
-import { TrainingCoach, TrainingFeed } from '../coach/TrainingCoach'
+import { LoadCard, TrainingCoach, TrainingFeed } from '../coach/TrainingCoach'
+import { WeekStory } from '../coach/WeekStory'
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { Sections } from '../components/Sections'
@@ -8,7 +9,7 @@ import { WeekSummary } from '../components/WeekSummary'
 import { useState } from 'react'
 import { PeriodView } from '../components/Period'
 import { LeagueCard } from '../components/League'
-import { LumoCard } from '../components/lumo/LumoCard'
+import { SayLine } from '../components/lumo/SayLine'
 import { RideAnalysis, RunAnalysis } from '../components/SportPredict'
 import { SubTabs } from '../components/SubTabs'
 import { useIntervals } from '../api/queries'
@@ -20,9 +21,8 @@ import { activityLoad } from '../utils/biometricsEngine'
 import { ActivityList } from '../components/ActivityList'
 import { Card } from '../components/Card'
 import { useStop } from '../components/extras/hooks'
-import { LimitCard } from '../components/extras/LimitCard'
 import { SuggestionCard } from '../components/extras/SuggestionCard'
-import { Aurora, FlameScene } from '../components/Illustrations'
+import { Aurora } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { ZoneBars } from '../components/ZoneBars'
 import { de1 } from '../lib/format'
@@ -49,7 +49,6 @@ function StrainDay() {
     <div className="space-y-3">
       <Card className="overflow-hidden" onClick={() => openInfo('strain')}>
         <Aurora color={colors.strain} />
-        <FlameScene size={80} className="pointer-events-none absolute top-2 right-2 opacity-80" />
         <div className="relative flex flex-col items-center">
           <Ring
             progress={m ? m.strain / 21 : null}
@@ -91,15 +90,15 @@ function StrainDay() {
   )
 }
 
-type Sub = 'all' | 'run' | 'ride'
-const LABEL: Record<Sub, string> = { all: 'Übersicht', run: 'Laufen', ride: 'Radfahren' }
+type Sub = 'all' | 'run' | 'ride' | 'strength'
+const LABEL: Record<Sub, string> = { all: 'Übersicht', run: 'Laufen', ride: 'Rad', strength: 'Kraft' }
 
 /** Training: Übersicht (Belastung) · Laufen · Radfahren – je mit eigener Liga */
 export function Strain() {
   const { data } = useIntervals()
   const [sub, setSub] = useState<Sub>('all')
   const acts = data?.activities ?? []
-  const subs = (['all', 'run', 'ride'] as Sub[]).filter((s) => s === 'all' || acts.some((a) => SPORT_RE[s].test(a.type)))
+  const subs = (['all', 'run', 'ride', 'strength'] as Sub[]).filter((s) => s === 'all' || acts.some((a) => SPORT_RE[s].test(a.type)))
   return (
     <div className="space-y-3">
       {subs.length > 1 && <SubTabs value={sub} options={subs.map((v) => ({ v, t: LABEL[v] }))} onChange={setSub} />}
@@ -108,25 +107,29 @@ export function Strain() {
           page="training"
           title="Training"
           items={[
-            { id: 'coach', title: 'Datentrainer', node: <TrainingCoach /> },
-            { id: 'feed', title: 'Letzte Trainings', node: <TrainingFeed /> },
+            { id: 'coach', title: 'Einordnung und Limits', node: <TrainingCoach /> },
             { id: 'advice', title: 'Verbessern', node: <PageAdvice id="strain" /> },
-            { id: 'limits', title: 'Dein Limit heute', node: <LimitCard /> },
-            { id: 'suggest', title: 'Vorschlag für heute', node: <SuggestionCard /> },
             { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },
-            { id: 'effect', title: 'Wirkt dein Training?', node: <EffectCard /> },
-            { id: 'gear', title: 'Ausrüstung', node: <GearCard /> },
-            { id: 'main', title: 'Belastung', node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
-            { id: 'league', title: 'Rang Trainingssteuerung', node: <LeagueCard d="training" /> },
+            { id: 'story', title: 'Wochenrückblick', node: <WeekStory /> },
+            { id: 'feed', title: 'Letzte Trainings', node: <TrainingFeed n={3} /> },
+            { id: 'load', title: 'Belastung', node: <LoadCard /> },
+            { id: 'all', title: 'Alle Trainings', hint: 'die letzten 40 mit Einordnung', more: true, node: <TrainingFeed n={40} /> },
+            { id: 'effect', title: 'Wirkt dein Training?', hint: '4 und 12 Wochen', more: true, node: <EffectCard /> },
+            { id: 'main', title: 'Belastung und Pulszonen', hint: 'Tag, Woche, Monat', more: true, node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
+            { id: 'suggest', title: 'Trainingsidee für heute', hint: 'passend zu Erholung und Limit', more: true, node: <SuggestionCard /> },
+            { id: 'gear', title: 'Ausrüstung', hint: 'Kilometer und Verschleiß', more: true, node: <GearCard /> },
+            { id: 'league', title: 'Rang Training', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="training" /> },
           ]}
         />
+      ) : sub === 'strength' ? (
+        <SportView sport="strength" />
       ) : (
         <Sections
           key={sub}
           page={sub}
           title={LABEL[sub]}
           items={[
-            { id: 'lumo', title: 'Lumo', node: <LumoCard ctx={sub} compact /> },
+            { id: 'lumo', title: 'Einordnung', node: <Card><SayLine ctx={sub} /></Card> },
             { id: 'league', title: `Rang ${LABEL[sub]}`, node: <LeagueCard d={sub} big /> },
             { id: 'predict', title: sub === 'run' ? 'Zielzeiten & Laufökonomie' : 'Fahrzeiten', node: <div className="space-y-3">{sub === 'run' ? <RunAnalysis /> : <RideAnalysis />}</div> },
             { id: 'stats', title: 'Kennzahlen & Umfang', node: <SportView sport={sub} /> },

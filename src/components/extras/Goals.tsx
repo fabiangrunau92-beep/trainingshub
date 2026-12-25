@@ -13,7 +13,6 @@ import { GOAL_GROUPS, GOAL_LABEL, isEvent, planGoal, planVolume, planWeight } fr
 import { SPORT_RE } from '../../utils/sport'
 import { Card } from '../Card'
 import { useCtl } from './hooks'
-import { YearReviewButton } from './YearReview'
 
 const f1 = (v: number) => v.toFixed(1).replace('.', ',')
 const ST: Record<string, string> = { done: colors.recGreen, ok: colors.recGreen, behind: colors.recYellow, far: colors.recRed, steep: colors.recRed }
@@ -161,8 +160,8 @@ function GoalCard() {
   const goals = useExtras((s) => s.goals)
   const [adding, setAdding] = useState(false)
   return (
-    <Card title="Ziele" action={!adding && goals.length > 0 ? <button type="button" onClick={() => setAdding(true)} className="text-xs font-semibold text-strain">+ Ziel</button> : undefined}>
-      {goals.length === 0 && !adding && <p className="mb-3 text-[13px] text-label">Marathon, Ultra, Rad-Kilometer oder Zielgewicht – die App rechnet rückwärts, was bis dahin nötig ist.</p>}
+    <Card title="Ziele" action={!adding ? <button type="button" onClick={() => setAdding(true)} className="text-xs font-semibold text-strain">+ Ziel</button> : undefined}>
+      {goals.length === 0 && !adding && <p className="text-[13px] leading-snug text-label">Marathon, Ultra, Rad-Kilometer oder Zielgewicht – die App rechnet rückwärts, was bis dahin nötig ist.</p>}
       {goals.length > 0 && (
         <ul className="mb-3 space-y-2">
           {goals.map((g) => (
@@ -170,7 +169,7 @@ function GoalCard() {
           ))}
         </ul>
       )}
-      {adding || goals.length === 0 ? <GoalForm onDone={() => setAdding(false)} /> : null}
+      {adding ? <GoalForm onDone={() => setAdding(false)} /> : null}
     </Card>
   )
 }
@@ -247,13 +246,5 @@ function Challenges({ home = false }: { home?: boolean }) {
 /** Startseite: nur laufende Herausforderungen */
 export const ChallengesHome = () => <Challenges home />
 
-/** Fitness → Ziele: Saisonziel, Herausforderungen, Jahresrückblick */
-export function Goals() {
-  return (
-    <div className="space-y-3">
-      <YearReviewButton />
-      <GoalCard />
-      <Challenges />
-    </div>
-  )
-}
+/** Fitness → Stand: Ziele mit Datum, Herausforderungen unter „Mehr dazu“ */
+export const Goals = ({ part }: { part: 'goals' | 'challenges' }) => (part === 'goals' ? <GoalCard /> : <Challenges />)

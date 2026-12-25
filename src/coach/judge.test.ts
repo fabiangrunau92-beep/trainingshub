@@ -7,7 +7,7 @@ describe('Datentrainer-Einordnung', () => {
   it('HRV weit über dem eigenen Verlauf = Spitzenwert mit Begründung', () => {
     const j = judge(METRICS.hrv, 70, hist)!
     expect(j.level).toBe('top')
-    expect(j.text).toMatch(/Besser als an \d+ % deiner Tage/)
+    expect(j.text).toMatch(/Besser als an \d+ % der letzten 200 Tage/)
     expect(j.text.split('. ').length).toBeGreaterThanOrEqual(2)
   })
   it('Ruhepuls hoch = auffällig (niedriger ist besser)', () => {

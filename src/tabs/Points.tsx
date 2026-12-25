@@ -1,14 +1,17 @@
 import { Sections } from '../components/Sections'
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { Flame, Swords, Trophy } from 'lucide-react'
+import { Flame, Target, Trophy } from 'lucide-react'
 import { isoDay } from '../api/intervals'
 import { useIntervals } from '../api/queries'
 import { colors } from '../theme/tokens'
 import { Card } from '../components/Card'
 import { VerseLine } from '../components/Faith'
 import { LeagueCard, LeagueTable, SeasonTable } from '../components/League'
-import { LumoCard } from '../components/lumo/LumoCard'
+import { LumoFace } from '../components/lumo/LumoFace'
+import { Goals } from '../components/extras/Goals'
+import { YearReviewButton } from '../components/extras/YearReview'
+import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { progress } from '../utils/rank'
@@ -17,13 +20,14 @@ import { de1 } from '../lib/format'
 export function Points() {
   const date = useUi((s) => s.date)
   const { data } = useIntervals()
+  const lumo = useSettings((s) => s.lumo)
   const end = isoDay(date)
   const p = useMemo(() => (data ? progress(data.wellness, data.activities, end) : null), [data, end])
   const load7 = useMemo(() => (data?.activities ?? []).filter((a) => a.date > addDaysIso(end, -7) && a.date <= end).reduce((s, a) => s + (a.load ?? 0), 0), [data, end])
   const c = colors.strain
   const quests = p
     ? [
-        { t: 'Fitness halten', goal: p.holdLoad, icon: Swords },
+        { t: 'Fitness halten', goal: p.holdLoad, icon: Target },
         { t: 'Fitness steigern (+2/Woche)', goal: p.gainLoad, icon: Trophy },
       ]
     : []
@@ -34,11 +38,10 @@ export function Points() {
         page="league"
         title="Rang"
         items={[
-          { id: 'league', title: 'Gesamtfitness', node: <LeagueCard d="fitness" big /> },
-          { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="league" /> },
-          { id: 'table', title: 'Alle Ränge', node: <LeagueTable /> },
-          { id: 'season', title: 'Wochenvergleich', node: <SeasonTable /> },
-          p && { id: 'streaks', title: 'Serien', node: (
+          { id: 'league', title: 'Gesamtfitness', node: <LeagueCard d="fitness" big figure={lumo ? <LumoFace size={100} mood="cheer" /> : undefined} /> },
+          { id: 'table', title: 'Deine Bereiche', node: <LeagueTable /> },
+          { id: 'season', title: 'Wochenvergleich', hint: 'jede Woche mit der davor', more: true, node: <SeasonTable /> },
+          p && { id: 'streaks', title: 'Serien', hint: 'Tage und Wochen in Folge', more: true, node: (
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-line p-2 text-center">
               <Flame size={16} className="mx-auto" style={{ color: '#E3B05F' }} aria-hidden />
@@ -57,8 +60,8 @@ export function Points() {
             </div>
           </div>
           ) },
-          p && { id: 'quests', title: 'Wochen-Quests', node: (
-          <Card title="Wochen-Quests">
+          p && { id: 'quests', title: 'Wochenziele', hint: 'Fitness halten oder steigern', more: true, node: (
+          <Card title="Wochenziele">
             <ul className="space-y-2.5">
               {quests.map((q) => {
                 const done = Math.min(1, load7 / Math.max(1, q.goal))
@@ -95,7 +98,10 @@ export function Points() {
             </div>
           </Card>
           ) },
-          { id: 'verse', title: 'Vers', node: <VerseLine th={['effort', 'discipline']} /> },
+          { id: 'goals', title: 'Ziele', node: <div id="goals"><Goals part="goals" /></div> },
+          { id: 'challenges', title: 'Herausforderungen', hint: 'eine Woche oder ein Monat', more: true, node: <Goals part="challenges" /> },
+          { id: 'review', title: 'Jahresrückblick', hint: 'dein Jahr in Bildern', more: true, node: <YearReviewButton /> },
+          { id: 'verse', title: 'Vers', last: true, node: <VerseLine th={['effort', 'discipline']} /> },
         ]}
       />
     </div>

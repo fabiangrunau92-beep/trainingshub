@@ -75,7 +75,6 @@ export function SleepPlanCard() {
   const t = useTonight()
   if (!t) return null
   const { b, wd } = t
-  const debt = Math.max(0, -t.bank.balanceH)
   const { night, next, known, today } = t.shift
   if (night && today) return <NightCard t={t} />
   return (
@@ -110,18 +109,6 @@ export function SleepPlanCard() {
           )}
         </p>
       )}
-      <p className="mt-3 border-l-2 border-rec-green/60 pl-2.5 text-[13px] leading-snug">
-        {debt >= 0.25 ? (
-          <>
-            Schlafschuld <b className="num">{hm(debt * 3600)} h</b>
-            {b.paybackMin > 0 && <> → heute <b>{b.paybackMin} min früher</b> als nötig ins Bett</>}
-            {b.free && b.sleepInMin > 0 && <>, morgen bis zu <b>{b.sleepInMin} min</b> länger schlafen</>}
-            . Mehr als 1 h Ausschlafen verschiebt deine innere Uhr – lieber über mehrere Nächte abbauen.
-          </>
-        ) : (
-          <>Kein Defizit – halte die Zeiten möglichst gleich, auch am Wochenende. Regelmäßigkeit verbessert die Schlafqualität messbar.</>
-        )}
-      </p>
     </Card>
   )
 }

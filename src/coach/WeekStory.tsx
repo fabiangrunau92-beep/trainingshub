@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
 import { useDaily, useIntervals } from '../api/queries'
-import { LumoFace } from '../components/lumo/LumoFace'
 import { de1, hm, typeDe } from '../lib/format'
 import { useUi } from '../store/uiStore'
 import { addDaysIso } from '../utils/biometricsEngine'
@@ -47,20 +46,15 @@ export function WeekStory() {
     if (rec != null) out.push(`Deine Erholung lag im Schnitt bei ${Math.round(rec)} %${recP != null ? (Math.abs(rec - recP) < 3 ? ', so wie in der Vorwoche' : rec > recP ? `, ${Math.round(rec - recP)} Punkte besser als in der Vorwoche` : `, ${Math.round(recP - rec)} Punkte schwächer als in der Vorwoche`) : ''}.`)
     if (sl != null) out.push(`Geschlafen hast du im Schnitt ${hm(sl * 3600)} h.`)
     if (ctl0 != null && ctl1 != null && Math.abs(ctl1 - ctl0) >= 0.5) out.push(`Deine Fitness ist um ${ctl1 > ctl0 ? '+' : '−'}${de1(Math.abs(ctl1 - ctl0))} Punkte ${ctl1 > ctl0 ? 'gestiegen' : 'gesunken'}.`)
-    const fazit = !acts.length ? 'Ein ruhiger Start. Auch Pausen gehören zum Plan.' : rec != null && rec < 40 && hp > 0 && h > hp ? 'Viel Arbeit bei wenig Erholung. Gönn dir in den nächsten Tagen bewusst Ruhe.' : rec != null && rec >= 60 ? 'Eine starke Woche: Training und Erholung passen zusammen.' : 'Eine solide Woche. Weiter so, Schritt für Schritt.'
-    return { out, fazit, mood: !acts.length ? 'calm' : rec != null && rec < 40 ? 'tired' : 'cheer' } as const
+    const fazit = !acts.length ? 'Ein ruhiger Start. Auch Pausen gehören zum Plan.' : rec != null && rec < 40 && hp > 0 && h > hp ? 'Viel Arbeit bei wenig Erholung. Plane in den nächsten Tagen bewusst Ruhe ein.' : rec != null && rec >= 60 ? 'Eine starke Woche: Training und Erholung passen zusammen.' : 'Eine solide Woche. Weiter so, Schritt für Schritt.'
+    return { out, fazit }
   }, [all, rows, end])
   return (
     <div className="card p-3.5">
-      <p className="label mb-1.5">Deine Woche als Geschichte</p>
-      <div className="flex items-start gap-3">
-        <div className="shrink-0">
-          <LumoFace size={52} mood={story.mood} lively={false} />
-        </div>
-        <p className="min-w-0 text-[13.5px] leading-snug">
-          {story.out.join(' ')} <span className="font-semibold">{story.fazit}</span>
-        </p>
-      </div>
+      <p className="label mb-1.5">Wochenrückblick</p>
+      <p className="min-w-0 text-[13.5px] leading-snug">
+        {story.out.join(' ')} <span className="font-semibold">{story.fazit}</span>
+      </p>
     </div>
   )
 }

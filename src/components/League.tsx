@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { ChevronRight } from 'lucide-react'
 import { Sheet } from './Sheet'
@@ -65,7 +65,7 @@ function TierBar({ v, color, h = 8 }: { v: number; color: string; h?: number }) 
 const f1 = (v: number) => v.toFixed(1).replace('.', ',')
 
 /** Liga-Karte: tippen öffnet die Detailansicht */
-export function LeagueCard({ d, big = false }: { d: Domain; big?: boolean }) {
+export function LeagueCard({ d, big = false, figure }: { d: Domain; big?: boolean; figure?: ReactNode }) {
   const date = useUi((s) => s.date)
   const all = useStandings(date)
   const [open, setOpen] = useState(false)
@@ -87,13 +87,13 @@ export function LeagueCard({ d, big = false }: { d: Domain; big?: boolean }) {
       >
         <div className="flex items-center gap-3">
           <motion.div initial={{ scale: 0.7, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 12 }} style={{ filter: `drop-shadow(0 0 10px ${c}88)` }}>
-            <TierBadge tier={n.league} size={big ? 68 : 52} />
+            {figure ?? <TierBadge tier={n.league} size={big ? 68 : 52} />}
           </motion.div>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold tracking-[0.14em] uppercase" style={{ color: c }}>
-              {DOMAIN_LABEL[d]} · Stufe {n.league + 1}/{TIERS}
+              {figure ? '' : `${DOMAIN_LABEL[d]} · `}Stufe {n.league + 1}/{TIERS}
             </p>
-            <p className={`${big ? 'text-lg' : 'text-[15px]'} truncate leading-tight font-extrabold`}>{n.name}</p>
+            <p className={`${big ? 'text-lg' : 'truncate text-[15px]'} leading-tight font-extrabold`}>{n.name}</p>
             <div className="mt-0.5 flex items-center gap-2 text-xs">
               <span className="num">{f1(n.score)} Pkt.</span>
               {delta != null && Math.abs(delta) >= 0.1 && (
@@ -248,7 +248,7 @@ export function LeagueTable() {
   const ds: Domain[] = ['run', 'ride', 'training', 'recovery', 'sleep']
   return (
     <div className="card p-3">
-      <p className="label mb-2">Alle Ränge</p>
+      <p className="label mb-2">Deine Bereiche</p>
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? `Rang · ${DOMAIN_LABEL[open]}` : ''}>
         {open && all[open].now && <LeagueDetail s={all[open]} />}
       </Sheet>

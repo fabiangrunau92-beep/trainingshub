@@ -56,7 +56,7 @@ export const useSettings = create<SettingsState>()(
       haptics: true,
       reduceMotion: false,
       verses: true,
-      heroes: true,
+      heroes: false,
       lumo: true,
       lumoName: 'Lumo',
       textScale: 1,
@@ -71,6 +71,12 @@ export const useSettings = create<SettingsState>()(
       setTheme: (theme) => set({ theme }),
       setFlag: (k, v) => set({ [k]: v }),
     }),
-    { name: 'fh-settings', version: 1, merge: (p, c) => ({ ...c, ...(p as object) }) },
+    {
+      name: 'fh-settings',
+      version: 2,
+      // v2: schlichter Seitenkopf statt Szenenbild (in Aussehen wieder einschaltbar)
+      migrate: (p, v) => (v < 2 ? { ...(p as object), heroes: false } : p) as never,
+      merge: (p, c) => ({ ...c, ...(p as object) }),
+    },
   ),
 )

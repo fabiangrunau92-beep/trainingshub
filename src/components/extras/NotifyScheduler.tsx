@@ -77,7 +77,7 @@ export function NotifyScheduler() {
     if (n.kinds.nudge && data && !sick) {
       const last = data.activities.reduce((m, a) => (a.date > m ? a.date : m), '')
       const days = last ? Math.floor((now.getTime() - Date.parse(last)) / 86400000) : 0
-      if (days >= 2) out.push({ id: 700, at: at(now, days >= 3 ? 0 : 1, 17 * 60), title: 'Kurze Runde?', body: `Seit ${Math.max(3, days)} Tagen keine Einheit. 20 locker reichen, um dranzubleiben.`, channel: CH.train, url: 'fitnesshub://tab/training' })
+      if (days >= 2) out.push({ id: 700, at: at(now, days >= 3 ? 0 : 1, 17 * 60), title: 'Trainingspause', body: `Seit ${Math.max(3, days)} Tagen keine Einheit. 20 lockere Minuten reichen, um die Gewohnheit zu halten.`, channel: CH.train, url: 'fitnesshub://tab/training' })
     }
     // Wochenrückblick (nächster Sonntag 19 Uhr)
     if (n.kinds.weekly) {

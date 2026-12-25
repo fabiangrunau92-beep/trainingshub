@@ -80,7 +80,7 @@ export function MorningBrief() {
     setOpen(false)
     setSeen(day)
   }
-  const look = useLumoLook('home', day)
+  const look = useLumoLook('home')
   const sleepH = m?.sleepSecs != null ? m.sleepSecs / 3600 : null
   const target = goal ?? m?.need.totalH ?? null
   return (
@@ -88,7 +88,7 @@ export function MorningBrief() {
       <div className="space-y-3">
         <div className="flex items-center gap-3">
           {lumoOn && <LumoFace mood={l?.mood ?? 'happy'} size={72} outfit={look.outfit} extra={look.extra} />}
-          <p className="text-[14px] leading-snug">{l?.analysis ?? 'Schön, dass du da bist.'}</p>
+          <p className="text-[14px] leading-snug">{l?.analysis ?? 'Die Werte von heute werden noch geladen.'}</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-lg border border-line p-3">
@@ -108,7 +108,7 @@ export function MorningBrief() {
         <LimitCard inSheet />
         <WeatherLine />
         <button type="button" onClick={close} className="min-h-12 w-full rounded-md bg-text font-semibold text-bg">
-          Los geht’s
+          Weiter
         </button>
       </div>
     </Sheet>

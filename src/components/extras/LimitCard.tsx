@@ -3,11 +3,13 @@ import { isTodaySelected, useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
 import { fmtLimit, limitWarning, type Limit, type LimitState } from '../../utils/limits'
 import { useLimits } from './hooks'
+import { Ampel } from './Smart'
+import { useAcwr } from './smartHooks'
 
 const TONE: Record<LimitState, string> = { pause: colors.sleep, ok: colors.recGreen, near: colors.recYellow, over: '#E86FA8' }
 const SPORT = { run: { I: Footprints, t: 'Laufen' }, ride: { I: Bike, t: 'Radfahren' } }
 
-function Row({ l }: { l: Limit }) {
+function Row({ l, short }: { l: Limit; short?: boolean }) {
   const c = TONE[l.state]
   const { I, t } = SPORT[l.sport]
   return (
@@ -32,7 +34,7 @@ function Row({ l }: { l: Limit }) {
         </div>
       )}
       {l.done > 0 && <p className="mt-1 text-[13px]">Heute schon {fmtLimit(l.done, l.unit)}</p>}
-      <p className={`mt-1 text-[13px] leading-snug ${l.state === 'over' || l.state === 'near' ? '' : 'text-label'}`}>{limitWarning(l) ?? l.why}</p>
+      {(!short || l.state !== 'ok') && <p className={`mt-1 text-[13px] leading-snug ${l.state === 'over' || l.state === 'near' ? '' : 'text-label'}`}>{limitWarning(l) ?? l.why}</p>}
     </li>
   )
 }
@@ -59,6 +61,25 @@ export function LimitCard({ inSheet = false }: { inSheet?: boolean }) {
           ))}
         </ul>
       )}
+    </div>
+  )
+}
+
+/** Limits mit Ampel davor, ohne eigene Karte (in „Heute“ und oben im Training) */
+export function LimitsWithAmpel({ hideSamePause = false }: { hideSamePause?: boolean }) {
+  const list = useLimits(useUi((s) => s.date))
+  const a = useAcwr()
+  // Pause für alles steht schon als Überschrift da
+  const rows = hideSamePause && list.every((l) => l.state === 'pause') ? [] : list
+  if (!rows.length) return null
+  return (
+    <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
+      <Ampel zone={a?.zone ?? null} size={11} />
+      <ul className="min-w-0 flex-1 space-y-2.5">
+        {rows.map((l) => (
+          <Row key={l.sport} l={l} short />
+        ))}
+      </ul>
     </div>
   )
 }

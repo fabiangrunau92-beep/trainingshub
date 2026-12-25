@@ -149,7 +149,7 @@ export default function App() {
         <PullToRefresh onRefresh={refresh}>
           <div className="mx-auto max-w-xl px-3 py-3 md:max-w-6xl md:px-6">
             {(!hasKey || errCode === 'badkey') && <ApiKeyCard hint={errCode === 'badkey' ? errorText.badkey : undefined} />}
-            {showWeek && <WeekStrip />}
+            {showWeek && tab === 'overview' && <WeekStrip />}
             {(Object.keys(SCREENS) as TabId[])
               .filter((t) => t === tab || mounted.includes(t))
               .map((t) => {
@@ -172,7 +172,6 @@ export default function App() {
                     {INTRO[t] && !heroes && (
                       <div className="mb-3 px-1">
                         <h1 className="text-2xl font-bold tracking-tight">{INTRO[t]![0]}</h1>
-                        <p className="text-[13px] leading-snug text-label">{INTRO[t]![1]}</p>
                       </div>
                     )}
                     <S />

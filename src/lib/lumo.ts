@@ -50,28 +50,28 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
     const debt = f.debtH ?? 0
     if (f.sleepH != null && f.sleepGoalH) {
       const diff = f.sleepH - f.sleepGoalH
-      if (diff >= -0.25) L.push(`Letzte Nacht ${hm(f.sleepH)} h – Ziel erreicht. So sieht Erholung aus, die man messen kann.`, `${hm(f.sleepH)} h Schlaf. Dein Körper hatte Zeit für Reparatur und Speicher auffüllen.`)
+      if (diff >= -0.25) L.push(`Letzte Nacht ${hm(f.sleepH)} h – Ziel erreicht.`, `${hm(f.sleepH)} h Schlaf, dein Ziel ist erreicht. Das ist die beste Grundlage für die Erholung.`)
       else L.push(`Letzte Nacht ${hm(f.sleepH)} h, also ${hm(-diff)} h unter deinem Ziel. Heute 30 min früher ins Bett gleicht das spürbar aus.`, `Dir fehlten ${hm(-diff)} h zum Ziel. Schon eine halbe Stunde mehr verbessert Reaktionszeit und Stimmung messbar.`)
     }
-    if (debt >= 3) L.push(`Dein Schlafkonto der letzten 7 Nächte steht bei −${hm(debt)} h. Schulden über mehrere Nächte bremsen HRV und Leistung – lieber zwei frühe Abende als ein langer Samstag.`)
-    else if (debt >= 1) L.push(`Kleines Minus im Schlafkonto der letzten 7 Nächte (−${hm(debt)} h). Zwei Abende je 30 min früher – und es ist weg.`)
-    else L.push('Dein Schlafkonto der letzten 7 Nächte ist ausgeglichen. Regelmäßige Zeiten halten es so – die innere Uhr liebt Routine.')
+    if (debt >= 3) L.push(`Dein Schlafkonto der letzten 7 Nächte steht bei −${hm(debt)} h. Schulden über mehrere Nächte bremsen HRV und Leistung. Zwei frühe Abende gleichen besser aus als einmal langes Ausschlafen.`)
+    else if (debt >= 1) L.push(`Kleines Minus im Schlafkonto der letzten 7 Nächte (−${hm(debt)} h). Zwei Abende je 30 min früher gleichen es aus.`)
+    else L.push('Dein Schlafkonto der letzten 7 Nächte ist ausgeglichen. Regelmäßige Zeiten halten es stabil.')
     return { themes: debt >= 2 ? ['night', 'rest', 'discipline'] : ['night', 'thanks', 'rest'], mood: night ? 'sleepy' : debt >= 2 ? 'tired' : 'calm', lines: L }
   }
   if (ctx === 'league' || ctx === 'fitness' || (ctx === 'home' && f.league && f.league.zone !== 'mid')) {
     const lg = f.league
     if (lg) {
-      if (lg.zone === 'up') L.push(`${lg.domain}: Du stehst oben in „${lg.name}“ – die nächste Stufe ist nah. Halte die Woche konstant, dann klappt es.`, `${lg.domain}: kurz vor der nächsten Stufe! Ein, zwei gute Tage reichen für die nächste Stufe.`)
-      else if (lg.zone === 'down') L.push(`${lg.domain}: Unten in „${lg.name}“. Kein Drama – Regelmäßigkeit bringt dich schnell wieder hoch.`, `${lg.domain}: Die Stufe wackelt. Ein ruhiger, konsequenter Wochenplan dreht das.`)
-      else L.push(`${lg.domain}: Solide in „${lg.name}“.${lg.delta != null ? ` ${lg.delta >= 0 ? '+' : '−'}${f1(Math.abs(lg.delta))} Punkte zur Vorwoche.` : ''}`)
-      if (f.matchStreak) L.push(`Deine letzten Wochen: ${f.matchStreak.replace(/S/g, '▲').replace(/U/g, '●').replace(/N/g, '▼')}. ${/S{2,}$/.test(f.matchStreak) ? 'Die Serie läuft!' : 'Die Form kommt mit der Routine.'}`)
+      if (lg.zone === 'up') L.push(`${lg.domain}: oberer Bereich von „${lg.name}“. Bei konstanter Woche ist die nächste Stufe in Reichweite.`, `${lg.domain}: kurz vor der nächsten Stufe.`)
+      else if (lg.zone === 'down') L.push(`${lg.domain}: unterer Bereich von „${lg.name}“. Regelmäßiges Training hebt den Wert wieder.`, `${lg.domain}: Der Wert liegt knapp über der unteren Grenze der Stufe.`)
+      else L.push(`${lg.domain}: stabil in „${lg.name}“.${lg.delta != null ? ` ${lg.delta >= 0 ? '+' : '−'}${f1(Math.abs(lg.delta))} Punkte zur Vorwoche.` : ''}`)
+      if (f.matchStreak) L.push(`Deine letzten Wochen: ${f.matchStreak.replace(/S/g, '▲').replace(/U/g, '●').replace(/N/g, '▼')}. ${/S{2,}$/.test(f.matchStreak) ? 'Anhaltend steigend.' : 'Regelmäßigkeit stabilisiert den Verlauf.'}`)
     }
     const up = lg?.zone === 'up' || (lg?.delta ?? 0) > 0
-    return { themes: up ? ['joy', 'effort', 'thanks'] : ['patience', 'hope', 'humility'], mood: up ? 'cheer' : 'think', lines: L.length ? L : ['Noch zu wenig Daten für eine Einstufung – jede Einheit zählt.'] }
+    return { themes: up ? ['joy', 'effort', 'thanks'] : ['patience', 'hope', 'humility'], mood: up ? 'cheer' : 'think', lines: L.length ? L : ['Noch zu wenig Daten für eine Einstufung.'] }
   }
   if (ctx === 'run' && (f.vdot != null || f.marathon)) {
     if (f.vdot != null) L.push(`Dein VDOT liegt bei ${f1(f.vdot)}. Jeder Punkt mehr ist rund 2 % schnellere Rennen.`)
-    if (f.marathon) L.push(`Marathon-Prognose: ${f.marathon}. Die Zeit sinkt vor allem mit Umfang – lange, lockere Läufe sind der Hebel.`)
+    if (f.marathon) L.push(`Marathon-Prognose: ${f.marathon}. Die Zeit sinkt vor allem mit Umfang über lange, lockere Läufe.`)
     return { themes: ['patience', 'effort', 'discipline'], mood: 'happy', lines: L }
   }
   if (ctx === 'ride' && f.wkg != null) {
@@ -81,15 +81,15 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
   }
   // Erholung / Training / Start
   if (rec != null) {
-    if (rec >= 67) L.push(`Erholung ${Math.round(rec)} %. Dein Nervensystem ist bereit – heute darf es intensiv werden.`, `${Math.round(rec)} % Erholung: grünes Licht. Qualität vor Menge, dann bringt der Tag am meisten.`)
-    else if (rec >= 34) L.push(`Erholung ${Math.round(rec)} %. Ein normaler Tag – locker bis moderat trainieren, Technik statt Rekorde.`, `${Math.round(rec)} %: nicht leer, nicht voll. Grundlage geht immer.`)
-    else L.push(`Nur ${Math.round(rec)} % Erholung. Heute zahlt sich Ruhe mehr aus als jedes Intervall.`, `${Math.round(rec)} % – dein Körper bittet um Pause. Spaziergang statt Sprint.`)
+    if (rec >= 67) L.push(`Erholung ${Math.round(rec)} %. Dein Körper ist bereit, intensives Training ist möglich.`, `${Math.round(rec)} % Erholung, im grünen Bereich. Ein guter Tag für eine Einheit mit Qualität.`)
+    else if (rec >= 34) L.push(`Erholung ${Math.round(rec)} %. Ein mittlerer Tag für lockeres bis moderates Training.`, `${Math.round(rec)} % Erholung, mittlerer Bereich. Grundlagentraining passt gut.`)
+    else L.push(`Nur ${Math.round(rec)} % Erholung. Ruhe bringt heute mehr als intensives Training.`, `${Math.round(rec)} % Erholung, niedriger Bereich. Heute höchstens lockere Bewegung.`)
   }
   if (f.hrvDeltaPct != null && Math.abs(f.hrvDeltaPct) >= 5) L.push(`HRV ${f.hrvDeltaPct > 0 ? '+' : '−'}${Math.round(Math.abs(f.hrvDeltaPct))} % zu deinem 30-Tage-Schnitt. ${f.hrvDeltaPct > 0 ? 'Gutes Zeichen für Anpassung.' : 'Achte auf Schlaf, Stress und Flüssigkeit.'}`)
   if (f.rhrDelta != null && f.rhrDelta >= 3) L.push(`Ruhepuls +${Math.round(f.rhrDelta)} Schläge über normal – oft das erste Zeichen von Müdigkeit oder Infekt.`)
   if (f.acwr != null && (ctx === 'training' || ctx === 'home')) {
-    if (f.acwr > 1.5) L.push(`Belastungsquote ${f1(f.acwr)}: Die letzten 7 Tage waren deutlich mehr als dein Schnitt. Ein Warnsignal, keine Vorhersage – trotzdem Tempo raus.`)
-    else if (f.acwr < 0.8 && f.acwr > 0) L.push(`Belastungsquote ${f1(f.acwr)}: weniger als gewohnt. Gut zum Erholen, auf Dauer verliert die Form an Spannung.`)
+    if (f.acwr > 1.5) L.push(`Belastungsquote ${f1(f.acwr)}: Die letzten 7 Tage waren deutlich mehr als dein Schnitt. Das ist ein Warnsignal, keine Vorhersage. Umfang in den nächsten Tagen senken.`)
+    else if (f.acwr < 0.8 && f.acwr > 0) L.push(`Belastungsquote ${f1(f.acwr)}: weniger als gewohnt. Gut zur Erholung, auf Dauer sinkt die Fitness.`)
     else if (f.acwr > 0) L.push(`Belastungsquote ${f1(f.acwr)} – im grünen Bereich (0,8–1,3): gleichmäßiger Aufbau.`)
   }
   const low = rec != null && rec < 34
@@ -97,7 +97,7 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
   return {
     themes: low ? ['rest', 'humility', 'hope'] : high ? ['effort', 'joy', 'body'] : ['discipline', 'patience', 'body', 'thanks'],
     mood: low ? 'tired' : high ? 'cheer' : 'calm',
-    lines: L.length ? L : ['Noch keine Werte für heute. Sobald die Uhr synchronisiert, schaue ich genauer hin.'],
+    lines: L.length ? L : ['Noch keine Werte für heute. Nach der nächsten Synchronisierung der Uhr folgt die Einordnung.'],
   }
 }
 

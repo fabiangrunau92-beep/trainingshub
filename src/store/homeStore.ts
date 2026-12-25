@@ -5,6 +5,9 @@ export type WidgetId =
   | 'hero'
   | 'advice'
   | 'today'
+  | 'now'
+  | 'values'
+  | 'training'
   | 'weekstory'
   | 'verse'
   | 'blessing'
@@ -80,28 +83,11 @@ export interface HomePrefs {
   showDeltas: boolean
 }
 
-export const DEFAULT_WIDGETS: WidgetItem[] = [
-  { id: 'hero', size: 'full' },
-  { id: 'today', size: 'full' },
-  { id: 'lumo', size: 'full' },
-  { id: 'advice', size: 'full' },
-  { id: 'phase', size: 'full' },
-  { id: 'readiness', size: 'full' },
-  { id: 'review', size: 'full' },
-  { id: 'sabbath', size: 'full' },
-  { id: 'limits', size: 'full' },
-  { id: 'insights', size: 'full' },
-  { id: 'tip', size: 'full' },
-  { id: 'energy', size: 'half' },
-  { id: 'points', size: 'half' },
-  { id: 'week', size: 'full' },
-  { id: 'weekstory', size: 'full' },
-  { id: 'hrv', size: 'half' },
-  { id: 'rhr', size: 'half' },
-  { id: 'sleepDur', size: 'half' },
-  { id: 'fitAge', size: 'half' },
-  { id: 'activities', size: 'full' },
-]
+/** Startseite ab v13: wenige Karten, das Wichtigste zuerst. Phase und Ruhetag erscheinen nur, wenn sie zutreffen. */
+export const DEFAULT_WIDGETS: WidgetItem[] = (['hero', 'phase', 'sabbath', 'now', 'advice', 'values', 'training'] as WidgetId[]).map((id) => ({ id, size: 'full' }))
+
+/** Standardkacheln bis v12: beim Aufräumen entfernt, selbst hinzugefügte bleiben erhalten */
+export const OLD_DEFAULTS: WidgetId[] = ['hero', 'today', 'lumo', 'advice', 'phase', 'readiness', 'review', 'sabbath', 'limits', 'suggest', 'insights', 'tip', 'energy', 'points', 'week', 'weekstory', 'hrv', 'rhr', 'sleepDur', 'fitAge', 'activities', 'stille', 'gratitude']
 
 export const DEFAULT_PREFS: HomePrefs = {
   heroStyle: 'rings',
@@ -150,7 +136,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 12,
+      version: 13,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         const st = p as { widgets?: WidgetItem[] }
@@ -205,6 +191,8 @@ export const useHome = create<HomeState>()(
           if (i >= 0) st.widgets[i] = { id: 'limits', size: 'full' }
           else st.widgets.splice(st.widgets.findIndex((x) => x.id === 'today') + 1, 0, { id: 'limits', size: 'full' })
         }
+        // v13: aufgeräumte Startseite, eigene Zusatzkacheln wandern ans Ende
+        if (v < 13 && st?.widgets) st.widgets = [...DEFAULT_WIDGETS, ...st.widgets.filter((x) => !OLD_DEFAULTS.includes(x.id))]
         return st as never
       },
       merge: (p, c) => ({ ...c, ...(p as object), prefs: { ...DEFAULT_PREFS, ...((p as { prefs?: object })?.prefs ?? {}) } }),

@@ -1,13 +1,20 @@
 import { useState, type ReactNode } from 'react'
 import { Reorder, useDragControls } from 'framer-motion'
-import { Check, ChevronDown, ChevronUp, Eye, EyeOff, GripVertical, Pencil, RotateCcw } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff, GripVertical, Pencil, RotateCcw } from 'lucide-react'
 import { tick } from '../lib/haptics'
 import { arrange, usePages } from '../store/pageStore'
+import { Sheet } from './Sheet'
 
 export interface Section {
   id: string
   title: string
   node: ReactNode
+  /** unter „Mehr dazu“ als Zeile, öffnet sich beim Antippen */
+  more?: boolean
+  /** kurze Zeile darunter */
+  hint?: string
+  /** steht ganz unten nach „Mehr dazu“ */
+  last?: boolean
 }
 
 /** Abschnitt im Bearbeiten-Modus: Leiste mit Name, Pfeilen (hoch/runter), Griff zum Ziehen und Auge über der verkleinerten Vorschau */
@@ -39,6 +46,38 @@ function EditItem({ s, page, hidden, move, first, last }: { s: Section; page: st
   )
 }
 
+/** „Mehr dazu“: Details als Zeilen, Inhalt wird erst beim Öffnen gebaut */
+function MoreCard({ list }: { list: Section[] }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const cur = list.find((x) => x.id === open)
+  return (
+    <>
+      <section className="card px-4 pt-4 pb-1.5">
+        <h2 className="label mb-1">Mehr dazu</h2>
+        <ul className="divide-y divide-line">
+          {list.map((x) => (
+            <li key={x.id}>
+              <button type="button" data-more={x.id} onClick={() => (tick(), setOpen(x.id))} className="flex min-h-13 w-full items-center gap-2 py-2 text-left active:bg-line/40">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{x.title}</span>
+                  {x.hint && <span className="block text-xs leading-snug text-label">{x.hint}</span>}
+                </span>
+                <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <Sheet open={!!cur} onClose={() => setOpen(null)} title={cur?.title ?? ''}>
+        <div className="min-h-24">
+          <div className="peer space-y-3">{cur?.node}</div>
+          <p className="hidden py-4 text-sm text-label peer-empty:block">Dafür liegen heute noch keine Daten vor.</p>
+        </div>
+      </Sheet>
+    </>
+  )
+}
+
 /** Abschnitte einer Seite – Reihenfolge und Sichtbarkeit direkt auf der Seite anpassbar (Ziehen am Griff), wie auf der Startseite */
 export function Sections({ page, items }: { page: string; title?: string; items: (Section | false | null | undefined)[] }) {
   const list = items.filter(Boolean) as Section[]
@@ -52,14 +91,20 @@ export function Sections({ page, items }: { page: string; title?: string; items:
   )
   const byId = Object.fromEntries(list.map((x) => [x.id, x]))
   const hidden = layout?.hidden ?? []
+  const shown = ids.filter((id) => !hidden.includes(id)).map((id) => byId[id])
+  const main = shown.filter((x) => !x.more && !x.last)
+  const more = shown.filter((x) => x.more)
+  const last = shown.filter((x) => x.last && !x.more)
   const toggleEdit = () => (tick(), setEdit(!edit))
   return (
     <>
-      <div className="flex justify-end">
-        <button type="button" onClick={toggleEdit} className={`flex min-h-9 items-center gap-1.5 rounded-md border px-3 text-xs ${edit ? 'border-text bg-text font-semibold text-bg' : 'border-line text-label'}`}>
-          {edit ? <Check size={13} aria-hidden /> : <Pencil size={13} aria-hidden />} {edit ? 'Fertig' : 'Anordnen'}
-        </button>
-      </div>
+      {edit && (
+        <div className="flex justify-end">
+          <button type="button" onClick={toggleEdit} className="flex min-h-10 items-center gap-1.5 rounded-md border border-text bg-text px-3 text-xs font-semibold text-bg">
+            <Check size={13} aria-hidden /> Fertig
+          </button>
+        </div>
+      )}
       {edit ? (
         <Reorder.Group axis="y" values={ids} onReorder={(o) => setOrder(page, o)} className="space-y-2.5">
           {ids.map((id, i) => (
@@ -80,8 +125,16 @@ export function Sections({ page, items }: { page: string; title?: string; items:
         </Reorder.Group>
       ) : (
         <div className="space-y-3 md:block md:columns-2 md:gap-4 md:space-y-0 [&>div]:md:mb-4 [&>div]:md:break-inside-avoid">
-          {ids.filter((id) => !hidden.includes(id)).map((id) => (
-            <div key={id}>{byId[id].node}</div>
+          {main.map((x) => (
+            <div key={x.id}>{x.node}</div>
+          ))}
+          {more.length > 0 && (
+            <div key="more">
+              <MoreCard list={more} />
+            </div>
+          )}
+          {last.map((x) => (
+            <div key={x.id}>{x.node}</div>
           ))}
         </div>
       )}

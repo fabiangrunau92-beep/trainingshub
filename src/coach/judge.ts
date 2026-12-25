@@ -34,7 +34,7 @@ export const CHIP: Record<Level, string> = { top: 'Spitzenwert', good: 'Gut', no
 export function judge(def: MetricDef, value: number | null | undefined, hist: (number | null | undefined)[]): Judgement | null {
   if (value == null || !Number.isFinite(value)) return null
   const h = hist.filter((x): x is number => x != null && Number.isFinite(x))
-  if (h.length < 7) return { level: 'new', chip: CHIP.new, text: `Erst ${h.length} Vergleichstage. Ab einer Woche ordne ich den Wert für dich ein.`, pct: null, n: h.length }
+  if (h.length < 7) return { level: 'new', chip: CHIP.new, text: `Erst ${h.length} Vergleichstage. Eine Einordnung ist ab einer Woche möglich.`, pct: null, n: h.length }
   const below = h.filter((x) => x < value).length
   const same = h.filter((x) => x === value).length
   const pct = Math.min(99, Math.max(1, Math.round(((below + same / 2) / h.length) * 100)))
@@ -42,24 +42,24 @@ export function judge(def: MetricDef, value: number | null | undefined, hist: (n
   const a30 = mean(last30)
   const diff = value - a30
   const rel = a30 !== 0 ? (diff / Math.abs(a30)) * 100 : 0
-  const span = h.length >= 300 ? 'im letzten Jahr' : `in ${h.length} Tagen`
+  const span = h.length >= 300 ? 'der Tage im letzten Jahr' : `der letzten ${h.length} Tage`
   // Trend: 7 Tage (inkl. heute) gegen die 21 davor
   const r7 = [...h.slice(-6), value]
   const p21 = h.slice(-27, -6)
   const tr = p21.length >= 10 ? ((mean(r7) - mean(p21)) / Math.abs(mean(p21) || 1)) * 100 : 0
   const trend = Math.abs(tr) >= 5 ? (tr > 0 ? ' Der Wochentrend steigt.' : ' Der Wochentrend fällt.') : ''
-  const vs = Math.abs(rel) < 2 ? 'genau auf deinem 30-Tage-Schnitt' : `${rel > 0 ? '+' : '−'}${fmt(Math.abs(diff), def.dec)}${def.unit ? ' ' + def.unit : ''} zum 30-Tage-Schnitt`
+  const vs = Math.abs(rel) < 2 ? 'gleichauf mit dem 30-Tage-Schnitt' : `${rel > 0 ? '+' : '−'}${fmt(Math.abs(diff), def.dec)}${def.unit ? ' ' + def.unit : ''} zum 30-Tage-Schnitt`
   let level: Level
   let first: string
   if (def.better === 'mid') {
     level = pct >= 85 ? 'high' : pct <= 15 ? 'low' : 'normal'
-    first = level === 'normal' ? `Im üblichen Bereich, ${vs}.` : level === 'high' ? `Höher als an ${pct} % deiner Tage ${span}, ${vs}.` : `Niedriger als an ${100 - pct} % deiner Tage ${span}, ${vs}.`
+    first = level === 'normal' ? `Im üblichen Bereich, ${vs}.` : level === 'high' ? `Höher als an ${pct} % ${span}, ${vs}.` : `Niedriger als an ${100 - pct} % ${span}, ${vs}.`
     const say = level === 'high' ? def.say.hi : level === 'low' ? def.say.lo : def.say.mid
     return { level, chip: level === 'low' ? 'Niedriger als sonst' : CHIP[level], text: `${first}${trend} ${say}`, pct, n: h.length }
   }
   const score = def.better === 'up' ? pct : 100 - pct
   level = score >= 90 ? 'top' : score >= 65 ? 'good' : score >= 35 ? 'normal' : score >= 12 ? 'low' : 'bad'
-  first = score >= 50 ? `Besser als an ${score} % deiner Tage ${span}, ${vs}.` : `Schwächer als an ${100 - score} % deiner Tage ${span}, ${vs}.`
+  first = score >= 50 ? `Besser als an ${score} % ${span}, ${vs}.` : `Schwächer als an ${100 - score} % ${span}, ${vs}.`
   const say = level === 'top' || level === 'good' ? def.say.hi : level === 'normal' ? def.say.mid : def.say.lo
   return { level, chip: CHIP[level], text: `${first}${trend} ${say}`, pct, n: h.length }
 }

@@ -21,8 +21,7 @@ export function LumoCard({ ctx, compact }: { ctx: LumoContext; compact?: boolean
   const faith = useSettings((s) => s.verses) && !compact
   const on = useSettings((s) => s.lumo)
   const name = useSettings((s) => s.lumoName) || 'Lumo'
-  const day = isoDay(useUi((s) => s.date))
-  const look = useLumoLook(ctx, day)
+  const look = useLumoLook(ctx)
   if (!l || !on) return null
   if (ctx === 'home') return <DayLine name={name} faith={faith} mood={l.mood} outfit={look.outfit} extra={look.extra} />
   return (

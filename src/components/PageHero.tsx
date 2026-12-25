@@ -77,7 +77,7 @@ function SkyIcon({ s }: { s: Sky }) {
 export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: string }) {
   const c = CFG[id]
   const [day] = useState(() => isoDay(new Date()))
-  const look = useLumoLook(c.ctx, day)
+  const look = useLumoLook(c.ctx)
   const w = useNowWeather()
   const sea = season(day)
   const wet = w && (w.sky === 'rain' || w.sky === 'storm')

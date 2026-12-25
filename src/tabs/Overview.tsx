@@ -67,6 +67,7 @@ export function Overview() {
   const { widgets, prefs, setWidgets } = useHome()
   const name = useSettings((s) => s.manual.name)
   const checkedIn = useJournal((s) => s.entries[isoDay(date)]?.feeling != null)
+  const [hour] = useState(() => new Date().getHours())
   const [edit, setEdit] = useState(false)
   const [add, setAdd] = useState(false)
   useEffect(() => onOpenUi('add', () => setAdd(true)), [])
@@ -115,7 +116,7 @@ export function Overview() {
 
       {quiet && <RestDayView why={rest.why} show={rest.show} />}
 
-      {!quiet && !edit && prefs.checkin && isTodaySelected(date) && !checkedIn && (
+      {!quiet && !edit && prefs.checkin && isTodaySelected(date) && !checkedIn && hour < 12 && (
         <motion.button
           type="button"
           initial={{ opacity: 0, y: -6 }}
@@ -124,7 +125,7 @@ export function Overview() {
           className="card flex min-h-14 w-full items-center gap-3 overflow-hidden px-3 text-left"
         >
           <MoonScene size={40} />
-          <span className="flex-1 text-sm font-semibold">Morning-Check-in</span>
+          <span className="flex-1 text-sm font-semibold">Morgen-Check</span>
           <ChevronRight size={16} className="text-label" />
         </motion.button>
       )}

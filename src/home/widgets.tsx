@@ -1,4 +1,5 @@
 import { TodayBar } from '../coach/TodayBar'
+import { NowCard, TrainingShort, ValuesCard } from './today'
 import { WeekStory } from '../coach/WeekStory'
 import { AdviceCard, usePageAdvice } from '../components/extras/Advice'
 import { wisdomFor } from '../lib/lumoWisdom'
@@ -105,9 +106,10 @@ function HomeAdvice() {
   const c = usePageAdvice('strain')
   const list = useMemo(() => {
     const seen = new Set<string>()
-    return [...a, ...b, ...c].filter((x) => !seen.has(x.t) && (seen.add(x.t), true))
+    // die Tageslage steht schon in der Karte „Heute“
+    return [...a, ...b, ...c].filter((x) => !/^(Erholung (nur )?\d|Von heute fehlen)/.test(x.t) && !seen.has(x.t) && (seen.add(x.t), true))
   }, [a, b, c])
-  return <AdviceCard list={list} max={4} />
+  return <AdviceCard list={list} max={2} />
 }
 
 function Hero() {
@@ -134,7 +136,7 @@ function Hero() {
         <Ring progress={m?.recovery != null ? m.recovery / 100 : null} color={recCol} value="–" count={m?.recovery != null ? { n: m.recovery, fmt: pct } : undefined} label="Erholung" size={150} stroke={12} onClick={open('recovery')} />
         <button type="button" onClick={open('strain')} className="text-center">
           <p className="num text-xl" style={{ color: colors.strain }}>{m ? de1(m.strain) : '–'}</p>
-          <p className="label">Belastung</p>
+          <p className="label">Tageslast</p>
         </button>
       </div>
     )
@@ -145,7 +147,7 @@ function Hero() {
           [
             ['Schlaf', m?.sleepPct ?? null, 100, colors.sleep, m?.sleepPct != null ? `${m.sleepPct} %` : '–', 'sleep'],
             ['Erholung', m?.recovery ?? null, 100, recCol, m?.recovery != null ? `${m.recovery} %` : '–', 'recovery'],
-            ['Belastung', m?.strain ?? null, 21, colors.strain, m ? de1(m.strain) : '–', 'strain'],
+            ['Tageslast', m?.strain ?? null, 21, colors.strain, m ? de1(m.strain) : '–', 'strain'],
           ] as const
         ).map(([l, v, max, c, txt, k]) => (
           <button key={l} type="button" onClick={open(k)} className="block w-full text-left">
@@ -165,7 +167,7 @@ function Hero() {
       <div className="relative grid grid-cols-3 gap-2">
         <Ring progress={m?.sleepPct != null ? m.sleepPct / 100 : null} color={colors.sleep} value="–" count={m?.sleepPct != null ? { n: m.sleepPct, fmt: pct } : undefined} label="Schlaf" sub={m?.sleepSecs ? hm(m.sleepSecs) + ' h' : undefined} onClick={open('sleep')} />
         <Ring progress={m?.recovery != null ? m.recovery / 100 : null} color={recCol} value="–" count={m?.recovery != null ? { n: m.recovery, fmt: pct } : undefined} label="Erholung" onClick={open('recovery')} />
-        <Ring progress={m ? m.strain / 21 : null} color={colors.strain} value="–" count={m ? { n: m.strain, fmt: de1 } : undefined} label="Belastung" sub={m?.target ? `Ziel ${de1(m.target[0])}–${de1(m.target[1])}` : undefined} band={band} onClick={open('strain')} />
+        <Ring progress={m ? m.strain / 21 : null} color={colors.strain} value="–" count={m ? { n: m.strain, fmt: de1 } : undefined} label="Tageslast" sub={m?.target ? `Ziel ${de1(m.target[0])}–${de1(m.target[1])}` : undefined} band={band} onClick={open('strain')} />
       </div>
     )
   return (
@@ -484,7 +486,10 @@ export interface WidgetDef {
 }
 
 export const WIDGETS: Record<WidgetId, WidgetDef> = {
-  hero: { title: 'Ringe', desc: 'Schlaf, Erholung, Belastung', sizes: ['full'], Comp: Hero },
+  hero: { title: 'Ringe', desc: 'Schlaf, Erholung, Tageslast', sizes: ['full'], Comp: Hero },
+  now: { title: 'Heute', desc: 'ein Rat, Ampel und deine Limits', sizes: ['full'], Comp: NowCard },
+  values: { title: 'Werte', desc: 'HRV, Ruhepuls und Energie', sizes: ['full'], Comp: ValuesCard },
+  training: { title: 'Training', desc: 'letztes Training und diese Woche', sizes: ['full'], Comp: TrainingShort },
   today: { title: 'Heute-Leiste', desc: 'Schlaf, Erholung, Training, Abend', sizes: ['full'], Comp: TodayBar },
   weekstory: { title: 'Wochengeschichte', desc: 'Deine Woche, erzählt vom Datentrainer', sizes: ['full'], Comp: WeekStory },
   advice: { title: 'Verbessern', desc: 'Achtung, Tipps und was gut läuft', sizes: ['full'], Comp: HomeAdvice },

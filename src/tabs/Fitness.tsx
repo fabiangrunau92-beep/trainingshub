@@ -1,3 +1,4 @@
+import { VerseLine } from '../components/Faith'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { CoachView } from '../coach/CoachNote'
 import { judge } from '../coach/judge'
@@ -10,9 +11,10 @@ import { isoDay } from '../api/intervals'
 import { useBody, useDaily, useIntervals } from '../api/queries'
 import { Card } from '../components/Card'
 import { onOpenUi } from '../native/bus'
-import { Goals } from '../components/extras/Goals'
+import { Sections } from '../components/Sections'
+import { SubTabs } from '../components/SubTabs'
+import { WIDGETS } from '../home/widgets'
 import { BAR_TIP } from '../components/chartTip'
-import { tick } from '../lib/haptics'
 import { analyse, METRICS } from '../lib/metricDefs'
 import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
@@ -23,8 +25,8 @@ import { Points } from './Points'
 import { Records } from './Records'
 import { PowerCurveCard } from '../components/PowerCurve'
 
-type Sub = 'age' | 'points' | 'goals' | 'records' | SportId | 'steps'
-const LABEL: Record<Sub, string> = { points: 'Rang', goals: 'Ziele', records: 'Bestleistungen', age: 'Fitness-Alter', ride: 'Radfahren', run: 'Laufen', steps: 'Schritte', strength: 'Kraft' }
+type Sub = 'points' | 'records' | 'body'
+const LABEL: Record<Sub, string> = { points: 'Stand', records: 'Rekorde', body: 'Körper' }
 const d1 = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('de-DE') : v.toFixed(1).replace('.', ','))
 
 function AdviceList({ list }: { list: Advice[] }) {
@@ -90,7 +92,8 @@ export function SportView({ sport }: { sport: SportId }) {
         {sport !== 'strength' && s.cadence != null && <Kpi k={sport === 'ride' ? 'Ø Trittfrequenz' : 'Ø Schrittfrequenz'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : 'spm'} />}
       </div>
       <p className="-mt-1 text-[11px] text-label">Einheiten, Stunden und Kilometer: Schnitt pro Woche der letzten 4 Wochen, Prozent im Vergleich zu den 4 Wochen davor.</p>
-      <Card title="Datentrainer">
+      <AdviceList list={advice} />
+      <Card title="Analyse">
         <div className="space-y-2.5">
           {coach.map(({ k, j }) =>
             j ? (
@@ -103,7 +106,6 @@ export function SportView({ sport }: { sport: SportId }) {
         </div>
         <p className="mt-2 text-[11px] text-label">Letzte 4 Wochen im Vergleich mit deinen Wochen im Jahr davor</p>
       </Card>
-      <AdviceList list={advice} />
       {sport === 'ride' && <PowerCurveCard weight={b?.weight ?? null} />}
       <Card title="Umfang pro Woche">
         <ChartBox h={112} label="Umfang pro Woche">
@@ -159,7 +161,6 @@ function StepsView() {
         <Kpi k="Ziel erreicht" v={hit != null ? hit * 100 : null} unit="%" />
         <Kpi k="Trend pro Woche" v={a?.slopeWeek ?? null} />
       </div>
-      <AdviceList list={advice} />
       <Card title="Nach Wochentag">
         <div className="flex h-20 items-end gap-1.5">
           {wd.map((v, i) => (
@@ -174,31 +175,37 @@ function StepsView() {
   )
 }
 
-/** Fitness-Reiter: Fitness-Alter + je Sportart Auswertung und Verbesserungen */
+/** Fitness-Reiter: Stand (Rang, Verlauf, Ziele) · Rekorde · Körper (Fitness-Alter, Gewicht, Schritte) */
 export function Fitness() {
-  const { data } = useIntervals()
   const [sub, setSub] = useState<Sub>('points')
   const setTab = useUi((s) => s.setTab)
-  useEffect(() => onOpenUi('goals', () => (setTab('age'), setSub('goals'))), [setTab])
-  const has = (sp: SportId) => (data?.activities ?? []).some((a) => SPORT_RE[sp].test(a.type))
-  const subs: Sub[] = ['points', 'goals', 'records', 'age', 'steps', ...(has('strength') ? (['strength'] as Sub[]) : [])]
+  useEffect(
+    () =>
+      onOpenUi('goals', () => {
+        setTab('age')
+        setSub('points')
+        setTimeout(() => document.getElementById('goals')?.scrollIntoView({ block: 'center' }), 400)
+      }),
+    [setTab],
+  )
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Bereich">
-        {subs.map((s) => (
-          <button
-            key={s}
-            role="tab"
-            type="button"
-            aria-selected={sub === s}
-            onClick={() => (tick(), setSub(s))}
-            className={`min-h-9 shrink-0 rounded-md border px-3.5 text-xs font-semibold ${sub === s ? 'border-text bg-text text-bg' : 'border-line text-label'}`}
-          >
-            {LABEL[s]}
-          </button>
-        ))}
-      </div>
-      {sub === 'points' ? <Points /> : sub === 'goals' ? <Goals /> : sub === 'records' ? <Records /> : sub === 'age' ? <FitnessAge /> : sub === 'steps' ? <StepsView /> : <SportView sport={sub} />}
+      <SubTabs value={sub} options={(['points', 'records', 'body'] as Sub[]).map((v) => ({ v, t: LABEL[v] }))} onChange={setSub} />
+      {sub === 'points' ? (
+        <Points />
+      ) : sub === 'records' ? (
+        <Records />
+      ) : (
+        <Sections
+          page="body"
+          items={[
+            { id: 'weight', title: 'Gewicht', node: <WIDGETS.weight.Comp /> },
+            { id: 'age', title: 'Fitness-Alter', node: <FitnessAge /> },
+            { id: 'steps', title: 'Schritte', hint: '30 Tage und Wochentage', more: true, node: <StepsView /> },
+            { id: 'verse', title: 'Vers', last: true, node: <VerseLine th={['body', 'discipline']} /> },
+          ]}
+        />
+      )}
     </div>
   )
 }

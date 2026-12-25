@@ -22,7 +22,7 @@ const SIZES = [
   { w: 344, z: 1.16 }, { w: 360, z: 1 }, { w: 390, z: 1 }, { w: 390, z: 1.16 }, { w: 320, z: 1 }, { w: 884, z: 1 },
 ]
 const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness']
-const SUBS = { Training: ['Übersicht', 'Laufen', 'Radfahren'], Fitness: ['Rang', 'Ziele', 'Bestleistungen', 'Fitness-Alter', 'Schritte', 'Kraft'] }
+const SUBS = { Training: ['Übersicht', 'Laufen', 'Rad', 'Kraft'], Fitness: ['Stand', 'Rekorde', 'Körper'] }
 const SETTINGS = ['Ich', 'Aussehen', 'Extras', 'System']
 
 const audit = () => {
@@ -102,12 +102,25 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     }
     await p.evaluate(() => { document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0 }) })
   }
+  // jede Zeile unter „Mehr dazu“ öffnen und das Blatt prüfen
+  const checkMore = async (where) => {
+    const rows = p.locator('[data-more]:visible')
+    for (let i = 0, n = await rows.count(); i < n; i++) {
+      const id = await rows.nth(i).getAttribute('data-more')
+      const ok = await rows.nth(i).click({ timeout: 3000 }).then(() => p.locator('[role="dialog"]').first().waitFor({ timeout: 3000 })).then(() => true).catch(() => false)
+      if (!ok) { report.push({ w, z, theme, where: `${where} › ${id}`, kind: 'Blatt öffnet nicht', el: id }); continue }
+      await check(`${where} › ${id}`)
+      await p.keyboard.press('Escape')
+      await p.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => report.push({ w, z, theme, where: `${where} › ${id}`, kind: 'Blatt schließt nicht', el: id }))
+    }
+  }
   for (const t of TABS) {
     await p.getByRole('tab', { name: t, exact: true }).first().click().catch(() => {})
-    console.log("  ", t); await check(t)
+    console.log("  ", t); await check(t); await checkMore(t)
     for (const s of SUBS[t] ?? []) {
       const ok = await p.getByRole('tab', { name: s, exact: true }).first().click({ timeout: 1500 }).then(() => true).catch(() => false)
-      if (ok) await check(`${t} › ${s}`)
+      if (!ok && !nokey) report.push({ w, z, theme, where: t, kind: 'Unterreiter fehlt', el: s })
+      if (ok && s !== SUBS[t][0]) { await check(`${t} › ${s}`); await checkMore(`${t} › ${s}`) }
     }
   }
   await p.getByRole('button', { name: 'Einstellungen' }).first().click().catch(() => {})

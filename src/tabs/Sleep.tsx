@@ -3,7 +3,7 @@ import { PageAdvice } from '../components/extras/Advice'
 import { ChartBox } from '../components/ChartBox'
 import { Sections } from '../components/Sections'
 import { LeagueCard } from '../components/League'
-import { LumoCard } from '../components/lumo/LumoCard'
+import { SayLine } from '../components/lumo/SayLine'
 import { useSettings } from '../store/settingsStore'
 import { wisdomFor } from '../lib/lumoWisdom'
 import { isoDay } from '../api/intervals'
@@ -18,7 +18,7 @@ import { Sleep24Card } from '../components/Sleep24Card'
 import { PINK, useTonight } from '../lib/useTonight'
 import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
-import { Aurora, MoonScene } from '../components/Illustrations'
+import { Aurora } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { Segmented } from '../components/Segmented'
 import { hm, hoursDe } from '../lib/format'
@@ -106,12 +106,9 @@ function SleepDay() {
         page="sleep"
         title="Schlaf"
         items={[
-          { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="sleep" compact /> },
-          { id: 'advice', title: 'Verbessern', node: <PageAdvice id="sleep" /> },
-          { id: 'ring', title: 'Schlafleistung', node: (
+          { id: 'ring', title: 'Letzte Nacht', node: (
       <Card className="overflow-hidden" onClick={() => openInfo('sleep')} >
         <Aurora color={colors.sleep} />
-        <MoonScene size={110} className="pointer-events-none absolute -top-2 right-0 opacity-90" />
         <div className="relative flex items-center gap-4">
           <Ring progress={m?.sleepPct != null ? m.sleepPct / 100 : null} color={colors.sleep} value="–" count={m?.sleepPct != null ? { n: m.sleepPct, fmt: (v) => `${Math.round(v)}%` } : undefined} label="Schlafleistung" size={128} stroke={10} />
           <div className="space-y-2 text-sm">
@@ -131,6 +128,14 @@ function SleepDay() {
             )}
           </div>
         </div>
+        <SayLine ctx="sleep" className="relative mt-3" />
+      </Card>
+          ) },
+          { id: 'advice', title: 'Verbessern', node: <PageAdvice id="sleep" /> },
+          { id: 'plan', title: 'Heute Nacht', node: <SleepPlanCard /> },
+          bank && bank.measured > 0 && { id: 'bank', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
+          { id: 'values', title: 'Analyse', node: (
+      <Card title="Analyse">
         <CoachList
           items={[
             { k: 'sleepPct', v: m?.sleepPct, show: m?.sleepPct != null ? `${Math.round(m.sleepPct)} %` : '' },
@@ -141,11 +146,8 @@ function SleepDay() {
         />
       </Card>
           ) },
-          { id: 'day24', title: 'Schlaf in 24 Stunden', node: <Sleep24Card /> },
-          bank && bank.measured > 0 && { id: 'bank', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
-          { id: 'plan', title: 'Heute Nacht', node: <SleepPlanCard /> },
-          { id: 'league', title: 'Rang Schlaf', node: <LeagueCard d="sleep" /> },
-          { id: 'need', title: 'Bedarf letzte Nacht', node: (
+          { id: 'day24', title: 'Schlaf in 24 Stunden', hint: 'mit Nickerchen', more: true, node: <Sleep24Card /> },
+          { id: 'need', title: 'So entsteht dein Bedarf', hint: 'Grundbedarf und Belastung', more: true, node: (
       <Card title="Bedarf letzte Nacht" onClick={() => openInfo('sleep')} action={<Info size={13} className="text-label" aria-hidden />}>
         {m ? (
           <>
@@ -167,7 +169,7 @@ function SleepDay() {
         )}
       </Card>
           ) },
-          { id: 'chart', title: 'Verlauf', node: (
+          { id: 'chart', title: 'Verlauf', hint: '7 und 30 Tage', more: true, node: (
       <Card>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="label">Verlauf · Ø {avgH != null ? hm(avgH * 3600) : '–'} h</h2>
@@ -193,7 +195,8 @@ function SleepDay() {
         </ChartBox>
       </Card>
           ) },
-          versesOn && { id: 'verse', title: 'Nachtgedanke', node: (
+          { id: 'league', title: 'Rang Schlaf', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="sleep" /> },
+          versesOn && { id: 'verse', title: 'Nachtgedanke', last: true, node: (
         <p className="px-2 pt-1 text-center font-serif text-xs italic text-label">
           „{nv.t}“ <span className="not-italic">frei nach {nv.ref}</span>
         </p>

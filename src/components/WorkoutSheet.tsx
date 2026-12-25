@@ -97,7 +97,7 @@ export function WorkoutSheet() {
                   <LumoFace size={40} mood={story.tone === 'good' ? 'cheer' : story.tone === 'warn' ? 'think' : 'happy'} lively={false} />
                 </div>
                 <div className="min-w-0">
-                  <p className="label">Datentrainer</p>
+                  <p className="label">Analyse</p>
                   <p className="mt-0.5 text-[14px] leading-snug font-semibold">{story.title}</p>
                 </div>
               </div>

@@ -75,7 +75,7 @@ export function PhaseCard() {
   const [open, setOpen] = useState(false)
   const kind = phase?.kind ?? 'normal'
   const p = PHASES[kind]
-  const look = useLumoLook('home', isoDay(date))
+  const look = useLumoLook('home')
   const days = phase ? Math.max(1, Math.round((Date.parse(isoDay(date)) - Date.parse(phase.since)) / 86400000) + 1) : 0
   if (kind === 'normal' && !flag) return null
   return (

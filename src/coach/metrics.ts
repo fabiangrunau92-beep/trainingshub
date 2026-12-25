@@ -5,14 +5,14 @@ const M = (key: string, label: string, unit: string, better: MetricDef['better']
 
 export const METRICS: Record<string, MetricDef> = Object.fromEntries(
   [
-    M('recovery', 'Erholung', '%', 'up', 0, 'Dein Körper hat gut aufgeladen, heute verträgst du auch Intensität.', 'Solide Basis für ein normales Training.', 'Dein Körper ist noch beschäftigt. Heute locker oder kürzer trainieren.'),
-    M('hrv', 'HRV', 'ms', 'up', 0, 'Dein Nervensystem ist entspannt, ein gutes Zeichen für Erholung.', 'Dein Nervensystem ist im Gleichgewicht.', 'Stress, Schlafmangel, Alkohol oder ein Infekt drücken oft die HRV. Gönn dir heute Ruhe.'),
-    M('rhr', 'Ruhepuls', 'bpm', 'down', 0, 'Niedriger Ruhepuls: Herz und Kreislauf sind gut erholt.', 'Dein Herz arbeitet im gewohnten Takt.', 'Ein erhöhter Ruhepuls zeigt oft Ermüdung, Hitze oder einen beginnenden Infekt.'),
-    M('sleepH', 'Schlafdauer', 'h', 'up', 1, 'Viel Schlaf, genau hier wächst die Form.', 'Ausreichend, aber mehr Schlaf ist die einfachste Leistungssteigerung.', 'Zu kurz. Heute Abend 30 bis 60 Minuten früher ins Bett, das zahlt sich morgen aus.'),
+    M('recovery', 'Erholung', '%', 'up', 0, 'Dein Körper ist gut erholt und verträgt heute auch Intensität.', 'Solide Basis für ein normales Training.', 'Dein Körper ist noch nicht vollständig erholt. Heute locker oder kürzer trainieren.'),
+    M('hrv', 'HRV', 'ms', 'up', 0, 'Dein Nervensystem ist entspannt, ein gutes Zeichen für Erholung.', 'Dein Nervensystem ist im Gleichgewicht.', 'Stress, Schlafmangel, Alkohol oder ein Infekt drücken oft die HRV. Heute eher ruhig bleiben.'),
+    M('rhr', 'Ruhepuls', 'bpm', 'down', 0, 'Niedriger Ruhepuls: Herz und Kreislauf sind gut erholt.', 'Dein Ruhepuls liegt im gewohnten Bereich.', 'Ein erhöhter Ruhepuls zeigt oft Ermüdung, Hitze oder einen beginnenden Infekt.'),
+    M('sleepH', 'Schlafdauer', 'h', 'up', 1, 'Viel Schlaf, das unterstützt die Anpassung an dein Training.', 'Ausreichend, aber mehr Schlaf ist die einfachste Leistungssteigerung.', 'Zu kurz. Heute Abend 30 bis 60 Minuten früher ins Bett, das zahlt sich morgen aus.'),
     M('sleepScore', 'Schlafwert', '', 'up', 0, 'Erholsamer Schlaf, die Uhr misst ruhige Phasen.', 'Normale Schlafqualität.', 'Unruhige Nacht. Spätes Essen, Bildschirm oder Koffein am Nachmittag sind häufige Gründe.'),
     M('sleepPct', 'Schlaf', '%', 'up', 0, 'Du hast deinen Schlafbedarf gut gedeckt.', 'Bedarf zum großen Teil gedeckt.', 'Dein Schlafbedarf ist nicht gedeckt, die Schlafschuld wächst.'),
     M('avgSleepingHR', 'Puls im Schlaf', 'bpm', 'down', 0, 'Ruhiger Puls in der Nacht, dein Körper konnte abschalten.', 'Gewohnter Nachtpuls.', 'Erhöhter Nachtpuls nach harter Einheit, spätem Essen oder Alkohol. Morgen eher ruhig angehen.'),
-    M('respiration', 'Atemfrequenz', '/min', 'mid', 1, 'Erhöhte Atemfrequenz ist oft ein frühes Infektzeichen. Achte auf dich.', 'Ruhige, gewohnte Atmung.', 'Sehr ruhige Atmung in der Nacht, unauffällig.'),
+    M('respiration', 'Atemfrequenz', '/min', 'mid', 1, 'Erhöhte Atemfrequenz ist oft ein frühes Infektzeichen. Beobachte den Verlauf.', 'Ruhige, gewohnte Atmung.', 'Sehr ruhige Atmung in der Nacht, unauffällig.'),
     M('spO2', 'Sauerstoff', '%', 'up', 0, 'Gute Sauerstoffsättigung.', 'Gewohnte Sättigung.', 'Niedriger als sonst. Einzelwerte schwanken, nur dauerhaft niedrige Werte zählen.'),
     M('steps', 'Schritte', '', 'up', 0, 'Viel Bewegung im Alltag, das stärkt die Grundlage ohne Belastung.', 'Ein normaler Bewegungstag.', 'Wenig Alltagsbewegung. Ein kurzer Spaziergang hilft Erholung und Kopf.'),
     M('weight', 'Gewicht', 'kg', 'mid', 1, 'Höher als sonst. Tagesschwankungen kommen oft von Wasser und Salz, zählen tut der Wochentrend.', 'Stabil im gewohnten Bereich.', 'Niedriger als sonst. Bei hartem Training auf genug Energie achten.'),

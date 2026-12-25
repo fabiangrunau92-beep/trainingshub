@@ -323,7 +323,7 @@ export function SettingsPage() {
               <Row label="Eiweiß (g/Tag)" hint="Ausdauersport: 1,2–1,6 g/kg">
                 <NumField k="proteinGoalG" placeholder="120" manual={manual} setManual={setManual} step="numeric" />
               </Row>
-              <Row label="Rennen, Ultra, Kilometer, Zielgewicht" hint="Fitness → Ziele" onClick={() => (setSettingsOpen(false), setTimeout(() => openUi('goals'), 300))} />
+              <Row label="Rennen, Ultra, Kilometer, Zielgewicht" hint="Fitness → Stand" onClick={() => (setSettingsOpen(false), setTimeout(() => openUi('goals'), 300))} />
             </Section>
 
 

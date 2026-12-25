@@ -5,7 +5,6 @@ import { useState } from 'react'
 import { useBody, useHealthspan } from '../api/queries'
 import { healthspanUncertainty } from '../utils/healthspan'
 import { Card } from '../components/Card'
-import { VerseLine } from '../components/Faith'
 import { CountUp } from '../components/CountUp'
 import { AgeBadge, Aurora } from '../components/Illustrations'
 import { de1 } from '../lib/format'
@@ -244,7 +243,6 @@ export function FitnessAge() {
       ))}
       <LabsCard />
       <VaccineCard />
-      <VerseLine th={['body', 'discipline']} />
     </div>
   )
 }

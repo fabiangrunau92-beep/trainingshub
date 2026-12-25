@@ -3,7 +3,7 @@ import { tick } from '../lib/haptics'
 /** Unterreiter als Chips (horizontal scrollbar) */
 export function SubTabs<T extends string>({ value, options, onChange }: { value: T; options: { v: T; t: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Bereich">
+    <div className="flex gap-1 rounded-lg border border-line p-1" role="tablist" aria-label="Bereich">
       {options.map((o) => (
         <button
           key={o.v}
@@ -11,7 +11,7 @@ export function SubTabs<T extends string>({ value, options, onChange }: { value:
           type="button"
           aria-selected={value === o.v}
           onClick={() => (tick(), onChange(o.v))}
-          className={`min-h-9 shrink-0 rounded-md border px-3.5 text-xs font-semibold ${value === o.v ? 'border-text bg-text text-bg' : 'border-line text-label'}`}
+          className={`min-h-11 min-w-0 flex-1 rounded-md px-1 text-[13px] font-semibold ${value === o.v ? 'bg-text text-bg' : 'text-label'}`}
         >
           {o.t}
         </button>

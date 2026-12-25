@@ -59,7 +59,7 @@ export function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void
     { Icon: Sunrise, t: 'Check-in', d: 'Wie fühlst du dich?', go: () => (close(), setJournalOpen(true)) },
     { Icon: HeartPulse, t: 'Körperwerte', d: 'Blutdruck, Körperfett, Bauch', go: () => setMode('body') },
     { Icon: Salad, t: 'Ernährung', d: 'kcal, Kohlenhydrate, Eiweiß', go: () => setMode('food') },
-    { Icon: Coffee, t: 'Kaffee', d: 'ein Tipp, für die Koffein-Uhr', go: () => (addCoffee(80), notify('Kaffee notiert ☕'), close()) },
+    { Icon: Coffee, t: 'Kaffee', d: 'ein Tipp, für die Koffein-Uhr', go: () => (addCoffee(80), notify('Kaffee notiert'), close()) },
     { Icon: Activity, t: 'Phase', d: 'krank, verletzt, Urlaub …', go: () => (close(), setPhase(true)) },
   ]
   return (

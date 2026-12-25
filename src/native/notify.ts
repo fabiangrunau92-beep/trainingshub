@@ -91,7 +91,7 @@ export async function testNotification() {
     return
   }
   const { LocalNotifications } = await import('@capacitor/local-notifications')
-  await LocalNotifications.schedule({ notifications: [{ id: 999, title: 'Fitness Hub', body: 'So sehen deine Hinweise aus. 🐑', channelId: CH.info, smallIcon: 'ic_stat_fh', schedule: { at: new Date(Date.now() + 2000) }, isExactNotification: false }] })
+  await LocalNotifications.schedule({ notifications: [{ id: 999, title: 'Fitness Hub', body: 'So sehen deine Hinweise aus.', channelId: CH.info, smallIcon: 'ic_stat_fh', schedule: { at: new Date(Date.now() + 2000) }, isExactNotification: false }] })
 }
 
 /** Hintergrund-Abruf (nativer WorkManager) mit Regeln versorgen – Regeln sind live änderbar */

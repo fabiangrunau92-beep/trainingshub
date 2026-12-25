@@ -2,27 +2,21 @@ import { ChevronRight } from 'lucide-react'
 import { METRICS as ANALYSABLE, type MetricId } from '../lib/metricDefs'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { LumoFace } from '../components/lumo/LumoFace'
-import type { LumoMood } from '../lib/lumo'
 import { colors } from '../theme/tokens'
 import { LEVEL_TONE, type Judgement } from './judge'
 import { useJudge } from './useCoach'
 import { METRICS } from './metrics'
 
 const TONE = { good: colors.recGreen, ok: colors.strain2, warn: colors.recYellow, bad: colors.recRed, info: colors.label } as const
-const MOOD: Record<keyof typeof TONE, LumoMood> = { good: 'cheer', ok: 'happy', warn: 'think', bad: 'tired', info: 'calm' }
 
-/** Einordnung vom Datentrainer direkt unter einem Wert: kleiner Lumo (aktuelle Stufe), Urteil, 1–2 Sätze */
-export function CoachView({ j, compact }: { j: Judgement | null; compact?: boolean }) {
+/** Einordnung direkt unter einem Wert: Urteil und 1–2 Sätze */
+export function CoachView({ j }: { j: Judgement | null; compact?: boolean }) {
   if (!j) return null
   const tone = LEVEL_TONE[j.level]
   const c = TONE[tone]
   return (
-    <div className="mt-1.5 flex items-start gap-1.5">
-      <div className="-mt-0.5 shrink-0">
-        <LumoFace size={compact ? 24 : 28} mood={MOOD[tone]} lively={false} />
-      </div>
-      <p className={`min-w-0 leading-snug text-label ${compact ? 'text-[12px]' : 'text-[12.5px]'}`}>
+    <div className="mt-1 border-l-2 pl-2.5" style={{ borderColor: c }}>
+      <p className="min-w-0 text-[13px] leading-snug text-label">
         <span className="mr-1 inline-block rounded-sm px-1.5 py-px text-[11px] font-bold" style={{ background: `color-mix(in srgb, ${c} 22%, transparent)`, color: c }}>
           {j.chip}
         </span>
@@ -41,7 +35,7 @@ export function CoachList({ items }: { items: { k: string; v: number | null | un
   const list = items.filter((i) => i.v != null)
   if (!list.length) return null
   return (
-    <div className="mt-3 space-y-1 border-t border-line pt-2" onClick={(e) => e.stopPropagation()}>
+    <div className="space-y-1.5" onClick={(e) => e.stopPropagation()}>
       {list.map((i) => (
         <CoachRow key={i.k} {...i} />
       ))}

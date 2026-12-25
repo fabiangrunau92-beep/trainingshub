@@ -1,0 +1,163 @@
+import { ChevronRight } from 'lucide-react'
+import { useMemo, type ReactNode } from 'react'
+import { isoDay } from '../api/intervals'
+import { useBody, useDayMetrics, useIntervals, useSeries } from '../api/queries'
+import { LEVEL_TONE } from '../coach/judge'
+import { TONE_COLOR } from '../coach/RowTile'
+import { useJudge } from '../coach/useCoach'
+import { Card } from '../components/Card'
+import { useDataStatus, useStop, useSuggestion } from '../components/extras/hooks'
+import { LimitsWithAmpel } from '../components/extras/LimitCard'
+import { useAcwr } from '../components/extras/smartHooks'
+import { BatteryScene } from '../components/Illustrations'
+import { SayLine } from '../components/lumo/SayLine'
+import { Sparkline } from '../components/Sparkline'
+import { de1, hm, typeDe } from '../lib/format'
+import { tick } from '../lib/haptics'
+import { wisdomFor } from '../lib/lumoWisdom'
+import { useTonight } from '../lib/useTonight'
+import { useSettings } from '../store/settingsStore'
+import { isTodaySelected, useUi } from '../store/uiStore'
+import { colors } from '../theme/tokens'
+import { addDaysIso } from '../utils/biometricsEngine'
+import { coachTip } from '../utils/coach'
+import { listDe } from '../utils/dataStatus'
+import { KIND_LABEL, minOfDay } from '../utils/shifts'
+import { toClock } from '../utils/sleepPlan'
+import { monday } from '../utils/sport'
+
+/** Ein Rat für den Tag: Überschrift, höchstens zwei Gründe, Ampel und Limits. Ersetzt Tagestipp, Hinweise, Bereitschaft und Vorschlag. */
+export function NowCard() {
+  const date = useUi((s) => s.date)
+  const today = isTodaySelected(date)
+  const m = useDayMetrics(date)
+  const stop = useStop(date)
+  const acwr = useAcwr()
+  const sug = useSuggestion(date)
+  const st = useDataStatus(date)
+  const t = useTonight()
+  const faith = useSettings((s) => s.verses)
+  const tip = coachTip(m, today, stop)
+  const hot = acwr?.zone === 'danger' || acwr?.zone === 'high'
+  // steigt die Belastung schnell, nie zu harter Belastung raten – auch nicht bei grüner Erholung
+  const title = stop ? 'Für heute genug' : m?.zone === 'green' && hot ? 'Heute locker bleiben' : tip.title
+  const missing = m?.status === 'nodata' || m?.status === 'baseline' || !m
+  const why = stop
+    ? [stop]
+    : missing
+      ? [today && st?.missing.length ? `Von heute fehlen noch ${listDe(st.missing)}.` : tip.text]
+      : [...(m?.zone === 'green' && hot ? ['Deine Belastung ist zuletzt schnell gestiegen.'] : []), ...(sug?.reasons ?? [])].slice(0, 2)
+  const shift = today ? t?.shift.today : null
+  const r = m?.recovery
+  const w = faith ? wisdomFor(isoDay(date), r == null ? ['hope', 'thanks'] : r >= 67 ? ['effort', 'joy'] : r >= 34 ? ['discipline', 'patience'] : ['rest', 'patience'], 11) : null
+  return (
+    <Card title={today ? 'Heute' : 'An diesem Tag'}>
+      <SayLine ctx="home">
+        <b className="block text-[16px] leading-tight">{title}</b>
+        <span className="mt-1 block">{why.length ? why.join(' ') : 'Alle Werte liegen in deinem üblichen Bereich.'}</span>
+        {shift && (
+          <span className="mt-1 block text-[13px] text-label">
+            {KIND_LABEL[shift.kind]} {toClock(minOfDay(shift.start))} bis {toClock(minOfDay(shift.end))} Uhr
+          </span>
+        )}
+      </SayLine>
+      <LimitsWithAmpel hideSamePause={!!stop} />
+      {w && (
+        <p className="mt-3 border-t border-line pt-2.5 font-serif text-[13px] leading-snug italic">
+          {w.t} <span className="text-[11px] text-label not-italic">frei nach {w.ref}</span>
+        </p>
+      )}
+    </Card>
+  )
+}
+
+function ValueRow({ name, value, unit, chip, tone, right, onClick }: { name: string; value: string; unit: string; chip?: string; tone?: string; right: ReactNode; onClick: () => void }) {
+  return (
+    <button type="button" onClick={() => (tick(), onClick())} className="grid min-h-14 w-full grid-cols-[5rem_1fr_minmax(0,6.5rem)_16px] items-center gap-2 py-2 text-left active:bg-line/40">
+      <span className="min-w-0">
+        <span className="block text-xs text-label">{name}</span>
+        <span className="whitespace-nowrap">
+          <span className="num text-xl leading-tight">{value}</span> <span className="text-xs text-label">{unit}</span>
+        </span>
+      </span>
+      <span className="min-w-0">
+        {chip && (
+          <span className="inline-block rounded-sm px-1.5 py-0.5 text-[11.5px] leading-tight font-bold" style={{ background: `color-mix(in srgb, ${tone} 22%, transparent)`, color: tone }}>
+            {chip}
+          </span>
+        )}
+      </span>
+      <span className="flex justify-end">{right}</span>
+      <ChevronRight size={16} className="text-label" aria-hidden />
+    </button>
+  )
+}
+
+/** HRV, Ruhepuls und Energie in einer Karte */
+export function ValuesCard() {
+  const date = useUi((s) => s.date)
+  const openAnalysis = useUi((s) => s.openAnalysis)
+  const openInfo = useUi((s) => s.openInfo)
+  const m = useDayMetrics(date)
+  const s = useSeries(date, 14)
+  const e = useBody(date)?.energy ?? null
+  const jh = useJudge('hrv', m?.hrv)
+  const jr = useJudge('rhr', m?.restingHR)
+  const n = (v: number | null | undefined) => (v == null ? '–' : String(Math.round(v)))
+  return (
+    <Card title="Werte" className="pb-2">
+      <div className="-mt-2 divide-y divide-line">
+        <ValueRow name="HRV" value={n(m?.hrv)} unit="ms" chip={jh?.chip} tone={jh ? TONE_COLOR[LEVEL_TONE[jh.level]] : undefined} right={<Sparkline values={s.map((d) => d.hrv)} color={colors.recGreen} height={34} />} onClick={() => openAnalysis('hrv')} />
+        <ValueRow name="Ruhepuls" value={n(m?.restingHR)} unit="bpm" chip={jr?.chip} tone={jr ? TONE_COLOR[LEVEL_TONE[jr.level]] : undefined} right={<Sparkline values={s.map((d) => d.restingHR)} color={colors.recRed} height={34} />} onClick={() => openAnalysis('rhr')} />
+        <ValueRow name="Energie" value={n(e)} unit="%" chip={e == null ? undefined : e >= 60 ? 'Gut' : e >= 30 ? 'Mittel' : 'Niedrig'} tone={e == null ? undefined : e >= 60 ? colors.recGreen : e >= 30 ? colors.recYellow : colors.recRed} right={<BatteryScene level={e} size={44} />} onClick={() => openInfo('energy')} />
+      </div>
+    </Card>
+  )
+}
+
+function LinkRow({ title, sub, onClick }: { title: string; sub: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={() => (tick(), onClick())} className="flex min-h-12 w-full items-center gap-2 py-2 text-left active:bg-line/40">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{title}</span>
+        <span className="block text-xs leading-snug text-label">{sub}</span>
+      </span>
+      <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
+    </button>
+  )
+}
+
+const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
+
+/** Letztes Training und die laufende Woche */
+export function TrainingShort() {
+  const date = useUi((s) => s.date)
+  const setTab = useUi((s) => s.setTab)
+  const openWorkout = useUi((s) => s.openWorkout)
+  const all = useIntervals().data?.activities
+  const end = isoDay(date)
+  const { last, n, h, km } = useMemo(() => {
+    const l = (all ?? []).filter((a) => a.date <= end)
+    const wk = l.filter((a) => a.date >= monday(end))
+    return {
+      last: l.reduce<(typeof l)[number] | null>((x, a) => (!x || a.start > x.start ? a : x), null),
+      n: wk.length,
+      h: wk.reduce((s, a) => s + (a.durationSec ?? 0), 0),
+      km: wk.reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000,
+    }
+  }, [all, end])
+  const day = (d: string) => {
+    const now = isoDay(new Date())
+    if (d === now) return 'heute'
+    if (d === addDaysIso(now, -1)) return 'gestern'
+    return d > addDaysIso(now, -7) ? WD[new Date(d + 'T12:00:00').getDay()] : `${d.slice(8, 10)}.${d.slice(5, 7)}.`
+  }
+  return (
+    <Card title="Training" className="pb-2">
+      <div className="-mt-2 divide-y divide-line">
+        {last && <LinkRow title={last.name || typeDe(last.type)} sub={`${day(last.date)} · ${hm(last.durationSec)} h${last.distanceM ? ` · ${de1(last.distanceM / 1000)} km` : ''}`} onClick={() => openWorkout(last.id)} />}
+        <LinkRow title="Diese Woche" sub={n ? `${n} ${n === 1 ? 'Einheit' : 'Einheiten'} · ${hm(h)} h${km > 0 ? ` · ${de1(km)} km` : ''}` : 'noch keine Einheit'} onClick={() => setTab('strain')} />
+      </div>
+    </Card>
+  )
+}

@@ -53,23 +53,15 @@ const BY_CTX: Record<LumoContext, Outfit> = {
   league: 'medal',
   fitness: 'medal',
 }
-const HEAD: Outfit[] = ['helmet', 'nightcap', 'cap']
 export const EXTRAS: Extra[] = ['sunglasses', 'party', 'bowtie', 'headphones', 'flower', 'scarf', 'balloon', 'bottle', ...EXTRA2_IDS]
 /** Garderobe: alles Wählbare (Feste-Teile erscheinen zusätzlich automatisch) */
 export const WARDROBE: Extra[] = [...EXTRAS, 'leaf', 'umbrella', 'santa']
 export const EXTRA_LABEL: Record<Extra, string> = {
-  ...(Object.fromEntries(EXTRA2_IDS.map((k) => [k, EXTRA2_META[k][0]])) as Record<Extra2, string>), none: 'Täglich neu', santa: 'Weihnachtsmütze', thermo: 'Fieberthermometer', bandage: 'Pflaster', halo: 'Heiligenschein', suitcase: 'Koffer', egg: 'Osterei', leaf: 'Herbstblatt', umbrella: 'Schirm', sunglasses: 'Sonnenbrille', party: 'Partyhut', bowtie: 'Fliege', headphones: 'Kopfhörer', flower: 'Blume', scarf: 'Schal', balloon: 'Ballon', bottle: 'Trinkflasche' }
+  ...(Object.fromEntries(EXTRA2_IDS.map((k) => [k, EXTRA2_META[k][0]])) as Record<Extra2, string>), none: 'Ohne', santa: 'Weihnachtsmütze', thermo: 'Fieberthermometer', bandage: 'Pflaster', halo: 'Heiligenschein', suitcase: 'Koffer', egg: 'Osterei', leaf: 'Herbstblatt', umbrella: 'Schirm', sunglasses: 'Sonnenbrille', party: 'Partyhut', bowtie: 'Fliege', headphones: 'Kopfhörer', flower: 'Blume', scarf: 'Schal', balloon: 'Ballon', bottle: 'Trinkflasche' }
 /** Garderobe: Accessoire wird ab dieser Stufe (0–11, beste Liga aller Bereiche) freigeschaltet */
 export const EXTRA_TIER: Record<Extra, number> = {
   ...(Object.fromEntries(EXTRA2_IDS.map((k) => [k, EXTRA2_META[k][1]])) as Record<Extra2, number>), thermo: 99, bandage: 99, halo: 99, suitcase: 99, santa: 0, egg: 0, leaf: 4, umbrella: 7, none: 0, bottle: 0, headphones: 1, sunglasses: 2, scarf: 3, flower: 5, bowtie: 6, balloon: 8, party: 10 }
 
-const hash = (s: string) => {
-  let h = 7
-  for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0
-  return Math.abs(h)
-}
-
-/** Outfit nach Bereich, Überraschungs-Accessoire wechselt täglich (an ca. 2 von 3 Tagen) */
 /** Feste und Jahreszeiten: Weihnachten, Silvester, Ostern; Schnee, Blüten, Laub, Sommersonne */
 export function season(date: string): { festive: Extra | null; ambient: Ambient; name: string | null } {
   const m = +date.slice(5, 7)
@@ -85,19 +77,7 @@ export function season(date: string): { festive: Extra | null; ambient: Ambient;
   return { festive: null, ambient, name: null }
 }
 
-export function lumoLook(ctx: LumoContext, date: string): { outfit: Outfit; extra: Extra } {
-  const outfit = BY_CTX[ctx]
-  const h = hash(date + ctx)
-  const fest = season(date).festive
-  if (fest && !(fest === 'party' && HEAD.includes(outfit))) return { outfit, extra: fest }
-  if (h % 3 === 0) return { outfit, extra: 'none' }
-  const HATX: Extra[] = ['party', 'headphones', 'crown', 'beanie', 'cowboy', 'skigoggles', 'earmuffs', 'sunflower', 'bandana', 'butterfly']
-  let pool = EXTRAS.filter((e) => !(HEAD.includes(outfit) && HATX.includes(e)))
-  if (outfit === 'towel' || outfit === 'medal') pool = pool.filter((e) => e !== 'scarf' && e !== 'bowtie')
-  const mo = +date.slice(5, 7)
-  if (mo === 12 || mo <= 2) pool = [...pool, 'scarf', 'scarf']
-  else if (mo >= 9 && mo <= 11) pool = [...pool, 'leaf', 'umbrella']
-  else if (mo >= 6 && mo <= 8) pool = [...pool, 'sunglasses', 'bottle']
-  else pool = [...pool, 'flower', 'flower']
-  return { outfit, extra: pool[h % pool.length] }
+export function lumoLook(ctx: LumoContext): { outfit: Outfit; extra: Extra } {
+  // sachlicher Auftritt: kein täglich wechselndes Zubehör, nur selbst Gewähltes oder die Phase (useLumoLook)
+  return { outfit: BY_CTX[ctx], extra: 'none' }
 }

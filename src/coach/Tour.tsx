@@ -6,10 +6,10 @@ import type { LumoMood } from '../lib/lumo'
 
 const KEY = 'fh-tour-v1'
 const STEPS: { t: string; d: string; mood: LumoMood }[] = [
-  { t: 'Hallo, ich bin Lumo, dein Datentrainer', d: 'Ich ordne jeden deiner Werte ein, immer im Vergleich mit dir selbst. Alles läuft auf deinem Handy, auch ohne Internet.', mood: 'cheer' },
-  { t: 'Kachel antippen = Analyse', d: 'Erst kommt meine Einschätzung mit Tipps, dann die Kurven über 30, 90 und 365 Tage. Tippst du auf einen Tag in der Kurve, öffnet sich das Training dieses Tages.', mood: 'happy' },
+  { t: 'Willkommen im Fitness Hub', d: 'Jeder Wert wird eingeordnet, immer im Vergleich mit dir selbst. Alles läuft auf deinem Handy, auch ohne Internet.', mood: 'cheer' },
+  { t: 'Antippen öffnet die Analyse', d: 'Zuerst kommt die Einschätzung mit Empfehlungen, dann die Kurven über 30, 90 und 365 Tage. Tippst du auf einen Tag in der Kurve, öffnet sich das Training dieses Tages.', mood: 'happy' },
   { t: 'Seiten nach deinem Geschmack', d: 'Unten auf jeder Seite steht „Seite anpassen“. Dort ziehst du Abschnitte am Griff an ihren Platz oder blendest sie aus. Auf der Startseite geht das über den Stift.', mood: 'think' },
-  { t: 'Ich wachse mit dir', d: 'Je fitter du wirst, desto sportlicher sehe ich aus: 12 Stufen. Wirst du krank oder machst Pause, merke ich das auch. Los geht’s!', mood: 'cheer' },
+  { t: 'Deine Figur zeigt deinen Stand', d: 'Sie entwickelt sich in 12 Stufen mit deiner Gesamtfitness. Krankheit und Pausen werden berücksichtigt.', mood: 'cheer' },
 ]
 
 /** Kurze Führung beim ersten Start (einmalig, überspringbar) */
@@ -50,7 +50,7 @@ export function Tour() {
                 Überspringen
               </button>
               <button type="button" onClick={() => (tick(), step + 1 < STEPS.length ? setStep(step + 1) : done())} className="min-h-11 flex-1 rounded-lg bg-text text-sm font-semibold text-bg">
-                {step + 1 < STEPS.length ? 'Weiter' : 'Los geht’s'}
+                {step + 1 < STEPS.length ? 'Weiter' : 'Starten'}
               </button>
             </div>
           </motion.div>

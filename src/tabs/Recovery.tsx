@@ -4,7 +4,8 @@ import { HcCard } from '../components/extras/HcCard'
 import { LearnCard } from '../components/extras/LearnCard'
 import { Sections } from '../components/Sections'
 import { LeagueCard } from '../components/League'
-import { LumoCard } from '../components/lumo/LumoCard'
+import { SayLine } from '../components/lumo/SayLine'
+import { Sparkline } from '../components/Sparkline'
 import { PeriodView } from '../components/Period'
 import { BodyAnalysis } from '../components/BodyAnalysis'
 import { useState } from 'react'
@@ -13,7 +14,7 @@ import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
 import { PatternsCard } from '../components/extras/PatternsCard'
 import { InsightsCard, ReadinessCard, RecoveryFactors } from '../components/Readiness'
-import { Aurora, HeartScene } from '../components/Illustrations'
+import { Aurora } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { Segmented } from '../components/Segmented'
 import { TrendChart, type TrendPoint } from '../components/TrendChart'
@@ -25,12 +26,39 @@ const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
 const band = (b: Baseline | null): [number, number] | null => (b ? [b.mean - b.sd, b.mean + b.sd] : null)
 const zTxt = (z: number | null) => (z == null ? '–' : Math.abs(z) < 0.05 ? '± 0 σ' : `${z >= 0 ? '+' : '−'}${Math.abs(z).toFixed(1).replace('.', ',')} σ`)
 
+/** HRV und Ruhepuls der letzten 7 Tage nebeneinander, Band = Normalbereich */
+function WeekCurves({ series }: { series: DayMetrics[] }) {
+  const open = useUi((s) => s.openAnalysis)
+  const last = series.at(-1)
+  const cols = [
+    { id: 'hrv', t: 'HRV', u: 'ms', c: colors.recGreen, v: series.map((d) => d.hrv), b: band(last?.hrvBase ?? null) },
+    { id: 'rhr', t: 'Ruhepuls', u: 'bpm', c: colors.recRed, v: series.map((d) => d.restingHR), b: band(last?.rhrBase ?? null) },
+  ] as const
+  return (
+    <Card title="7 Tage mit Normalbereich">
+      <div className="grid grid-cols-2 gap-3">
+        {cols.map((k) => {
+          const n = k.v.filter((x): x is number => x != null)
+          return (
+            <button key={k.id} type="button" onClick={() => open(k.id)} className="min-w-0 text-left active:opacity-80">
+              <span className="block text-xs text-label">{k.t}</span>
+              <span className="mb-1 block text-xs">Schnitt <span className="num">{n.length ? Math.round(n.reduce((a, b) => a + b, 0) / n.length) : '–'}</span> {k.u}</span>
+              <Sparkline values={k.v} color={k.c} height={64} band={k.b} />
+            </button>
+          )
+        })}
+      </div>
+    </Card>
+  )
+}
+
 function RecoveryDay() {
   const date = useUi((s) => s.date)
   const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
   const [range, setRange] = useState(7)
   const series = useSeries(date, range)
+  const series7 = useSeries(date, 7)
   const pts = (f: (d: DayMetrics) => number | null, b: (d: DayMetrics) => Baseline | null): TrendPoint[] =>
     series.map((d) => ({ label: short(d.date), value: f(d), band: band(b(d)) }))
   const hasResp = series.some((d) => d.respiration != null)
@@ -43,12 +71,9 @@ function RecoveryDay() {
         page="recovery"
         title="Erholung"
         items={[
-          { id: 'lumo', title: 'Lumo', node: <LumoCard ctx="recovery" compact /> },
-          { id: 'advice', title: 'Verbessern', node: <PageAdvice id="recovery" /> },
           { id: 'ring', title: 'Erholung', node: (
       <Card className="overflow-hidden" onClick={() => openInfo('recovery')}>
         <Aurora color={col} />
-        <HeartScene size={96} color={col} className="pointer-events-none absolute top-1 right-1 opacity-80" />
         <div className="relative flex items-center gap-4">
           <Ring progress={m?.recovery != null ? m.recovery / 100 : null} color={col} value="–" count={m?.recovery != null ? { n: m.recovery, fmt: (v) => `${Math.round(v)}%` } : undefined} label="Erholung" size={128} stroke={10} />
           <div className="space-y-2 text-sm">
@@ -56,6 +81,15 @@ function RecoveryDay() {
             <p><span className="label block">Ruhepuls</span><span className="num text-lg">{m?.restingHR != null ? Math.round(m.restingHR) : '–'} bpm</span> <span className="text-xs text-label">{zTxt(m?.rhrZ ?? null)}</span></p>
           </div>
         </div>
+        <SayLine ctx="recovery" className="relative mt-3" />
+      </Card>
+          ) },
+          { id: 'advice', title: 'Verbessern', node: <PageAdvice id="recovery" /> },
+          { id: 'insights', title: 'Hinweise', node: <InsightsCard /> },
+          { id: 'factors', title: 'Was heute zählt', node: <RecoveryFactors /> },
+          { id: 'mini', title: '7 Tage', node: <WeekCurves series={series7} /> },
+          { id: 'values', title: 'Analyse', node: (
+      <Card title="Analyse">
         <CoachList
           items={[
             { k: 'recovery', v: m?.recovery, show: m?.recovery != null ? `${Math.round(m.recovery)} %` : '' },
@@ -67,13 +101,7 @@ function RecoveryDay() {
         />
       </Card>
           ) },
-          { id: 'factors', title: 'Einflussfaktoren', node: <RecoveryFactors /> },
-          { id: 'learn', title: 'Lernt dich kennen', node: <LearnCard /> },
-          { id: 'hc', title: 'Vom Handy', node: <HcCard /> },
-          { id: 'readiness', title: 'Bereitschaft', node: <ReadinessCard /> },
-          { id: 'patterns', title: 'Muster', node: <PatternsCard /> },
-          { id: 'league', title: 'Rang Erholung', node: <LeagueCard d="recovery" /> },
-          { id: 'trends', title: 'HRV & Ruhepuls', node: (
+          { id: 'trends', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 und 30 Tage', more: true, node: (
             <div className="space-y-3">
       <div className="flex justify-end">
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }]} />
@@ -106,6 +134,11 @@ function RecoveryDay() {
       </div>
             </div>
           ) },
+          { id: 'patterns', title: 'Deine Muster', hint: 'was dir guttut und was bremst', more: true, node: <PatternsCard /> },
+          { id: 'readiness', title: 'Trainingsbereitschaft', hint: 'Erholung und Form zusammen', more: true, node: <ReadinessCard /> },
+          { id: 'hc', title: 'Vom Handy', hint: 'Atmung, Sauerstoff, Puls', more: true, node: <HcCard /> },
+          { id: 'learn', title: 'Lernt dich kennen', hint: 'wie gut der Wert zu dir passt', more: true, node: <LearnCard /> },
+          { id: 'league', title: 'Rang Erholung', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="recovery" /> },
         ]}
       />
     </div>
