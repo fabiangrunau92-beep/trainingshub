@@ -64,8 +64,8 @@ export function useTrainWindow(date: Date): TrainWindow | null {
 /** Sind alle Tageslimits auf Pause oder überschritten? Dann kein Aufruf zu mehr Last; Rückgabe = Grund */
 export function useStop(date: Date): string | null {
   const l = useLimits(date)
-  if (!l.length || !l.every((x) => x.state === 'pause' || x.state === 'over')) return null
-  return l.find((x) => x.state === 'over') ? 'Du bist über deinem Tageslimit.' : l[0].why
+  if (!l.length || !l.every((x) => x.state === 'pause' || x.state === 'done' || x.state === 'over')) return null
+  return l.find((x) => x.state === 'over') ? 'Du bist über deinem Tageslimit.' : l.some((x) => x.state === 'done') ? 'Dein Tageslimit ist erreicht.' : l[0].why
 }
 
 /** Datenqualität eines Tages (was fehlt, wie alt ist der Abruf) */

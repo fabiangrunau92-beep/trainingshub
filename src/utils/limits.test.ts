@@ -33,6 +33,14 @@ describe('Tageslimit', () => {
     expect(o.state).toBe('over')
     expect(limitWarning(o)).toContain('über deinem Limit von 5,5 km')
   })
+  it('genau erreicht ist weder fast erreicht noch darüber', () => {
+    const p = [act(10, 'Ride', 20, 60), act(10, 'Run', 5, 40)]
+    const st = (type: 'Ride' | 'Run', km: number, min: number) => sportLimit([...p, act(0, type, km, min)], DAY, type === 'Run' ? 'run' : 'ride', ok)!
+    expect(st('Ride', 20, 65).max).toBe(65)
+    expect([64.4, 64.6, 65, 66, 67].map((m) => st('Ride', 20, m).state)).toEqual(['near', 'done', 'done', 'done', 'over'])
+    expect([5.4, 5.47, 5.54, 5.7].map((k) => st('Run', k, 40).state)).toEqual(['near', 'done', 'done', 'over'])
+    expect(limitWarning(st('Ride', 20, 65))).toBeNull()
+  })
   it('die heutige Einheit hebt ihr eigenes Limit nicht an', () => expect(sportLimit([act(10, 'Run', 5, 40), act(0, 'Run', 15, 120)], DAY, 'run', ok)!.max).toBe(5.5))
   it('eine Sportart über dem Limit → die andere pausiert', () => {
     const l = dayLimits([act(10, 'Run', 5, 40), act(10, 'Ride', 20, 60), act(0, 'Run', 7, 56)], DAY, ok)

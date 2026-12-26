@@ -11,7 +11,8 @@ import type { AcwrZone } from './science'
 import { SPORT_RE } from './sport'
 
 export type LimitSport = 'run' | 'ride'
-export type LimitState = 'pause' | 'ok' | 'near' | 'over'
+/** done = Limit genau erreicht (nach Anzeige gerundet), noch nicht überschritten */
+export type LimitState = 'pause' | 'ok' | 'near' | 'done' | 'over'
 
 export interface Limit {
   sport: LimitSport
@@ -110,7 +111,9 @@ export function sportLimit(all: Activity[], day: string, sport: LimitSport, form
   const minPerKm = paced.length ? paced.reduce((s, a) => s + a.durationSec! / 60, 0) / (paced.reduce((s, a) => s + a.distanceM!, 0) / 1000) : 8
   const maxMin = r.unit === 'min' ? max : max * minPerKm
 
-  const state: LimitState = done > 0 && done > max * 1.02 ? 'over' : max === 0 ? 'pause' : done >= max * NEAR || week >= weekMax * NEAR ? 'near' : 'ok'
+  // gleich angezeigte Werte gelten als erreicht, nie als „noch höchstens 0“ oder „1,5 km über 1,5 km“
+  const same = max > 0 && fmtLimit(done, r.unit) === fmtLimit(max, r.unit)
+  const state: LimitState = done > 0 && done > max * 1.02 && !same ? 'over' : max === 0 ? 'pause' : same || done >= max ? 'done' : done >= max * NEAR || week >= weekMax * NEAR ? 'near' : 'ok'
   return { sport, unit: r.unit, max, done, week, weekMax, state, maxMin: Math.round(maxMin), why }
 }
 

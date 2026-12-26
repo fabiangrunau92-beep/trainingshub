@@ -1,4 +1,4 @@
-import { Bike, Footprints } from 'lucide-react'
+import { Bike, Check, Footprints } from 'lucide-react'
 import { isTodaySelected, useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
 import { fmtLimit, limitWarning, type Limit, type LimitState } from '../../utils/limits'
@@ -6,7 +6,7 @@ import { useLimits } from './hooks'
 import { Ampel } from './Smart'
 import { useAcwr } from './smartHooks'
 
-const TONE: Record<LimitState, string> = { pause: colors.sleep, ok: colors.recGreen, near: colors.recYellow, over: colors.recRed }
+const TONE: Record<LimitState, string> = { pause: colors.sleep, ok: colors.recGreen, near: colors.recYellow, done: colors.recGreen, over: colors.recRed }
 const SPORT = { run: { I: Footprints, t: 'Laufen' }, ride: { I: Bike, t: 'Radfahren' } }
 
 function Row({ l, short }: { l: Limit; short?: boolean }) {
@@ -19,7 +19,11 @@ function Row({ l, short }: { l: Limit; short?: boolean }) {
           <I size={16} style={{ color: c }} aria-hidden /> {t}
         </span>
         <span className="ml-auto text-right text-sm whitespace-nowrap">
-          {l.max > 0 ? (
+          {l.state === 'done' ? (
+            <span className="inline-flex items-center gap-1 text-lg font-bold" style={{ color: c }}>
+              <Check size={18} aria-hidden /> erreicht
+            </span>
+          ) : l.max > 0 ? (
             <>
               höchstens <span className="num text-xl">{fmtLimit(l.max, l.unit)}</span>
             </>
@@ -30,11 +34,11 @@ function Row({ l, short }: { l: Limit; short?: boolean }) {
       </div>
       {l.max > 0 && (
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-          <div className="h-full rounded-full" style={{ width: `${Math.min(100, (l.done / l.max) * 100)}%`, background: c }} />
+          <div className="h-full rounded-full" style={{ width: `${Math.min(100, l.state === 'done' ? 100 : (l.done / l.max) * 100)}%`, background: c }} />
         </div>
       )}
-      {l.done > 0 && <p className="mt-1 text-[13px]">Heute schon {fmtLimit(l.done, l.unit)}</p>}
-      {(!short || l.state !== 'ok') && <p className={`mt-1 text-[13px] leading-snug ${l.state === 'over' || l.state === 'near' ? '' : 'text-label'}`}>{limitWarning(l) ?? l.why}</p>}
+      {l.done > 0 && <p className="mt-1 text-[13px]">{l.state === 'done' ? `Heute ${fmtLimit(l.done, l.unit)} von höchstens ${fmtLimit(l.max, l.unit)}.` : `Heute schon ${fmtLimit(l.done, l.unit)}`}</p>}
+      {l.state !== 'done' && (!short || l.state !== 'ok') && <p className={`mt-1 text-[13px] leading-snug ${l.state === 'over' || l.state === 'near' ? '' : 'text-label'}`}>{limitWarning(l) ?? l.why}</p>}
     </li>
   )
 }
