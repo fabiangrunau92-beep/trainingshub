@@ -191,7 +191,7 @@ export function metricPoints(def: MetricDef, rows: DailyRow[], acts: Activity[])
 /** Auswertung der letzten 28 Tage je Seite */
 /** Je Seite mindestens 6 Tage und Unterschied größer als das Doppelte seines Standardfehlers? Sonst kann er Zufall sein. */
 const MIN_DAYS = 6
-export const clear = (a: number[], b: number[]) => a.length >= MIN_DAYS && b.length >= MIN_DAYS && Math.abs(mean(a)! - mean(b)!) >= 2 * Math.sqrt(sd(a) ** 2 / a.length + sd(b) ** 2 / b.length)
+export const clear = (a: number[], b: number[], min = MIN_DAYS) => a.length >= min && b.length >= min && Math.abs(mean(a)! - mean(b)!) >= 2 * Math.sqrt(sd(a) ** 2 / a.length + sd(b) ** 2 / b.length)
 
 export function monthTraining(rows: DailyRow[], acts: Activity[], end: string, hoursOf: (h: number) => string = (h) => `${hmH(h)} h`): Point[] {
   const out: Point[] = []

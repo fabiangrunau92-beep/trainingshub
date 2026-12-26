@@ -9,9 +9,11 @@ import { Sparkline } from '../components/Sparkline'
 import { useKcalOf } from '../components/extras/kcalHooks'
 import { typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
+import { useExtras, type PhaseKind } from '../store/extrasStore'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 import { alpha, colors } from '../theme/tokens'
+import { coach, note } from '../utils/reportCoach'
 import { d0, dm, fmtOf, report, REPORT_ROWS, type Metric, type MetricKey, type Verdict } from '../utils/report'
 
 const LOOK: Record<MetricKey, { icon: LucideIcon; color: string; minSpan: number }> = {
@@ -31,6 +33,9 @@ const GROUPS: { id: string; title: string; ids: MetricKey[] }[] = [
   { id: 'body', title: 'Körper', ids: ['weight'] },
 ]
 const SUMMARY: [Verdict, string, string][] = [['better', '▲', 'Besser'], ['worse', '▼', 'Schlechter'], ['changed', '◆', 'Verändert'], ['same', '●', 'Gleich'], ['none', '○', 'Ohne Vergleich']]
+
+/** Phasen, in denen ein Rat zum Training nicht passt */
+const PAUSED: PhaseKind[] = ['sick', 'injured', 'vacation', 'rest']
 
 /** kleine Vorschau des Verlaufs in der Zeile */
 function Mini({ m, color }: { m: Metric; color: string }) {
@@ -116,7 +121,7 @@ function Row({ m, open, toggle }: { m: Metric; open: boolean; toggle: () => void
   const { icon: Icon, color, minSpan } = LOOK[m.id]
   return (
     <li>
-      <button type="button" data-value={m.id} aria-expanded={open} onClick={() => (tick(), toggle())} className="flex w-full items-center gap-3 py-3 text-left active:bg-line/40">
+      <button type="button" data-value={m.id} aria-expanded={open} onClick={() => (tick(), toggle())} className="flex w-full items-center gap-3 pt-3 pb-2 text-left active:bg-line/40">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md" style={{ background: alpha(color, 18), color }}>
           <Icon size={18} aria-hidden />
         </span>
@@ -143,8 +148,9 @@ function Row({ m, open, toggle }: { m: Metric; open: boolean; toggle: () => void
         </span>
         <ChevronDown size={16} className={`shrink-0 text-label ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
+      <p className="pb-3 text-[13.5px] leading-snug">{note(m)}</p>
       {open && (
-        <div className="space-y-4 pb-4">
+        <div className="space-y-4 border-t border-line/60 pt-3 pb-4">
           <p className="text-[14px] leading-snug">{m.text}</p>
           <Pair m={m} color={color} />
           {m.chart === 'bars' ? <DayBars m={m} color={color} /> : <DayChart points={m.points} color={color} minSpan={minSpan} height={96} />}
@@ -167,18 +173,20 @@ function Row({ m, open, toggle }: { m: Metric; open: boolean; toggle: () => void
   )
 }
 
-/** Reiter „Bericht“: immer die letzten 30 Tage bis zum gewählten Tag gegen die 30 Tage davor. Erst das Ergebnis, dann je Wert eine Zeile, Einzelheiten auf Tippen. */
+/** Reiter „Bericht“: immer die letzten 30 Tage bis zum gewählten Tag gegen die 30 Tage davor. Erst der Text des Trainers, dann je Wert eine Zeile mit 1–2 Sätzen, Einzelheiten auf Tippen. */
 export function Report() {
   const date = useUi((s) => s.date)
   const { data } = useIntervals()
   const rows = useDaily(date, REPORT_ROWS)
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
   const kcalOf = useKcalOf(REPORT_ROWS)
+  const phase = useExtras((s) => s.phase?.kind)
   const [open, setOpen] = useState<MetricKey | null>(null)
   const end = isoDay(date)
   const r = useMemo(() => (data ? report(end, isTodaySelected(date) ? end : '', rows, data.activities, goal, kcalOf) : null), [data, date, end, rows, goal, kcalOf])
   if (!r) return null
   if (!r.metrics.length) return <p className="card p-4 text-sm text-label">Für diese 30 Tage liegen noch keine Daten vor.</p>
+  const words = coach(r, isTodaySelected(date), !!phase && PAUSED.includes(phase))
   const sum = SUMMARY.map(([v, sign, t]) => ({ v, sign, t, names: r.metrics.filter((m) => m.verdict === v).map((m) => m.title) })).filter((x) => x.names.length)
   return (
     <Sections
@@ -193,8 +201,19 @@ export function Report() {
               <h2 className="label">
                 {dm(r.from)} bis {dm(r.to)}
               </h2>
-              {r.head && <p className="mt-1.5 text-lg leading-snug font-bold">{r.head}</p>}
-              <dl className="mt-3 space-y-2 border-t border-line pt-3">
+              <div className="mt-2 space-y-2.5 text-[15px] leading-relaxed">
+                {words.map((t, i) => {
+                  // hervorgehoben: der erste Satz und „Mein Rat:“
+                  const [, strong, rest] = (i ? /^(Mein Rat:)?(.*)$/ : /^(.*?\.)( .*)?$/).exec(t) ?? ['', '', t]
+                  return (
+                    <p key={t}>
+                      {strong && <strong className="font-bold">{strong}</strong>}
+                      {rest}
+                    </p>
+                  )
+                })}
+              </div>
+              <dl className="mt-4 space-y-2 border-t border-line pt-3">
                 {sum.map((x) => (
                   <div key={x.v} className="flex gap-2 text-[14px] leading-snug">
                     <dt className="flex w-32 shrink-0 gap-2 font-semibold" style={{ color: TONE[x.v] }}>

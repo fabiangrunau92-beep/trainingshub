@@ -18,12 +18,11 @@ describe('Bericht der letzten 30 Tage', () => {
     expect([r.from, r.to, t.points.length, t.points[0].date, t.points.at(-1)!.date]).toEqual([NOW, END, 30, NOW, END])
     expect(t).toMatchObject({ value: '2:00', before: '2:00', verdict: 'same', chip: 'gleich' })
     expect(t.facts).toEqual([['Einheiten', '2 an 2 Tagen'], ['Radfahren', '1:30 h · 20 km'], ['Laufen', '0:30 h · 5 km']])
-    expect(r.head).toBe('Alles etwa so wie in den 30 Tagen davor.')
   })
-  it('deutlich mehr Training wird zum Leitsatz, weniger wird nicht gewertet', () => {
+  it('deutlich mehr Training ist besser, weniger wird nicht gewertet', () => {
     const more = run(rows(() => ({})), [act('2026-11-05', 60), act(END, 180)])
     expect(m(more, 'train')).toMatchObject({ verdict: 'better', chip: '▲ 3,0-mal' })
-    expect(more.head).toBe('3,0-mal so viel Training wie in den 30 Tagen davor.')
+    expect(m(more, 'train').text).toBe('3,0-mal so viel Training wie in den 30 Tagen davor.')
     expect(m(run(rows(() => ({})), [act('2026-11-05', 100), act(END, 50)]), 'train')).toMatchObject({ verdict: 'changed', chip: '▼ 50 %' })
   })
   it('Schritte und Kalorien von heute zählen nicht, Schlaf schon', () => {
@@ -53,5 +52,5 @@ describe('Bericht der letzten 30 Tage', () => {
   it('Fitness gegen den Stand vor 30 Tagen', () => {
     expect(m(run(rows((_, i) => ({ ctl: i }))), 'ctl')).toMatchObject({ value: '60', before: '30', chip: '▲ 30', verdict: 'better' })
   })
-  it('ohne Daten leer', () => expect(run(rows(() => ({})))).toMatchObject({ head: '', metrics: [] }))
+  it('ohne Daten leer', () => expect(run(rows(() => ({})))).toMatchObject({ metrics: [] }))
 })

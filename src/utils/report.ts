@@ -56,13 +56,17 @@ export interface Metric {
   goal?: number
   /** Zahlen für den Balkenvergleich, nur wo ein Verhältnis Sinn ergibt */
   pair?: [now: number, before: number]
+  /** Tageswerte der Uhr: letzte 7 Tage gegen die Tage davor im selben Zeitraum; Gewicht: gegen die 30 Tage davor */
+  trend?: 'up' | 'down' | 'same'
+  /** Training: Zahl der Einheiten und Sportart mit der meisten Zeit */
+  count?: number
+  main?: string
   facts: [string, string][]
   top?: Activity
 }
 export interface Report {
   from: string
   to: string
-  head: string
   metrics: Metric[]
 }
 
@@ -123,17 +127,17 @@ export function report(end: string, today: string, rows: DailyRow[], acts: Activ
     const p = hours(pa)
     const d = p > 0 ? (h - p) / p : null
     const same = d != null && Math.abs(d) < 0.15
-    const names = [...new Set(ca.map(sportOf))]
     const of = (name: string) => ca.filter((a) => sportOf(a) === name)
+    const names = [...new Set(ca.map(sportOf))].sort((a, b) => hours(of(b)) - hours(of(a)))
     const active = new Set(ca.map((a) => a.date)).size
     metrics.push({
       id: 'train', title: 'Training', value: hmH(h), unit: 'h', before: hmH(p), verdict: same ? 'same' : h > p ? 'better' : 'changed',
       chip: d == null ? '' : same ? 'gleich' : d >= 1 ? `▲ ${d1(h / p)}-mal` : `${arrow(d)} ${pct(h, p)}`,
       text: d == null ? `Kein Training ${BEFORE}.` : same ? `Etwa so viel wie ${BEFORE}.` : h === 0 ? 'In den letzten 30 Tagen gab es kein Training.' : d >= 1 ? `${d1(h / p)}-mal so viel Training wie ${BEFORE}.` : `${pct(h, p)} ${d > 0 ? 'mehr' : 'weniger'} Training als ${BEFORE}.`,
-      points: dates.map((date) => ({ date, v: hours(ca.filter((a) => a.date === date)) })), chart: 'bars', pair: [h, p],
+      points: dates.map((date) => ({ date, v: hours(ca.filter((a) => a.date === date)) })), chart: 'bars', pair: [h, p], count: ca.length, main: names[0],
       facts: [
         ['Einheiten', ca.length ? `${ca.length} an ${active} ${active === 1 ? 'Tag' : 'Tagen'}` : '0'],
-        ...names.sort((a, b) => hours(of(b)) - hours(of(a))).map((n): [string, string] => { const km = of(n).reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000; return [n, `${hmH(hours(of(n)))} h${km >= 1 ? ` · ${d0(km)} km` : ''}`] }),
+        ...names.map((n): [string, string] => { const km = of(n).reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000; return [n, `${hmH(hours(of(n)))} h${km >= 1 ? ` · ${d0(km)} km` : ''}`] }),
       ],
       top: [...ca].sort((a, b) => (b.load ?? 0) - (a.load ?? 0) || (b.durationSec ?? 0) - (a.durationSec ?? 0))[0],
     })
@@ -164,8 +168,13 @@ export function report(end: string, today: string, rows: DailyRow[], acts: Activ
     const y = nn(old.map((x) => x[k])).filter((v) => v > 0)
     const j = judge(l.map((x) => x.v), y, f, delta, mixed([...old, ...(full ? curFull : cur)], (x) => x[k]), better)
     const u = unit && ` ${unit}`
+    const week = addDaysIso(end, -7 - (full ? back : 0))
+    const late = l.filter((x) => x.date > week).map((x) => x.v)
+    const early = l.filter((x) => x.date <= week).map((x) => x.v)
+    const known = late.length >= 5 && early.length >= 5 && !mixed(full ? curFull : cur, (x) => x[k])
     metrics.push({
       id, title, value: f(mean(l.map((x) => x.v))), unit, ...j, chart,
+      trend: !known ? undefined : !clear(late, early, 5) ? 'same' : mean(late) > mean(early) ? 'up' : 'down',
       points: (full ? fullDates : dates).map((date) => ({ date, v: by.get(date)?.[k] || null })),
       pair: chart === 'bars' && j.before != null ? [mean(l.map((x) => x.v)), mean(y)] : undefined,
       ...(id === 'sleep' ? { goal: goalH, per: 'pro Nacht' } : id === 'steps' ? { per: 'pro Tag' } : {}),
@@ -207,12 +216,10 @@ export function report(end: string, today: string, rows: DailyRow[], acts: Activ
       chip: !ok ? '' : same ? 'gleich' : `${arrow(d)} ${d1(Math.abs(d))} kg`,
       text: !ok ? 'Noch kein Vergleich: zu wenige Messungen.' : same ? 'Im Schnitt stabil.' : `Im Schnitt ${d1(Math.abs(d))} kg ${d > 0 ? 'mehr' : 'weniger'} als ${BEFORE}.`,
       points: dates.map((date) => ({ date, v: by.get(date)?.weight ?? null })), chart: 'line',
+      trend: ok && !same ? (d > 0 ? 'up' : 'down') : undefined,
       facts: [['Messungen', String(wx.length)], ...(wx.length > 1 ? [['Spanne', `${d1(Math.min(...wx))} bis ${d1(Math.max(...wx))} kg`] as [string, string]] : [])],
     })
   }
 
-  // Leitsatz: Training zuerst, sonst die erste echte Veränderung
-  const lead = metrics.find((m) => ['better', 'worse', 'changed'].includes(m.verdict))
-  const head = !lead ? (metrics.some((m) => m.verdict === 'same') ? `Alles etwa so wie ${BEFORE}.` : '') : lead.id === 'train' ? lead.text : `${lead.title}: ${lead.text[0].toLowerCase()}${lead.text.slice(1)}`
-  return { from, to: end, head, metrics }
+  return { from, to: end, metrics }
 }
