@@ -1,4 +1,4 @@
-/** Weg des Jahres: Kilometer mit dem Rad und zu Fuß als Reise vom Heimatort nach Osten */
+/** Weg des Jahres: Kilometer mit dem Rad und zu Fuß als Reise vom Heimatort nach Südosten */
 import { STRIDE_WALK_M, type Activity, type WellnessDay } from './biometricsEngine'
 
 const R = 6371
@@ -15,16 +15,14 @@ export interface Place {
 }
 const pl = (n: string, lat: number, lon: number): Place => ({ n, lat, lon })
 
-/** Rhein, Main und Donau hinab, dann die Seidenstraße: am Anfang dicht, damit auch Schritte vorankommen */
+/** Von Köln nach Kapstadt, nur über Orte, die jeder kennt; am Anfang dicht, damit auch Schritte vorankommen */
 export const ROUTE: Place[] = [
   pl('Köln', 50.94, 6.96), pl('Bonn', 50.73, 7.1), pl('Koblenz', 50.36, 7.59), pl('Mainz', 50.0, 8.27), pl('Frankfurt', 50.11, 8.68),
-  pl('Aschaffenburg', 49.98, 9.15), pl('Würzburg', 49.79, 9.94), pl('Nürnberg', 49.45, 11.08), pl('Regensburg', 49.02, 12.1), pl('Passau', 48.57, 13.46),
-  pl('Linz', 48.31, 14.29), pl('Wien', 48.21, 16.37), pl('Bratislava', 48.15, 17.11), pl('Budapest', 47.5, 19.04), pl('Szeged', 46.25, 20.15),
-  pl('Belgrad', 44.79, 20.45), pl('Niš', 43.32, 21.9), pl('Sofia', 42.7, 23.32), pl('Plovdiv', 42.14, 24.75), pl('Edirne', 41.68, 26.56),
-  pl('Istanbul', 41.01, 28.98), pl('Ankara', 39.93, 32.86), pl('Sivas', 39.75, 37.02), pl('Erzurum', 39.9, 41.27), pl('Tiflis', 41.72, 44.79),
-  pl('Jerewan', 40.18, 44.51), pl('Täbris', 38.08, 46.29), pl('Teheran', 35.69, 51.39), pl('Maschhad', 36.3, 59.6), pl('Buchara', 39.77, 64.42),
-  pl('Samarkand', 39.65, 66.96), pl('Taschkent', 41.3, 69.24), pl('Bischkek', 42.87, 74.59), pl('Almaty', 43.24, 76.89), pl('Ürümqi', 43.83, 87.62),
-  pl('Dunhuang', 40.14, 94.66), pl('Lanzhou', 36.06, 103.83), pl('Xi’an', 34.34, 108.94), pl('Peking', 39.9, 116.4),
+  pl('Würzburg', 49.79, 9.94), pl('Nürnberg', 49.45, 11.08), pl('München', 48.14, 11.58), pl('Salzburg', 47.8, 13.04), pl('Wien', 48.21, 16.37),
+  pl('Budapest', 47.5, 19.04), pl('Belgrad', 44.79, 20.45), pl('Sofia', 42.7, 23.32), pl('Istanbul', 41.01, 28.98), pl('Ankara', 39.93, 32.86),
+  pl('Aleppo', 36.2, 37.16), pl('Damaskus', 33.51, 36.29), pl('Jerusalem', 31.78, 35.22), pl('Kairo', 30.04, 31.24), pl('Luxor', 25.69, 32.64),
+  pl('Assuan', 24.09, 32.9), pl('Khartum', 15.5, 32.56), pl('Addis Abeba', 9.03, 38.74), pl('Nairobi', -1.29, 36.82), pl('Daressalam', -6.79, 39.21),
+  pl('Lusaka', -15.39, 28.32), pl('Harare', -17.83, 31.05), pl('Johannesburg', -26.2, 28.05), pl('Kapstadt', -33.92, 18.42),
 ]
 /** Straßen sind länger als die Luftlinie: üblicher Umwegfaktor */
 const DETOUR = 1.2

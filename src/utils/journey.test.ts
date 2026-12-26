@@ -6,12 +6,12 @@ const act = (start: string, km: number, type = 'Ride', name = 'Fahrt') => ({ id:
 const HOME = { n: 'Heim', lat: 51.2, lon: 7 }
 
 describe('Weg des Jahres', () => {
-  it('Stationen: Kilometer steigen bis Peking', () => {
+  it('Stationen: Kilometer steigen bis Kapstadt', () => {
     expect(distKm(50.941, 6.958, 48.208, 16.373)).toBeCloseTo(743, -1)
     const s = stopsFrom(HOME)
     expect(s[0].km).toBe(0)
     expect(s.every((x, i) => !i || x.km > s[i - 1].km)).toBe(true)
-    expect(s.at(-1)!.n).toBe('Peking')
+    expect(s.at(-1)!.n).toBe('Kapstadt')
     // Wer in Köln wohnt, startet nicht mit der Station Köln
     expect(stopsFrom(ROUTE[0])[1].n).toBe('Bonn')
   })

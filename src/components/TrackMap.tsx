@@ -8,7 +8,9 @@ import { useUi } from '../store/uiStore'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { cells, homeBox, linesOf, union, type Box, type Kind } from '../utils/tracks'
 import { isoDay } from '../api/intervals'
-import { fit, K_MAX, K_MIN, loadBase, paint, drawn, type Base, type Drawn, type View } from './mapPaint'
+import type { Sight } from '../lib/geo/sights'
+import { SightNote } from './SightNote'
+import { fit, K_MAX, K_MIN, loadBase, paint, drawn, spotAt, type Base, type Drawn, type Spot, type View } from './mapPaint'
 import { Segmented } from './Segmented'
 
 /** Abstand eines Fingertipps zur Strecke in Bildpunkten */
@@ -32,6 +34,8 @@ function MapCanvas({ lines, sel, onSelect }: { lines: Drawn[]; sel: string | nul
   const view = useRef<View | null>(null)
   /** solange der Nutzer nicht selbst schiebt, folgt der Ausschnitt den geladenen Strecken */
   const own = useRef(false)
+  const spots = useRef<Spot[]>([])
+  const [sight, setSight] = useState<Sight | null>(null)
   const [base, setBase] = useState<Base | null>(null)
   const fingers = useRef(new Map<number, [number, number]>())
   const moved = useRef(0)
@@ -46,7 +50,7 @@ function MapCanvas({ lines, sel, onSelect }: { lines: Drawn[]; sel: string | nul
         const b = homeBox(lines.map((l) => l.box))
         view.current = fit(b ?? { s: 47.3, w: 5.9, n: 55, e: 15 }, el.clientWidth, el.clientHeight)
       }
-      paint(el, view.current, base, lines, sel)
+      spots.current = paint(el, view.current, base, lines, sel)
     })
   }, [base, lines, sel])
 
@@ -117,6 +121,13 @@ function MapCanvas({ lines, sel, onSelect }: { lines: Drawn[]; sel: string | nul
     const el = cv.current
     const v = view.current
     if (!tap || !el || !v) return
+    const place = spotAt(spots.current, px, py)
+    setSight(place)
+    if (place) {
+      tick()
+      onSelect(null)
+      return
+    }
     let best: [number, string] | null = null
     // bei gleichem Abstand gewinnt die neueste Strecke
     for (const l of lines) {
@@ -158,6 +169,11 @@ function MapCanvas({ lines, sel, onSelect }: { lines: Drawn[]; sel: string | nul
           </button>
         </div>
       </div>
+      {sight && (
+        <div className="mt-2">
+          <SightNote sight={sight} />
+        </div>
+      )}
       <div className="mt-2 flex gap-2">
         {([['Meine Gegend', homeBox], ['Alle Strecken', union]] as [string, (b: Box[]) => Box | null][]).map(([t, f]) => (
           <button key={t} type="button" disabled={!lines.length} onClick={() => show(f(lines.map((l) => l.box)))} className="min-h-11 flex-1 rounded-md border border-line px-2 text-[13px] font-semibold active:bg-line/40 disabled:opacity-40">
@@ -225,7 +241,7 @@ export function TrackMap() {
           {hit.act && <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />}
         </button>
       ) : (
-        <p className="text-[13px] text-label">Tippe auf eine Strecke, um die Einheit zu sehen.</p>
+        <p className="text-[13px] text-label">Tippe auf eine Strecke für die Einheit oder auf ein Symbol für einen kurzen Fakt.</p>
       )}
       <div className="grid grid-cols-3 gap-2">
         <Stat v={num(lines.length)} t="Strecken" />

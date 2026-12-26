@@ -173,6 +173,13 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     if (t === 'Training' && (await way.count()) !== 3) report.push({ w, z, theme, where: t, kind: 'Jahressummen fehlen', el: t })
     for (let i = 0, n = await way.count(); i < n; i++) {
       await way.nth(i).click()
+      // Symbol auf der Karte antippen: der Fakt darf nichts sprengen
+      const cv = p.locator('[data-way]:visible')
+      await p.locator('[data-way][data-spots]:visible').waitFor({ timeout: 5000 }).catch(() => {})
+      const [x, y] = ((await cv.getAttribute('data-spots')) || '').split(' ')[0].split(',').map(Number)
+      if (y) await cv.click({ position: { x, y } })
+      await p.locator('[data-sight]:visible').waitFor({ timeout: 2000 }).catch(() => {})
+      if (!y || !(await p.locator('[data-sight]:visible').count())) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, kind: 'Sehenswürdigkeit fehlt', el: 'Karte' })
       for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, ...x })
     }
     if (await p.locator('[data-kcal]:visible').count()) await checkSheet('Kalorien', p.locator('[data-kcal]:visible'), [])

@@ -4,6 +4,7 @@ import { isoDay } from '../api/intervals'
 import { useIntervals } from '../api/queries'
 import { hoursDe } from '../lib/format'
 import { tick } from '../lib/haptics'
+import type { Sight } from '../lib/geo/sights'
 import { useWide } from '../lib/useWide'
 import { useExtras } from '../store/extrasStore'
 import { useHealth } from '../store/healthStore'
@@ -14,13 +15,16 @@ import { homePlace, legOf, ROUTE, stopsFrom, yearKm, yearsOf, type Leg, type Pla
 import { boxOf, type Kind } from '../utils/tracks'
 import { Card, Skeleton } from './Card'
 import { Segmented } from './Segmented'
-import { drawn, fit, loadBase, paint, type Base } from './mapPaint'
+import { SightNote } from './SightNote'
+import { drawn, fit, loadBase, paint, spotAt, type Base, type Spot } from './mapPaint'
 
 const num = (v: number) => Math.round(v).toLocaleString('de-DE')
 
 function WayMap({ leg, home, kind, base }: { leg: Leg; home: Place; kind: Kind; base: Base }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const wide = useWide()
+  const spots = useRef<Spot[]>([])
+  const [sight, setSight] = useState<Sight | null>(null)
   const look = useSettings((s) => `${s.theme}${s.font}`)
   useEffect(() => {
     const el = cv.current
@@ -35,7 +39,11 @@ function WayMap({ leg, home, kind, base }: { leg: Leg; home: Place; kind: Kind; 
       ...(leg.last.km > 0 ? [leg.last] : []),
       ...(leg.next ? [leg.next] : []),
     ]
-    const draw = () => el.clientWidth > 0 && paint(el, fit(box, el.clientWidth, el.clientHeight, 44), base, [line], 'weg', marks)
+    const draw = () => {
+      if (!el.clientWidth) return
+      spots.current = paint(el, fit(box, el.clientWidth, el.clientHeight, 58), base, [line], 'weg', marks)
+      el.dataset.spots = spots.current.map((s) => `${Math.round(s.x)},${Math.round(s.y)}`).join(' ')
+    }
     const ro = new ResizeObserver(draw)
     ro.observe(el)
     // Systemeinstellung hell/dunkel ändert die Farben ohne neues Rendern
@@ -47,8 +55,24 @@ function WayMap({ leg, home, kind, base }: { leg: Leg; home: Place; kind: Kind; 
     }
   }, [leg, home, kind, base, look])
   return (
-    <div className="overflow-hidden rounded-lg border border-line">
-      <canvas ref={cv} className="block w-full" style={{ height: wide ? 240 : 170 }} role="img" aria-label={`Karte: Weg von ${home.n} bis ${leg.last.n}`} />
+    <div className="space-y-2">
+      <div className="overflow-hidden rounded-lg border border-line">
+        <canvas
+          ref={cv}
+          data-way
+          className="block w-full"
+          style={{ height: wide ? 320 : 260 }}
+          role="img"
+          aria-label={`Karte: Weg von ${home.n} bis ${leg.last.n}`}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
+            const hit = spotAt(spots.current, e.clientX - r.left, e.clientY - r.top)
+            if (hit) tick()
+            setSight(hit)
+          }}
+        />
+      </div>
+      {sight ? <SightNote sight={sight} /> : <p className="text-[12px] text-label">Tippe auf ein Symbol für einen kurzen Fakt.</p>}
     </div>
   )
 }
@@ -121,7 +145,9 @@ export function JourneyCard() {
               <button key={w} type="button" role="radio" aria-checked={on} data-journey={w} onClick={() => (tick(), setWhat(w))} className="min-w-0 rounded-md border px-1 py-2 text-center active:bg-line/40" style={{ borderColor: on ? c : colors.line, background: on ? alpha(c, 12) : undefined }}>
                 <I size={18} className="mx-auto" style={{ color: c }} aria-hidden />
                 <span className="mt-1 block text-[12px] text-label">{t}</span>
-                <span className="num block text-lg leading-tight">{num(kmOf(y, w))} km</span>
+                <span className="num block text-lg leading-tight whitespace-nowrap">
+                  {num(kmOf(y, w))} <span className="text-[13px]">km</span>
+                </span>
                 <span className="block text-[12px] text-label">{w === 'steps' ? 'geschätzt' : `${num(secOf(y, w) / 3600)} Stunden`}</span>
               </button>
             )
@@ -137,7 +163,7 @@ export function JourneyCard() {
             {num(leg.km)} km{sec >= 60 ? ` in ${hoursDe(sec / 3600)}` : ''} {WHAT[cur].by}
             {leg.next ? `, ${year === now ? 'noch' : 'es fehlten'} ${num(Math.max(1, leg.next.km - leg.km))} km bis ${leg.next.n}` : ', Ziel erreicht'}.
           </p>
-          <WayMap leg={leg} home={stops[0]} kind={WHAT[cur].kind} base={base} />
+          <WayMap key={`${cur}${year}`} leg={leg} home={stops[0]} kind={WHAT[cur].kind} base={base} />
           {how && <p className="mt-1.5 text-[12px] leading-snug text-label">{how}</p>}
         </div>
       ) : (
