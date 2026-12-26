@@ -4,29 +4,21 @@ import { tick } from '../lib/haptics'
 import { useUi, type TabId } from '../store/uiStore'
 import { colors, easeOutExpo } from '../theme/tokens'
 
-/** eigene, ruhige Glyphen (24er Raster, 1,6 Strich) */
+/** eigene Glyphen (24er Raster), auch ohne Namen eindeutig */
 const G: Record<TabId, React.ReactNode> = {
-  overview: (
-    <>
-      <rect x="4" y="4" width="7" height="7" rx="2.2" />
-      <rect x="13" y="4" width="7" height="7" rx="2.2" />
-      <rect x="4" y="13" width="7" height="7" rx="2.2" />
-      <rect x="13" y="13" width="7" height="7" rx="3.5" />
-    </>
-  ),
+  overview: <path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5V14.5h3v5H18V10" />,
   sleep: <path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z" />,
   recovery: (
     <>
-      <path d="M12 4a8 8 0 1 1-7.4 5" />
-      <path d="M8.5 12.5h2l1.2-2.5 1.6 4.5 1.2-2h1.5" />
+      <path d="M12 20S4 15.2 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15.2 12 20 12 20Z" />
+      <path d="M7.5 12h2.3l1.2-2.3 1.8 4.3 1.2-2h2.5" />
     </>
   ),
-  strain: <path d="M12 3.5c.6 3 3.8 4.6 3.8 8.6a3.8 3.8 0 0 1-7.6 0c0-1.5.6-2.6 1.5-3.4.2 1.2.9 1.9 1.7 2.1-.5-2.9-.1-5.3.6-7.3Z" />,
+  strain: <path d="M8 12h8M8 7.5v9M5 9.5v5M16 7.5v9M19 9.5v5M3 12h2M19 12h2" />,
   age: (
     <>
-      <path d="M8 3.5c0 4.2 8 4.8 8 8.5s-8 4.3-8 8.5" />
-      <path d="M16 3.5c0 4.2-8 4.8-8 8.5s8 4.3 8 8.5" />
-      <path d="M9.5 7h5M9.5 17h5" />
+      <path d="M8 4.5h8V10a4 4 0 0 1-8 0Z" />
+      <path d="M8 6H4.5c0 3 1.3 4.5 3.7 4.7M16 6h3.5c0 3-1.3 4.5-3.7 4.7M12 14v3M8.5 19.5h7M10 19.5c0-1.5.7-2.5 2-2.5s2 1 2 2.5" />
     </>
   ),
   report: (
@@ -35,9 +27,16 @@ const G: Record<TabId, React.ReactNode> = {
       <path d="M9 16.5v-3M12 16.5v-6M15 16.5v-4.5M9 7h3" />
     </>
   ),
+  year: (
+    <>
+      <path d="M16.5 11.5S13 8.7 13 6.5a3.5 3.5 0 0 1 7 0c0 2.2-3.5 5-3.5 5Z" />
+      <path d="M16.5 15H9a2.2 2.2 0 0 1 0-4.5h1.5M16.5 15a2.3 2.3 0 0 1 0 4.5H7" />
+      <circle cx="5" cy="19.5" r="1.6" />
+    </>
+  ),
 }
 
-/** Breite nach Wortlänge verteilt, damit sechs Namen auch auf schmalen Handys passen */
+/** sieben Symbole; ausgeschrieben steht nur der offene Reiter, sonst wäre es auf schmalen Handys zu eng */
 const TABS: { id: TabId; label: string; color: string }[] = [
   { id: 'overview', label: 'Heute', color: colors.text },
   { id: 'sleep', label: 'Schlaf', color: colors.sleep },
@@ -45,13 +44,14 @@ const TABS: { id: TabId; label: string; color: string }[] = [
   { id: 'strain', label: 'Training', color: colors.strain },
   { id: 'age', label: 'Fitness', color: colors.strain2 },
   { id: 'report', label: 'Bericht', color: colors.violet },
+  { id: 'year', label: 'Dein Jahr', color: colors.recYellow },
 ]
 
 export function BottomNav() {
   const { tab, setTab } = useUi(useShallow((s) => ({ tab: s.tab, setTab: s.setTab })))
   return (
     <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-bg/90 backdrop-blur-xl" aria-label="Hauptnavigation">
-      <div role="tablist" className="mx-auto flex h-[3.75rem] max-w-xl px-1 md:max-w-3xl">
+      <div role="tablist" className="mx-auto flex h-[3.75rem] max-w-xl md:max-w-3xl">
         {TABS.map(({ id, label, color }) => {
           const active = tab === id
           return (
@@ -60,23 +60,22 @@ export function BottomNav() {
               role="tab"
               type="button"
               aria-selected={active}
+              aria-label={label}
               onClick={() => {
                 if (!active) {
                   tick()
                   setTab(id)
                 }
               }}
-              className="relative flex min-w-0 flex-auto flex-col items-center justify-center gap-0.5"
+              className={`relative flex flex-col items-center justify-center gap-0.5 ${active ? 'min-w-14 flex-none px-1.5' : 'min-w-0 flex-1'}`}
             >
               {active && (
                 <motion.span layoutId="tab-pill" className="absolute top-1.5 h-8 w-12 rounded-lg" style={{ background: color, opacity: 0.14 }} transition={{ duration: 0.35, ease: easeOutExpo }} />
               )}
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke={active ? color : colors.label} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className="relative mt-1.5" aria-hidden>
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke={active ? color : colors.label} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={`relative ${active ? 'mt-1' : ''}`} aria-hidden>
                 {G[id]}
               </svg>
-              <span className="relative text-[12px] font-medium" style={{ color: active ? colors.text : colors.label }}>
-                {label}
-              </span>
+              {active && <span className="relative text-[12px] font-semibold whitespace-nowrap text-text">{label}</span>}
             </button>
           )
         })}

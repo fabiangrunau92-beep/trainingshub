@@ -61,7 +61,7 @@ function WayMap({ leg, home, kind, base }: { leg: Leg; home: Place; kind: Kind; 
           ref={cv}
           data-way
           className="block w-full"
-          style={{ height: wide ? 320 : 260 }}
+          style={{ height: wide ? 420 : 330 }}
           role="img"
           aria-label={`Karte: Weg von ${home.n} bis ${leg.last.n}`}
           onClick={(e) => {
@@ -124,7 +124,7 @@ export function JourneyCard() {
   const list = y ? (Object.keys(WHAT) as What[]).filter((w) => kmOf(y, w) >= 1 || secOf(y, w) >= 60) : []
   const cur = list.includes(what) ? what : list[0]
   const leg = useMemo(() => (stops && y && cur ? legOf(stops, kmOf(y, cur)) : null), [stops, y, cur])
-  if (!y || (!list.length && years.length < 2)) return null
+  if (!y) return null
   const sec = cur ? secOf(y, cur) : 0
   const how = cur ? note(y, cur) : ''
   return (

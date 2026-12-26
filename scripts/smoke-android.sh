@@ -15,8 +15,8 @@ sleep 20
 adb exec-out screencap -p > smoke/2-key.png
 # Reiter unten antippen (Bildschirm 1080 breit, Leiste ganz unten)
 read W H < <(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1 \2/')
-for i in 0 1 2 3 4; do
-  adb shell input tap $(( W * (2 * i + 1) / 10 )) $(( H - H / 22 ))
+for i in 0 1 2 3 4 5 6; do
+  adb shell input tap $(( W * (2 * i + 1) / 14 )) $(( H - H / 22 ))
   sleep 6
   adb exec-out screencap -p > smoke/3-tab$i.png
 done

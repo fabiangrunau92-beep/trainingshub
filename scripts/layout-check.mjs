@@ -44,7 +44,7 @@ const COMBOS = {
   360: ['cartoon+window+round', 'light+cartoon+sport'],
   390: ['light'],
 }
-const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness', 'Bericht'].filter((t) => !process.env.TAB || t === process.env.TAB)
+const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness', 'Bericht', 'Dein Jahr'].filter((t) => !process.env.TAB || t === process.env.TAB)
 const SUBS = { Training: ['Übersicht', 'Laufen', 'Rad', 'Kraft'], Fitness: ['Stand', 'Rekorde', 'Körper'] }
 const SETTINGS = ['Ich', 'Aussehen', 'Extras', 'System']
 
@@ -170,7 +170,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     }
     // Jahressummen: Rad, Laufen und Schritte nacheinander auf der Karte
     const way = p.locator('[data-journey]:visible')
-    if (t === 'Training' && (await way.count()) !== 3) report.push({ w, z, theme, where: t, kind: 'Jahressummen fehlen', el: t })
+    if (t === 'Dein Jahr' && (await way.count()) !== 3) report.push({ w, z, theme, where: t, kind: 'Jahressummen fehlen', el: t })
     for (let i = 0, n = await way.count(); i < n; i++) {
       await way.nth(i).click()
       // Symbol auf der Karte antippen: der Fakt darf nichts sprengen
@@ -183,13 +183,15 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, ...x })
     }
     if (await p.locator('[data-kcal]:visible').count()) await checkSheet('Kalorien', p.locator('[data-kcal]:visible'), [])
-    // Wissenskarte: Blatt mit Quelle öffnen (auf jeder Seite außer Bericht Pflicht)
-    if (t !== 'Bericht') await checkSheet(`Wissen ${t}`, p.locator('[data-fact]:visible'), [])
+    // Wissenskarte: Blatt mit Quelle öffnen (auf jeder Seite außer Bericht und Dein Jahr Pflicht)
+    if (t !== 'Bericht' && t !== 'Dein Jahr') await checkSheet(`Wissen ${t}`, p.locator('[data-fact]:visible'), [])
     const inf = p.locator('[data-info]:visible')
     for (let i = 0, n = await inf.count(); i < n; i++) await checkSheet(`Erklärung ${await inf.nth(i).getAttribute('data-info')}`, inf.nth(i), [])
   }
   for (const t of TABS) {
-    await p.getByRole('tab', { name: t, exact: true }).first().click().catch(() => {})
+    await p.getByRole('tab', { name: t, exact: true }).first().click({ timeout: 5000 }).catch(() => report.push({ w, z, theme, where: t, kind: 'Reiter fehlt', el: t }))
+    // sieben Symbole: jedes groß genug zum Tippen
+    for (const q of await p.locator('nav [role="tab"]').evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((r) => [r.width, r.height]))) if (q[0] < (w < 344 ? 40 : 44) || q[1] < 48) report.push({ w, z, theme, where: t, kind: 'Reiter zu schmal', el: `${Math.round(q[0])} × ${Math.round(q[1])}` })
     console.log("  ", t); await check(t)
     // die drei Alltagskarten müssen auf der Startseite stehen (Gefühl nur mit Antwort von heute)
     if (t === 'Heute' && !nokey) for (const k of ['outdoor', 'yearago', ...(w === 390 ? [] : ['feel'])]) if (!(await p.locator(`[data-${k}]`).count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: k })

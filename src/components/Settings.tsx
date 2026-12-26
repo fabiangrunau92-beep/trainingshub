@@ -401,6 +401,7 @@ export function SettingsPage() {
                   <option value="strain">Training</option>
                   <option value="age">Fitness</option>
                   <option value="report">Bericht</option>
+                  <option value="year">Dein Jahr</option>
                 </select>
               </Row>
             </Section>

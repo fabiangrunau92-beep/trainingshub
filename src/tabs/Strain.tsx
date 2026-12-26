@@ -30,7 +30,6 @@ import { useStop } from '../components/extras/hooks'
 import { SuggestionCard } from '../components/extras/SuggestionCard'
 import { Aurora } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
-import { JourneyCard } from '../components/JourneyCard'
 import { TrackMap } from '../components/TrackMap'
 import { ZoneBars } from '../components/ZoneBars'
 import { de1 } from '../lib/format'
@@ -131,7 +130,6 @@ export function Strain() {
             { id: 'advice', title: 'Verbessern', node: <PageAdvice id="strain" /> },
             ...(duty ? [{ id: 'duty', title: 'Dienst und Belastung', node: <DutyCard /> }] : []),
             { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },
-            { id: 'journey', title: 'Dein Jahr', node: <JourneyCard /> },
             { id: 'story', title: 'Wochenrückblick', node: <WeekStory /> },
             { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="training" /> },
             { id: 'fact', title: 'Wissen', node: <FactCard slot="training" topics={T_LOAD} /> },
