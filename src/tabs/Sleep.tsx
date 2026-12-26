@@ -10,10 +10,13 @@ import { wisdomFor } from '../lib/lumoWisdom'
 import { isoDay } from '../api/intervals'
 import { PeriodView } from '../components/Period'
 import { BAR_TIP } from '../components/chartTip'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useDayMetrics, useSeries, useWellnessDay } from '../api/queries'
-import { type SleepBank } from '../utils/sleepBank'
+import { useDayMetrics, useIntervals, useSeries, useWellnessDay } from '../api/queries'
+import { bankMonth, type BankMonth, type SleepBank } from '../utils/sleepBank'
+import { SLEEP_BASE_H } from '../utils/biometricsEngine'
+import { DayChart } from '../components/DayChart'
+import { SleepPerfCard, SleepRhythmCard } from '../components/SleepRhythm'
 import { SleepPlanCard } from '../components/SleepPlan'
 import { Sleep24Card } from '../components/Sleep24Card'
 import { PINK, useTonight } from '../lib/useTonight'
@@ -29,18 +32,71 @@ import { alpha, colors, ui } from '../theme/tokens'
 const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
 const LVL_COL = { gut: colors.recGreen, leicht: ui('#F0A6C8'), deutlich: ui('#E886B4'), hoch: PINK }
 
+/** Schlafkonto über 30 Nächte: Summe, Schnitt gegen Bedarf und das 7-Nächte-Konto im Verlauf */
+function BankMonthView({ b }: { b: BankMonth }) {
+  const minus = b.sumH < 0
+  const known = b.trend.filter((t) => t.v != null)
+  const low = known.reduce<(typeof known)[number] | null>((m, t) => (!m || t.v! < m.v! ? t : m), null)
+  return (
+    <>
+      <p className="num text-4xl leading-none" style={{ color: minus ? colors.recYellow : colors.recGreen }}>
+        {minus ? '−' : '+'}
+        {hm(Math.abs(b.sumH) * 3600)}
+        <span className="ml-1 text-base text-label">h</span>
+      </p>
+      <p className="mt-1.5 text-xs text-label">Letzte 30 Nächte · {b.span}</p>
+      {b.measured < 30 && <p className="mt-0.5 text-xs" style={{ color: colors.recYellow }}>{b.measured} von 30 Nächten gemessen, nur diese zählen</p>}
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+        {[
+          ['Schlaf im Schnitt', `${hm(b.avgSleepH * 3600)} h`],
+          ['Bedarf im Schnitt', `${hm(b.avgNeedH * 3600)} h`],
+          ['Nächte im Soll', `${b.ok}/${b.measured}`],
+        ].map(([t, v]) => (
+          <div key={t} className="rounded-md bg-line/50 px-1 py-1.5">
+            <p className="num text-lg">{v}</p>
+            <p className="text-[12px] leading-tight text-label">{t}</p>
+          </div>
+        ))}
+      </div>
+      {known.length >= 2 && (
+        <div className="mt-3">
+          <p className="mb-1.5 text-[12px] text-label">7-Nächte-Konto an jedem Tag, in Stunden</p>
+          <DayChart points={b.trend} color={colors.sleep} minSpan={4} height={84} />
+          {low && low.v! <= -1 && <p className="mt-2 text-[13px] leading-snug text-label">Am tiefsten stand es am {short(low.date)} mit −{hm(-low.v! * 3600)} h.</p>}
+        </div>
+      )}
+    </>
+  )
+}
+
 function SleepBankCard({ b }: { b: SleepBank }) {
+  const day = isoDay(useUi((s) => s.date))
+  const { data } = useIntervals()
+  const goal = useSettings((s) => s.manual.sleepGoalH) ?? SLEEP_BASE_H
+  const [range, setRange] = useState<7 | 30>(7)
+  const month = useMemo(() => (data ? bankMonth(data.wellness, data.activities, day, goal) : null), [data, day, goal])
+  return (
+    <Card className="overflow-hidden">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="label">Schlafkonto</h2>
+        {month && <Segmented label="Zeitraum Schlafkonto" value={range} onChange={setRange} options={[{ v: 7, t: '7 Nächte' }, { v: 30, t: '30 Nächte' }]} />}
+      </div>
+      {range === 30 && month ? <BankMonthView b={month} /> : <BankWeekView b={b} />}
+    </Card>
+  )
+}
+
+function BankWeekView({ b }: { b: SleepBank }) {
   const debt = Math.max(0, -b.balanceH)
   const col = LVL_COL[b.level]
   const last7 = b.nights.slice(-7)
   const okN = last7.filter((n) => n.deltaH != null && n.deltaH >= -0.25).length
   const WDS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
   return (
-    <Card className="overflow-hidden">
+    <>
       <div className="flex items-center justify-between">
         <div>
-          <p className="label">Schlafkonto</p>
-          <p className="num mt-1 text-4xl leading-none" style={{ color: debt >= 0.1 ? col : colors.recGreen }}>
+          <p className="num text-4xl leading-none" style={{ color: debt >= 0.1 ? col : colors.recGreen }}>
             {debt >= 0.1 ? '−' : '+'}
             {hm(Math.abs(b.balanceH) * 3600)}
             <span className="ml-1 text-base text-label">h</span>
@@ -74,7 +130,7 @@ function SleepBankCard({ b }: { b: SleepBank }) {
         })}
       </div>
       {b.payback > 0 && <p className="mt-3 rounded-xl bg-line px-3 py-2 text-xs">So gleichst du aus: {Math.min(b.payback, 7)} Nächte je 1 h länger – oder {Math.ceil(debt / 0.5)} Nächte je 30 min früher ins Bett.</p>}
-    </Card>
+    </>
   )
 }
 
@@ -135,6 +191,7 @@ function SleepDay() {
           { id: 'advice', title: 'Verbessern', node: <PageAdvice id="sleep" /> },
           { id: 'plan', title: 'Heute Nacht', node: <SleepPlanCard /> },
           bank && bank.measured > 0 && { id: 'bank', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
+          { id: 'rhythm', title: 'Schlafrhythmus', node: <SleepRhythmCard /> },
           { id: 'values', title: 'Analyse', node: (
       <Card title="Analyse">
         <CoachList
@@ -148,6 +205,7 @@ function SleepDay() {
       </Card>
           ) },
           { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="sleep" /> },
+          { id: 'perf', title: 'Schlaf und Leistung', node: <SleepPerfCard /> },
           { id: 'day24', title: 'Schlaf in 24 Stunden', hint: 'mit Nickerchen', more: true, node: <Sleep24Card /> },
           { id: 'need', title: 'So entsteht dein Bedarf', hint: 'Grundbedarf und Belastung', more: true, node: (
       <Card title="Bedarf letzte Nacht" onClick={() => openInfo('sleep')} action={<Info size={13} className="text-label" aria-hidden />}>

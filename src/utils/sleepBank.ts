@@ -68,3 +68,41 @@ export function sleepBank(days: WellnessDay[], acts: Activity[], date: string, n
     span: spanLabel(nights[0].date, nights[nights.length - 1].date),
   }
 }
+
+export interface BankMonth {
+  /** Summe aller gemessenen Nächte (h, negativ = Schuld), gleiche Regel wie das 7-Tage-Konto */
+  sumH: number
+  measured: number
+  /** Nächte im Soll (höchstens 15 min unter dem Bedarf) */
+  ok: number
+  avgSleepH: number
+  avgNeedH: number
+  /** 7-Nächte-Konto an jedem Tag, nur mit mindestens 5 gemessenen Nächten */
+  trend: { date: string; v: number | null }[]
+  span: string
+}
+
+const MONTH_NIGHTS = 30
+const TREND_MIN = 5
+
+/** Schlafkonto über 30 Nächte. Nächte ohne Messung zählen nicht und werden nicht hochgerechnet. */
+export function bankMonth(days: WellnessDay[], acts: Activity[], date: string, baseH = SLEEP_BASE_H): BankMonth | null {
+  const all = sleepBank(days, acts, date, MONTH_NIGHTS + BANK_NIGHTS - 1, baseH).nights
+  const cur = all.slice(-MONTH_NIGHTS)
+  const got = cur.filter((n) => n.sleepH != null)
+  if (!got.length) return null
+  const avg = (f: (n: BankNight) => number) => got.reduce((s, n) => s + f(n), 0) / got.length
+  const trend = cur.map((n, i) => {
+    const w = all.slice(i, i + BANK_NIGHTS).filter((x) => x.deltaH != null)
+    return { date: n.date, v: w.length >= TREND_MIN ? Math.round(w.reduce((s, x) => s + x.deltaH!, 0) * 10) / 10 : null }
+  })
+  return {
+    sumH: Math.round(got.reduce((s, n) => s + n.deltaH!, 0) * 10) / 10,
+    measured: got.length,
+    ok: got.filter((n) => n.deltaH! >= -0.25).length,
+    avgSleepH: avg((n) => n.sleepH!),
+    avgNeedH: avg((n) => n.needH),
+    trend,
+    span: spanLabel(cur[0].date, date),
+  }
+}

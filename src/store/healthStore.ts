@@ -14,6 +14,8 @@ export interface SleepSession {
   /** weitere Schlafblöcke am selben Tag (Nickerchen, Tagschlaf) in Minuten */
   napMin?: number
   napCount?: number
+  /** Uhrzeiten der weiteren Schlafblöcke [Beginn, Ende], Minuten seit 0 Uhr */
+  naps?: [number, number][]
   /** Schlafphasen in Minuten, nur wenn die Uhr sie liefert */
   deep?: number
   rem?: number

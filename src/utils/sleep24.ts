@@ -77,6 +77,7 @@ export function groupSleeps(segs: Seg[]): SleepSession[] {
       min: Math.round(main.min),
       napMin: Math.round(naps.reduce((a, b) => a + b.min, 0)),
       napCount: naps.length,
+      naps: naps.map((b): [number, number] => [minOf(b.start), minOf(b.end)]),
       ...Object.fromEntries(STAGES.flatMap((k) => (main.st[k] != null ? [[k, Math.round(main.st[k]!)]] : []))),
     })
   }
