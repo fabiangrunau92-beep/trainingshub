@@ -10,7 +10,6 @@ import { colors } from '../theme/tokens'
 import { Card } from '../components/Card'
 import { VerseLine } from '../components/Faith'
 import { LeagueCard, LeagueTable, SeasonTable } from '../components/League'
-import { JourneyCard } from '../components/JourneyCard'
 import { LumoFace } from '../components/lumo/LumoFace'
 import { Goals } from '../components/extras/Goals'
 import { YearReviewButton } from '../components/extras/YearReview'
@@ -45,7 +44,6 @@ export function Points() {
         items={[
           { id: 'league', title: 'Gesamtfitness', node: <LeagueCard d="fitness" big figure={lumo ? <LumoFace size={100} mood="cheer" /> : undefined} /> },
           { id: 'table', title: 'Deine Bereiche', node: <LeagueTable /> },
-          { id: 'journey', title: 'Dein Weg in diesem Jahr', node: <JourneyCard /> },
           { id: 'season', title: 'Wochenvergleich', hint: 'jede Woche mit der davor', more: true, node: <SeasonTable /> },
           p && { id: 'streaks', title: 'Serien', hint: 'Tage und Wochen in Folge', more: true, node: (
           <div className="grid grid-cols-3 gap-2">

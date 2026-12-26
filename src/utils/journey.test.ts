@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Activity, WellnessDay } from './biometricsEngine'
-import { distKm, homePlace, legOf, ROUTE, stopsFrom, yearKm } from './journey'
+import { distKm, homePlace, legOf, ROUTE, stopsFrom, yearKm, yearsOf } from './journey'
 
-const act = (start: string, km: number, type = 'Ride', name = 'Fahrt') => ({ id: start, date: start.slice(0, 10), start, type, name, distanceM: km * 1000 }) as Activity
+const act = (start: string, km: number, type = 'Ride', name = 'Fahrt') => ({ id: start, date: start.slice(0, 10), start, type, name, distanceM: km * 1000, durationSec: km * 150 }) as Activity
 const HOME = { n: 'Heim', lat: 51.2, lon: 7 }
 
 describe('Weg des Jahres', () => {
@@ -26,11 +26,14 @@ describe('Weg des Jahres', () => {
   })
   it('nur dieses Jahr, Rolle getrennt, Spaziergang zählt nicht doppelt zu Schritten', () => {
     const data = {
-      activities: [act('2025-12-31T08:00', 50), act('2026-01-01T08:00', 20), act('2026-01-02T08:00', 30, 'VirtualRide'), act('2026-01-02T18:00', 5, 'Walk'), act('2026-01-03T08:00', 4, 'Walk'), act('2026-01-09T08:00', 9)],
+      activities: [act('2025-12-31T08:00', 50), act('2026-01-01T08:00', 20), act('2026-01-02T08:00', 30, 'VirtualRide'), act('2026-01-02T18:00', 5, 'Walk'), act('2026-01-03T08:00', 4, 'Walk'), act('2026-01-04T08:00', 6, 'Run'), act('2026-01-09T08:00', 9)],
       wellness: [{ date: '2025-12-31', steps: 9000 }, { date: '2026-01-03', steps: 10000 }] as WellnessDay[],
     }
     const y = yearKm(data, { '2026-01-03': { steps: 500 }, '2026-01-04': { steps: 2000 } }, '2026-01-05')
-    expect(y).toEqual({ ride: 50, indoor: 30, steps: 12000, stepsFrom: '2026-01-03', walked: 5, foot: 14 })
+    expect(y).toEqual({ ride: 50, rideSec: 7500, run: 6, runSec: 900, indoor: 30, steps: 12000, stepsFrom: '2026-01-03', walked: 5, foot: 14 })
+  })
+  it('Jahre mit Einheiten, das laufende auch ohne', () => {
+    expect(yearsOf([act('2025-03-01T08:00', 5), act('2024-03-01T08:00', 0, 'WeightTraining')], '2027-01-01')).toEqual(['2025', '2027'])
   })
   it('Heimatort: Beginn des Tages, nicht der Rückweg', () => {
     const places = [{ n: 'Aheim', lat: 1, lon: 1 }, { n: 'Bad Bstadt', lat: 2, lon: 2 }]

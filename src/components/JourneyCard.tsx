@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bike, Footprints } from 'lucide-react'
+import { Bike, Footprints, Timer, type LucideIcon } from 'lucide-react'
 import { isoDay } from '../api/intervals'
 import { useIntervals } from '../api/queries'
+import { hoursDe } from '../lib/format'
+import { tick } from '../lib/haptics'
 import { useWide } from '../lib/useWide'
 import { useExtras } from '../store/extrasStore'
 import { useHealth } from '../store/healthStore'
 import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
-import { homePlace, legOf, ROUTE, stopsFrom, yearKm, type Leg, type Place, type YearKm } from '../utils/journey'
+import { alpha, colors } from '../theme/tokens'
+import { homePlace, legOf, ROUTE, stopsFrom, yearKm, yearsOf, type Leg, type Place, type YearKm } from '../utils/journey'
 import { boxOf, type Kind } from '../utils/tracks'
 import { Card, Skeleton } from './Card'
+import { Segmented } from './Segmented'
 import { drawn, fit, loadBase, paint, type Base } from './mapPaint'
 
 const num = (v: number) => Math.round(v).toLocaleString('de-DE')
@@ -50,44 +53,34 @@ function WayMap({ leg, home, kind, base }: { leg: Leg; home: Place; kind: Kind; 
   )
 }
 
-function Block({ kind, leg, home, base, y }: { kind: Kind; leg: Leg; home: Place; base: Base; y: YearKm }) {
-  const I = kind === 'ride' ? Bike : Footprints
-  const c = kind === 'ride' ? colors.strain : colors.violet
-  const day = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
-  const how =
-    kind === 'ride'
-      ? y.indoor >= 1 ? `Davon ${num(y.indoor)} km auf der Rolle.` : ''
-      : [
-          y.stepsFrom && `${num(y.steps)} Schritte${y.stepsFrom.slice(5) > '01-01' ? `, gezählt ab ${day(y.stepsFrom)}` : ''}.`,
-          y.walked >= 1 && `${num(y.walked)} km aus aufgezeichneten Läufen und Spaziergängen an Tagen ohne Schrittzahl.`,
-        ].filter(Boolean).join(' ')
-  return (
-    <div data-journey={kind}>
-      <div className="mb-2 flex items-start gap-2.5">
-        <I size={20} className="mt-0.5 shrink-0" style={{ color: c }} aria-hidden />
-        <div className="min-w-0 flex-1">
-          <p className="text-base leading-snug font-semibold">
-            Von {home.n} {leg.last.km > 0 ? `bis ${leg.last.n}` : `Richtung ${leg.next?.n}`}
-          </p>
-          <p className="text-[13px] leading-snug text-label">
-            <span className="num text-text">{num(leg.km)} km</span> {kind === 'ride' ? 'mit dem Rad' : 'zu Fuß'}
-            {leg.next ? `, noch ${num(Math.max(1, leg.next.km - leg.km))} km bis ${leg.next.n}` : ', Ziel erreicht'}
-          </p>
-        </div>
-      </div>
-      <WayMap leg={leg} home={home} kind={kind} base={base} />
-      {how && <p className="mt-1.5 text-[12px] leading-snug text-label">{how}</p>}
-    </div>
-  )
+type What = 'ride' | 'run' | 'steps'
+const WHAT: Record<What, { t: string; icon: LucideIcon; kind: Kind; by: string }> = {
+  ride: { t: 'Rad', icon: Bike, kind: 'ride', by: 'mit dem Rad' },
+  run: { t: 'Laufen', icon: Timer, kind: 'foot', by: 'gelaufen' },
+  steps: { t: 'Schritte', icon: Footprints, kind: 'foot', by: 'zu Fuß' },
+}
+const kmOf = (y: YearKm, w: What) => (w === 'ride' ? y.ride : w === 'run' ? y.run : y.foot)
+const secOf = (y: YearKm, w: What) => (w === 'ride' ? y.rideSec : w === 'run' ? y.runSec : 0)
+const day = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
+
+function note(y: YearKm, w: What): string {
+  if (w === 'run') return ''
+  if (w === 'ride') return y.indoor >= 1 ? `Davon ${num(y.indoor)} km auf der Rolle.` : ''
+  return [
+    y.stepsFrom && `${num(y.steps)} Schritte${y.stepsFrom.slice(5) > '01-01' ? `, gezählt ab ${day(y.stepsFrom)}` : ''}.`,
+    y.walked >= 1 && `${num(y.walked)} km aus aufgezeichneten Läufen und Spaziergängen an Tagen ohne Schrittzahl.`,
+  ].filter(Boolean).join(' ')
 }
 
-/** So weit wärst du in diesem Jahr gekommen: Rad und Schritte als Weg ab dem Heimatort */
+/** Jahressummen für Rad, Laufen und Schritte; die gewählte steht als Weg ab dem Heimatort auf der Karte */
 export function JourneyCard() {
   const date = isoDay(useUi((s) => s.date))
   const { data } = useIntervals()
   const hc = useHealth((s) => s.daily)
   const place = useExtras((s) => s.place)
   const [base, setBase] = useState<Base | null>(null)
+  const [pick, setPick] = useState<string | null>(null)
+  const [what, setWhat] = useState<What>('ride')
   useEffect(() => {
     let live = true
     void loadBase().then((b) => live && setBase(b))
@@ -95,23 +88,60 @@ export function JourneyCard() {
       live = false
     }
   }, [])
-  const y = useMemo(() => (data ? yearKm(data, hc, date) : null), [data, hc, date])
-  const way = useMemo(() => {
-    if (!data || !base || !y) return null
+  const now = date.slice(0, 4)
+  const years = useMemo(() => (data ? yearsOf(data.activities, date).slice(-3) : []), [data, date])
+  const year = pick && years.includes(pick) ? pick : now
+  const y = useMemo(() => (data ? yearKm(data, hc, year === now ? date : `${year}-12-31`) : null), [data, hc, date, year, now])
+  const stops = useMemo(() => {
+    if (!data || !base) return null
     const home = homePlace(data.activities, base.places) ?? (place && place.name !== 'Mein Standort' ? { n: place.name, lat: place.lat, lon: place.lon } : ROUTE[0])
-    const stops = stopsFrom(home)
-    return { home, ride: legOf(stops, y.ride), foot: legOf(stops, y.foot) }
-  }, [data, base, y, place])
-  if (!y || (y.ride < 1 && y.foot < 1)) return null
+    return stopsFrom(home)
+  }, [data, base, place])
+  const list = y ? (Object.keys(WHAT) as What[]).filter((w) => kmOf(y, w) >= 1 || secOf(y, w) >= 60) : []
+  const cur = list.includes(what) ? what : list[0]
+  const leg = useMemo(() => (stops && y && cur ? legOf(stops, kmOf(y, cur)) : null), [stops, y, cur])
+  if (!y || (!list.length && years.length < 2)) return null
+  const sec = cur ? secOf(y, cur) : 0
+  const how = cur ? note(y, cur) : ''
   return (
-    <Card title={`Dein Weg ${date.slice(0, 4)}`}>
-      {way && base ? (
-        <div className="space-y-4">
-          {y.ride >= 1 && <Block kind="ride" leg={way.ride} home={way.home} base={base} y={y} />}
-          {y.foot >= 1 && <Block kind="foot" leg={way.foot} home={way.home} base={base} y={y} />}
+    <Card title={`Dein Jahr ${year}`}>
+      {years.length > 1 && (
+        <div className="mb-3">
+          <Segmented label="Jahr" value={year} onChange={setPick} options={years.map((v) => ({ v, t: v }))} />
+        </div>
+      )}
+      {!cur && <p className="text-sm text-label">In diesem Jahr gibt es noch keine Kilometer.</p>}
+      {cur && (
+        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label="Auf der Karte zeigen">
+          {list.map((w) => {
+            const { t, icon: I, kind } = WHAT[w]
+            const on = w === cur
+            const c = kind === 'ride' ? colors.strain : colors.violet
+            return (
+              <button key={w} type="button" role="radio" aria-checked={on} data-journey={w} onClick={() => (tick(), setWhat(w))} className="min-w-0 rounded-md border px-1 py-2 text-center active:bg-line/40" style={{ borderColor: on ? c : colors.line, background: on ? alpha(c, 12) : undefined }}>
+                <I size={18} className="mx-auto" style={{ color: c }} aria-hidden />
+                <span className="mt-1 block text-[12px] text-label">{t}</span>
+                <span className="num block text-lg leading-tight">{num(kmOf(y, w))} km</span>
+                <span className="block text-[12px] text-label">{w === 'steps' ? 'geschätzt' : `${num(secOf(y, w) / 3600)} Stunden`}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {cur && leg && stops && base ? (
+        <div className="mt-3">
+          <p className="text-base leading-snug font-semibold">
+            Von {stops[0].n} {leg.last.km > 0 ? `bis ${leg.last.n}` : `Richtung ${leg.next?.n}`}
+          </p>
+          <p className="mb-2 text-[13px] leading-snug text-label">
+            {num(leg.km)} km{sec >= 60 ? ` in ${hoursDe(sec / 3600)}` : ''} {WHAT[cur].by}
+            {leg.next ? `, ${year === now ? 'noch' : 'es fehlten'} ${num(Math.max(1, leg.next.km - leg.km))} km bis ${leg.next.n}` : ', Ziel erreicht'}.
+          </p>
+          <WayMap leg={leg} home={stops[0]} kind={WHAT[cur].kind} base={base} />
+          {how && <p className="mt-1.5 text-[12px] leading-snug text-label">{how}</p>}
         </div>
       ) : (
-        <Skeleton className="h-96" />
+        cur && <Skeleton className="mt-3 h-56" />
       )}
     </Card>
   )

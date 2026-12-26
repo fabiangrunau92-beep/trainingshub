@@ -168,7 +168,13 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       seen.add(k)
       await checkSheet(`Wert ${k}`, p.locator(`[data-analysis="${k}"]:visible`), ['Analyse', 'Verlauf', 'Muster'])
     }
-    if (t === 'Fitness' && (await p.locator('[data-journey]:visible').count()) !== 2) report.push({ w, z, theme, where: t, kind: 'Weg des Jahres fehlt', el: t })
+    // Jahressummen: Rad, Laufen und Schritte nacheinander auf der Karte
+    const way = p.locator('[data-journey]:visible')
+    if (t === 'Training' && (await way.count()) !== 3) report.push({ w, z, theme, where: t, kind: 'Jahressummen fehlen', el: t })
+    for (let i = 0, n = await way.count(); i < n; i++) {
+      await way.nth(i).click()
+      for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, ...x })
+    }
     if (await p.locator('[data-kcal]:visible').count()) await checkSheet('Kalorien', p.locator('[data-kcal]:visible'), [])
     // Wissenskarte: Blatt mit Quelle öffnen (auf jeder Seite außer Bericht Pflicht)
     if (t !== 'Bericht') await checkSheet(`Wissen ${t}`, p.locator('[data-fact]:visible'), [])

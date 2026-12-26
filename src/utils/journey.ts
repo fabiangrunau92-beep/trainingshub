@@ -65,6 +65,10 @@ export function legOf(stops: Stop[], km: number): Leg {
 
 export interface YearKm {
   ride: number
+  /** Fahrzeit in Sekunden (ohne Pausen) */
+  rideSec: number
+  run: number
+  runSec: number
   /** davon auf der Rolle */
   indoor: number
   foot: number
@@ -82,18 +86,32 @@ export function yearKm(data: { activities: Activity[]; wellness: WellnessDay[] }
   const steps = new Map<string, number>()
   for (const [d, v] of Object.entries(hc)) if (inYear(d) && v.steps) steps.set(d, v.steps)
   for (const w of data.wellness) if (inYear(w.date) && w.steps) steps.set(w.date, w.steps)
-  const o: YearKm = { ride: 0, indoor: 0, foot: 0, steps: 0, stepsFrom: [...steps.keys()].sort()[0] ?? null, walked: 0 }
+  const o: YearKm = { ride: 0, rideSec: 0, run: 0, runSec: 0, indoor: 0, foot: 0, steps: 0, stepsFrom: [...steps.keys()].sort()[0] ?? null, walked: 0 }
   for (const a of data.activities) {
-    const km = (a.distanceM ?? 0) / 1000
-    if (!inYear(a.date) || !(km > 0)) continue
+    if (!inYear(a.date)) continue
+    const km = Math.max(0, a.distanceM ?? 0) / 1000
+    const sec = a.durationSec ?? 0
     if (/Ride$/.test(a.type)) {
       o.ride += km
+      o.rideSec += sec
       if (a.type === 'VirtualRide') o.indoor += km
-    } else if (/(Run|Walk|Hike)$/.test(a.type) && !steps.has(a.date)) o.walked += km
+      continue
+    }
+    if (/Run$/.test(a.type)) {
+      o.run += km
+      o.runSec += sec
+    }
+    if (/(Run|Walk|Hike)$/.test(a.type) && !steps.has(a.date)) o.walked += km
   }
   for (const v of steps.values()) o.steps += v
   o.foot = (o.steps * STRIDE_WALK_M) / 1000 + o.walked
   return o
+}
+
+/** Kalenderjahre mit Einheiten zu Rad oder Fuß, ältestes zuerst; das Jahr von `end` ist immer dabei */
+export function yearsOf(acts: Activity[], end: string): string[] {
+  const y = new Set(acts.filter((a) => a.date <= end && /(Ride|Run|Walk|Hike)$/.test(a.type)).map((a) => a.date.slice(0, 4)))
+  return [...y.add(end.slice(0, 4))].sort()
 }
 
 /**
