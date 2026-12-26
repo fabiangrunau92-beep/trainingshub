@@ -6,7 +6,8 @@ import { useShifts } from '../../store/shiftStore'
 import { isTodaySelected, useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
 import { addDaysIso } from '../../utils/biometricsEngine'
-import { dutyEffects, dutyForm, dutyVerdict, dutyWeek, GROUP, MIN_DAYS, streakAt } from '../../utils/duty'
+import { dutyForm, dutyWeek, streakAt } from '../../utils/duty'
+import { dutyCompare, dutyVerdict } from '../../utils/dutyCompare'
 import { KIND_LABEL, minOfDay, shiftOn, type ShiftKind } from '../../utils/shifts'
 import { toClock } from '../../utils/sleepPlan'
 import { Card } from '../Card'
@@ -24,7 +25,7 @@ export function DutyCard() {
   const win = useTrainWindow(date)
   const stop = useStop(date)
   const day = isoDay(date)
-  const effects = useMemo(() => dutyEffects(shifts, rows), [shifts, rows])
+  const verdict = useMemo(() => dutyVerdict(dutyCompare(shifts, rows), shifts), [shifts, rows])
   if (!shifts.length || !data) return null
   const wk = dutyWeek(shifts, day)
   const train = data.activities.filter((a) => a.date <= day && a.date > addDaysIso(day, -7)).reduce((s, a) => s + (a.durationSec ?? 0), 0)
@@ -32,7 +33,6 @@ export function DutyCard() {
   const today = shiftOn(shifts, day)
   // Pause oder Limit erreicht: kein Zeitfenster und kein Abschlag mehr nennen
   const cut = stop ? null : dutyForm(shifts, day)
-  const verdict = dutyVerdict(effects)
   const next = Array.from({ length: 7 }, (_, i) => addDaysIso(day, i)).filter((d) => !to || d <= to)
   const tile = 'rounded-md bg-line/50 px-1 py-1.5 text-center'
   return (
@@ -72,30 +72,7 @@ export function DutyCard() {
           })}
         </ul>
       )}
-      <div className="mt-3 border-t border-line pt-3">
-        <p className="mb-1.5 text-[13px] font-semibold">Am Morgen danach</p>
-        {effects.length > 0 && (
-          <table className="w-full text-[13px]">
-            <thead>
-              <tr className="text-[12px] text-label">
-                <th className="py-1 text-left font-normal">nach</th>
-                <th className="py-1 text-right font-normal">Erholung</th>
-                <th className="py-1 text-right font-normal">Schlaf</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {effects.map((x) => (
-                <tr key={x.group}>
-                  <td className="py-1.5">{GROUP[x.group]}</td>
-                  <td className="num py-1.5 text-right">{x.recovery ? `${Math.round(x.recovery.mean)} %` : '–'}</td>
-                  <td className="num py-1.5 text-right">{x.sleepH ? `${hm(x.sleepH.mean * 3600)} h` : '–'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        <p className="mt-1.5 text-[13px] leading-snug text-label">{verdict ?? `Für den Vergleich braucht es mindestens ${MIN_DAYS} gemessene Morgen nach einer Dienstart und nach freien Tagen.`}</p>
-      </div>
+      {verdict && <p className="mt-3 border-t border-line pt-3 text-[13px] leading-snug text-label">{verdict}</p>}
     </Card>
   )
 }

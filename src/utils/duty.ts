@@ -11,15 +11,13 @@
  * Trainingsende 2 h vor der Bettzeit.
  */
 import { addDaysIso } from './biometricsEngine'
-import { HOME_MIN, KIND_LABEL, minOfDay, NAP_MIN, PREP_MIN, shiftOn, type Shift, type ShiftKind } from './shifts'
+import { HOME_MIN, minOfDay, NAP_MIN, PREP_MIN, shiftOn, type Shift } from './shifts'
 
 export const LONG_STREAK = 6
 const SHORT_REST_H = 11
 const CALM_MIN = 120
 const HARD_MIN = 240
 const MIN_WINDOW = 45
-/** so viele Tage je Gruppe braucht ein Vergleich mindestens */
-export const MIN_DAYS = 5
 
 /** Dienste ohne freien Tag bis einschließlich `day` (0 = heute frei) */
 export function streakAt(shifts: Shift[], day: string): number {
@@ -95,68 +93,4 @@ export interface DutyWeek {
 export function dutyWeek(shifts: Shift[], day: string): DutyWeek {
   const l = shifts.filter((s) => s.day <= day && s.day > addDaysIso(day, -7))
   return { n: l.length, hours: l.reduce((h, s) => h + (s.end - s.start) / 3600000, 0) }
-}
-
-export type DutyGroup = ShiftKind | 'frei'
-export const GROUP: Record<DutyGroup, string> = { ...KIND_LABEL, frei: 'Freier Tag' }
-interface Stat {
-  n: number
-  mean: number
-  se: number
-}
-export interface DutyEffect {
-  group: DutyGroup
-  recovery: Stat | null
-  sleepH: Stat | null
-}
-const stat = (v: number[]): Stat | null => {
-  if (v.length < MIN_DAYS) return null
-  const mean = v.reduce((a, b) => a + b, 0) / v.length
-  const sd = Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / (v.length - 1))
-  return { n: v.length, mean, se: sd / Math.sqrt(v.length) }
-}
-
-/**
- * Erholung und Schlaf am Morgen NACH jeder Dienstart, nur eigene Tage. Freie Tage zählen erst ab dem ersten
- * bekannten Dienst, weil davor nicht klar ist, ob der Kalender leer oder der Tag frei war.
- */
-export function dutyEffects(shifts: Shift[], rows: { date: string; recovery: number | null; sleepH: number | null }[]): DutyEffect[] {
-  const first = shifts[0]?.day
-  if (!first) return []
-  const rec = new Map<DutyGroup, number[]>()
-  const slp = new Map<DutyGroup, number[]>()
-  const add = (m: Map<DutyGroup, number[]>, g: DutyGroup, v: number | null) => v != null && m.set(g, [...(m.get(g) ?? []), v])
-  for (const r of rows) {
-    const eve = addDaysIso(r.date, -1)
-    if (eve < first) continue
-    const g = shiftOn(shifts, eve)?.kind ?? 'frei'
-    add(rec, g, r.recovery)
-    add(slp, g, r.sleepH)
-  }
-  return (['frueh', 'tag', 'spaet', 'nacht', 'frei'] as const)
-    .map((group) => ({ group, recovery: stat(rec.get(group) ?? []), sleepH: stat(slp.get(group) ?? []) }))
-    .filter((x) => x.recovery || x.sleepH)
-}
-
-/** Deutlichster Unterschied zu freien Tagen, erst ab 2 Standardfehlern; null = zu wenig Tage */
-export function dutyVerdict(list: DutyEffect[]): string | null {
-  const free = list.find((x) => x.group === 'frei')
-  const hits: { z: number; t: string }[] = []
-  let compared = false
-  for (const x of list) {
-    if (x === free) continue
-    for (const k of ['recovery', 'sleepH'] as const) {
-      const a = x[k]
-      const b = free?.[k]
-      if (!a || !b) continue
-      compared = true
-      const d = a.mean - b.mean
-      const z = Math.abs(d) / (Math.hypot(a.se, b.se) || Infinity)
-      if (z < 2) continue
-      const size = k === 'recovery' ? `die Erholung im Schnitt ${Math.round(Math.abs(d))} Punkte ${d < 0 ? 'niedriger' : 'höher'}` : `der Schlaf im Schnitt ${Math.round(Math.abs(d) * 60)} Minuten ${d < 0 ? 'kürzer' : 'länger'}`
-      hits.push({ z, t: `Nach ${x.group === 'tag' ? 'einem Tagdienst' : `einem ${GROUP[x.group]}`} ist ${size} als nach freien Tagen.` })
-    }
-  }
-  if (!compared) return null
-  return hits.sort((a, b) => b.z - a.z)[0]?.t ?? 'Bisher kein klarer Unterschied zwischen Diensttagen und freien Tagen.'
 }

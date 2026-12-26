@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDaysIso } from './biometricsEngine'
-import { dutyEffects, dutyForm, dutyVerdict, dutyWeek, longRun, streakAt, trainWindow } from './duty'
+import { dutyForm, dutyWeek, longRun, streakAt, trainWindow } from './duty'
 import { toShifts } from './shifts'
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).getTime()
@@ -35,18 +34,5 @@ describe('Dienst und Belastung', () => {
     expect(trainWindow(week[0], 420, -75)).toEqual({ from: 450, to: 720, hardUntil: 720 })
     expect(trainWindow(toShifts([N(20)])[0], 420, 405)?.to).toBe(20 * 60 - 150)
     expect(trainWindow(toShifts([{ title: 'Dienst', begin: at(20, 8), end: at(20, 20) }])[0], 420, -75)).toBeNull()
-  })
-  it('vergleicht den Morgen danach und braucht genug Tage', () => {
-    const l = toShifts([1, 3, 5, 7, 9, 11].map(S))
-    const rows = Array.from({ length: 12 }, (_, i) => {
-      const date = addDaysIso('2026-12-02', i)
-      const afterDuty = i % 2 === 0
-      return { date, recovery: (afterDuty ? 50 : 70) + (i % 3), sleepH: 7 + (i % 3) * 0.1 }
-    })
-    const e = dutyEffects(l, rows)
-    expect(e.map((x) => x.group)).toEqual(['spaet', 'frei'])
-    expect(e[0].recovery?.n).toBe(6)
-    expect(dutyVerdict(e)).toContain('Spätdienst ist die Erholung im Schnitt 20 Punkte niedriger')
-    expect(dutyVerdict(dutyEffects(l, rows.slice(0, 6)))).toBeNull()
   })
 })

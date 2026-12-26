@@ -1,5 +1,6 @@
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
+import { DutyCompareCard } from '../components/extras/DutyCompareCard'
 import { HcCard } from '../components/extras/HcCard'
 import { LearnCard } from '../components/extras/LearnCard'
 import { MonthCard } from '../components/Findings'
@@ -19,6 +20,7 @@ import { Aurora } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { Segmented } from '../components/Segmented'
 import { TrendChart, type TrendPoint } from '../components/TrendChart'
+import { useShifts } from '../store/shiftStore'
 import { useUi } from '../store/uiStore'
 import type { Baseline, DayMetrics } from '../utils/biometricsEngine'
 import { colors, recoveryColor } from '../theme/tokens'
@@ -57,6 +59,7 @@ function RecoveryDay() {
   const date = useUi((s) => s.date)
   const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
+  const duty = useShifts((s) => s.shifts.length > 0)
   const [range, setRange] = useState(7)
   const series = useSeries(date, range)
   const series7 = useSeries(date, 7)
@@ -102,6 +105,7 @@ function RecoveryDay() {
         />
       </Card>
           ) },
+          duty && { id: 'duty', title: 'Dienste im Vergleich', node: <DutyCompareCard /> },
           { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="recovery" /> },
           { id: 'trends', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 und 30 Tage', more: true, node: (
             <div className="space-y-3">

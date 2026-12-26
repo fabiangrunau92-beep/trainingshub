@@ -165,7 +165,15 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
   }
   for (const t of TABS) {
     await p.getByRole('tab', { name: t, exact: true }).first().click().catch(() => {})
-    console.log("  ", t); await check(t); await checkMore(t); if (!nokey) await checkAnalyses(t)
+    console.log("  ", t); await check(t)
+    // Dienste im Vergleich: jede Zeile aufgeklappt prüfen
+    const duty = p.locator('[data-duty]:visible')
+    if (t === 'Erholung' && !nokey && !(await duty.count())) report.push({ w, z, theme, where: t, kind: 'Dienstvergleich fehlt', el: t })
+    for (let i = 0, n = await duty.count(); i < n; i++) {
+      await duty.nth(i).click()
+      for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Dienst ${i + 1}`, ...x })
+    }
+    await checkMore(t); if (!nokey) await checkAnalyses(t)
     for (const s of SUBS[t] ?? []) {
       const ok = await p.getByRole('tab', { name: s, exact: true }).first().click({ timeout: 1500 }).then(() => true).catch(() => false)
       if (!ok && !nokey) report.push({ w, z, theme, where: t, kind: 'Unterreiter fehlt', el: s })
