@@ -150,6 +150,7 @@ export function toActivity(r: Raw): Activity | null {
     vi: n(r.icu_variability_index),
     rpe: n(r.icu_rpe),
     commute: r.commute === true,
+    indoor: r.trainer === true || /Virtual/.test(s(r.type)),
     gearId: r.gear && typeof r.gear === 'object' ? String((r.gear as { id?: unknown }).id ?? '') || null : null,
     feel: n(r.feel),
     avgTemp: n(r.average_temp),

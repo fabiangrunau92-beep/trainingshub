@@ -18,7 +18,7 @@ try { pw = req('playwright') } catch { pw = (() => { for (const d of ['/usr/loca
 const URL0 = process.argv[2] || 'http://localhost:4173/?shifts=plan'
 const iso = (i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)
 const W = Array.from({ length: 60 }, (_, k) => { const i = 59 - k; return { id: iso(i), hrv: 48 + 6 * Math.sin(i), restingHR: 52 + 2 * Math.cos(i), sleepSecs: i === 0 ? null : 26000 + 3000 * Math.sin(i), sleepScore: 80, steps: 9000 + 3000 * Math.sin(i / 3), ctl: 40 + k * 0.3, atl: 45, weight: k % 4 ? null : 77.4, rampRate: 1.2, sportInfo: [{ type: 'Ride', eftp: 213 }], sleepQuality: 2 } })
-const A = Array.from({ length: 40 }, (_, k) => { const run = k % 3 === 0, str = k % 3 === 2; return { id: 'a' + k, start_date_local: iso(k * 2) + 'T17:00:00', type: str ? 'WeightTraining' : run ? 'Run' : 'Ride', name: str ? 'Kraft' : run ? 'Lauf am Abend mit langem Namen' : 'Grundlage', moving_time: run ? 1900 + 20 * (k % 5) : 3600, elapsed_time: 3700, distance: str ? 0 : run ? 6000 + 200 * (k % 4) : 30000, average_speed: run ? 6000 / 1900 : 8.3, average_cadence: 85, icu_training_load: 50 + k, calories: k % 5 ? 480 + 9 * k : null, icu_hr_zone_times: [600, 1500, 900, 300, 120, 60, 20], icu_hr_zones: [130, 145, 155, 165, 172, 178, 190], icu_ftp: 250, average_watts: run ? null : 190, average_heartrate: 145, max_heartrate: 180 } })
+const A = Array.from({ length: 40 }, (_, k) => { const run = k % 3 === 0, str = k % 3 === 2; return { id: 'a' + k, start_date_local: iso(k * 2) + 'T17:00:00', type: str ? 'WeightTraining' : run ? 'Run' : 'Ride', name: str ? 'Kraft' : run ? 'Lauf am Abend mit langem Namen' : 'Grundlage', moving_time: run ? 1900 + 20 * (k % 5) : 3600, elapsed_time: 3700, distance: str ? 0 : run ? 6000 + 200 * (k % 4) : 30000, average_speed: run ? 6000 / 1900 : 8.3, average_cadence: 85, icu_training_load: 50 + k, calories: k % 5 ? 480 + 9 * k : null, icu_hr_zone_times: [600, 1500, 900, 300, 120, 60, 20], icu_hr_zones: [130, 145, 155, 165, 172, 178, 190], icu_ftp: 250, trainer: k === 1, average_watts: run ? null : 190, average_heartrate: 145, max_heartrate: 180 } })
 // Heute vor einem Jahr und derselbe Tag in früheren Jahren (erfunden); älteste zuerst
 const YEARS = [4, 3, 1].map((n) => { const d = new Date(); return `${d.getFullYear() - n}${d.toLocaleDateString('sv').slice(4)}` })
 W.unshift({ ...W[0], id: YEARS[2], hrv: null, restingHR: null, ctl: 61.4, weight: null, sportInfo: [{ type: 'Ride', eftp: 238 }] })
@@ -202,6 +202,23 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       const ok = await p.getByRole('tab', { name: s, exact: true }).first().click({ timeout: 1500 }).then(() => true).catch(() => false)
       if (!ok && !nokey) report.push({ w, z, theme, where: t, kind: 'Unterreiter fehlt', el: s })
       if (ok && s !== SUBS[t][0]) { await check(`${t} › ${s}`); await checkMore(`${t} › ${s}`) }
+      // Stabi-Ablauf: jede Übung einmal zeigen, dann der Abschluss
+      if (ok && s === 'Kraft') {
+        for (const f of ['Knie', 'Hüfte', 'Schulter']) {
+          await p.getByRole('radio', { name: f, exact: true }).first().click({ timeout: 3000 }).catch(() => report.push({ w, z, theme, where: t, kind: 'Schwerpunkt fehlt', el: f }))
+          const rows = p.locator('main li button[aria-expanded="false"]:visible')
+          while (await rows.count()) await rows.first().click()
+          await check(`${t} › ${s} › ${f}`)
+          await p.getByRole('button', { name: '15 Minuten starten' }).click({ timeout: 3000 }).catch(() => report.push({ w, z, theme, where: t, kind: 'Stabi startet nicht', el: f }))
+          const dlg = p.getByRole('dialog', { name: 'Stabi-Routine' })
+          for (let i = 0; i < 19 && (await dlg.count()); i++) {
+            for (const x of await dlg.evaluate(audit)) report.push({ w, z, theme, where: `Stabi › ${f} ${i + 1}`, ...x })
+            const next = dlg.getByRole('button', { name: 'Nächste Übung' })
+            if (await next.count()) await next.click()
+          }
+          await p.keyboard.press('Escape')
+        }
+      }
     }
   }
   await p.getByRole('button', { name: 'Einstellungen' }).first().click().catch(() => {})

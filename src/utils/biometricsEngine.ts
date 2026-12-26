@@ -93,6 +93,8 @@ export interface Activity {
   rpe?: number | null
   /** in Intervals als Pendelfahrt markiert */
   commute?: boolean
+  /** Rolle oder Laufband; fehlt bei Einheiten aus älterem Zwischenspeicher */
+  indoor?: boolean
   gearId?: string | null
   /** Intervals „Gefühl“ 1–5 */
   feel?: number | null

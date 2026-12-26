@@ -3,6 +3,8 @@ import type { FactTopic } from '../lib/facts'
 import { DutyCard } from '../components/extras/DutyCard'
 import { EffectCard } from '../components/extras/EffectCard'
 import { GearCard } from '../components/extras/Smart'
+import { StabiCard } from '../components/extras/StabiCard'
+import { TrainerCard, TreadmillCard } from '../components/extras/IndoorCard'
 import { LoadCard, TrainingCoach, TrainingFeed } from '../coach/TrainingCoach'
 import { WeekStory } from '../coach/WeekStory'
 import { CoachList } from '../coach/CoachNote'
@@ -138,6 +140,7 @@ export function Strain() {
             { id: 'effect', title: 'Wirkt dein Training?', hint: '4 und 12 Wochen', more: true, node: <EffectCard /> },
             { id: 'main', title: 'Belastung und Pulszonen', hint: 'Tag, Woche, Monat', more: true, node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
             { id: 'suggest', title: 'Trainingsidee für heute', hint: 'passend zu Erholung und Limit', more: true, node: <SuggestionCard /> },
+            { id: 'stabi', title: 'Stabi und Mobility', hint: '15 Minuten ohne Geräte für Knie, Hüfte oder Schulter', more: true, node: <StabiCard /> },
             { id: 'gear', title: 'Ausrüstung', hint: 'Kilometer und Verschleiß', more: true, node: <GearCard /> },
             { id: 'league', title: 'Rang Training', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="training" /> },
           ]}
@@ -145,6 +148,7 @@ export function Strain() {
       ) : sub === 'strength' ? (
         <div className="space-y-3">
           <SportView sport="strength" />
+          <StabiCard />
           <FactCard slot="strength" topics={T_STR} />
         </div>
       ) : (
@@ -158,6 +162,9 @@ export function Strain() {
             { id: 'league', title: `Rang ${LABEL[sub]}`, node: <LeagueCard d={sub} big /> },
             { id: 'predict', title: sub === 'run' ? 'Zielzeiten & Laufökonomie' : 'Fahrzeiten', node: <div className="space-y-3">{sub === 'run' ? <RunAnalysis /> : <RideAnalysis />}</div> },
             { id: 'stats', title: 'Kennzahlen & Umfang', node: <SportView sport={sub} /> },
+            sub === 'run'
+              ? { id: 'indoor', title: 'Laufband-Umrechner', hint: 'Tempo und Steigung in draußen umrechnen', more: true, node: <TreadmillCard /> }
+              : { id: 'indoor', title: 'Rollentrainer-Umrechner', hint: 'Watt in Tempo draußen umrechnen', more: true, node: <TrainerCard /> },
           ]}
         />
       )}
