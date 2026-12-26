@@ -9,6 +9,7 @@ import { addDaysIso, type WellnessDay } from '../utils/biometricsEngine'
 import { useShallow } from 'zustand/react/shallow'
 // oxlint-disable react/only-export-components -- Registry-Datei: Kacheln + Metadaten gehören zusammen
 import { FloorsSetup } from '../components/extras/FloorsSetup'
+import { KcalTile } from '../components/extras/Kcal'
 import { HcCard, useHc } from '../components/extras/HcCard'
 import { motion } from 'framer-motion'
 import { Info, NotebookPen } from 'lucide-react'
@@ -520,6 +521,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   weight: { title: 'Gewicht', desc: 'letzte Messung, 30-T.-Verlauf', sizes: ['half', 'full'], Comp: Weight },
   steps: { title: 'Schritte', desc: 'Fortschritt zum Tagesziel', sizes: ['half', 'full'], Comp: Steps },
   floors: { title: 'Etagen', desc: 'mit Trend, aus Health Connect', sizes: ['half', 'full'], Comp: Floors },
+  kcal: { title: 'Kalorien', desc: 'aktiv, passiv und Durchschnitte', sizes: ['full'], Comp: KcalTile },
   hc: { title: 'Vom Handy', desc: 'Sauerstoff, Atmung, Puls aus Health Connect', sizes: ['full'], Comp: HcCard },
   form: { title: 'Form (TSB)', desc: 'frisch oder müde', sizes: ['half', 'full'], Comp: Form },
   strainChart: { title: '7-Tage-Diagramm', desc: 'Belastung und Erholung', sizes: ['full'], Comp: StrainChart },

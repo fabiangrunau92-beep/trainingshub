@@ -21,6 +21,7 @@ import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
 import { sportAdvice, sportStats, SPORT_RE, stepTarget, type Advice, type SportId } from '../utils/sport'
 import { FitnessAge } from './FitnessAge'
+import { KcalView } from '../components/extras/Kcal'
 import { Points } from './Points'
 import { Records } from './Records'
 import { PowerCurveCard } from '../components/PowerCurve'
@@ -202,6 +203,7 @@ export function Fitness() {
             { id: 'weight', title: 'Gewicht', node: <WIDGETS.weight.Comp /> },
             { id: 'floors', title: 'Etagen', node: <WIDGETS.floors.Comp /> },
             { id: 'age', title: 'Fitness-Alter', node: <FitnessAge /> },
+            { id: 'kcal', title: 'Kalorien', hint: 'aktiv, passiv und Durchschnitte', more: true, node: <KcalView /> },
             { id: 'steps', title: 'Schritte', hint: '30 Tage und Wochentage', more: true, node: <StepsView /> },
             { id: 'verse', title: 'Vers', last: true, node: <VerseLine th={['body', 'discipline']} /> },
           ]}

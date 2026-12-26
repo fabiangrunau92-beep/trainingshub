@@ -48,7 +48,7 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
               {syncing ? 'Sync …' : lastSync ? format(lastSync, 'HH:mm') : 'offline'}
             </span>
           </span>
-          <motion.span className="shrink-0" animate={{ rotate: syncing ? 360 : 0 }} transition={syncing ? { repeat: Infinity, duration: 0.9, ease: 'linear' } : { duration: 0 }}>
+          <motion.span className="shrink-0 max-[359px]:hidden" animate={{ rotate: syncing ? 360 : 0 }} transition={syncing ? { repeat: Infinity, duration: 0.9, ease: 'linear' } : { duration: 0 }}>
             <RefreshCw size={14} className="text-label" />
           </motion.span>
         </button>

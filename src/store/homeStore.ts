@@ -34,6 +34,7 @@ export type WidgetId =
   | 'weight'
   | 'steps'
   | 'floors'
+  | 'kcal'
   | 'spo2'
   | 'form'
   | 'strainChart'
@@ -85,7 +86,7 @@ export interface HomePrefs {
 }
 
 /** Startseite ab v13: wenige Karten, das Wichtigste zuerst. Phase und Ruhetag erscheinen nur, wenn sie zutreffen. */
-export const DEFAULT_WIDGETS: WidgetItem[] = (['hero', 'phase', 'sabbath', 'now', 'advice', 'values', 'floors', 'training'] as WidgetId[]).map((id) => ({ id, size: 'full' }))
+export const DEFAULT_WIDGETS: WidgetItem[] = (['hero', 'phase', 'sabbath', 'now', 'advice', 'values', 'kcal', 'floors', 'training'] as WidgetId[]).map((id) => ({ id, size: 'full' }))
 
 /** Standardkacheln bis v12: beim Aufräumen entfernt, selbst hinzugefügte bleiben erhalten */
 export const OLD_DEFAULTS: WidgetId[] = ['hero', 'today', 'lumo', 'advice', 'phase', 'readiness', 'review', 'sabbath', 'limits', 'suggest', 'insights', 'tip', 'energy', 'points', 'week', 'weekstory', 'hrv', 'rhr', 'sleepDur', 'fitAge', 'activities', 'stille', 'gratitude']
@@ -137,7 +138,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 15,
+      version: 16,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         const st = p as { widgets?: WidgetItem[] }
@@ -198,6 +199,11 @@ export const useHome = create<HomeState>()(
         if (v < 15 && st?.widgets && !st.widgets.some((x) => x.id === 'floors')) {
           const i = st.widgets.findIndex((x) => x.id === 'training')
           st.widgets.splice(i < 0 ? st.widgets.length : i, 0, { id: 'floors', size: 'full' })
+        }
+        // v16: Kalorien-Kachel nach den Werten
+        if (v < 16 && st?.widgets && !st.widgets.some((x) => x.id === 'kcal')) {
+          const i = st.widgets.findIndex((x) => x.id === 'values')
+          st.widgets.splice(i < 0 ? st.widgets.length : i + 1, 0, { id: 'kcal', size: 'full' })
         }
         return st as never
       },

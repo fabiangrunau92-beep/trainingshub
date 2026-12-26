@@ -16,7 +16,7 @@ export async function healthAvailable(): Promise<boolean> {
 
 export async function connectHealth(): Promise<boolean> {
   const { Health } = await import('@capgo/capacitor-health')
-  await Health.requestAuthorization({ read: ['sleep', 'heartRate', 'restingHeartRate', 'heartRateVariability', 'steps', 'weight', 'respiratoryRate', 'oxygenSaturation', 'flightsClimbed'], write: [] })
+  await Health.requestAuthorization({ read: ['sleep', 'heartRate', 'restingHeartRate', 'heartRateVariability', 'steps', 'weight', 'respiratoryRate', 'oxygenSaturation', 'flightsClimbed', 'calories'], write: [] })
   return true
 }
 
@@ -44,6 +44,7 @@ export const PROBE_TYPES = [
   ['weight', 'Gewicht'],
   ['respiratoryRate', 'Atemfrequenz'],
   ['oxygenSaturation', 'Sauerstoff'],
+  ['calories', 'Aktive Kalorien'],
 ] as const
 export type ProbeType = (typeof PROBE_TYPES)[number][0]
 
@@ -78,6 +79,8 @@ export interface HcDay {
   resp?: number
   weight?: number
   hrMin?: number
+  /** aktive Kalorien */
+  kcal?: number
 }
 
 const dayOf = (iso: string) => {
@@ -125,7 +128,7 @@ export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
     })
   }
   // Schritte und Puls: von Health Connect pro Tag zusammengefasst (Rohdaten wären zu groß → Absturz)
-  const agg = async (t: 'steps' | 'heartRate', key: keyof HcDay, how: 'sum' | 'min') => {
+  const agg = async (t: 'steps' | 'heartRate' | 'calories', key: keyof HcDay, how: 'sum' | 'min') => {
     try {
       const { samples } = await Health.queryAggregated({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: how })
       for (const s of samples) {
@@ -139,6 +142,7 @@ export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
   await agg('steps', 'steps', 'sum')
   await agg('heartRate', 'hrMin', 'min')
   await acc('flightsClimbed', 'floors', 'sum')
+  await agg('calories', 'kcal', 'sum')
   await acc('restingHeartRate', 'rhr', 'avg')
   await acc('heartRateVariability', 'hrv', 'avg')
   await acc('oxygenSaturation', 'spo2', 'avg')

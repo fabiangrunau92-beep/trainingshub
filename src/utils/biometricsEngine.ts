@@ -221,14 +221,18 @@ export const dayStrain = (acts: Activity[], date: string): number => strainFromL
  */
 export const LOAD_PER_1000_STEPS = 2
 /** mittlere Schrittlänge in m, um die Schritte einer aufgezeichneten Einheit abzuziehen */
-const STRIDE_WALK_M = 0.75
+export const STRIDE_WALK_M = 0.75
 const STRIDE_RUN_M = 1
 
 /** Schritte, die schon in der Last einer aufgezeichneten Einheit zu Fuß stecken */
 export function recordedSteps(a: Activity): number {
+  return activityLoad(a) == null ? 0 : footSteps(a) // ohne Last zählt sie selbst nicht, also bleiben ihre Schritte im Alltag
+}
+
+/** geschätzte Schritte einer Einheit zu Fuß, sonst 0 */
+export function footSteps(a: Activity): number {
   const run = /Run/i.test(a.type)
   if (!run && !/Walk|Hike|Snowshoe/i.test(a.type)) return 0
-  if (activityLoad(a) == null) return 0 // zählt selbst nicht, also bleiben ihre Schritte im Alltag
   if (isNum(a.distanceM) && a.distanceM > 0) return a.distanceM / (run ? STRIDE_RUN_M : STRIDE_WALK_M)
   return ((a.durationSec ?? 0) / 60) * (run ? 160 : 100)
 }
