@@ -51,9 +51,9 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
     if (f.sleepH != null && f.sleepGoalH) {
       const diff = f.sleepH - f.sleepGoalH
       if (diff >= -0.25) L.push(`Letzte Nacht ${hm(f.sleepH)} h – Ziel erreicht.`, `${hm(f.sleepH)} h Schlaf, dein Ziel ist erreicht. Das ist die beste Grundlage für die Erholung.`)
-      else L.push(`Letzte Nacht ${hm(f.sleepH)} h, also ${hm(-diff)} h unter deinem Ziel. Heute 30 min früher ins Bett gleicht das spürbar aus.`, `Dir fehlten ${hm(-diff)} h zum Ziel. Schon eine halbe Stunde mehr verbessert Reaktionszeit und Stimmung messbar.`)
+      else L.push(`Letzte Nacht ${hm(f.sleepH)} h, also ${hm(-diff)} h unter deinem Ziel. Heute 30 min früher ins Bett gleicht das spürbar aus.`, `Dir fehlten ${hm(-diff)} h zum Ziel. Mehr Schlaf verbesserte in Studien Reaktionszeit und Stimmung.`)
     }
-    if (debt >= 3) L.push(`Dein Schlafkonto der letzten 7 Nächte steht bei −${hm(debt)} h. Schulden über mehrere Nächte bremsen HRV und Leistung. Zwei frühe Abende gleichen besser aus als einmal langes Ausschlafen.`)
+    if (debt >= 3) L.push(`Dein Schlafkonto der letzten 7 Nächte steht bei −${hm(debt)} h. Zu wenig Schlaf über mehrere Nächte bremst die Leistung. Mehrere frühe Abende verschieben die innere Uhr weniger als langes Ausschlafen.`)
     else if (debt >= 1) L.push(`Kleines Minus im Schlafkonto der letzten 7 Nächte (−${hm(debt)} h). Zwei Abende je 30 min früher gleichen es aus.`)
     else L.push('Dein Schlafkonto der letzten 7 Nächte ist ausgeglichen. Regelmäßige Zeiten halten es stabil.')
     return { themes: debt >= 2 ? ['night', 'rest', 'discipline'] : ['night', 'thanks', 'rest'], mood: night ? 'sleepy' : debt >= 2 ? 'tired' : 'calm', lines: L }
@@ -86,7 +86,7 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
     else L.push(`Nur ${Math.round(rec)} % Erholung. Ruhe bringt heute mehr als intensives Training.`, `${Math.round(rec)} % Erholung, niedriger Bereich. Heute höchstens lockere Bewegung.`)
   }
   if (f.hrvDeltaPct != null && Math.abs(f.hrvDeltaPct) >= 5) L.push(`HRV ${f.hrvDeltaPct > 0 ? '+' : '−'}${Math.round(Math.abs(f.hrvDeltaPct))} % zu deinem 30-Tage-Schnitt. ${f.hrvDeltaPct > 0 ? 'Gutes Zeichen für Anpassung.' : 'Achte auf Schlaf, Stress und Flüssigkeit.'}`)
-  if (f.rhrDelta != null && f.rhrDelta >= 3) L.push(`Ruhepuls +${Math.round(f.rhrDelta)} Schläge über normal – oft das erste Zeichen von Müdigkeit oder Infekt.`)
+  if (f.rhrDelta != null && f.rhrDelta >= 3) L.push(`Ruhepuls +${Math.round(f.rhrDelta)} Schläge über normal – das kann ein Zeichen von Müdigkeit oder Infekt sein.`)
   if (f.acwr != null && (ctx === 'training' || ctx === 'home')) {
     if (f.acwr > 1.5) L.push(`Belastungsquote ${f1(f.acwr)}: Die letzten 7 Tage waren deutlich mehr als dein Schnitt. Das ist ein Warnsignal, keine Vorhersage. Umfang in den nächsten Tagen senken.`)
     else if (f.acwr < 0.8 && f.acwr > 0) L.push(`Belastungsquote ${f1(f.acwr)}: weniger als gewohnt. Gut zur Erholung, auf Dauer sinkt die Fitness.`)

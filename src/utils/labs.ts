@@ -14,14 +14,14 @@ export const LAB_DEFS: LabDef[] = [
   { key: 'ferritin', name: 'Ferritin', rx: /ferritin/i, unit: 'ng/ml', lo: 30, hi: 300, why: 'Eisenspeicher – Ausdauer und Sauerstofftransport' },
   { key: 'hb', name: 'Hämoglobin', rx: /h[äa]moglobin|\bhb\b/i, unit: 'g/dl', lo: 13.5, hi: 17.5, why: 'Sauerstoffträger im Blut' },
   { key: 'hkt', name: 'Hämatokrit', rx: /h[äa]matokrit|\bhkt\b/i, unit: '%', lo: 40, hi: 52, why: 'Anteil roter Blutkörperchen' },
-  { key: 'vitd', name: 'Vitamin D (25-OH)', rx: /vitamin\s*d|25.?oh/i, unit: 'ng/ml', lo: 30, hi: 100, why: 'Knochen, Muskeln, Immunsystem' },
+  { key: 'vitd', name: 'Vitamin D (25-OH)', rx: /vitamin\s*d|25.?oh/i, unit: 'ng/ml', lo: 20, hi: 100, why: 'Knochen, Muskeln, Immunsystem' },
   { key: 'b12', name: 'Vitamin B12', rx: /vitamin\s*b\s*12|cobalamin/i, unit: 'pg/ml', lo: 200, hi: 900, why: 'Blutbildung und Nerven' },
   { key: 'tsh', name: 'TSH', rx: /\btsh\b/i, unit: 'mU/l', lo: 0.4, hi: 4.0, why: 'Schilddrüse – Energie und Stoffwechsel' },
   { key: 'hba1c', name: 'HbA1c', rx: /hba1c/i, unit: '%', lo: null, hi: 5.7, why: 'Langzeit-Blutzucker' },
   { key: 'glucose', name: 'Glukose nüchtern', rx: /glu[ck]ose|blutzucker/i, unit: 'mg/dl', lo: 70, hi: 100, why: 'Blutzucker' },
   { key: 'chol', name: 'Cholesterin gesamt', rx: /(gesamt.?)?cholesterin(?!.*(ldl|hdl))/i, unit: 'mg/dl', lo: null, hi: 200, why: 'Blutfette' },
   { key: 'ldl', name: 'LDL', rx: /\bldl/i, unit: 'mg/dl', lo: null, hi: 116, why: 'Gefäßrisiko' },
-  { key: 'hdl', name: 'HDL', rx: /\bhdl/i, unit: 'mg/dl', lo: 40, hi: null, why: 'schützendes Cholesterin – steigt mit Ausdauertraining' },
+  { key: 'hdl', name: 'HDL', rx: /\bhdl/i, unit: 'mg/dl', lo: 40, hi: null, why: 'höhere Werte gehen mit weniger Gefäßrisiko einher, steigt mit Ausdauertraining' },
   { key: 'tg', name: 'Triglyceride', rx: /triglycerid/i, unit: 'mg/dl', lo: null, hi: 150, why: 'Blutfette' },
   { key: 'crea', name: 'Kreatinin', rx: /kreatinin|creatinin/i, unit: 'mg/dl', lo: 0.7, hi: 1.3, why: 'Niere – nach hartem Training oft erhöht' },
   { key: 'crp', name: 'CRP', rx: /\bcrp\b/i, unit: 'mg/l', lo: null, hi: 5, why: 'Entzündung' },
@@ -70,12 +70,15 @@ export function labFlag(name: string, v: number): 'low' | 'high' | 'ok' | null {
   return 'ok'
 }
 
-/** Standardimpfungen Erwachsene (STIKO): Auffrischung in Jahren */
+/** Nur für bestimmte Gruppen (Grippe, COVID-19) oder mit wechselndem Abstand (FSME): prüfen statt „fällig“ (STIKO, Stand Juli 2026) */
+export const CHECK_VACCINES = ['Grippe (Influenza)', 'COVID-19', 'FSME (Zecken)']
+
+/** Impfungen für Erwachsene: Abstand der Auffrischung in Jahren */
 export const VACCINES: { name: string; every: number | null }[] = [
   { name: 'Tetanus / Diphtherie / Keuchhusten', every: 10 },
   { name: 'Grippe (Influenza)', every: 1 },
   { name: 'COVID-19', every: 1 },
-  { name: 'FSME (Zecken)', every: 5 },
+  { name: 'FSME (Zecken)', every: 3 },
   { name: 'Hepatitis A/B', every: null },
   { name: 'Masern', every: null },
   { name: 'Pneumokokken', every: null },

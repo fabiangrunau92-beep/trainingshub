@@ -12,14 +12,14 @@ import { Sheet } from '../Sheet'
 
 export const PHASES: Record<PhaseKind, { t: string; d: string; c: string; I: typeof Sun; tip: string }> = {
   normal: { t: 'Normal', d: 'Alltag, Training nach Plan', c: colors.recGreen, I: Activity, tip: 'Alles im Takt – die App plant nach deinen Werten.' },
-  sick: { t: 'Krank', d: 'kein Training, Erholung zählt', c: colors.recRed, I: Thermometer, tip: 'Nackenregel: nur Schnupfen → ganz locker möglich. Fieber, Gliederschmerzen, Husten → Pause. Nach 24 h fieberfrei mit 2–3 kurzen, lockeren Tagen einsteigen.' },
-  injured: { t: 'Verletzt', d: 'schonen, Alternativen', c: colors.recYellow, I: BriefcaseMedical, tip: 'Schmerzfrei bleiben. Alternativsport ohne Belastung der Stelle hält die Fitness – Umfang nach Rückkehr wöchentlich max. +10 %.' },
-  vacation: { t: 'Urlaub', d: 'frei, Werte zählen weniger', c: colors.strain2, I: Palmtree, tip: 'Genießen! Bewegung nach Lust; 2 kurze Einheiten pro Woche halten ~90 % der Fitness für 2–3 Wochen.' },
+  sick: { t: 'Krank', d: 'kein Training, Erholung zählt', c: colors.recRed, I: Thermometer, tip: 'Nackenregel: nur Schnupfen → ganz locker möglich. Fieber, Gliederschmerzen, Husten → Pause. Nach Fieber frühestens 48 h fieberfrei wieder locker einsteigen (Swiss Olympic); die Techniker Krankenkasse rät dann zu 1–2 Wochen Pause.' },
+  injured: { t: 'Verletzt', d: 'schonen, Alternativen', c: colors.recYellow, I: BriefcaseMedical, tip: 'Schmerzfrei bleiben. Alternativsport ohne Belastung der Stelle hält die Fitness – danach langsam steigern.' },
+  vacation: { t: 'Urlaub', d: 'frei, Werte zählen weniger', c: colors.strain2, I: Palmtree, tip: 'Genießen! Bewegung nach Lust; Schon 2 Einheiten pro Woche können die Ausdauer über Wochen halten, wenn sie so intensiv bleiben wie sonst.' },
   rest: { t: 'Ruhephase / Sabbat', d: 'bewusst nichts leisten', c: colors.recYellow, I: Sparkles, tip: 'Ruhe ist Teil des Trainings. Die Zahlen treten zurück – „Kommt her zu mir, alle, die ihr mühselig und beladen seid; ich will euch erquicken.“' },
-  stress: { t: 'Stressige Zeit', d: 'Arbeit, Familie, Prüfungen', c: colors.violet, I: Flame, tip: 'Stress belastet wie Training. Intensität runter, Schlaf hoch – kurze lockere Einheiten senken Stress messbar.' },
+  stress: { t: 'Stressige Zeit', d: 'Arbeit, Familie, Prüfungen', c: colors.violet, I: Flame, tip: 'Stress belastet wie Training. Intensität runter, Schlaf hoch – kurze lockere Einheiten können beim Abschalten helfen.' },
   travel: { t: 'Reise', d: 'Zeitverschiebung, wenig Schlaf', c: colors.strain, I: Plane, tip: 'Morgens Licht, abends dunkel – pro Stunde Zeitverschiebung braucht der Körper etwa einen Tag.' },
   build: { t: 'Aufbau', d: 'mehr Umfang, gezielt', c: colors.strain, I: Waves, tip: 'Umfang langsam steigern (Fitness +3 bis +5 pro Woche), jede 3.–4. Woche locker.' },
-  taper: { t: 'Tapering', d: 'vor dem Wettkampf', c: colors.recGreen, I: Sun, tip: 'Umfang −40 bis −60 %, Intensität kurz halten. Frische schlägt Fitness am Renntag.' },
+  taper: { t: 'Tapering', d: 'vor dem Wettkampf', c: colors.recGreen, I: Sun, tip: 'Umfang etwa 2 Wochen lang um 40 bis 60 % senken, Intensität beibehalten. Frische schlägt Fitness am Renntag.' },
 }
 
 /** Krankheitszeichen: Ruhepuls deutlich hoch UND HRV deutlich tief (z-Werte gegenüber deiner Basis) */

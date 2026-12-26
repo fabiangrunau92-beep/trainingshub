@@ -44,7 +44,7 @@ export interface Exercise {
 }
 
 export const FOCUS: Record<Focus, { t: string; sport: string; why: string }> = {
-  knee: { t: 'Knie', sport: 'Laufen', why: 'Kräftigt Hüfte und Oberschenkel. Genau diese Kombination empfiehlt die Leitlinie bei Läuferknie.' },
+  knee: { t: 'Knie', sport: 'Laufen', why: 'Kräftigt Hüfte und Oberschenkel. Diese Kombination empfiehlt eine Leitlinie bei Schmerzen rund um die Kniescheibe.' },
   hip: { t: 'Hüfte', sport: 'Radfahren', why: 'Dehnt die Hüftbeuger, die beim Sitzen auf dem Rad kurz bleiben, und kräftigt Gesäß und Rumpf als Gegenspieler.' },
   shoulder: { t: 'Schulter', sport: 'Schwimmen', why: 'Kräftigt Schulterblatt und Außenrotatoren und öffnet die Brust. Das gleicht den einseitigen Armzug aus.' },
 }

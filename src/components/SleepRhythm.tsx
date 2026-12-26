@@ -63,7 +63,7 @@ export function SleepRhythmCard() {
       )}
       {jump && Math.abs(jump.min) >= 30 && (
         <p className="mt-2 border-l-2 pl-2.5 text-[13px] leading-snug" style={{ borderColor: Math.abs(jump.min) >= 120 ? colors.recYellow : colors.sleep }}>
-          An freien Tagen schläfst du {hm(Math.abs(jump.min) * 60)} h {jump.min > 0 ? 'später' : 'früher'} als vor einem {RHYTHM_LABEL[jump.group]}.{jump.min >= 120 ? ' Bis etwa eine Stunde verkraftet die innere Uhr gut.' : ''}
+          An freien Tagen schläfst du {hm(Math.abs(jump.min) * 60)} h {jump.min > 0 ? 'später' : 'früher'} als vor einem {RHYTHM_LABEL[jump.group]}.{jump.min >= 120 ? ' Kleinere Sprünge fallen der inneren Uhr leichter.' : ''}
         </p>
       )}
       <div className="mt-3 space-y-1" role="img" aria-label="Schlafzeiten der letzten Nächte">

@@ -61,7 +61,7 @@ export function useCommute(): CommuteStats | null {
       year: { ...yr, kcal: list.reduce((s, a) => s + (a.kcal ?? 0), 0) },
       months,
       // E-Scooter-Sharing ≈ 0,1 kg CO₂e/km über den Lebenszyklus (ITF/OECD 2020, grob)
-      co2Kg: Math.round(yr.km * 0.1 * 10) / 10,
+      co2Kg: Math.round(yr.km * 0.042 * 10) / 10,
       streak,
     }
   }, [data, km, end])

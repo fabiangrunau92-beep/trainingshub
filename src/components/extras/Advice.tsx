@@ -128,7 +128,7 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       const r = mean((x) => x.rhr)
       if (last.rhr != null && r && last.rhr - r >= 4 && !ill) out.push({ tone: 'warn', t: `Ruhepuls ${Math.round(last.rhr - r)} Schläge über normal – Stress, Alkohol, Hitze oder ein Infekt?` })
       const sl = rows.slice(-3).map((x) => x.sleepH).filter((x): x is number => x != null)
-      if (sl.length === 3 && sl.every((x) => x < goal - 1)) out.push({ tone: 'tip', t: 'Drei kurze Nächte in Folge drücken die Erholung am stärksten. Heute zuerst Schlaf.' })
+      if (sl.length === 3 && sl.every((x) => x < goal - 1)) out.push({ tone: 'tip', t: 'Drei kurze Nächte in Folge drücken die Erholung. Heute zuerst Schlaf.' })
     }
     if (id === 'sleep') {
       if (st && !st.sleep && st.state === 'verspätet') out.push({ tone: 'tip', t: 'Der Schlaf von letzter Nacht ist noch nicht in Intervals. Schlafkonto und Bettzeit rechnen bis dahin ohne diese Nacht.' })
@@ -143,23 +143,23 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
         bed.setHours(0, 0, 0, 0)
         const caf = caffeineAt(doses, t.bedAt ?? bed.getTime() + t.b.bedMin * 60000)
         const n = t.shift.today
-        if (t.shift.night && n) out.push({ tone: 'tip', t: `${KIND_LABEL[n.kind]} bis ${toClock(minOfDay(n.end))}: danach gleich schlafen. Letzter Kaffee etwa 6 Stunden vor Dienstende, sonst kommt der Tagschlaf schwer.` })
+        if (t.shift.night && n) out.push({ tone: 'tip', t: `${KIND_LABEL[n.kind]} bis ${toClock(minOfDay(n.end))}: danach gleich schlafen. Letzter Kaffee etwa 6 Stunden vor Dienstende, sonst kann er den Tagschlaf stören.` })
         if (caf >= CAF_SLEEP_MG) out.push({ tone: 'warn', t: `Zur Bettzeit noch ≈ ${Math.round(caf)} mg Koffein im Blut – kein Kaffee mehr heute.` })
       }
       const w7 = rows.slice(-7).map((x) => x.sleepH).filter((x): x is number => x != null)
       if (w7.length >= 5) {
         const m = w7.reduce((s, x) => s + x, 0) / w7.length
         const sd = Math.sqrt(w7.reduce((s, x) => s + (x - m) ** 2, 0) / w7.length)
-        if (sd > 1) out.push({ tone: 'tip', t: `Deine Schlafdauer schwankt um ±${de1(sd)} h. Regelmäßigkeit ist für die HRV oft wichtiger als eine lange Nacht.` })
+        if (sd > 1) out.push({ tone: 'tip', t: `Deine Schlafdauer schwankt um ±${de1(sd)} h. In einer großen Studie hing regelmäßiger Schlaf stärker mit der Lebenserwartung zusammen als langer (Windred 2024).` })
       }
     }
     if (id === 'strain' || id === 'age') {
       if (a?.zone === 'danger') out.push({ tone: 'warn', t: `Belastungsampel rot (${de1(a.ratio)}): Die letzte Woche war deutlich mehr, als dein Körper gewohnt ist. 2–3 lockere Tage.` })
       else if (a?.zone === 'high') out.push({ tone: 'warn', t: `Belastungsampel gelb (${de1(a.ratio)}): Last nicht weiter steigern.` })
-      else if (a?.zone === 'low') out.push({ tone: 'tip', t: 'Weniger Last als gewohnt. Wer aufbauen will: höchstens ~10 % pro Woche mehr.' })
+      else if (a?.zone === 'low') out.push({ tone: 'tip', t: 'Weniger Last als gewohnt. Wer aufbauen will, steigert langsam, als Faustregel um etwa 10 % pro Woche.' })
       else if (a?.zone === 'sweet') out.push({ tone: 'good', t: 'Belastung im grünen Bereich: gleichmäßiger Aufbau. Eine Garantie gegen Verletzungen ist das nicht.' })
       const mo = monotony(closedDays(rows, isoDay(new Date())).slice(-7))
-      if (mo && mo.monotony > 2) out.push({ tone: 'tip', t: 'Jeder Tag ähnlich hart. Mehr Wechsel aus hart und locker senkt das Übertrainingsrisiko (Foster).' })
+      if (mo && mo.monotony > 2) out.push({ tone: 'tip', t: 'Jeder Tag ähnlich hart. Wechsle mehr zwischen hart und locker: Bei hoher, gleichförmiger Last wurden Sportler in einer Studie öfter krank (Foster 1998).' })
       // Lange Dienstserie früh ankündigen; läuft sie schon lange, steht der Abschlag am Limit
       const run = shiftTo ? longRun(shifts, end, shiftTo) : null
       if (run && streakAt(shifts, end) < LONG_STREAK) {

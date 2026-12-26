@@ -110,7 +110,7 @@ const MON = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 function commuteLine(km: number, streak: number, week: number): string {
   if (streak >= 5) return `${streak} Arbeitstage in Folge zu Fuß. Der Roller staubt ein, du nicht.`
   if (week >= 3) return 'Diese Woche schon oft gelaufen statt gerollt. Das sind geschenkte Grundlagenkilometer.'
-  if (km >= 100) return `${int(km)} km zur Arbeit gelaufen in diesem Jahr – einmal quer durchs Bundesland, nebenbei.`
+  if (km >= 100) return `${int(km)} km zur Arbeit gelaufen in diesem Jahr, ganz nebenbei.`
   if (km > 0) return 'Jeder Fußweg zählt: lockere Zone-1-Minuten, die der Erholung kaum schaden.'
   return 'Lauf mal zur Arbeit: Markier die Einheit in Intervals als „Commute“ oder trag deinen Arbeitsweg in den Einstellungen ein.'
 }
@@ -137,7 +137,7 @@ export function CommuteCard() {
       </div>
       <p className="mt-2 flex gap-2 text-[13px] leading-snug"><Footprints size={16} className="mt-0.5 shrink-0" style={{ color: colors.recGreen }} />{commuteLine(c.year.km, c.streak, c.week.n)}</p>
       <p className="mt-1 text-[12px] text-label">
-        {c.year.kcal > 0 && <>{int(c.year.kcal)} kcal · </>}≈ {de1(c.co2Kg)} kg CO₂ gegenüber E-Roller gespart (grob, 0,1 kg/km)
+        {c.year.kcal > 0 && <>{int(c.year.kcal)} kcal · </>}≈ {de1(c.co2Kg)} kg CO₂ gegenüber eigenem E-Roller gespart (grob, 42 g/km, ITF 2024)
         {!km && ' · Arbeitsweg in Einstellungen → Leistung eintragen'}
       </p>
     </Card>
@@ -400,7 +400,7 @@ export function DurabilityCard() {
 const TIP: Record<string, [string, string]> = {
   hrv: ['HRV steigt – Anpassung läuft.', 'HRV sinkt: Schlaf und Intensität prüfen.'],
   rhr: ['Ruhepuls sinkt – Herz wird ökonomischer.', 'Ruhepuls steigt: Erholung oder Infekt?'],
-  sleep: ['Mehr Schlaf – gut für Hormone und HRV.', 'Weniger Schlaf: feste Bettzeit hilft am meisten.'],
+  sleep: ['Mehr Schlaf – gut für die Erholung.', 'Weniger Schlaf: Eine feste Bettzeit hilft.'],
   load: ['Mehr Trainingslast.', 'Weniger Last – gewollt?'],
   ctl: ['Fitness wächst.', 'Fitness sinkt.'],
   steps: ['Mehr Alltagsbewegung.', 'Weniger Schritte – Fußwege einbauen.'],

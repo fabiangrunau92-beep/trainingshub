@@ -164,7 +164,7 @@ export function HealthConnectRow() {
           </div>
           <p className="mt-2 text-sm text-label">
             {none
-              ? 'Noch nichts angekommen. In der Zepp-App unter Profil → Mit Drittanbietern verbinden → Health Connect alles freigeben, dann hier abgleichen.'
+              ? 'Noch nichts angekommen. In der Zepp-App unter Profil „Health Connect“ öffnen (je nach Version bei Einstellungen oder Drittanbieter), alles freigeben, dann hier abgleichen.'
               : 'Genutzt werden Einschlaf- und Aufwachzeiten für den Schlafplan. Puls, HRV und Gewicht kommen weiter aus Intervals.'}
           </p>
         </div>

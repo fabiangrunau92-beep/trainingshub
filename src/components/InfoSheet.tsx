@@ -94,7 +94,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['Skala', '0 leicht · 10 mittel · 14+ hart · 18+ sehr hart'],
         ],
         text: [
-          'Die Tageslast sagt, wie stark dein Herz-Kreislauf heute gefordert war, durch Sport und durch Schritte im Alltag: unter 5 ist ein ruhiger Tag, um 10 eine lockere Stunde, ab 14 eine harte Einheit, ab 18 sehr hart. Die Skala geht bis 21. Die Skala ist logarithmisch: je höher du schon bist, desto mehr Training braucht der nächste Punkt.',
+          'Die Tageslast sagt, wie stark dein Herz-Kreislauf heute gefordert war, durch Sport und durch Schritte im Alltag: unter 5 ist ein ruhiger Tag, um 7 eine lockere Stunde, um 10 bis 11 eine Stunde an deiner Schwelle, ab 14 ein sehr harter Tag, ab 18 extrem. Die Skala geht bis 21. Die Skala ist logarithmisch: je höher du schon bist, desto mehr Training braucht der nächste Punkt.',
           'Berechnung: 6,2 × ln(1 + Last ÷ 22). Die Last einer Einheit kommt aus Intervals.icu, sonst aus der Zeit in den Herzfrequenz-Zonen. Dazu kommen 2 Punkte je 1.000 Schritte. Schritte aus aufgezeichneten Läufen und Spaziergängen werden vorher abgezogen.',
           'Das Ziel richtet sich nach deiner Erholung und deiner Fitness (CTL): an grünen Tagen das 1,5- bis 2,5-Fache deiner gewohnten Tageslast, an gelben das 0,75- bis 1,5-Fache, an roten weniger.',
         ],
@@ -115,7 +115,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['7-Tage-Schnitt', m?.hrvTrend ? `${f0(m.hrvTrend.avg7)} ms (${m.hrvTrend.status === 'below' ? 'unter' : m.hrvTrend.status === 'above' ? 'über' : 'im'} Normalbereich ${f0(m.hrvTrend.low)}–${f0(m.hrvTrend.high)})` : 'braucht mehr Messtage'],
         ],
         text: [
-          'Die HRV misst die Schwankung zwischen zwei Herzschlägen in Ruhe (rMSSD, im Schlaf gemessen). Ein ausgeruhtes Nervensystem schwankt mehr.',
+          'Die HRV misst, wie stark die Abstände zwischen deinen Herzschlägen in Ruhe schwanken (rMSSD, von deiner Uhr). Ein ausgeruhtes Nervensystem schwankt mehr.',
           'Wichtig ist nicht der absolute Wert, sondern der Vergleich mit deinem eigenen Normal. Deutlich unter Normal deutet auf Stress, Krankheit, Alkohol oder zu wenig Erholung hin.',
           'Der 7-Tage-Schnitt (aus ln rMSSD) ist aussagekräftiger als ein einzelner Tag. Der Normalbereich ist dein 30-Tage-Mittel ± 0,5 Standardabweichungen; Ausreißer werden vorher entfernt.',
         ],
@@ -134,7 +134,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['Abweichung', zTxt(m?.rhrZ ?? null)],
         ],
         text: [
-          'Der niedrigste Puls in der Nacht. Ein Ruhepuls über deinem Normal zeigt oft Ermüdung, beginnende Infekte, Hitze oder späte Mahlzeiten.',
+          'Dein Puls in Ruhe, so wie ihn die Uhr misst. Ein Wert über deinem Normal kann von Ermüdung, einem beginnenden Infekt, Hitze oder späten Mahlzeiten kommen.',
           'Langfristig sinkt der Ruhepuls mit besserer Ausdauer.',
         ],
         tab: 'recovery',
@@ -148,7 +148,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         unit: '/min',
         color: colors.strain2,
         facts: [],
-        text: ['Atemzüge pro Minute im Schlaf. Der Wert ist bei dir meist sehr stabil. Ein Anstieg um 1 oder mehr ist oft ein frühes Zeichen für Infekt oder Überlastung.'],
+        text: ['Atemzüge pro Minute im Schlaf. Der Wert ist bei dir meist sehr stabil. Ein deutlicher Anstieg kann ein frühes Zeichen für einen Infekt sein.'],
         tab: 'recovery',
       }
     case 'spo2':

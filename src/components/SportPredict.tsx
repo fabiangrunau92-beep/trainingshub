@@ -99,9 +99,9 @@ export function RunAnalysis() {
           </div>
           <p className="mt-2 text-xs leading-snug text-label">
             {avgSpm < 160
-              ? 'Kadenz eher niedrig. +5 % Schrittfrequenz senkt die Stoßbelastung an Knie und Hüfte (Heiderscheit 2011).'
+              ? 'Kadenz eher niedrig. 5 % mehr Schritte pro Minute entlasten das Knie, 10 % auch die Hüfte (Heiderscheit 2011).'
               : avgSpm > 185
-                ? 'Sehr hohe Kadenz – effizient, solange der Schritt nicht verkürzt wirkt.'
+                ? 'Sehr hohe Kadenz. Bei schnellen Läufen ist das normal.'
                 : 'Kadenz im üblichen Bereich (160–185). Tempo kommt vor allem über die Schrittlänge.'}
           </p>
         </Card>

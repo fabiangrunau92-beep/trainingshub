@@ -204,7 +204,7 @@ export function StilleSheet({ open, onClose }: { open: boolean; onClose: () => v
               <button type="button" onClick={() => setPi((pi + 1) % BREATH_PRAYERS.length)} className="min-h-10 rounded-xl border border-line px-4 text-sm">anderes Gebet</button>
               <button type="button" onClick={() => (tick(), setRun(true))} className="min-h-10 rounded-xl bg-text px-6 text-sm font-semibold text-bg">Beginnen</button>
             </div>
-            <p className="px-4 text-center text-xs text-label">Langsames Atmen (≈ 6/min) beruhigt das Nervensystem und hebt die HRV.</p>
+            <p className="px-4 text-center text-xs text-label">Langsames Atmen (≈ 6/min) hebt in Studien die HRV, vor allem während der Übung.</p>
           </>
         )}
       </div>

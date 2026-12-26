@@ -5,7 +5,7 @@ import { tick } from '../../lib/haptics'
 import { useSmart } from '../../store/smartStore'
 import { useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
-import { LAB_DEFS, VACCINES, labFlag, parseDate, parseLabs } from '../../utils/labs'
+import { CHECK_VACCINES, LAB_DEFS, VACCINES, labFlag, parseDate, parseLabs } from '../../utils/labs'
 import { Card } from '../Card'
 import { Sheet } from '../Sheet'
 import { isNative } from '../../native/native'
@@ -177,7 +177,7 @@ export function VaccineCard() {
               <Syringe size={16} style={{ color: over ? colors.recYellow : colors.recGreen }} className="shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{v.name}</p>
-                <p className="text-[12px] text-label">zuletzt {fmtD(v.date)}{due ? ` · ${over ? 'fällig seit' : 'fällig'} ${fmtD(due)}` : ''}</p>
+                <p className="text-[12px] text-label">zuletzt {fmtD(v.date)}{due ? ` · ${CHECK_VACCINES.includes(v.name) ? 'Auffrischung prüfen ab' : over ? 'fällig seit' : 'fällig'} ${fmtD(due)}` : ''}</p>
               </div>
               <button type="button" onClick={() => remove(v.id)} aria-label="Löschen" className="grid size-9 place-items-center text-label"><Trash2 size={14} /></button>
             </li>
@@ -209,7 +209,7 @@ export function VaccineCard() {
           >
             Speichern
           </button>
-          <p className="text-[12px] text-label">Auffrischungen nach STIKO-Empfehlung für Erwachsene. Nur auf deinem Handy gespeichert.</p>
+          <p className="text-[12px] text-label">Grippe und COVID-19 empfiehlt die STIKO nur bestimmten Gruppen jährlich, etwa Älteren, chronisch Kranken und Personal mit Patientenkontakt. FSME: nach 3 bis 5 Jahren, je nach Alter und Impfstoff. Keuchhusten in der Regel einmal. Nur auf deinem Handy gespeichert.</p>
         </div>
       </Sheet>
     </Card>

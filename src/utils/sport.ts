@@ -95,7 +95,7 @@ export function sportAdvice(s: SportStats, sport: SportId): Advice[] {
     if (s.decoupling < 5) out.push({ tone: 'good', t: `Entkopplung ${s.decoupling.toFixed(1).replace('.', ',')} % auf langen Einheiten – Grundlage stabil.` })
     else out.push({ tone: 'tip', t: `Entkopplung ${s.decoupling.toFixed(1).replace('.', ',')} %: Puls driftet. Mehr lange lockere Einheiten bauen Grundlage.` })
   }
-  if (s.prevWeek.h > 0 && s.perWeek.h > s.prevWeek.h * 1.3) out.push({ tone: 'warn', t: 'Umfang über 30 % gestiegen – langsamer steigern (max. ca. 10 %/Woche).' })
+  if (s.prevWeek.h > 0 && s.perWeek.h > s.prevWeek.h * 1.3) out.push({ tone: 'warn', t: 'Umfang über 30 % gestiegen – langsamer steigern (Faustregel: etwa 10 % pro Woche).' })
   return out
 }
 

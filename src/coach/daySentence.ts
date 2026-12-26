@@ -14,7 +14,7 @@ export function daySentence(m: DayMetrics | null, s: Suggestion | null, thought:
   const NAME: Record<string, string> = { hrv: 'deine HRV', rhr: 'dein Ruhepuls', sleep: 'dein Schlaf' }
   let grund = top && Math.abs(top.z) >= 0.3 ? `Am meisten ${top.z > 0 ? 'hilft' : 'bremst'} gerade ${NAME[top.key] ?? top.label}.` : null
   // Nachtdienst: niedrige Werte richtig einordnen (innere Uhr verschoben, keine Überlastung)
-  if (shift?.afterNight && r != null && r < 67) grund = 'Das liegt vor allem am Nachtdienst: Schlaf gegen die innere Uhr drückt HRV und Ruhepuls.'
+  if (shift?.afterNight && r != null && r < 67) grund = 'Das liegt vor allem am Nachtdienst: Schlaf gegen die innere Uhr senkt die HRV und hebt den Ruhepuls.'
   let tun = s ? (s.kind === 'rest' ? `Heute: ${s.title}, ${s.intensity}.` : `Mein Vorschlag: ${s.title}, ${s.minutes} Minuten, ${s.intensity}.`) : null
   const d = shift?.today
   if (d && d.kind !== 'nacht' && tun) tun += ` ${KIND_LABEL[d.kind]} bis ${toClock(minOfDay(d.end))}${s?.kind === 'rest' ? '.' : d.kind === 'spaet' ? ' – Training am besten vorher.' : ' – Training am besten danach.'}`

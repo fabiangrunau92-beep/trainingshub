@@ -208,7 +208,7 @@ export function monthTraining(rows: DailyRow[], acts: Activity[], end: string, h
   let gap = 0
   const marks = [day(28), ...days, end]
   for (let i = 1; i < marks.length; i++) gap = Math.max(gap, Math.round((Date.parse(marks[i]) - Date.parse(marks[i - 1])) / 864e5) - 1)
-  if (days.length) out.push({ id: 'reg', title: 'Regelmäßigkeit', value: `${days.length} aktive Tage`, tone: gap <= 4 ? 'good' : gap <= 8 ? 'ok' : 'warn', text: gap <= 4 ? `Deine längste Pause waren ${gap} Tage. So bleibt die Anpassung erhalten.` : `Deine längste Pause waren ${gap} Tage. Schon zwei kurze Einheiten pro Woche verhindern, dass die Ausdauer in solchen Phasen sinkt.` })
+  if (days.length) out.push({ id: 'reg', title: 'Regelmäßigkeit', value: `${days.length} aktive Tage`, tone: gap <= 4 ? 'good' : gap <= 8 ? 'ok' : 'warn', text: gap <= 4 ? `Deine längste Pause waren ${gap} Tage. So bleibt die Anpassung erhalten.` : `Deine längste Pause waren ${gap} Tage. Zwei Einheiten pro Woche mit gewohnter Intensität reichen oft, um die Ausdauer in solchen Phasen zu halten.` })
   const c1 = rows.at(-1)?.ctl
   const c0 = rows.at(-29)?.ctl
   if (c1 != null && c0 != null) {

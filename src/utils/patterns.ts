@@ -74,7 +74,7 @@ export function patterns(raw: DailyRow[], acts: Activity[]): Pattern[] {
   const wk = rows.filter((r) => ![6, 0].includes(new Date(r.date + 'T12:00:00Z').getUTCDay()) && r.sleepH != null).map((r) => r.sleepH!)
   if (we.length >= 8 && wk.length >= 20) {
     const d = mean(we) - mean(wk)
-    if (d >= 0.75 && clear(we, wk)) out.push({ key: 'we', n: we.length, tone: 'warn', text: `Am Wochenende schläfst du ${hm(d)} länger – Zeichen für Schlafschuld unter der Woche.` })
+    if (d >= 0.75 && clear(we, wk)) out.push({ key: 'we', n: we.length, tone: 'warn', text: `Am Wochenende schläfst du ${hm(d)} länger – mögliches Zeichen für zu wenig Schlaf unter der Woche.` })
   }
   return out
 }

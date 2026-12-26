@@ -130,7 +130,7 @@ function useSuggestionCore(date: Date): Suggestion | null {
         hardDaysAgo = rows.length - 1 - i
         break
       }
-    if (phase === 'sick') return { kind: 'rest', sport: null, title: 'Gesund werden', minutes: 0, intensity: 'Ruhe', why: 'Du bist krank – heute kein Training. Trinken, schlafen, nach 24 h fieberfrei locker wieder einsteigen.', steps: '' }
+    if (phase === 'sick') return { kind: 'rest', sport: null, title: 'Gesund werden', minutes: 0, intensity: 'Ruhe', why: 'Du bist krank – heute kein Training. Trinken, schlafen und nach Fieber mindestens 48 h fieberfrei abwarten, dann locker einsteigen.', steps: '' }
     if (phase === 'rest') return { kind: 'rest', sport: null, title: 'Ruhephase', minutes: 0, intensity: 'Ruhe', why: 'Bewusst nichts leisten – auch das ist Training.', steps: '' }
     if (phase === 'injured') return { kind: 'easy', sport: null, title: 'Alternativtraining', minutes: 30, intensity: 'Zone 1–2, schmerzfrei', why: 'Verletzt: nur was die Stelle nicht belastet (z. B. Rad statt Laufen, Oberkörper, Mobilität).', steps: '' }
     if (auto?.rest) return { kind: 'rest', sport: null, title: 'Gebetsspaziergang', minutes: 30, intensity: 'ganz locker, ohne Uhr', why: `Ruhetag. ${auto.why}`, steps: '' }

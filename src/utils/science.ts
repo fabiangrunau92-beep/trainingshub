@@ -194,6 +194,6 @@ export function autoRest(o: { daily: number[]; zone: AcwrZone | null; tsb: numbe
   if (o.zone === 'danger' && o.level === 'reduced') return { rest: true, why: 'Die Last ist zuletzt stark gestiegen und du bist nur mäßig erholt.', streak }
   if (o.tsb != null && o.tsb < -30) return { rest: true, why: `Form bei ${Math.round(o.tsb)}: Die Ermüdung ist sehr hoch.`, streak }
   if (o.level === 'rest' || (o.readiness != null && o.readiness < 33)) return { rest: true, why: 'Bereitschaft sehr niedrig: Dein Körper braucht heute Erholung.', streak }
-  if (streak >= 6) return { rest: true, why: `${streak} Trainingstage am Stück: Ein Ruhetag pro Woche schützt vor Übertraining.`, streak }
+  if (streak >= 6) return { rest: true, why: `${streak} Trainingstage am Stück: Ein Ruhetag pro Woche hilft, Übertraining zu vermeiden.`, streak }
   return { rest: false, why: '', streak }
 }
