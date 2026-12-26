@@ -243,9 +243,18 @@ for f in load('ne_10m_lakes'):
             c = clip_poly(simplify(r[:-1], 0.01), WORLD)
             if len(c) > 5:
                 lakes.append(flat(c + [c[0]], 100))
+# Bundesländer und Kantone als feine Linien, Namen nur für Deutschland und Österreich
+STATES = {'DEU', 'AUT', 'CHE', 'BEL', 'NLD', 'POL', 'CZE'}
+laender1 = []
+for f in load('ne_10m_admin_1_states_provinces'):
+    p = f['properties']
+    if p['adm0_a3'] in ('DEU', 'AUT') and p['name_de'] not in ('Berlin', 'Hamburg', 'Freie Hansestadt Bremen', 'Wien'):
+        laender1.append([p['name_de'], round(p['longitude'] * 1000), round(p['latitude'] * 1000)])
 save('karte.json', {
     'laender': countries((-6, 42, 20, 60), 0.008, 0.05, WORLD, 0.08),
     'seen': lakes,
+    'linien': lines('ne_10m_admin_1_states_provinces_lines', (-2, 42, 20, 56), 0.008, 1000, lambda p: p['ADM0_A3'] in STATES),
+    'regionen': laender1,
     'fluesse': lines('ne_10m_rivers_lake_centerlines', (-2, 42, 20, 56), 0.004, 1000, river) + lines('ne_10m_rivers_europe', (3, 46, 16, 55.5), 0.004, 1000, lambda p: 0 < (p.get('scalerank') or 99) <= 10),
     # [Name, Länge, Breite, Einwohner in Tausend, 1 = allgemein bekannt]
     'orte': [[n, round(x * 1000), round(y * 1000), round(p / 1000), int(k)] for k, p, n, x, y in orte],

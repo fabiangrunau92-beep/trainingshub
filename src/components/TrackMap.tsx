@@ -10,7 +10,7 @@ import { cells, homeBox, linesOf, union, type Box, type Kind } from '../utils/tr
 import { isoDay } from '../api/intervals'
 import type { Sight } from '../lib/geo/sights'
 import { SightNote } from './SightNote'
-import { fit, K_MAX, K_MIN, loadBase, paint, drawn, spotAt, type Base, type Drawn, type Spot, type View } from './mapPaint'
+import { drawn, fit, glide, K_MAX, K_MIN, loadBase, paint, snapshot, spotAt, type Base, type Drawn, type Snap, type Spot, type View } from './mapPaint'
 import { Segmented } from './Segmented'
 
 /** Abstand eines Fingertipps zur Strecke in Bildpunkten */
@@ -40,9 +40,12 @@ function MapCanvas({ lines, sel, onSelect }: { lines: Drawn[]; sel: string | nul
   const fingers = useRef(new Map<number, [number, number]>())
   const moved = useRef(0)
   const raf = useRef(0)
+  const snap = useRef<Snap | null>(null)
+  const rest = useRef(0)
 
   const draw = useCallback(() => {
     cancelAnimationFrame(raf.current)
+    clearTimeout(rest.current)
     raf.current = requestAnimationFrame(() => {
       const el = cv.current
       if (!el || !el.clientWidth) return
@@ -51,8 +54,24 @@ function MapCanvas({ lines, sel, onSelect }: { lines: Drawn[]; sel: string | nul
         view.current = fit(b ?? { s: 47.3, w: 5.9, n: 55, e: 15 }, el.clientWidth, el.clientHeight)
       }
       spots.current = paint(el, view.current, base, lines, sel)
+      snap.current = null
     })
   }, [base, lines, sel])
+  /** in Bewegung nur das fertige Bild verschieben, in Ruhe neu zeichnen */
+  const drift = useCallback(() => {
+    cancelAnimationFrame(raf.current)
+    clearTimeout(rest.current)
+    raf.current = requestAnimationFrame(() => {
+      const el = cv.current
+      const v = view.current
+      if (!el || !v) return
+      if (!snap.current || !glide(el, snap.current, v)) {
+        snap.current = snapshot(el, v, base, lines, sel)
+        glide(el, snap.current, v)
+      }
+      rest.current = window.setTimeout(draw, 160)
+    })
+  }, [draw, base, lines, sel])
 
   useEffect(() => {
     void loadBase().then(setBase)
@@ -64,6 +83,7 @@ function MapCanvas({ lines, sel, onSelect }: { lines: Drawn[]; sel: string | nul
     return () => {
       ro.disconnect()
       cancelAnimationFrame(raf.current)
+      clearTimeout(rest.current)
     }
   }, [draw])
 
@@ -77,9 +97,9 @@ function MapCanvas({ lines, sel, onSelect }: { lines: Drawn[]; sel: string | nul
       const ox = (px ?? el.clientWidth / 2) - el.clientWidth / 2
       const oy = (py ?? el.clientHeight / 2) - el.clientHeight / 2
       view.current = { x: v.x + ox / v.k - ox / k, y: v.y + oy / v.k - oy / k, k }
-      draw()
+      drift()
     },
-    [draw],
+    [drift],
   )
   useEffect(() => {
     const el = cv.current
@@ -113,7 +133,7 @@ function MapCanvas({ lines, sel, onSelect }: { lines: Drawn[]; sel: string | nul
     own.current = true
     view.current = { ...v, x: v.x - (b[0] - a[0]) / n / v.k, y: v.y - (b[1] - a[1]) / n / v.k }
     if (other) zoom(Math.hypot(b[0] - other[0], b[1] - other[1]) / Math.max(1, Math.hypot(a[0] - other[0], a[1] - other[1])), (b[0] + other[0]) / 2, (b[1] + other[1]) / 2)
-    else draw()
+    else drift()
   }
   const up = (e: PointerEvent) => {
     const [px, py] = at(e)

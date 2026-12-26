@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Activity, WellnessDay } from './biometricsEngine'
-import { distKm, homePlace, legOf, ROUTE, stopsFrom, yearKm, yearsOf } from './journey'
+import { distKm, homePlace, legOf, ROUTE, smooth, stopsFrom, yearKm, yearsOf } from './journey'
 
 const act = (start: string, km: number, type = 'Ride', name = 'Fahrt') => ({ id: start, date: start.slice(0, 10), start, type, name, distanceM: km * 1000, durationSec: km * 150 }) as Activity
 const HOME = { n: 'Heim', lat: 51.2, lon: 7 }
@@ -23,6 +23,11 @@ describe('Weg des Jahres', () => {
     expect(l.done).toHaveLength(4)
     expect([legOf(s, 0).last.n, legOf(s, 0).next?.n]).toEqual(['Heim', 'Köln'])
     expect(legOf(s, 99999).next).toBeNull()
+  })
+  it('runder Weg geht durch jeden Punkt', () => {
+    const p: [number, number][] = [[0, 0], [1, 3], [4, 4]]
+    const s = smooth(p, 10)
+    expect([s[0], s[10], s[20], s.length]).toEqual([p[0], p[1], p[2], 21])
   })
   it('nur dieses Jahr, Rolle getrennt, Spaziergang zählt nicht doppelt zu Schritten', () => {
     const data = {

@@ -11,7 +11,7 @@ import { useHealth } from '../store/healthStore'
 import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
 import { alpha, colors } from '../theme/tokens'
-import { homePlace, legOf, ROUTE, stopsFrom, yearKm, yearsOf, type Leg, type Place, type YearKm } from '../utils/journey'
+import { homePlace, legOf, ROUTE, smooth, stopsFrom, yearKm, yearsOf, type Leg, type Stop, type YearKm } from '../utils/journey'
 import { boxOf, type Kind } from '../utils/tracks'
 import { Card, Skeleton } from './Card'
 import { Segmented } from './Segmented'
@@ -20,16 +20,17 @@ import { drawn, fit, loadBase, paint, spotAt, type Base, type Spot } from './map
 
 const num = (v: number) => Math.round(v).toLocaleString('de-DE')
 
-function WayMap({ leg, home, kind, base }: { leg: Leg; home: Place; kind: Kind; base: Base }) {
+function WayMap({ leg, stops, kind, base }: { leg: Leg; stops: Stop[]; kind: Kind; base: Base }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const wide = useWide()
+  const home = stops[0]
   const spots = useRef<Spot[]>([])
   const [sight, setSight] = useState<Sight | null>(null)
   const look = useSettings((s) => `${s.theme}${s.font}`)
   useEffect(() => {
     const el = cv.current
     if (!el) return
-    const line = drawn({ id: 'weg', date: '', kind, act: null, segs: [Int32Array.from(leg.done.flat().map((v) => Math.round(v * 1e5)))] })
+    const line = drawn({ id: 'weg', date: '', kind, act: null, segs: [Int32Array.from(smooth(leg.done).flat().map((v) => Math.round(v * 1e5)))] })
     const b = boxOf(line)
     // nächste Station mit ins Bild, sonst wirkt der Weg schon fertig
     const box = leg.next ? { s: Math.min(b.s, leg.next.lat), n: Math.max(b.n, leg.next.lat), w: Math.min(b.w, leg.next.lon), e: Math.max(b.e, leg.next.lon) } : b
@@ -39,9 +40,10 @@ function WayMap({ leg, home, kind, base }: { leg: Leg; home: Place; kind: Kind; 
       ...(leg.last.km > 0 ? [leg.last] : []),
       ...(leg.next ? [leg.next] : []),
     ]
+    const via = stops.filter((s) => s.km > 0 && s.km < leg.last.km)
     const draw = () => {
       if (!el.clientWidth) return
-      spots.current = paint(el, fit(box, el.clientWidth, el.clientHeight, 58), base, [line], 'weg', marks)
+      spots.current = paint(el, fit(box, el.clientWidth, el.clientHeight, 58), base, [line], 'weg', marks, via)
       el.dataset.spots = spots.current.map((s) => `${Math.round(s.x)},${Math.round(s.y)}`).join(' ')
     }
     const ro = new ResizeObserver(draw)
@@ -53,7 +55,7 @@ function WayMap({ leg, home, kind, base }: { leg: Leg; home: Place; kind: Kind; 
       ro.disconnect()
       mo.disconnect()
     }
-  }, [leg, home, kind, base, look])
+  }, [leg, stops, home, kind, base, look])
   return (
     <div className="space-y-2">
       <div className="overflow-hidden rounded-lg border border-line">
@@ -163,7 +165,7 @@ export function JourneyCard() {
             {num(leg.km)} km{sec >= 60 ? ` in ${hoursDe(sec / 3600)}` : ''} {WHAT[cur].by}
             {leg.next ? `, ${year === now ? 'noch' : 'es fehlten'} ${num(Math.max(1, leg.next.km - leg.km))} km bis ${leg.next.n}` : ', Ziel erreicht'}.
           </p>
-          <WayMap key={`${cur}${year}`} leg={leg} home={stops[0]} kind={WHAT[cur].kind} base={base} />
+          <WayMap key={`${cur}${year}`} leg={leg} stops={stops} kind={WHAT[cur].kind} base={base} />
           <p className="mt-1.5 text-[12px] leading-snug text-label">Entfernungen zwischen den Städten: Luftlinie plus 20 %, geschätzt.</p>
           {how && <p className="mt-1.5 text-[12px] leading-snug text-label">{how}</p>}
         </div>

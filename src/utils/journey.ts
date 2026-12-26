@@ -61,6 +61,23 @@ export function legOf(stops: Stop[], km: number): Leg {
   return { km, last, next, here, done: [...stops.filter((s) => s.km <= km).map((s) => [s.lat, s.lon] as [number, number]), [here.lat, here.lon]] }
 }
 
+/** runder Weg durch alle Punkte (Catmull-Rom) statt harter Knicke */
+export function smooth(pts: [number, number][], n = 14): [number, number][] {
+  const out: [number, number][] = []
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [a, b, c, d] = [pts[i - 1] ?? pts[i], pts[i], pts[i + 1], pts[i + 2] ?? pts[i + 1]]
+    for (let j = 0; j < n; j++) {
+      const t = j / n
+      const at = (k: 0 | 1) => {
+        const [m0, m1] = [(c[k] - a[k]) * 0.45, (d[k] - b[k]) * 0.45]
+        return (2 * t ** 3 - 3 * t ** 2 + 1) * b[k] + (t ** 3 - 2 * t ** 2 + t) * m0 + (3 * t ** 2 - 2 * t ** 3) * c[k] + (t ** 3 - t ** 2) * m1
+      }
+      out.push([at(0), at(1)])
+    }
+  }
+  return [...out, pts[pts.length - 1]]
+}
+
 export interface YearKm {
   ride: number
   /** Fahrzeit in Sekunden (ohne Pausen) */
