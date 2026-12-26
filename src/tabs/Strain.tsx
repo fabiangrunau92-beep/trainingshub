@@ -1,3 +1,5 @@
+import { FactCard } from '../components/FactCard'
+import type { FactTopic } from '../lib/facts'
 import { DutyCard } from '../components/extras/DutyCard'
 import { EffectCard } from '../components/extras/EffectCard'
 import { GearCard } from '../components/extras/Smart'
@@ -98,6 +100,11 @@ function StrainDay() {
   )
 }
 
+const T_LOAD: FactTopic[] = ['load', 'food', 'weather']
+const T_RUN: FactTopic[] = ['run']
+const T_RIDE: FactTopic[] = ['ride']
+const T_STR: FactTopic[] = ['strength']
+
 type Sub = 'all' | 'run' | 'ride' | 'strength'
 const LABEL: Record<Sub, string> = { all: 'Übersicht', run: 'Laufen', ride: 'Rad', strength: 'Kraft' }
 
@@ -122,6 +129,7 @@ export function Strain() {
             { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },
             { id: 'story', title: 'Wochenrückblick', node: <WeekStory /> },
             { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="training" /> },
+            { id: 'fact', title: 'Wissen', node: <FactCard slot="training" topics={T_LOAD} /> },
             { id: 'feed', title: 'Letzte Trainings', node: <TrainingFeed n={3} /> },
             { id: 'load', title: 'Belastung', node: <LoadCard /> },
             { id: 'all', title: 'Alle Trainings', hint: 'die letzten 40 mit Einordnung', more: true, node: <TrainingFeed n={40} /> },
@@ -133,7 +141,10 @@ export function Strain() {
           ]}
         />
       ) : sub === 'strength' ? (
-        <SportView sport="strength" />
+        <div className="space-y-3">
+          <SportView sport="strength" />
+          <FactCard slot="strength" topics={T_STR} />
+        </div>
       ) : (
         <Sections
           key={sub}
@@ -141,6 +152,7 @@ export function Strain() {
           title={LABEL[sub]}
           items={[
             { id: 'lumo', title: 'Einordnung', node: <Card><SayLine ctx={sub} /></Card> },
+            { id: 'fact', title: 'Wissen', node: <FactCard slot={sub} topics={sub === 'run' ? T_RUN : T_RIDE} /> },
             { id: 'league', title: `Rang ${LABEL[sub]}`, node: <LeagueCard d={sub} big /> },
             { id: 'predict', title: sub === 'run' ? 'Zielzeiten & Laufökonomie' : 'Fahrzeiten', node: <div className="space-y-3">{sub === 'run' ? <RunAnalysis /> : <RideAnalysis />}</div> },
             { id: 'stats', title: 'Kennzahlen & Umfang', node: <SportView sport={sub} /> },

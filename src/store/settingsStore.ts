@@ -12,11 +12,13 @@ interface SettingsState {
   haptics: boolean
   reduceMotion: boolean
   verses: boolean
+  /** Wissenskarten: Studien und Grundwissen */
+  facts: boolean
   /** illustrierte Seitenköpfe */
   heroes: boolean
   /** Maskottchen anzeigen */
   lumo: boolean
-  setFlag: (k: 'haptics' | 'reduceMotion' | 'verses' | 'heroes' | 'lumo', v: boolean) => void
+  setFlag: (k: 'haptics' | 'reduceMotion' | 'verses' | 'facts' | 'heroes' | 'lumo', v: boolean) => void
   /** Name des Maskottchens */
   lumoName: string
   /** Schriftgröße der ganzen App */
@@ -64,6 +66,7 @@ export const useSettings = create<SettingsState>()(
       haptics: true,
       reduceMotion: false,
       verses: true,
+      facts: true,
       heroes: false,
       lumo: true,
       lumoName: 'Lumo',

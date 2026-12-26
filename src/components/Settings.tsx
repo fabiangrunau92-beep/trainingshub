@@ -115,7 +115,7 @@ export function SettingsPage() {
   const { settingsOpen, setSettingsOpen, notify } = useUi(useShallow((s) => ({ settingsOpen: s.settingsOpen, setSettingsOpen: s.setSettingsOpen, notify: s.notify })))
   const [widgetsOpen, setWidgetsOpen] = useState(true)
   const [sec, setSec] = useState('Ich')
-  const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()
+  const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, facts, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()
   const backupOn = useBackup((s) => s.on)
   const setBackupOn = useBackup((s) => s.setOn)
   const brief = useExtras((s) => s.brief)
@@ -369,6 +369,9 @@ export function SettingsPage() {
               <ThemePicker />
               <Row label="Glaube" hint="Verse, Lumos Gedanken, Segen, Stille, Dankbarkeit">
                 <Toggle on={verses} onChange={(v) => setFlag('verses', v)} label="Glaube" />
+              </Row>
+              <Row label="Wissen" hint="Studien und Fakten passend zu deinen Werten">
+                <Toggle on={facts} onChange={(v) => setFlag('facts', v)} label="Wissen" />
               </Row>
               <Row label="Schriftgröße">
                 <Segmented label="Schriftgröße" value={textScale} onChange={(v) => setPref('textScale', v)} options={[{ v: 1, t: 'A' }, { v: 1.08, t: 'A+' }, { v: 1.16, t: 'A++' }]} />

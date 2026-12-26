@@ -1,3 +1,5 @@
+import { FactCard } from '../components/FactCard'
+import type { FactTopic } from '../lib/facts'
 import { VerseLine } from '../components/Faith'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { CoachView } from '../coach/CoachNote'
@@ -52,6 +54,8 @@ function Kpi({ k, v, prev, unit = '' }: { k: string; v: number | null; prev?: nu
     </div>
   )
 }
+
+const T_BODY: FactTopic[] = ['body', 'food']
 
 export function SportView({ sport }: { sport: SportId }) {
   const date = useUi((s) => s.date)
@@ -203,6 +207,7 @@ export function Fitness() {
             { id: 'weight', title: 'Gewicht', node: <WIDGETS.weight.Comp /> },
             { id: 'floors', title: 'Etagen', node: <WIDGETS.floors.Comp /> },
             { id: 'age', title: 'Fitness-Alter', node: <FitnessAge /> },
+            { id: 'fact', title: 'Wissen', node: <FactCard slot="body" topics={T_BODY} /> },
             { id: 'kcal', title: 'Kalorien', hint: 'aktiv, passiv und Durchschnitte', more: true, node: <KcalView /> },
             { id: 'steps', title: 'Schritte', hint: '30 Tage und Wochentage', more: true, node: <StepsView /> },
             { id: 'verse', title: 'Vers', last: true, node: <VerseLine th={['body', 'discipline']} /> },

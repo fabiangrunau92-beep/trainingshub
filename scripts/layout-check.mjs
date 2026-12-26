@@ -161,6 +161,8 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       await checkSheet(`Wert ${k}`, p.locator(`[data-analysis="${k}"]:visible`), ['Analyse', 'Verlauf', 'Muster'])
     }
     if (await p.locator('[data-kcal]:visible').count()) await checkSheet('Kalorien', p.locator('[data-kcal]:visible'), [])
+    // Wissenskarte: Blatt mit Quelle öffnen (auf jeder Seite außer Bericht Pflicht)
+    if (t !== 'Bericht') await checkSheet(`Wissen ${t}`, p.locator('[data-fact]:visible'), [])
     const inf = p.locator('[data-info]:visible')
     for (let i = 0, n = await inf.count(); i < n; i++) await checkSheet(`Erklärung ${await inf.nth(i).getAttribute('data-info')}`, inf.nth(i), [])
   }

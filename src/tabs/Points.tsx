@@ -1,3 +1,5 @@
+import { FactCard } from '../components/FactCard'
+import type { FactTopic } from '../lib/facts'
 import { Sections } from '../components/Sections'
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
@@ -16,6 +18,8 @@ import { useUi } from '../store/uiStore'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { progress } from '../utils/rank'
 import { de1 } from '../lib/format'
+
+const T_FIT: FactTopic[] = ['load', 'mind', 'body']
 
 export function Points() {
   const date = useUi((s) => s.date)
@@ -99,6 +103,7 @@ export function Points() {
           </Card>
           ) },
           { id: 'goals', title: 'Ziele', node: <div id="goals"><Goals part="goals" /></div> },
+          { id: 'fact', title: 'Wissen', node: <FactCard slot="stand" topics={T_FIT} /> },
           { id: 'challenges', title: 'Herausforderungen', hint: 'eine Woche oder ein Monat', more: true, node: <Goals part="challenges" /> },
           { id: 'review', title: 'Jahresrückblick', hint: 'dein Jahr in Bildern', more: true, node: <YearReviewButton /> },
           { id: 'verse', title: 'Vers', last: true, node: <VerseLine th={['effort', 'discipline']} /> },

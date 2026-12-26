@@ -1,3 +1,5 @@
+import { FactCard } from '../components/FactCard'
+import type { FactTopic } from '../lib/facts'
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { DutyCompareCard } from '../components/extras/DutyCompareCard'
@@ -107,6 +109,7 @@ function RecoveryDay() {
           ) },
           duty && { id: 'duty', title: 'Dienste im Vergleich', node: <DutyCompareCard /> },
           { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="recovery" /> },
+          { id: 'fact', title: 'Wissen', node: <FactCard slot="recovery" topics={T_REC} /> },
           { id: 'trends', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 und 30 Tage', more: true, node: (
             <div className="space-y-3">
       <div className="flex justify-end">
@@ -150,6 +153,8 @@ function RecoveryDay() {
     </div>
   )
 }
+
+const T_REC: FactTopic[] = ['recovery', 'mind', 'watch']
 
 export function Recovery() {
   return <PeriodView metrics={['recovery', 'hrv', 'rhr', 'sleepPct']} day={<RecoveryDay />} extra={() => (<><BodyAnalysis /><InsightsCard empty /></>)} />

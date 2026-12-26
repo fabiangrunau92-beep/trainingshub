@@ -1,3 +1,5 @@
+import { FactCard } from '../components/FactCard'
+import type { FactTopic } from '../lib/facts'
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { ChartBox } from '../components/ChartBox'
@@ -206,6 +208,7 @@ function SleepDay() {
           ) },
           { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="sleep" /> },
           { id: 'perf', title: 'Schlaf und Leistung', node: <SleepPerfCard /> },
+          { id: 'fact', title: 'Wissen', node: <FactCard slot="sleep" topics={T_SLEEP} /> },
           { id: 'day24', title: 'Schlaf in 24 Stunden', hint: 'mit Nickerchen', more: true, node: <Sleep24Card /> },
           { id: 'need', title: 'So entsteht dein Bedarf', hint: 'Grundbedarf und Belastung', more: true, node: (
       <Card title="Bedarf letzte Nacht" onClick={() => openInfo('sleep')} action={<Info size={13} className="text-label" aria-hidden />}>
@@ -266,6 +269,8 @@ function SleepDay() {
     </div>
   )
 }
+
+const T_SLEEP: FactTopic[] = ['sleep', 'shift']
 
 export function Sleep() {
   return <PeriodView metrics={['sleepH', 'sleepPct', 'sleepScore', 'rhr']} day={<SleepDay />} />

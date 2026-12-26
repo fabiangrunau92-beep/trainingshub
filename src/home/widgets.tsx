@@ -16,6 +16,7 @@ import { Info, NotebookPen } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
 import { useDaily, useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, useSeries, useStandings, useWellnessDay } from '../api/queries'
+import { FactCard } from '../components/FactCard'
 import { BlessingTile, GratitudeTile, PsalmTile, StilleTile } from '../components/Faith'
 import { SleepTimeline } from '../components/SleepPlan'
 import { useTonight } from '../lib/useTonight'
@@ -507,6 +508,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   readiness: { title: 'Trainingsbereitschaft', desc: 'intensiv, normal, reduziert oder Pause', sizes: ['full', 'half'], Comp: ReadinessCard },
   insights: { title: 'Hinweise', desc: 'Zusammenhänge aus HRV, Schlaf, Last', sizes: ['full', 'half'], Comp: () => <InsightsCard empty /> },
   verse: { title: 'Tagesvers', desc: 'Bibelvers passend zum Tag', sizes: ['full', 'half'], Comp: VerseTile },
+  fact: { title: 'Wissen', desc: 'Studie oder Fakt des Tages, passend zu deinen Werten', sizes: ['full'], Comp: () => <FactCard slot="home" /> },
   tip: { title: 'Tagestipp', desc: 'Empfehlung aus Erholung und Schlaf', sizes: ['full', 'half'], Comp: Tip },
   week: { title: 'Wochenbilanz', desc: 'Ø Erholung, Σ Tageslast, Schlaf', sizes: ['full', 'half'], Comp: Week },
   energy: { title: 'Energie-Akku', desc: 'Schätzung: Energie über den Tag', sizes: ['half', 'full'], Comp: Energy },
