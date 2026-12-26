@@ -67,7 +67,7 @@ export function BottomNav() {
                   setTab(id)
                 }
               }}
-              className={`relative flex flex-col items-center justify-center gap-0.5 ${active ? 'min-w-14 flex-none px-1.5' : 'min-w-0 flex-1'}`}
+              className={`relative flex flex-col items-center justify-center gap-0.5 ${active ? 'min-w-14 flex-none px-1' : 'min-w-0 flex-1'}`}
             >
               {active && (
                 <motion.span layoutId="tab-pill" className="absolute top-1.5 h-8 w-12 rounded-lg" style={{ background: color, opacity: 0.14 }} transition={{ duration: 0.35, ease: easeOutExpo }} />
@@ -75,7 +75,7 @@ export function BottomNav() {
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke={active ? color : colors.label} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={`relative ${active ? 'mt-1' : ''}`} aria-hidden>
                 {G[id]}
               </svg>
-              {active && <span className="relative text-[12px] font-semibold whitespace-nowrap text-text">{label}</span>}
+              {active && <span className="relative text-[12px] font-semibold tracking-tight whitespace-nowrap text-text">{label}</span>}
             </button>
           )
         })}
