@@ -164,6 +164,7 @@ export function JourneyCard() {
             {leg.next ? `, ${year === now ? 'noch' : 'es fehlten'} ${num(Math.max(1, leg.next.km - leg.km))} km bis ${leg.next.n}` : ', Ziel erreicht'}.
           </p>
           <WayMap key={`${cur}${year}`} leg={leg} home={stops[0]} kind={WHAT[cur].kind} base={base} />
+          <p className="mt-1.5 text-[12px] leading-snug text-label">Entfernungen zwischen den Städten: Luftlinie plus 20 %, geschätzt.</p>
           {how && <p className="mt-1.5 text-[12px] leading-snug text-label">{how}</p>}
         </div>
       ) : (
