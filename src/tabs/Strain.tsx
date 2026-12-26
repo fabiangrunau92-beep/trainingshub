@@ -28,6 +28,7 @@ import { useStop } from '../components/extras/hooks'
 import { SuggestionCard } from '../components/extras/SuggestionCard'
 import { Aurora } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
+import { TrackMap } from '../components/TrackMap'
 import { ZoneBars } from '../components/ZoneBars'
 import { de1 } from '../lib/format'
 import { useUi } from '../store/uiStore'
@@ -133,6 +134,7 @@ export function Strain() {
             { id: 'feed', title: 'Letzte Trainings', node: <TrainingFeed n={3} /> },
             { id: 'load', title: 'Belastung', node: <LoadCard /> },
             { id: 'all', title: 'Alle Trainings', hint: 'die letzten 40 mit Einordnung', more: true, node: <TrainingFeed n={40} /> },
+            { id: 'map', title: 'Deine Landkarte', hint: 'alle Strecken im Freien', more: true, node: <TrackMap /> },
             { id: 'effect', title: 'Wirkt dein Training?', hint: '4 und 12 Wochen', more: true, node: <EffectCard /> },
             { id: 'main', title: 'Belastung und Pulszonen', hint: 'Tag, Woche, Monat', more: true, node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
             { id: 'suggest', title: 'Trainingsidee für heute', hint: 'passend zu Erholung und Limit', more: true, node: <SuggestionCard /> },

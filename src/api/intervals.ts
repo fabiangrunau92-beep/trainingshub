@@ -297,19 +297,27 @@ export interface Route {
   alt: number[]
 }
 
+type RawStream = { type: string; data?: unknown[]; data2?: unknown[] }
+
+/** Positionen aus dem latlng-Stream: je nach Aufnahme als Paare oder als zwei Listen */
+function latlngOf(raw: RawStream[]): [number, number][] {
+  const ll = raw.find((x) => x.type === 'latlng')
+  if (!ll?.data?.length) return []
+  const lng = (ll.data2 ?? []) as (number | null)[]
+  const all = Array.isArray(ll.data.find((x) => x != null)) ? (ll.data as ([number, number] | null)[]) : (ll.data as (number | null)[]).map((a, i) => [a, lng[i]] as [number | null, number | null])
+  return all.filter((p): p is [number, number] => p != null && n(p[0]) != null && n(p[1]) != null)
+}
+
+/** nur die Positionen einer Einheit, ungekürzt (Landkarte); leer = ohne GPS */
+export async function fetchLatlng(key: string, id: string, signal?: AbortSignal): Promise<[number, number][]> {
+  return latlngOf(await get<RawStream[]>(key, `activity/${id}/streams.json?types=latlng`, signal))
+}
+
 /** GPS-Strecke + Höhe einer Aktivität (null, wenn keine Positionsdaten) */
 export async function fetchRoute(key: string, id: string, signal?: AbortSignal): Promise<Route | null> {
-  const raw = await get<{ type: string; data?: unknown[]; data2?: unknown[] }[]>(key, `activity/${id}/streams.json?types=latlng,altitude`, signal)
-  const ll = raw.find((x) => x.type === 'latlng')
+  const raw = await get<RawStream[]>(key, `activity/${id}/streams.json?types=latlng,altitude`, signal)
+  const pts = latlngOf(raw)
   const altS = raw.find((x) => x.type === 'altitude')
-  if (!ll?.data?.length) return null
-  let pts: [number, number][]
-  if (Array.isArray(ll.data[0])) pts = (ll.data as [number, number][]).filter((p) => p && n(p[0]) != null && n(p[1]) != null)
-  else {
-    const lat = ll.data as (number | null)[]
-    const lng = (ll.data2 ?? []) as (number | null)[]
-    pts = lat.map((a, i) => [a, lng[i]] as [number | null, number | null]).filter((p): p is [number, number] => n(p[0]) != null && n(p[1]) != null)
-  }
   if (pts.length < 2) return null
   // auf max. 600 Punkte ausdünnen
   const step = Math.max(1, Math.floor(pts.length / 600))
