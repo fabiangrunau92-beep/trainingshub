@@ -12,16 +12,26 @@ const HIST = [180, 90]
 const CAP = 800
 const EVERY = 2 * 3600000
 
-export async function syncShifts(force = false): Promise<void> {
+/** Kalender lesen gibt es erst ab dieser APK (23.12.) */
+export const CAL_NATIVE = 3
+/** Antwortet Android schneller, kam kein Fenster: nach früherem Ablehnen fragt es nicht mehr */
+const NO_DIALOG_MS = 700
+
+/** ok · old = APK ohne Kalender · blocked = Android fragt nicht mehr · denied = abgelehnt · error */
+export type SyncResult = 'ok' | 'skip' | 'old' | 'blocked' | 'denied' | 'error'
+
+/** `force` = Knopf in den Einstellungen: sofort lesen und immer nach der Freigabe fragen */
+export async function syncShifts(force = false): Promise<SyncResult> {
   const st = useShifts.getState()
-  if (!force && Date.now() - st.at < EVERY) return
-  if ((await nativeVersion()) < 3) return
-  const ask = !st.asked
+  if (!force && Date.now() - st.at < EVERY) return 'skip'
+  if ((await nativeVersion()) < CAL_NATIVE) return 'old'
+  const ask = force || !st.asked
+  const t0 = Date.now()
   try {
     const r = await FhNative.calendarEvents({ back: BACK, ahead: AHEAD, ask })
     if (ask) st.set({ asked: true })
     st.set({ granted: r.granted })
-    if (!r.granted) return
+    if (!r.granted) return ask && Date.now() - t0 < NO_DIALOG_MS ? 'blocked' : 'denied'
     const now = Date.now()
     for (const back of st.hist ? [] : HIST) {
       const h = await FhNative.calendarEvents({ back, ahead: -BACK, ask: false })
@@ -31,8 +41,10 @@ export async function syncShifts(force = false): Promise<void> {
     }
     if (!st.hist) st.set({ hist: true })
     st.merge(toShifts(r.events), localDay(now - BACK * 86400000), localDay(now + AHEAD * 86400000), now)
+    return 'ok'
   } catch (e) {
     console.warn('FH-SHIFTS', e)
+    return 'error'
   }
 }
 

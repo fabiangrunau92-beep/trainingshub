@@ -3,13 +3,14 @@ import { BatteryCharging, Bell, BellRing, HeartPulse, Lock } from 'lucide-react'
 import { tick } from '../../lib/haptics'
 import { connectHealth, healthAvailable, PROBE_TYPES } from '../../native/health'
 import { syncHealth } from '../../native/healthSync'
-import { FhNative, isNative } from '../../native/native'
+import { FhNative, isNative, nativeVersion } from '../../native/native'
 import { permission, testNotification } from '../../native/notify'
 import { useHealth } from '../../store/healthStore'
 import { NOTIFY_INFO, useNotify, type NotifyKind } from '../../store/notifyStore'
 import { useSecurity } from '../../store/securityStore'
 import { useShifts } from '../../store/shiftStore'
-import { syncShifts } from '../../native/shiftSync'
+import { CAL_NATIVE, syncShifts, type SyncResult } from '../../native/shiftSync'
+import { APK_URL } from '../../lib/links'
 import { KIND_LABEL, localDay } from '../../utils/shifts'
 import { useUi } from '../../store/uiStore'
 
@@ -172,31 +173,49 @@ export function HealthConnectRow() {
   )
 }
 
-/** Einstellungen → Sicherheit: App-Sperre per Fingerabdruck/Gesicht */
+/** Was nach dem Tippen auf „Freigeben“ zu tun ist; ohne Eintrag hat es geklappt */
+const SHIFT_HINT: Partial<Record<SyncResult, string>> = {
+  blocked: 'Android fragt nicht mehr nach. In den App-Einstellungen: Berechtigungen → Kalender → Zulassen. Danach zurück in die App.',
+  denied: 'Kalender nicht freigegeben. Tippe noch einmal und wähle „Zulassen“.',
+  error: 'Der Kalender ließ sich nicht lesen. Versuche es bitte noch einmal.',
+}
 /** Dienste aus dem Handy-Kalender: Status und einmal Freigabe */
 export function ShiftRow() {
   const s = useShifts()
   const [busy, setBusy] = useState(false)
+  const [res, setRes] = useState<SyncResult | null>(null)
+  const [old, setOld] = useState(false)
+  useEffect(() => {
+    if (isNative()) void nativeVersion().then((v) => setOld(v < CAL_NATIVE))
+  }, [])
   const today = localDay(Date.now())
   const next = s.shifts.find((x) => x.day >= today)
   const d = !isNative()
     ? 'nur in der App'
+    : old
+      ? 'Deine installierte App ist zu alt, um den Kalender zu lesen. Lade die neue App-Datei und installiere sie über die alte, deine Daten bleiben.'
     : s.granted
       ? s.shifts.length
         ? `${s.shifts.filter((x) => x.day >= today).length} kommende Dienste erkannt${next ? ` · nächster: ${KIND_LABEL[next.kind]} ${next.day.slice(8, 10)}.${next.day.slice(5, 7)}.` : ''}`
         : 'verbunden · keine Dienste im Kalender gefunden'
-      : 'liest Früh-, Spät-, Z- und Nachtdienste aus deinem Kalender'
+      : (res && SHIFT_HINT[res]) || 'liest Früh-, Spät-, Z- und Nachtdienste aus deinem Kalender'
   return (
     <Line t="Dienste aus Kalender" d={d}>
-      {isNative() && (
+      {isNative() && old && (
+        <a href={APK_URL} target="_blank" rel="noreferrer" className="flex min-h-10 items-center rounded-md border border-line px-3 text-xs font-semibold">
+          Laden
+        </a>
+      )}
+      {isNative() && !old && (
         <button
           type="button"
           disabled={busy}
           onClick={async () => {
             tick()
             setBusy(true)
-            if (s.granted === false) s.set({ asked: false })
-            await syncShifts(true)
+            const r = await syncShifts(true)
+            setRes(r)
+            if (r === 'blocked') await FhNative.openSettings({ what: 'app' }).catch(() => {})
             setBusy(false)
           }}
           className="min-h-10 rounded-md border border-line px-3 text-xs font-semibold"
