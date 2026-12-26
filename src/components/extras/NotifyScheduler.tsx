@@ -101,7 +101,7 @@ export function NotifyScheduler() {
   useEffect(() => {
     if (!isNative()) return
     const id = setTimeout(() => {
-      void replaceAll(plan, n.exact).catch(() => {})
+      void replaceAll(plan).catch(() => {})
       // Hintergrund: Morgen-Hinweis mit echten Werten, falls die App nicht geöffnet wird
       const morning = n.on && n.kinds.morning
       const fetchMin = nextFetchMin(shifts, new Date(), usualWake(wake), sleepGoal)
@@ -111,6 +111,6 @@ export function NotifyScheduler() {
       ], fetchMin)
     }, 1500)
     return () => clearTimeout(id)
-  }, [plan, n.exact, n.on, n.kinds.morning, key, athlete, wake, shifts, sleepGoal])
+  }, [plan, n.on, n.kinds.morning, key, athlete, wake, shifts, sleepGoal])
   return null
 }

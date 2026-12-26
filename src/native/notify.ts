@@ -7,6 +7,12 @@ import { isNative, route } from './native'
 
 export const CH = { morning: 'fh-morning', sleep: 'fh-sleep', train: 'fh-train', info: 'fh-info' } as const
 
+/**
+ * Die App stellt keine Wecker (Fabian 26.12.). MUSS in jedem schedule() stehen: ohne die Angabe gilt true,
+ * und dann öffnet das Plugin von selbst die Android-Seite „Wecker und Erinnerungen“.
+ */
+const INEXACT = { isExactNotification: false } as const
+
 export interface Planned {
   id: number
   at: Date
@@ -33,7 +39,7 @@ export async function initNotifications() {
     LocalNotifications.addListener('localNotificationActionPerformed', async (e) => {
       const n = e.notification
       if (e.actionId === 'snooze') {
-        await LocalNotifications.schedule({ notifications: [{ id: n.id + 50000, title: n.title, body: n.body ?? '', channelId: CH.sleep, schedule: { at: new Date(Date.now() + 15 * 60000), allowWhileIdle: true }, smallIcon: 'ic_stat_fh', extra: n.extra }] })
+        await LocalNotifications.schedule({ notifications: [{ id: n.id + 50000, title: n.title, body: n.body ?? '', channelId: CH.sleep, schedule: { at: new Date(Date.now() + 15 * 60000), allowWhileIdle: true }, ...INEXACT, smallIcon: 'ic_stat_fh', extra: n.extra }] })
         return
       }
       const url = (n.extra as { url?: string } | undefined)?.url
@@ -58,7 +64,7 @@ export async function permission(ask: boolean): Promise<boolean> {
 }
 
 /** Alle geplanten Hinweise ersetzen (IDs 100–999 gehören der App) */
-export async function replaceAll(list: Planned[], exact: boolean) {
+export async function replaceAll(list: Planned[]) {
   if (!isNative()) return
   const { LocalNotifications } = await import('@capacitor/local-notifications')
   const pend = await LocalNotifications.getPending()
@@ -77,7 +83,7 @@ export async function replaceAll(list: Planned[], exact: boolean) {
       smallIcon: 'ic_stat_fh',
       iconColor: '#4CC38A',
       schedule: { at: n.at, allowWhileIdle: true },
-      isExactNotification: exact,
+      ...INEXACT,
       actionTypeId: n.action,
       autoCancel: true,
       extra: { url: n.url },
@@ -91,7 +97,7 @@ export async function testNotification() {
     return
   }
   const { LocalNotifications } = await import('@capacitor/local-notifications')
-  await LocalNotifications.schedule({ notifications: [{ id: 999, title: 'Fitness Hub', body: 'So sehen deine Hinweise aus.', channelId: CH.info, smallIcon: 'ic_stat_fh', schedule: { at: new Date(Date.now() + 2000) }, isExactNotification: false }] })
+  await LocalNotifications.schedule({ notifications: [{ id: 999, title: 'Fitness Hub', body: 'So sehen deine Hinweise aus.', channelId: CH.info, smallIcon: 'ic_stat_fh', schedule: { at: new Date(Date.now() + 2000) }, ...INEXACT }] })
 }
 
 /** Hintergrund-Abruf (nativer WorkManager) mit Regeln versorgen – Regeln sind live änderbar */

@@ -4,14 +4,17 @@
  *  - Elemente, die rechts aus dem Bildschirm ragen
  *  - abgeschnittenen Text (scrollWidth > clientWidth bei overflow hidden)
  *  - sich überlappende Texte
+ *  - Schrift unter 12 px
  *  - Zahlen/kurze Wörter, die mitten im Wort umbrechen (eine Zeile mit 1–3 Zeichen)
  * Aufruf: node scripts/layout-check.mjs [url]   (Vorschau: npx vite preview --port 4173)
  * ONLY=2 prüft nur diese Größe (Index in SIZES) – so laufen mehrere Größen gleichzeitig.
  * THEME=window prüft nur diese Kombination aus COMBOS.
  * TAB=Bericht prüft nur diesen Reiter (und die Einstellungen).
+ * PERF=1 misst stattdessen, ob die App flüssig läuft (scripts/perf.mjs, npm run check:perf).
  * Daten werden gemockt, Ergebnis landet in /tmp/layout-report.json; Exit-Code 1 bei Fehlern.
  */
 import { createRequire } from 'module'
+import { perf } from './perf.mjs'
 const req = createRequire(import.meta.url)
 let pw
 try { pw = req('playwright') } catch { pw = (() => { for (const d of ['/usr/local/lib/node_modules/', '/opt/node22/lib/node_modules/']) try { return createRequire(d)('playwright') } catch { /* nächster Ort */ } throw new Error('playwright fehlt') })() }
@@ -63,6 +66,7 @@ const audit = (el0) => {
     if (r.right > vw + 1 && !inScroller(el) && r.left < vw && !clipped(el)) out.push({ kind: 'ragt raus', el: name(el), px: Math.round(r.right - vw) })
     const cs = getComputedStyle(el)
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+    if (own && parseFloat(cs.fontSize) < 11.9) out.push({ kind: 'Schrift zu klein', el: name(el), px: parseFloat(cs.fontSize) })
     if (own && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2 && !inScroller(el)) out.push({ kind: 'abgeschnitten', el: name(el), px: el.scrollWidth - el.clientWidth })
   }
   // Text-Überlappung: Textknoten-Rechtecke gegeneinander
@@ -114,6 +118,14 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
   // Update-Blatt: erfundene neue Version mit kurzen und sehr langen Einträgen
   await p.route(/github/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { version: 'abcdef1', date: new Date().toISOString(), checksum: 'x', size: 860226, commits: [{ h: 'abcdef123456', p: [], t: ['Kurzer Punkt', 'Backup-Export mit Labor/Impfungen über Teilen-Menü, Morgen-Abruf nach Nachtdienst, Trainingsbelastungsauswertung', 'Zahlen hinter jeder Aussage'] }] } }))
   await p.addInitScript(([z, combo, nokey, sleeps, feels, place]) => { const [theme, bg = 'same', font = 'same'] = combo.split('+'); localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme, bg, font }, version: 1 })); localStorage.setItem('fh-tour-v1', '1'); if (sleeps || z !== 1) localStorage.setItem('fh-health', JSON.stringify({ state: { ...(sleeps ? { sleeps, lastSleep: sleeps.at(-1) } : {}), ...(z !== 1 ? { enabled: true, lastSync: Date.now(), probe: { flightsClimbed: 90, steps: 200 }, daily: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), { floors: Math.round(9 + 6 * Math.sin(i)), steps: 9000 }])) } : {}) }, version: 1 })); localStorage.setItem('fh-extras', JSON.stringify({ state: { briefSeen: new Date().toLocaleDateString('sv'), place }, version: 2 })); localStorage.setItem('fh-journal', JSON.stringify({ state: { entries: feels }, version: 1 })) }, [z, theme, nokey, w === 360 ? null : SLEEPS, FEELS(w !== 390), w === 360 ? null : { name: 'Bad Neuenahr-Ahrweiler, Rheinland-Pfalz', lat: 50.54, lon: 7.11 }])
+  if (process.env.PERF) {
+    for (const r of await perf(p, URL0, TABS)) {
+      console.log(`${r.bad ? '✗' : '✓'} ${r.where.padEnd(10)} ${r.kind.padEnd(24)} ${String(r.val).padStart(5)} ${r.unit.padEnd(2)} (höchstens ${r.max})`)
+      if (r.bad) report.push({ w, z, theme, where: r.where, kind: 'läuft nicht flüssig', el: `${r.kind} ${r.val} ${r.unit}` })
+    }
+    await p.close()
+    continue
+  }
   console.log("▶", w, z, theme, nokey ? "ohne Key" : ""); await p.goto(URL0); await p.waitForTimeout(2000)
   const check = async (where) => {
     await p.waitForTimeout(700)
@@ -254,7 +266,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
 await b.close()
 const uniq = [...new Map(report.map((r) => [`${r.w}/${r.z}/${r.theme}|${r.where}|${r.kind}|${r.el}`, r])).values()]
 const fs = await import('fs')
-fs.writeFileSync(`/tmp/layout-report${process.env.ONLY ?? ''}.json`, JSON.stringify(uniq, null, 1))
+fs.writeFileSync(`/tmp/${process.env.PERF ? 'perf' : 'layout'}-report${process.env.ONLY ?? ''}.json`, JSON.stringify(uniq, null, 1))
 const by = {}
 for (const r of uniq) (by[`${r.kind} · ${r.el}`] ??= []).push(`${r.where} @${r.w}${r.z !== 1 ? '×' + r.z : ''}${r.theme === 'dark' ? '' : ' ' + r.theme}`)
 for (const [k, v] of Object.entries(by)) console.log(`${k}\n    ${[...new Set(v)].slice(0, 6).join(' | ')}${v.length > 6 ? ` (+${v.length - 6})` : ''}`)

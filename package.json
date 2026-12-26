@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "repomix": "npx -y repomix --style xml -o repomix-output.xml --ignore \"legacy/**,android/**,package-lock.json,public/**,assets/**\"",
-    "check:layout": "node scripts/layout-check.mjs"
+    "check:layout": "node scripts/layout-check.mjs",
+    "check:perf": "PERF=1 ONLY=4 THEME=dark node scripts/layout-check.mjs"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^9.0.0",

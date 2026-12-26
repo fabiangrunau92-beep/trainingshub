@@ -73,9 +73,6 @@ export function NotifySettings() {
               <input type="time" value={n.quietTo} onChange={(e) => n.set({ quietTo: e.target.value })} className="num min-h-9 rounded-md border border-line bg-bg px-1.5" aria-label="Ruhezeit bis" />
             </div>
           </Line>
-          <Line t="Minutengenau" d="nutzt Android „Wecker & Erinnerungen“">
-            <Sw on={n.exact} set={(v) => n.set({ exact: v })} label="Minutengenau" />
-          </Line>
           <div className="flex flex-wrap gap-2 px-3.5 py-3">
             <button type="button" onClick={() => void testNotification()} className="flex min-h-10 items-center gap-1.5 rounded-md border border-line px-3 text-sm">
               <BellRing size={15} /> Test senden

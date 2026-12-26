@@ -118,7 +118,7 @@ public class FhNativePlugin extends Plugin {
         call.resolve(r);
     }
 
-    /** Systemseiten öffnen: battery | notifications | app | exactAlarm | health */
+    /** Systemseiten öffnen: battery | notifications | app | health */
     @PluginMethod
     public void openSettings(PluginCall call) {
         String what = call.getString("what", "app");
@@ -130,9 +130,6 @@ public class FhNativePlugin extends Plugin {
                 break;
             case "notifications":
                 i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName());
-                break;
-            case "exactAlarm":
-                i = Build.VERSION.SDK_INT >= 31 ? new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + c.getPackageName())) : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()));
                 break;
             default:
                 i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()));

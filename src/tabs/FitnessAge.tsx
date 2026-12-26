@@ -184,7 +184,7 @@ export function FitnessAge() {
       <div className="card relative overflow-hidden p-5 text-center">
         <Aurora color={col} />
         <div className="relative">
-          <p className="label mb-1">Fitness-Alter</p>
+          <p className="label mb-3">Fitness-Alter</p>
           <p className="num text-6xl leading-none" style={{ color: col }}>
             <CountUp value={h.fitnessAge} format={de1} duration={1.4} />
           </p>

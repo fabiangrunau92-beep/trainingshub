@@ -20,7 +20,7 @@ interface FhNativePlugin {
   readUri(o: { uri: string }): Promise<{ data: string; mime?: string }>
   setTile(o: { label: string; subtitle?: string }): Promise<void>
   batteryStatus(): Promise<{ ignoring: boolean }>
-  openSettings(o: { what: 'battery' | 'notifications' | 'app' | 'exactAlarm' }): Promise<void>
+  openSettings(o: { what: 'battery' | 'notifications' | 'app' }): Promise<void>
   setBackground(o: { on: boolean; cfg?: string }): Promise<void>
   bgSnap(): Promise<{ snap: string | null }>
   calendarEvents(o: { back?: number; ahead?: number; ask?: boolean }): Promise<{ granted: boolean; events: { title: string; begin: number; end: number; allDay?: boolean; cal?: string }[] }>

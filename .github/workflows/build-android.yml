@@ -38,6 +38,12 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
+      - name: App darf kein Wecker-Recht enthalten
+        run: |
+          P=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump permissions android/app/build/outputs/apk/release/app-release.apk)
+          echo "$P"
+          echo "$P" | grep -q android.permission.INTERNET
+          ! echo "$P" | grep -E 'EXACT_ALARM|SET_ALARM'
       - run: cp android/app/build/outputs/apk/release/app-release.apk FitnessHub-latest.apk && ls -la FitnessHub-latest.apk
       # Web-Bundle fürs Live-Update in der App (index.html im Wurzelverzeichnis des Zips)
       - name: Web-Bundle packen
@@ -134,8 +140,31 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -sf -o /dev/null http://localhost:4173/
           node scripts/layout-check.mjs
 
+  # Läuft die App flüssig? Reiterwechsel, Scrollen, Last in Ruhe mit gebremstem Prozessor
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - run: npm i --no-save --no-package-lock playwright@1
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      - name: Tempo prüfen
+        env:
+          CHROME: /usr/bin/google-chrome
+          TZ: Europe/Berlin
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -sf -o /dev/null http://localhost:4173/
+          npm run check:perf
+
   release:
-    needs: [apk, smoke, layout]
+    needs: [apk, smoke, layout, perf]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
