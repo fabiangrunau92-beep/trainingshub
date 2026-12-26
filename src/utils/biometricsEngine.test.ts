@@ -10,6 +10,7 @@ import {
   sleepNeed,
   sleepPerformance,
   stats,
+  stepLoad,
   strainFromLoad,
   targetStrain,
   zoneLoad,
@@ -103,6 +104,17 @@ describe('Strain', () => {
     const acts = [act('2026-12-18', { load: 50, hrZoneSecs: [6000] }), act('2026-12-18', { load: null, hrZoneSecs: [6000] })]
     expect(dayStrain(acts, '2026-12-18')).toBe(strainFromLoad(100))
     expect(dayStrain(acts, '2026-12-17')).toBe(0)
+  })
+  it('Schritte: 2 Last je 1.000, aufgezeichnete Wege zu Fuß zählen nicht doppelt', () => {
+    const d = '2026-12-18'
+    expect(stepLoad(12000, [], d)).toBeCloseTo(24)
+    expect(stepLoad(null, [], d)).toBe(0)
+    expect(stepLoad(12000, [act(d, { type: 'Walk', load: 6, distanceM: 3000 })], d)).toBeCloseTo(16)
+    expect(stepLoad(12000, [act(d, { type: 'Run', load: 50, distanceM: 10000 })], d)).toBeCloseTo(4)
+    expect(stepLoad(3000, [act(d, { type: 'Run', load: 50, distanceM: 10000 })], d)).toBe(0)
+    // Radfahren macht keine Schritte, eine Einheit ohne Last zählt selbst nicht
+    expect(stepLoad(12000, [act(d, { type: 'VirtualRide', load: 40, distanceM: 25000 })], d)).toBeCloseTo(24)
+    expect(stepLoad(12000, [act(d, { type: 'Walk', load: null, hrZoneSecs: null, distanceM: 3000 })], d)).toBeCloseTo(24)
   })
 })
 

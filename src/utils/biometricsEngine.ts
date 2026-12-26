@@ -208,10 +208,34 @@ export function activityLoad(a: Activity): number | null {
 /** Strain 0,0–21,0 */
 export const strainFromLoad = (load: number) => Math.min(21, round1(6.2 * Math.log(1 + Math.max(0, load) / 22)))
 
-/** Tages-Strain aus Summe der Loads (log ist nicht additiv → erst summieren) */
-export function dayStrain(acts: Activity[], date: string): number {
-  const load = acts.filter((a) => a.date === date).reduce((s, a) => s + (activityLoad(a) ?? 0), 0)
-  return strainFromLoad(load)
+const dayActsLoad = (acts: Activity[], date: string) => acts.filter((a) => a.date === date).reduce((s, a) => s + (activityLoad(a) ?? 0), 0)
+
+/** Tages-Strain nur aus aufgezeichneten Einheiten (log ist nicht additiv → erst summieren) */
+export const dayStrain = (acts: Activity[], date: string): number => strainFromLoad(dayActsLoad(acts, date))
+
+/**
+ * Last je 1.000 Schritte im Alltag. Aus 48 eigenen Spaziergängen (Okt–Dez 2026, Ø-Puls 98): Median 2,4 Last je km,
+ * bei 0,75 m Schrittlänge rund 1,8 je 1.000 Schritte, gerundet 2.
+ */
+export const LOAD_PER_1000_STEPS = 2
+/** mittlere Schrittlänge in m, um die Schritte einer aufgezeichneten Einheit abzuziehen */
+const STRIDE_WALK_M = 0.75
+const STRIDE_RUN_M = 1
+
+/** Schritte, die schon in der Last einer aufgezeichneten Einheit zu Fuß stecken */
+export function recordedSteps(a: Activity): number {
+  const run = /Run/i.test(a.type)
+  if (!run && !/Walk|Hike|Snowshoe/i.test(a.type)) return 0
+  if (activityLoad(a) == null) return 0 // zählt selbst nicht, also bleiben ihre Schritte im Alltag
+  if (isNum(a.distanceM) && a.distanceM > 0) return a.distanceM / (run ? STRIDE_RUN_M : STRIDE_WALK_M)
+  return ((a.durationSec ?? 0) / 60) * (run ? 160 : 100)
+}
+
+/** Last aus Alltagsschritten: Tagesschritte ohne die Schritte aufgezeichneter Läufe und Spaziergänge */
+export function stepLoad(steps: Maybe<number>, acts: Activity[], date: string): number {
+  if (!isNum(steps) || steps <= 0) return 0
+  const rec = acts.filter((a) => a.date === date).reduce((s, a) => s + recordedSteps(a), 0)
+  return (Math.max(0, steps - rec) / 1000) * LOAD_PER_1000_STEPS
 }
 
 /* -------------------------------- Schlaf ------------------------------- */
@@ -302,7 +326,12 @@ export interface DayMetrics {
   /** ok = stabil · building = Baseline im Aufbau (<14 T.) · baseline = zu wenig Historie · nodata = kein HRV/RHR heute */
   status: RecoveryStatus
   zone: Zone | null
+  /** Tageslast: Einheiten und Alltagsschritte */
   strain: number
+  /** nur aufgezeichnete Einheiten (Schlafbedarf, Energie-Akku, aktive Tage) */
+  trainStrain: number
+  /** Last aus Alltagsschritten */
+  stepLoad: number
   target: [number, number] | null
   respiration: number | null
   spO2: number | null
@@ -378,6 +407,7 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
   // Stand vom Vortag: das Ziel soll nicht mit der Einheit von heute mitwandern
   const ctl = days.reduce<WellnessDay | null>((b, d) => (d.ctl != null && d.date < date && (!b || d.date > b.date) ? d : b), null)?.ctl ?? w?.ctl ?? null
   const dayActs = acts.filter((a) => a.date === date)
+  const fromSteps = stepLoad(w?.steps, acts, date)
   const methodNote = method === 'sdnn' ? 'HRV nur als SDNN vorhanden (nicht mit rMSSD vergleichbar)' : null
   const recQ: [Quality, string | null][] =
     recovery == null
@@ -412,7 +442,9 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
     recovery,
     status,
     zone,
-    strain: dayStrain(acts, date),
+    strain: strainFromLoad(dayActsLoad(acts, date) + fromSteps),
+    trainStrain: dayStrain(acts, date),
+    stepLoad: fromSteps,
     target: zone ? targetStrain(zone, ctl) : null,
     respiration: w && isNum(w.respiration) ? w.respiration : null,
     spO2: w && isNum(w.spO2) ? w.spO2 : null,

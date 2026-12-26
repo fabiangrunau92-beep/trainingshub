@@ -47,7 +47,7 @@ function StrainDay() {
   const sz = useSportZones(acts.find((a) => a.hrZoneSecs)?.type ?? acts[0]?.type)
   const t = m?.target
   const stop = useStop(date)
-  const state = !m || !t ? null : stop ? 'Für heute genug.' : m.strain < t[0] ? `Noch ${de1(t[0] - m.strain)} bis zum Zielbereich.` : m.strain > t[1] ? 'Über dem Ziel – Erholung einplanen.' : 'Im Zielbereich.'
+  const state = !m || !t ? null : stop ? 'Für heute genug.' : m.strain < t[0] ? `Noch ${de1(t[0] - m.strain)} bis zum Zielbereich.` : m.trainStrain > t[1] ? 'Über dem Ziel – Erholung einplanen.' : 'Im Zielbereich.'
   return (
     <div className="space-y-3">
       <Card className="overflow-hidden" onClick={() => openInfo('strain')}>
@@ -69,6 +69,11 @@ function StrainDay() {
               <span className="num" style={{ color: recoveryColor(m.recovery) }}>{m.recovery} %</span>
               <br />
               <span className="text-label">{state}</span>
+            </p>
+          )}
+          {m && m.stepLoad >= 0.5 && (
+            <p className="mt-2 text-center text-[13px] text-label">
+              Last: Training <span className="num">{Math.round(dayLoad)}</span> + Schritte <span className="num">{Math.round(m.stepLoad)}</span>
             </p>
           )}
           {!t && <p className="mt-3 text-sm text-label">Ziel-Tageslast braucht einen Erholungswert.</p>}

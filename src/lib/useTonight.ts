@@ -26,7 +26,7 @@ export function useTonight() {
     if (!data || !m) return null
     const tomorrow = addDaysIso(day, 1)
     // Schuld nur über das Schlafkonto (früher ins Bett), nicht zusätzlich im Bedarf
-    const need = sleepNeed(m.strain, 0)
+    const need = sleepNeed(m.trainStrain, 0)
     // eine Quelle für Schlafkonto-Tab, Lumo und Verbessern-Karte
     const bank = sleepBank(data.wellness, data.activities, day, 7, goalH ?? SLEEP_BASE_H)
     const wd = new Date(tomorrow + 'T12:00:00Z').getUTCDay()

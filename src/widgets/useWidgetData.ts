@@ -85,7 +85,7 @@ export function useWidgetData(): WidgetData | null {
       strain7: s7.map((x) => x.strain),
       rec7: s7.map((x) => x.recovery),
       ctl42: ctl,
-      week: { rec: avg(wk.map((x) => x.recovery)), strain: wk.reduce((a, x) => a + x.strain, 0), sleepH: avg(wk.map((x) => (x.sleepSecs != null ? x.sleepSecs / 3600 : null))), active: wk.filter((x) => x.strain > 0).length },
+      week: { rec: avg(wk.map((x) => x.recovery)), strain: wk.reduce((a, x) => a + x.strain, 0), sleepH: avg(wk.map((x) => (x.sleepSecs != null ? x.sleepSecs / 3600 : null))), active: wk.filter((x) => x.trainStrain > 0).length },
     }
   }, [data, day, date, m, body, rd, st, lumo, s7, w, t, sug, rest, hc, stepGoal, acwr, hs])
 }

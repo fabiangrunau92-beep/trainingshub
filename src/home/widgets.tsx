@@ -231,7 +231,7 @@ function Week() {
     ['Ø Erholung', rec != null ? `${Math.round(rec)} %` : '–', rec != null ? recoveryColor(rec) : colors.label],
     ['Σ Tageslast', de1(week.reduce((a, d) => a + d.strain, 0)), colors.strain],
     ['Ø Schlaf', sleep != null ? `${hm(sleep)} h` : '–', colors.sleep],
-    ['Aktive Tage', `${week.filter((d) => d.strain > 0).length}/${week.length}`, colors.text],
+    ['Aktive Tage', `${week.filter((d) => d.trainStrain > 0).length}/${week.length}`, colors.text],
   ]
   return (
     <Card title="Diese Woche">
@@ -408,7 +408,7 @@ function Goal() {
             <span className="absolute top-0 bottom-0 bg-text/20" style={{ left: `${(t[0] / t[1]) * 100}%`, right: 0 }} />
             <motion.div className="h-full rounded-full" style={{ background: colors.strain }} initial={{ width: 0 }} animate={{ width: `${p * 100}%` }} />
           </div>
-          <p className="text-xs text-label">{de1(m.strain)} von {de1(t[0])}–{de1(t[1])} · {m.strain >= t[0] ? (m.strain > t[1] ? 'über dem Ziel' : 'im Zielbereich') : stop ? 'für heute genug' : `noch ${de1(t[0] - m.strain)}`}</p>
+          <p className="text-xs text-label">{de1(m.strain)} von {de1(t[0])}–{de1(t[1])} · {m.strain >= t[0] ? (m.trainStrain > t[1] ? 'über dem Ziel' : 'im Zielbereich') : stop ? 'für heute genug' : `noch ${de1(t[0] - m.strain)}`}</p>
         </>
       ) : (
         <p className="text-sm text-label">Ziel braucht einen Erholungswert.</p>

@@ -74,7 +74,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         ],
         text: [
           'Schlafleistung = geschlafene Zeit geteilt durch deinen Bedarf, höchstens 100 %.',
-          'Der Bedarf startet bei 8 Stunden. Je anstrengender der Vortag war, desto mehr kommt dazu (0,05 h pro Tageslast-Punkt). Maximal 10 Stunden. Schlafschuld zählt nicht doppelt: Sie steckt nur im Schlafkonto.',
+          'Der Bedarf startet bei 8 Stunden. Je anstrengender der Vortag war, desto mehr kommt dazu (0,05 h pro Tageslast-Punkt aus Training). Maximal 10 Stunden. Schlafschuld zählt nicht doppelt: Sie steckt nur im Schlafkonto.',
           'Ab 85 % zählt die Nacht als ausreichend.',
         ],
         tab: 'sleep',
@@ -90,11 +90,12 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         color: colors.strain,
         facts: [
           ['Ziel heute', m?.target ? `${de1(m.target[0])}–${de1(m.target[1])}` : 'braucht Erholungswert'],
+          ['Last aus Schritten', m ? String(Math.round(m.stepLoad)) : '–'],
           ['Skala', '0 leicht · 10 mittel · 14+ hart · 18+ sehr hart'],
         ],
         text: [
-          'Die Tageslast sagt, wie stark dein Herz-Kreislauf heute gefordert war, egal durch welchen Sport: 0 ist ein Ruhetag, um 10 eine lockere Stunde, ab 14 eine harte Einheit, ab 18 sehr hart. Die Skala geht bis 21. Die Skala ist logarithmisch: je höher du schon bist, desto mehr Training braucht der nächste Punkt.',
-          'Berechnung: 6,2 × ln(1 + Last ÷ 22). Die Last kommt aus Intervals.icu, sonst aus der Zeit in den Herzfrequenz-Zonen.',
+          'Die Tageslast sagt, wie stark dein Herz-Kreislauf heute gefordert war, durch Sport und durch Schritte im Alltag: unter 5 ist ein ruhiger Tag, um 10 eine lockere Stunde, ab 14 eine harte Einheit, ab 18 sehr hart. Die Skala geht bis 21. Die Skala ist logarithmisch: je höher du schon bist, desto mehr Training braucht der nächste Punkt.',
+          'Berechnung: 6,2 × ln(1 + Last ÷ 22). Die Last einer Einheit kommt aus Intervals.icu, sonst aus der Zeit in den Herzfrequenz-Zonen. Dazu kommen 2 Punkte je 1.000 Schritte. Schritte aus aufgezeichneten Läufen und Spaziergängen werden vorher abgezogen.',
           'Das Ziel richtet sich nach deiner Erholung und deiner Fitness (CTL): an grünen Tagen das 1,5- bis 2,5-Fache deiner gewohnten Tageslast, an gelben das 0,75- bis 1,5-Fache, an roten weniger.',
         ],
         tab: 'strain',
@@ -189,7 +190,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['Abzug wache Stunden', b?.energyParts ? `− ${Math.round(-b.energyParts.awake)} %` : '–'],
         ],
         text: [
-          'Eigene Schätzung, keine Messung: Der Akku startet morgens mit deiner Erholung. Jeder Tageslast-Punkt zieht 2,5 % ab, jede wache Stunde 1,2 %. Für vergangene Tage siehst du den Stand am Abend.',
+          'Eigene Schätzung, keine Messung: Der Akku startet morgens mit deiner Erholung. Jeder Tageslast-Punkt aus Training zieht 2,5 % ab, jede wache Stunde 1,2 %. Für vergangene Tage siehst du den Stand am Abend.',
         ],
       }
     case 'weight':
