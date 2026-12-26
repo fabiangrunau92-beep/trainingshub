@@ -65,7 +65,7 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
 const SWITCHES: { k: keyof HomePrefs; t: string; d: string }[] = [
   { k: 'greeting', t: 'Begrüßung', d: 'Name und Datum oben' },
   { k: 'weekStrip', t: 'Wochenleiste', d: 'Mo–So oben auf der Startseite' },
-  { k: 'checkin', t: 'Morning-Check-in', d: 'Hinweis, solange heute offen' },
+  { k: 'checkin', t: 'Frage am Morgen', d: 'Wie fit fühlst du dich? Vor den Werten' },
   { k: 'aurora', t: 'Farbschein', d: 'leuchtender Hintergrund bei den Ringen' },
   { k: 'showDeltas', t: 'Vergleich zu Ø 30 Tage', d: 'Plus/Minus unter den Werten' },
   { k: 'compact', t: 'Kompakt', d: 'weniger Abstand zwischen Kacheln' },
@@ -98,8 +98,8 @@ function Thumb({ id, mini }: { id: WidgetId; mini?: boolean }) {
 const CATS: [string, WidgetId[]][] = [
   ['Überblick', ['hero', 'now', 'values', 'training', 'readiness', 'insights', 'tip', 'week', 'lumo', 'phase', 'changes', 'strainChart', 'activities']],
   ['Freie Datenfelder', ['field1', 'field2', 'field3', 'field4']],
-  ['Erholung & Schlaf', ['hrv', 'rhr', 'resp', 'spo2', 'sleepDur', 'sleepNeed', 'sleepPlan', 'energy', 'feel', 'caffeine']],
-  ['Training', ['acwr', 'durability', 'form', 'goal', 'points', 'limits', 'suggest', 'weather', 'commute', 'gear', 'records']],
+  ['Erholung & Schlaf', ['hrv', 'rhr', 'resp', 'spo2', 'sleepDur', 'sleepNeed', 'sleepPlan', 'energy', 'felt', 'feel', 'caffeine']],
+  ['Training', ['acwr', 'durability', 'form', 'goal', 'points', 'limits', 'suggest', 'window', 'yearago', 'commute', 'gear', 'records']],
   ['Körper & Ziele', ['fitAge', 'weight', 'steps', 'floors', 'kcal', 'league', 'leagues', 'challenges', 'review']],
   ['Glaube & Journal', ['verse', 'blessing', 'psalm', 'gratitude', 'stille', 'sabbath', 'journal', 'habits']],
 ]

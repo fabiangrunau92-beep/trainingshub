@@ -778,3 +778,6 @@ body[data-theme='cartoon'] .bang {
   from { transform: rotate(-0.4deg); }
   to { transform: rotate(0.4deg); }
 }
+
+/* Frage am Morgen offen: Werte dahinter unscharf, damit die Antwort unbeeinflusst bleibt */
+html[data-veil] main { filter: blur(12px); }

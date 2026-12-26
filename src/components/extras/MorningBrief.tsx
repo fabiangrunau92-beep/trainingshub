@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { CloudSun } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
 import { useDayMetrics, useReadiness } from '../../api/queries'
 import { EVENING, MORNING } from '../../lib/faith'
@@ -13,27 +12,13 @@ import { LumoFace } from '../lumo/LumoFace'
 import { useLumo } from '../lumo/useLumo'
 import { Sheet } from '../Sheet'
 import { LimitCard } from './LimitCard'
-import { useAutoRest, useWeather } from './hooks'
+import { FeelAsk, FeelResult, useFeelOpen } from './FeelDataCard'
+import { useAutoRest } from './hooks'
+import { OutdoorCard } from './OutdoorCard'
 
 const hm = (h: number) => {
   const m = Math.round(h * 60)
   return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
-}
-
-export function WeatherLine() {
-  const w = useWeather()
-  if (!w) return null
-  return (
-    <div className="flex items-start gap-2.5 rounded-lg border border-line p-3">
-      <CloudSun size={20} className="mt-0.5 shrink-0 text-rec-yellow" aria-hidden />
-      <p className="text-[13px] leading-snug">
-        <span className="font-semibold">
-          {w.day} {w.start.t.slice(11, 16)}–{String(+w.end.t.slice(11, 13) + 1).padStart(2, '0')}:00
-        </span>{' '}
-        ist dein bestes Fenster in {w.place}: {Math.round(w.avgTemp)} °C, Regenrisiko {Math.round(w.maxRain)} %.
-      </p>
-    </div>
-  )
 }
 
 /** Ruhetag-Karte: erscheint, wenn die App heute Ruhe empfiehlt */
@@ -55,7 +40,7 @@ export function SabbathCard() {
   )
 }
 
-/** Morgen-Check: beim ersten Öffnen am Tag (bis 14 Uhr) – Lumo, Bereitschaft, Schlaf, Limit, Wetter */
+/** Morgen-Check: beim ersten Öffnen am Tag (bis 14 Uhr) – erst die Frage nach dem Gefühl, dann Bereitschaft, Schlaf, Limit, Zeitfenster */
 export function MorningBrief() {
   const [today] = useState(() => new Date())
   const day = isoDay(today)
@@ -69,6 +54,8 @@ export function MorningBrief() {
   const rd = useReadiness(today)
   const l = useLumo('home', 0)
   const [open, setOpen] = useState(false)
+  const [skip, setSkip] = useState(false)
+  const ask = useFeelOpen(today) && !skip
   useEffect(() => onOpenUi('morning', () => setOpen(true)), [])
   useEffect(() => {
     if (enabled && seen !== day && m && today.getHours() < 14) {
@@ -76,6 +63,12 @@ export function MorningBrief() {
       return () => clearTimeout(t)
     }
   }, [enabled, seen, day, m, today])
+  // Solange die Frage offen ist, bleiben die Werte dahinter unlesbar
+  const veil = open && ask
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-veil', veil)
+    return () => document.documentElement.removeAttribute('data-veil')
+  }, [veil])
   const close = () => {
     setOpen(false)
     setSeen(day)
@@ -85,11 +78,20 @@ export function MorningBrief() {
   const target = goal ?? m?.need.totalH ?? null
   return (
     <Sheet open={open} onClose={close} title={`Guten Morgen${name ? ', ' + name : ''}`}>
+      {ask ? (
+        <div className="space-y-3">
+          <FeelAsk day={day} inSheet />
+          <button type="button" onClick={() => setSkip(true)} className="min-h-11 w-full rounded-md border border-line text-sm text-label">
+            Überspringen
+          </button>
+        </div>
+      ) : (
       <div className="space-y-3">
         <div className="flex items-center gap-3">
           {lumoOn && <LumoFace mood={l?.mood ?? 'happy'} size={72} outfit={look.outfit} extra={look.extra} />}
           <p className="text-[14px] leading-snug">{l?.analysis ?? 'Die Werte von heute werden noch geladen.'}</p>
         </div>
+        <FeelResult date={today} inSheet />
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-lg border border-line p-3">
             <p className="label">Bereitschaft</p>
@@ -106,11 +108,12 @@ export function MorningBrief() {
           </div>
         </div>
         <LimitCard inSheet />
-        <WeatherLine />
+        <OutdoorCard inSheet />
         <button type="button" onClick={close} className="min-h-12 w-full rounded-md bg-text font-semibold text-bg">
           Weiter
         </button>
       </div>
+      )}
     </Sheet>
   )
 }

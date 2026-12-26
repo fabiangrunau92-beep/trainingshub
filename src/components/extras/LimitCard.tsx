@@ -14,11 +14,11 @@ function Row({ l, short }: { l: Limit; short?: boolean }) {
   const { I, t } = SPORT[l.sport]
   return (
     <li>
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <span className="flex items-center gap-1.5 text-sm font-semibold">
           <I size={16} style={{ color: c }} aria-hidden /> {t}
         </span>
-        <span className="text-right text-sm whitespace-nowrap">
+        <span className="ml-auto text-right text-sm whitespace-nowrap">
           {l.max > 0 ? (
             <>
               höchstens <span className="num text-xl">{fmtLimit(l.max, l.unit)}</span>

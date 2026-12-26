@@ -16,6 +16,7 @@ import { de1, hm, typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { wisdomFor } from '../lib/lumoWisdom'
 import { useTonight } from '../lib/useTonight'
+import { useHome } from '../store/homeStore'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
@@ -36,6 +37,8 @@ export function NowCard() {
   const sug = useSuggestion(date)
   const st = useDataStatus(date)
   const t = useTonight()
+  // steht die Kachel „Bestes Zeitfenster“ auf der Startseite, nennt nur sie eine Uhrzeit
+  const hasWindow = useHome((s) => s.widgets.some((w) => w.id === 'window'))
   const win = useTrainWindow(date)
   const faith = useSettings((s) => s.verses)
   const tip = coachTip(m, today, stop)
@@ -59,7 +62,7 @@ export function NowCard() {
         {shift && (
           <span className="mt-1 block text-[13px] text-label">
             {KIND_LABEL[shift.kind]} {toClock(minOfDay(shift.start))} bis {toClock(minOfDay(shift.end))} Uhr
-            {win && !stop && `. Zeit für Training: ${toClock(win.from)} bis ${toClock(win.to)} Uhr`}
+            {win && !stop && !hasWindow && `. Zeit für Training: ${toClock(win.from)} bis ${toClock(win.to)} Uhr`}
           </span>
         )}
       </SayLine>

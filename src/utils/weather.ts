@@ -1,4 +1,4 @@
-/** Wetter von Open-Meteo (frei, ohne Schlüssel) + bestes Trainingsfenster */
+/** Wetter von Open-Meteo (frei, ohne Schlüssel) */
 export interface Hour {
   t: string
   temp: number
@@ -29,19 +29,6 @@ export function hourScore(h: Hour): number {
   const temp = h.temp >= 8 && h.temp <= 18 ? 1 : Math.max(0, 1 - Math.min(Math.abs(h.temp - 8), Math.abs(h.temp - 18)) / 15)
   const wind = 1 - Math.min(1, Math.max(0, h.wind - 10) / 30)
   return dry * 0.55 + temp * 0.3 + wind * 0.15
-}
-
-/** Bestes 2-h-Fenster zwischen 6 und 21 Uhr ab `fromIso` (lokal, „YYYY-MM-DDTHH:MM“) */
-export function bestWindow(hours: Hour[], fromIso: string, len = 2): { start: Hour; end: Hour; score: number; avgTemp: number; maxRain: number } | null {
-  let best: { start: Hour; end: Hour; score: number; avgTemp: number; maxRain: number } | null = null
-  for (let i = 0; i + len <= hours.length; i++) {
-    const w = hours.slice(i, i + len)
-    const h0 = +w[0].t.slice(11, 13)
-    if (w[0].t < fromIso || h0 < 6 || h0 + len > 21) continue
-    const score = w.reduce((s, h) => s + hourScore(h), 0) / len
-    if (!best || score > best.score) best = { start: w[0], end: w[len - 1], score, avgTemp: w.reduce((s, h) => s + h.temp, 0) / len, maxRain: Math.max(...w.map((h) => h.rain)) }
-  }
-  return best
 }
 
 export type Sky = 'clear' | 'cloud' | 'rain' | 'snow' | 'storm' | 'fog'

@@ -4,19 +4,18 @@ import { PhaseButton } from '../components/extras/Phase'
 import { useShallow } from 'zustand/react/shallow'
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check, ChevronRight, GripVertical, Maximize2, Minimize2, Palette, Pencil, Plus, X } from 'lucide-react'
+import { Check, GripVertical, Maximize2, Minimize2, Palette, Pencil, Plus, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { closestCenter, DndContext, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { isoDay } from '../api/intervals'
-import { MoonScene } from '../components/Illustrations'
+import { FeelAsk, useFeelOpen } from '../components/extras/FeelDataCard'
 import { QuickAdd } from '../components/QuickAdd'
 import { WIDGETS } from '../home/widgets'
 import { tick } from '../lib/haptics'
 import { useHome, type WidgetItem } from '../store/homeStore'
-import { useJournal } from '../store/journalStore'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 
@@ -66,8 +65,7 @@ export function Overview() {
   const { setJournalOpen, setHomeEditOpen } = useUi(useShallow((s) => ({ setJournalOpen: s.setJournalOpen, setHomeEditOpen: s.setHomeEditOpen })))
   const { widgets, prefs, setWidgets } = useHome()
   const name = useSettings((s) => s.manual.name)
-  const checkedIn = useJournal((s) => s.entries[isoDay(date)]?.feeling != null)
-  const [hour] = useState(() => new Date().getHours())
+  const asking = useFeelOpen(date)
   const [edit, setEdit] = useState(false)
   const [add, setAdd] = useState(false)
   useEffect(() => onOpenUi('add', () => setAdd(true)), [])
@@ -116,19 +114,7 @@ export function Overview() {
 
       {quiet && <RestDayView why={rest.why} show={rest.show} />}
 
-      {!quiet && !edit && prefs.checkin && isTodaySelected(date) && !checkedIn && hour < 12 && (
-        <motion.button
-          type="button"
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          onClick={() => (tick(), setJournalOpen(true))}
-          className="card flex min-h-14 w-full items-center gap-3 overflow-hidden px-3 text-left"
-        >
-          <MoonScene size={40} />
-          <span className="flex-1 text-sm font-semibold">Morgen-Check</span>
-          <ChevronRight size={16} className="text-label" />
-        </motion.button>
-      )}
+      {!quiet && !edit && asking && <FeelAsk day={isoDay(date)} />}
 
       {!quiet && (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>

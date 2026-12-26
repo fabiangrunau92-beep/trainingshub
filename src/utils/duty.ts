@@ -15,9 +15,9 @@ import { HOME_MIN, minOfDay, NAP_MIN, PREP_MIN, shiftOn, type Shift } from './sh
 
 export const LONG_STREAK = 6
 const SHORT_REST_H = 11
-const CALM_MIN = 120
+export const CALM_MIN = 120
 const HARD_MIN = 240
-const MIN_WINDOW = 45
+export const MIN_WINDOW = 45
 
 /** Dienste ohne freien Tag bis einschließlich `day` (0 = heute frei) */
 export function streakAt(shifts: Shift[], day: string): number {

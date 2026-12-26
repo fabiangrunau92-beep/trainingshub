@@ -46,7 +46,7 @@ export function PlaceSearch() {
   return (
     <div className="space-y-2 px-3.5 py-3">
       <p className="flex items-center gap-1.5 text-[13px] font-medium">
-        <MapPin size={15} className="text-label" aria-hidden /> Wetter-Ort: <span className="text-label">{place?.name ?? 'keiner'}</span>
+        <MapPin size={15} className="shrink-0 text-label" aria-hidden /> <span className="shrink-0">Wetter-Ort:</span> <span className="min-w-0 text-label">{place?.name ?? 'keiner'}</span>
       </p>
       <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), run())}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Stadt suchen" aria-label="Stadt suchen" className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-bg px-3 text-sm outline-none focus:border-text" />

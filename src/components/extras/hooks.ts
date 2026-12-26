@@ -16,7 +16,7 @@ import { dayLimits, type Limit } from '../../utils/limits'
 import { dutyForm, trainWindow, type TrainWindow } from '../../utils/duty'
 import { useTonight } from '../../lib/useTonight'
 import { capSuggestion, suggest, type Suggestion } from '../../utils/suggest'
-import { bestWindow, forecast, sky, type Sky } from '../../utils/weather'
+import { forecast, sky, type Sky } from '../../utils/weather'
 
 /** Automatischer Ruhetag aus Ampel, Form, Bereitschaft und Trainingstagen am Stück */
 export function useAutoRest(date: Date): { rest: boolean; why: string; streak: number } | null {
@@ -138,38 +138,22 @@ function useSuggestionCore(date: Date): Suggestion | null {
   }, [data, rows, rd, day, auto, phase])
 }
 
-/** Wetter + bestes Fenster heute/morgen */
-export function useWeather() {
+/** Stündliche Vorhersage für heute und morgen am gewählten Ort */
+export function useForecast() {
   const place = useExtras((s) => s.place)
-  const q = useQuery({
+  return useQuery({
     queryKey: ['weather', place?.lat, place?.lon],
     queryFn: ({ signal }) => forecast(place!.lat, place!.lon, signal),
     enabled: !!place,
     staleTime: 3600000,
     retry: 1,
   })
-  return useMemo(() => {
-    if (!q.data) return null
-    const now = new Date()
-    const nowIso = `${isoDay(now)}T${String(now.getHours() + 1).padStart(2, '0')}:00`
-    const today = bestWindow(q.data, nowIso)
-    const tomorrowIso = `${isoDay(new Date(now.getTime() + 86400000))}T00:00`
-    const tomorrow = bestWindow(q.data, tomorrowIso)
-    const w = today && today.start.t.slice(0, 10) === isoDay(now) && today.score >= (tomorrow?.score ?? 0) - 0.05 ? today : tomorrow
-    return w ? { ...w, day: w.start.t.slice(0, 10) === isoDay(now) ? 'Heute' : 'Morgen', place: place!.name } : null
-  }, [q.data, place])
 }
 
 /** Wetter jetzt (aktuelle Stunde) */
 export function useNowWeather(): { temp: number; rain: number; wind: number; sky: Sky; place: string } | null {
   const place = useExtras((s) => s.place)
-  const q = useQuery({
-    queryKey: ['weather', place?.lat, place?.lon],
-    queryFn: ({ signal }) => forecast(place!.lat, place!.lon, signal),
-    enabled: !!place,
-    staleTime: 3600000,
-    retry: 1,
-  })
+  const q = useForecast()
   const [hourIso] = useState(() => {
     const n = new Date()
     return `${isoDay(n)}T${String(n.getHours()).padStart(2, '0')}:00`

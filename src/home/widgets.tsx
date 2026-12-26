@@ -24,7 +24,10 @@ import { LumoCard } from '../components/lumo/LumoCard'
 import { useStop } from '../components/extras/hooks'
 import { LimitCard } from '../components/extras/LimitCard'
 import { SuggestionCard } from '../components/extras/SuggestionCard'
-import { SabbathCard, WeatherLine } from '../components/extras/MorningBrief'
+import { SabbathCard } from '../components/extras/MorningBrief'
+import { FeelTile } from '../components/extras/FeelDataCard'
+import { OutdoorCard } from '../components/extras/OutdoorCard'
+import { YearAgoCard } from '../components/extras/YearAgoCard'
 import { YearReviewButton } from '../components/extras/YearReview'
 import { ChallengesHome } from '../components/extras/Goals'
 import { PhaseCard } from '../components/extras/Phase'
@@ -540,7 +543,9 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   records: { title: 'Höchste Form', desc: 'Allzeit-Bestwert', sizes: ['half', 'full'], Comp: PeakTile },
   limits: { title: 'Dein Limit heute', desc: 'wie viel heute höchstens drin ist', sizes: ['full'], Comp: () => <LimitCard /> },
   suggest: { title: 'Trainingsvorschlag', desc: 'passend zur Erholung, auf Tipp in Intervals', sizes: ['full'], Comp: () => <SuggestionCard /> },
-  weather: { title: 'Wetter-Fenster', desc: 'beste Trainingszeit heute/morgen', sizes: ['full', 'half'], Comp: WeatherLine },
+  window: { title: 'Bestes Zeitfenster', desc: 'wann es zwischen Dienst und Schlaf hell und trocken ist', sizes: ['full'], Comp: () => <OutdoorCard /> },
+  felt: { title: 'Gefühl gegen Daten', desc: 'deine Antwort vom Morgen neben der Erholung', sizes: ['full'], Comp: FeelTile },
+  yearago: { title: 'Heute vor einem Jahr', desc: 'was du trainiert hast und wie fit du warst', sizes: ['full'], Comp: YearAgoCard },
   sabbath: { title: 'Ruhetag', desc: 'erscheint, wenn die App heute Ruhe empfiehlt', sizes: ['full'], Comp: SabbathCard },
   review: { title: 'Jahresrückblick', desc: 'erscheint vom 20.12. bis 7.1.', sizes: ['full'], Comp: () => <YearReviewButton banner /> },
   challenges: { title: 'Herausforderungen', desc: 'laufende Challenges', sizes: ['full'], Comp: ChallengesHome },

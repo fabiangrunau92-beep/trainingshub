@@ -3,6 +3,7 @@ import type { FactTopic } from '../lib/facts'
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { DutyCompareCard } from '../components/extras/DutyCompareCard'
+import { FeelHistoryCard } from '../components/extras/FeelDataCard'
 import { HcCard } from '../components/extras/HcCard'
 import { LearnCard } from '../components/extras/LearnCard'
 import { MonthCard } from '../components/Findings'
@@ -108,6 +109,7 @@ function RecoveryDay() {
       </Card>
           ) },
           duty && { id: 'duty', title: 'Dienste im Vergleich', node: <DutyCompareCard /> },
+          { id: 'feel', title: 'Gefühl gegen Daten', node: <FeelHistoryCard /> },
           { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="recovery" /> },
           { id: 'fact', title: 'Wissen', node: <FactCard slot="recovery" topics={T_REC} /> },
           { id: 'trends', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 und 30 Tage', more: true, node: (
