@@ -1,84 +1,185 @@
-import { useMemo } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { useMemo, useState, type PointerEvent } from 'react'
+import { Activity, ChevronDown, ChevronRight, Flame, Footprints, Heart, HeartPulse, Moon, Scale, TrendingUp, type LucideIcon } from 'lucide-react'
 import { isoDay } from '../api/intervals'
 import { useDaily, useIntervals } from '../api/queries'
-import { FindingList } from '../components/Findings'
+import { DayChart } from '../components/DayChart'
+import { Rows } from '../components/Findings'
 import { Sections } from '../components/Sections'
+import { Sparkline } from '../components/Sparkline'
 import { useKcalOf } from '../components/extras/kcalHooks'
 import { typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 import { alpha, colors } from '../theme/tokens'
-import { d0, hmH, report, REPORT_ROWS, type ReportDay } from '../utils/report'
+import { d0, dm, fmtOf, report, REPORT_ROWS, type Metric, type MetricKey, type Verdict } from '../utils/report'
 
-const dm = (iso: string) => `${+iso.slice(8, 10)}.${+iso.slice(5, 7)}.`
+const LOOK: Record<MetricKey, { icon: LucideIcon; color: string; minSpan: number }> = {
+  train: { icon: Activity, color: colors.strain, minSpan: 0 },
+  ctl: { icon: TrendingUp, color: colors.strain2, minSpan: 8 },
+  steps: { icon: Footprints, color: colors.recGreen, minSpan: 0 },
+  kcal: { icon: Flame, color: colors.recYellow, minSpan: 0 },
+  sleep: { icon: Moon, color: colors.sleep, minSpan: 0 },
+  hrv: { icon: HeartPulse, color: colors.recGreen, minSpan: 16 },
+  rhr: { icon: Heart, color: colors.recRed, minSpan: 8 },
+  weight: { icon: Scale, color: colors.violet, minSpan: 3 },
+}
+const TONE: Record<Verdict, string> = { better: colors.recGreen, worse: colors.recRed, changed: colors.strain2, same: colors.label, none: colors.label }
+const GROUPS: { id: string; title: string; ids: MetricKey[] }[] = [
+  { id: 'move', title: 'Bewegung', ids: ['train', 'ctl', 'steps', 'kcal'] },
+  { id: 'rest', title: 'Schlaf und Erholung', ids: ['sleep', 'hrv', 'rhr'] },
+  { id: 'body', title: 'Körper', ids: ['weight'] },
+]
+const SUMMARY: [Verdict, string, string][] = [['better', '▲', 'Besser'], ['worse', '▼', 'Schlechter'], ['changed', '◆', 'Verändert'], ['same', '●', 'Gleich'], ['none', '○', 'Ohne Vergleich']]
 
-/** Balken je Tag über 30 Tage; Tage ohne Wert bleiben leer. part = kräftiger Anteil am Balken */
-function DayBars({ days, get, part, color, goal, label }: { days: ReportDay[]; get: (d: ReportDay) => number | null; part?: (d: ReportDay) => number | null; color: string; goal?: number; label: string }) {
-  const max = Math.max(goal ?? 0, ...days.map((d) => get(d) ?? 0)) || 1
+/** kleine Vorschau des Verlaufs in der Zeile */
+function Mini({ m, color }: { m: Metric; color: string }) {
+  if (m.chart === 'line') {
+    const known = m.points.filter((p) => p.v != null).map((p) => p.v)
+    return <Sparkline values={known} color={color} height={24} />
+  }
+  const max = Math.max(...m.points.map((p) => p.v ?? 0)) || 1
   return (
-    <div role="img" aria-label={label}>
-      <div className="relative flex h-20 items-end gap-[2px]">
-        {days.map((d) => {
-          const v = get(d) ?? 0
-          const p = part?.(d)
-          return (
-            <div key={d.date} className="flex h-full min-w-0 flex-1 items-end rounded-sm bg-line/30">
-              {v > 0 && (
-                <div className="flex w-full items-end overflow-hidden rounded-sm" style={{ height: `${Math.max(4, (v / max) * 100)}%`, background: part ? alpha(color, 35) : color }}>
-                  {p != null && <div className="w-full" style={{ height: `${Math.min(100, (p / v) * 100)}%`, background: color }} />}
-                </div>
-              )}
+    <span className="flex h-6 items-end gap-px" aria-hidden>
+      {m.points.map((p) => (
+        <span key={p.date} className="min-w-0 flex-1 rounded-[1px]" style={{ height: `${p.v ? Math.max(8, (p.v / max) * 100) : 4}%`, background: p.v ? color : colors.line }} />
+      ))}
+    </span>
+  )
+}
+
+/** Balken je Tag; Antippen oder Ziehen zeigt den Wert des Tages */
+function DayBars({ m, color }: { m: Metric; color: string }) {
+  const [sel, setSel] = useState<number | null>(null)
+  const f = fmtOf[m.id]
+  const u = m.unit || m.title
+  const max = Math.max(m.goal ?? 0, ...m.points.map((p) => p.v ?? 0)) || 1
+  const pick = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    setSel(Math.max(0, Math.min(m.points.length - 1, Math.floor(((e.clientX - r.left) / r.width) * m.points.length))))
+  }
+  const p = sel == null ? null : m.points[sel]
+  return (
+    <div>
+      <p className="mb-1.5 text-[12.5px] text-label" aria-live="polite">
+        {p ? (
+          <>
+            {dm(p.date)} <span className="num text-text">{p.v ? `${f(p.v)} ${u}` : m.id === 'train' ? 'kein Training' : 'kein Wert'}</span>
+            {!!p.v && p.part != null && ` · davon aktiv ${d0(p.part)}`}
+          </>
+        ) : (
+          'Tippe auf einen Tag'
+        )}
+      </p>
+      <div data-noswipe className="relative flex h-24 touch-pan-y items-end gap-[2px]" onPointerDown={pick} onPointerMove={(e) => e.buttons > 0 && pick(e)} role="img" aria-label={`${m.title} je Tag`}>
+        {m.points.map((x, i) => (
+          <div key={x.date} className="flex h-full min-w-0 flex-1 items-end rounded-sm" style={{ background: i === sel ? alpha(color, 25) : undefined }}>
+            <div className="flex w-full items-end overflow-hidden rounded-sm" style={{ height: x.v ? `${Math.max(4, (x.v / max) * 100)}%` : 2, background: !x.v ? colors.line : x.part != null ? alpha(color, 40) : color }}>
+              {!!x.v && x.part != null && <div className="w-full" style={{ height: `${Math.min(100, (x.part / x.v) * 100)}%`, background: color }} />}
             </div>
-          )
-        })}
-        {goal != null && <div className="absolute inset-x-0 border-t border-dashed border-text/70" style={{ bottom: `${(goal / max) * 100}%` }} />}
+          </div>
+        ))}
+        {m.goal != null && <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-text/70" style={{ bottom: `${(m.goal / max) * 100}%` }} />}
       </div>
       <div className="mt-1 flex justify-between text-[12px] text-label" aria-hidden>
-        <span>{dm(days[0].date)}</span>
-        <span>{dm(days[Math.floor(days.length / 2)].date)}</span>
-        <span>{dm(days[days.length - 1].date)}</span>
+        <span>{dm(m.points[0].date)}</span>
+        <span>{dm(m.points[Math.floor(m.points.length / 2)].date)}</span>
+        <span>{dm(m.points[m.points.length - 1].date)}</span>
       </div>
+      {m.goal != null && <p className="mt-1 text-[12px] text-label">Gestrichelt: dein Ziel von {f(m.goal)} h</p>}
+      {m.points.some((x) => x.part != null) && <p className="mt-1 text-[12px] text-label">Kräftig: aktiv, hell: passiv</p>}
     </div>
   )
 }
 
-function Stat({ t, v, unit, prev }: { t: string; v: string; unit?: string; prev?: string | null }) {
+/** Beide Zeiträume als Balken übereinander */
+function Pair({ m, color }: { m: Metric; color: string }) {
+  if (!m.pair || m.before == null) return null
+  const max = Math.max(...m.pair) || 1
   return (
-    <div className="min-w-0 rounded-lg border border-line p-2.5">
-      <p className="text-[12.5px] leading-tight text-label">{t}</p>
-      <p className="num mt-0.5 text-xl leading-tight">
-        {v}
-        {unit && <span className="ml-1 text-xs font-normal text-label">{unit}</span>}
-      </p>
-      {prev != null && <p className="num mt-0.5 text-[12px] text-label">davor {prev}</p>}
+    <div className="space-y-1.5">
+      {([['Jetzt', m.pair[0], m.value, color], ['Davor', m.pair[1], m.before, alpha(colors.label, 55)]] as const).map(([t, v, s, c]) => (
+        <div key={t} className="flex items-center gap-2 text-[13px]">
+          <span className="w-11 shrink-0 text-label">{t}</span>
+          <span className="h-3 min-w-0 flex-1 overflow-hidden rounded-sm bg-line/50">
+            <span className="block h-full rounded-sm" style={{ width: `${(v / max) * 100}%`, background: c }} />
+          </span>
+          <span className="num w-12 shrink-0 text-right">{s}</span>
+        </div>
+      ))}
     </div>
   )
 }
 
-function Line({ k, v }: { k: string; v: string }) {
+function Row({ m, open, toggle }: { m: Metric; open: boolean; toggle: () => void }) {
+  const openWorkout = useUi((s) => s.openWorkout)
+  const { icon: Icon, color, minSpan } = LOOK[m.id]
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5 text-[13.5px]">
-      <span className="text-label">{k}</span>
-      <span className="num ml-auto text-right">{v}</span>
-    </div>
+    <li>
+      <button type="button" data-value={m.id} aria-expanded={open} onClick={() => (tick(), toggle())} className="flex w-full items-center gap-3 py-3 text-left active:bg-line/40">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md" style={{ background: alpha(color, 18), color }}>
+          <Icon size={18} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] leading-tight text-label">
+            {m.title} {m.per}
+          </span>
+          <span className="flex items-end justify-between gap-2">
+            <span className="leading-tight whitespace-nowrap">
+              <span className="num text-xl">{m.value}</span> <span className="text-[12px] text-label">{m.unit}</span>
+            </span>
+            <span className="block w-[4.75rem] shrink-0">
+              <Mini m={m} color={color} />
+            </span>
+          </span>
+          <span className="mt-1 flex items-center justify-between gap-2 text-[12px] leading-tight">
+            <span className="whitespace-nowrap text-label">{m.before != null ? `davor ${m.before}` : 'ohne Vergleich'}</span>
+            {m.chip && (
+              <span className="shrink-0 rounded-sm px-1.5 py-0.5 font-bold whitespace-nowrap" style={{ background: alpha(TONE[m.verdict], 20), color: TONE[m.verdict] }}>
+                {m.chip}
+              </span>
+            )}
+          </span>
+        </span>
+        <ChevronDown size={16} className={`shrink-0 text-label ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      {open && (
+        <div className="space-y-4 pb-4">
+          <p className="text-[14px] leading-snug">{m.text}</p>
+          <Pair m={m} color={color} />
+          {m.chart === 'bars' ? <DayBars m={m} color={color} /> : <DayChart points={m.points} color={color} minSpan={minSpan} height={96} />}
+          <div className="text-[13.5px]">
+            <Rows rows={m.facts} />
+          </div>
+          {m.top && (
+            <button type="button" onClick={() => (tick(), openWorkout(m.top!.id))} className="flex min-h-12 w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-left active:bg-line/40">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12.5px] text-label">Härteste Einheit am {dm(m.top.date)}</span>
+                <span className="block text-[13.5px] font-semibold break-words">{m.top.name || typeDe(m.top.type)}</span>
+              </span>
+              {m.top.load != null && <span className="num shrink-0 text-[13px] text-label">Last {d0(m.top.load)}</span>}
+              <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
+            </button>
+          )}
+        </div>
+      )}
+    </li>
   )
 }
 
-/** Reiter „Bericht“: immer die letzten 30 Tage bis zum gewählten Tag, daneben die 30 Tage davor */
+/** Reiter „Bericht“: immer die letzten 30 Tage bis zum gewählten Tag gegen die 30 Tage davor. Erst das Ergebnis, dann je Wert eine Zeile, Einzelheiten auf Tippen. */
 export function Report() {
   const date = useUi((s) => s.date)
-  const openWorkout = useUi((s) => s.openWorkout)
   const { data } = useIntervals()
   const rows = useDaily(date, REPORT_ROWS)
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
   const kcalOf = useKcalOf(REPORT_ROWS)
+  const [open, setOpen] = useState<MetricKey | null>(null)
   const end = isoDay(date)
   const r = useMemo(() => (data ? report(end, isTodaySelected(date) ? end : '', rows, data.activities, goal, kcalOf) : null), [data, date, end, rows, goal, kcalOf])
   if (!r) return null
-  const { train, sleep, steps, kcal, daily } = r
-  if (!r.text && !kcal) return <p className="card p-4 text-sm text-label">Für diese 30 Tage liegen noch keine Daten vor.</p>
+  if (!r.metrics.length) return <p className="card p-4 text-sm text-label">Für diese 30 Tage liegen noch keine Daten vor.</p>
+  const sum = SUMMARY.map(([v, sign, t]) => ({ v, sign, t, names: r.metrics.filter((m) => m.verdict === v).map((m) => m.title) })).filter((x) => x.names.length)
   return (
     <Sections
       page="report"
@@ -86,116 +187,48 @@ export function Report() {
       items={[
         {
           id: 'sum',
-          title: 'Überblick',
+          title: 'Ergebnis',
           node: (
             <section className="card p-4">
               <h2 className="label">
                 {dm(r.from)} bis {dm(r.to)}
               </h2>
-              {r.text && <p className="mt-1.5 text-[15px] leading-snug">{r.text}</p>}
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {train && <Stat t="Training" v={hmH(train.h)} unit="h" prev={hmH(train.prevH)} />}
-                {sleep && <Stat t="Schlaf pro Nacht" v={hmH(sleep.avg)} unit="h" prev={sleep.prev != null ? hmH(sleep.prev) : null} />}
-                {steps && <Stat t="Schritte pro Tag" v={d0(steps.avg)} prev={steps.prev != null ? d0(steps.prev) : null} />}
-                {kcal?.total != null && <Stat t="Kalorien pro Tag" v={d0(kcal.total)} unit="kcal" prev={kcal.prevTotal != null ? d0(kcal.prevTotal) : null} />}
-              </div>
-            </section>
-          ),
-        },
-        (r.changes.length > 0 || r.open.length > 0) && {
-          id: 'changes',
-          title: 'Was sich verändert hat',
-          node: (
-            <section className="card p-4">
-              <h2 className="label">Was sich verändert hat</h2>
-              <p className="mt-1 text-[12.5px] text-label">30 Tage davor → letzte 30 Tage</p>
-              <FindingList list={r.changes} />
-              {r.open.length > 0 && (
-                <div className="mt-3 rounded-md bg-line/40 px-2.5 py-2 text-[12.5px] leading-snug text-label">
-                  <p className="font-semibold">Noch ohne Vergleich</p>
-                  {r.open.map((x) => (
-                    <p key={x} className="mt-0.5">{x}</p>
-                  ))}
-                </div>
-              )}
-            </section>
-          ),
-        },
-        train && train.n > 0 && {
-          id: 'train',
-          title: 'Training',
-          node: (
-            <section className="card p-4">
-              <h2 className="label mb-2">Training</h2>
-              <DayBars days={daily} get={(d) => d.h} color={colors.strain} label="Trainingszeit je Tag" />
-              <div className="mt-2 divide-y divide-line">
-                <Line k="Einheiten" v={`${train.n} an ${train.days} ${train.days === 1 ? 'Tag' : 'Tagen'}`} />
-                {train.sports.map((s) => (
-                  <Line key={s.name} k={s.name} v={`${hmH(s.h)} h${s.km >= 1 ? ` · ${d0(s.km)} km` : ''}`} />
+              {r.head && <p className="mt-1.5 text-lg leading-snug font-bold">{r.head}</p>}
+              <dl className="mt-3 space-y-2 border-t border-line pt-3">
+                {sum.map((x) => (
+                  <div key={x.v} className="flex gap-2 text-[14px] leading-snug">
+                    <dt className="flex w-32 shrink-0 gap-2 font-semibold" style={{ color: TONE[x.v] }}>
+                      <span className="w-3.5 text-center" aria-hidden>
+                        {x.sign}
+                      </span>
+                      {x.t}
+                    </dt>
+                    <dd className="min-w-0">{x.names.join(', ')}</dd>
+                  </div>
                 ))}
-              </div>
-              {train.top && (
-                <button type="button" onClick={() => (tick(), openWorkout(train.top!.id))} className="mt-2 flex min-h-12 w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-left active:bg-line/40">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[12.5px] text-label">Härteste Einheit</span>
-                    <span className="block text-[13.5px] font-semibold break-words">
-                      {train.top.name || typeDe(train.top.type)}, {dm(train.top.date)}
-                    </span>
-                  </span>
-                  {train.top.load != null && <span className="num text-[13px] text-label">Last {d0(train.top.load)}</span>}
-                  <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
-                </button>
-              )}
+              </dl>
             </section>
           ),
         },
-        sleep && {
-          id: 'sleep',
-          title: 'Schlaf',
-          node: (
-            <section className="card p-4">
-              <h2 className="label mb-2">Schlaf</h2>
-              <DayBars days={daily} get={(d) => d.sleepH} goal={goal} color={colors.sleep} label="Schlafdauer je Nacht" />
-              <p className="mt-1 text-[12px] text-label">Gestrichelt: dein Ziel von {hmH(goal)} h</p>
-              <div className="mt-1 divide-y divide-line">
-                <Line k="Ziel erreicht" v={`${sleep.reached} von ${sleep.n} Nächten`} />
-                <Line k="Längste Nacht" v={`${hmH(sleep.max.v)} h am ${dm(sleep.max.date)}`} />
-                <Line k="Kürzeste Nacht" v={`${hmH(sleep.min.v)} h am ${dm(sleep.min.date)}`} />
-              </div>
-            </section>
-          ),
-        },
-        steps && {
-          id: 'steps',
-          title: 'Schritte',
-          node: (
-            <section className="card p-4">
-              <h2 className="label mb-2">Schritte</h2>
-              <DayBars days={daily} get={(d) => d.steps} color={colors.recGreen} label="Schritte je Tag" />
-              <div className="mt-2 divide-y divide-line">
-                <Line k={`Schnitt aus ${steps.n} ${steps.n === 1 ? 'Tag' : 'Tagen'}`} v={d0(steps.avg)} />
-                <Line k="Meiste Schritte" v={`${d0(steps.max.v)} am ${dm(steps.max.date)}`} />
-              </div>
-            </section>
-          ),
-        },
-        kcal && {
-          id: 'kcal',
-          title: 'Kalorien',
-          node: (
-            <section className="card p-4">
-              <h2 className="label mb-2">Kalorienverbrauch</h2>
-              <DayBars days={daily} get={(d) => d.kcal?.total ?? d.kcal?.active ?? null} part={(d) => d.kcal?.active ?? null} color={colors.recYellow} label="Kalorienverbrauch je Tag" />
-              {kcal.passive != null && <p className="mt-1 text-[12px] text-label">Kräftig: aktiv, hell: passiv</p>}
-              <div className="mt-1 divide-y divide-line">
-                {kcal.active != null && <Line k="Aktiv pro Tag" v={`${d0(kcal.active)} kcal`} />}
-                {kcal.passive != null && <Line k="Passiv pro Tag" v={`${d0(kcal.passive)} kcal`} />}
-                {kcal.total != null && <Line k="Gesamt pro Tag" v={`${d0(kcal.total)} kcal`} />}
-              </div>
-              <p className="mt-1 text-[12px] text-label">Schnitt aus {kcal.days} {kcal.days === 1 ? 'Tag' : 'Tagen'}</p>
-            </section>
-          ),
-        },
+        ...GROUPS.map((g) => {
+          const list = r.metrics.filter((m) => g.ids.includes(m.id))
+          return (
+            list.length > 0 && {
+              id: g.id,
+              title: g.title,
+              node: (
+                <section className="card px-4 pt-4 pb-1">
+                  <h2 className="label">{g.title}</h2>
+                  <ul className="divide-y divide-line">
+                    {list.map((m) => (
+                      <Row key={m.id} m={m} open={open === m.id} toggle={() => setOpen(open === m.id ? null : m.id)} />
+                    ))}
+                  </ul>
+                </section>
+              ),
+            }
+          )
+        }),
       ]}
     />
   )
