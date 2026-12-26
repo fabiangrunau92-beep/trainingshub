@@ -200,6 +200,7 @@ export function Fitness() {
           page="body"
           items={[
             { id: 'weight', title: 'Gewicht', node: <WIDGETS.weight.Comp /> },
+            { id: 'floors', title: 'Etagen', node: <WIDGETS.floors.Comp /> },
             { id: 'age', title: 'Fitness-Alter', node: <FitnessAge /> },
             { id: 'steps', title: 'Schritte', hint: '30 Tage und Wochentage', more: true, node: <StepsView /> },
             { id: 'verse', title: 'Vers', last: true, node: <VerseLine th={['body', 'discipline']} /> },

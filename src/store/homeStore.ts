@@ -33,6 +33,7 @@ export type WidgetId =
   | 'sleepNeed'
   | 'weight'
   | 'steps'
+  | 'floors'
   | 'spo2'
   | 'form'
   | 'strainChart'
@@ -84,7 +85,7 @@ export interface HomePrefs {
 }
 
 /** Startseite ab v13: wenige Karten, das Wichtigste zuerst. Phase und Ruhetag erscheinen nur, wenn sie zutreffen. */
-export const DEFAULT_WIDGETS: WidgetItem[] = (['hero', 'phase', 'sabbath', 'now', 'advice', 'values', 'training'] as WidgetId[]).map((id) => ({ id, size: 'full' }))
+export const DEFAULT_WIDGETS: WidgetItem[] = (['hero', 'phase', 'sabbath', 'now', 'advice', 'values', 'floors', 'training'] as WidgetId[]).map((id) => ({ id, size: 'full' }))
 
 /** Standardkacheln bis v12: beim Aufräumen entfernt, selbst hinzugefügte bleiben erhalten */
 export const OLD_DEFAULTS: WidgetId[] = ['hero', 'today', 'lumo', 'advice', 'phase', 'readiness', 'review', 'sabbath', 'limits', 'suggest', 'insights', 'tip', 'energy', 'points', 'week', 'weekstory', 'hrv', 'rhr', 'sleepDur', 'fitAge', 'activities', 'stille', 'gratitude']
@@ -136,7 +137,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 13,
+      version: 15,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         const st = p as { widgets?: WidgetItem[] }
@@ -193,6 +194,11 @@ export const useHome = create<HomeState>()(
         }
         // v13: aufgeräumte Startseite, eigene Zusatzkacheln wandern ans Ende
         if (v < 13 && st?.widgets) st.widgets = [...DEFAULT_WIDGETS, ...st.widgets.filter((x) => !OLD_DEFAULTS.includes(x.id))]
+        // v15: Etagen (Fabians Wahl) vor dem Training
+        if (v < 15 && st?.widgets && !st.widgets.some((x) => x.id === 'floors')) {
+          const i = st.widgets.findIndex((x) => x.id === 'training')
+          st.widgets.splice(i < 0 ? st.widgets.length : i, 0, { id: 'floors', size: 'full' })
+        }
         return st as never
       },
       merge: (p, c) => ({ ...c, ...(p as object), prefs: { ...DEFAULT_PREFS, ...((p as { prefs?: object })?.prefs ?? {}) } }),

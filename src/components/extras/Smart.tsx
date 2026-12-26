@@ -273,6 +273,7 @@ interface Extra {
   recovery: number | null
   strain: number | null
   load: number | null
+  floors: number | null
 }
 export const FIELDS: Record<FieldMetric, FieldDef> = {
   hrv: { t: 'HRV', unit: 'ms', get: (w) => w?.hrv ?? null },
@@ -283,6 +284,7 @@ export const FIELDS: Record<FieldMetric, FieldDef> = {
   strain: { t: 'Belastung', unit: '', get: (_, x) => x.strain, fmt: de1 },
   load: { t: 'Last heute', unit: '', get: (_, x) => x.load },
   steps: { t: 'Schritte', unit: '', get: (w) => w?.steps ?? null, fmt: int },
+  floors: { t: 'Etagen', unit: '', get: (_, x) => x.floors, fmt: int },
   weight: { t: 'Gewicht', unit: 'kg', get: (w) => w?.weight ?? null, fmt: de1 },
   ctl: { t: 'Fitness', unit: '', get: (w) => w?.ctl ?? null },
   atl: { t: 'Ermüdung', unit: '', get: (w) => w?.atl ?? null },
@@ -322,6 +324,7 @@ function useExtra(): Extra {
       recovery: rows[0]?.recovery ?? null,
       strain: rows[0]?.strain ?? null,
       load: rows[0]?.load ?? null,
+      floors: rows[0]?.floors ?? null,
     }
   }, [data, a, rows, end])
 }

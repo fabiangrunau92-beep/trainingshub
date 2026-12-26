@@ -70,6 +70,8 @@ export function toWellness(r: Raw): WellnessDay | null {
     weight: n(r.weight),
     vo2max: n(r.vo2max),
     steps: n(r.steps),
+    // Feldname nicht am echten Konto geprüft (dort bisher leer); fehlt er, gelten die Etagen aus Health Connect
+    floors: n(r.floorsClimbed),
     bodyFat: n(r.bodyFat),
     sleepQuality: n(r.sleepQuality),
     avgSleepingHR: n(r.avgSleepingHR),

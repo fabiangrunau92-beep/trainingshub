@@ -1,6 +1,7 @@
 /** Health Connect automatisch abgleichen (beim Start, höchstens alle 6 Stunden) */
 import { useEffect } from 'react'
 import { useHealth } from '../store/healthStore'
+import { isNative } from './native'
 import { probeHealth, readDaily, readSleeps } from './health'
 
 export async function syncHealth(): Promise<number> {
@@ -11,6 +12,12 @@ export async function syncHealth(): Promise<number> {
   h.setDaily(await readDaily(30))
   h.setSync(Date.now())
   return l.length
+}
+
+/** „Aktualisieren“ oben holt auch Health Connect neu (höchstens alle 5 Minuten) */
+export function refreshHealth() {
+  const { enabled, lastSync } = useHealth.getState()
+  if (enabled && isNative() && Date.now() - lastSync > 5 * 60000) void syncHealth().catch(() => undefined)
 }
 
 export function useHealthAutoSync() {

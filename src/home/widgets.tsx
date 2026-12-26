@@ -8,12 +8,13 @@ import type { MetricId } from '../lib/metricDefs'
 import { addDaysIso, type WellnessDay } from '../utils/biometricsEngine'
 import { useShallow } from 'zustand/react/shallow'
 // oxlint-disable react/only-export-components -- Registry-Datei: Kacheln + Metadaten gehören zusammen
+import { FloorsSetup } from '../components/extras/FloorsSetup'
 import { HcCard, useHc } from '../components/extras/HcCard'
 import { motion } from 'framer-motion'
 import { Info, NotebookPen } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
-import { useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, useSeries, useStandings, useWellnessDay } from '../api/queries'
+import { useDaily, useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, useSeries, useStandings, useWellnessDay } from '../api/queries'
 import { BlessingTile, GratitudeTile, PsalmTile, StilleTile } from '../components/Faith'
 import { SleepTimeline } from '../components/SleepPlan'
 import { useTonight } from '../lib/useTonight'
@@ -305,6 +306,15 @@ function Steps() {
   return <RowTile title="Schritte" value={v} fmt={(x) => Math.round(x).toLocaleString('de-DE')} k="steps" series={series} color={colors.recGreen} analysis="steps" extra={`Ziel ${goal.toLocaleString('de-DE')}`} />
 }
 
+/** Etagen der Uhr; solange keine da sind, steht hier, was fehlt */
+export function Floors() {
+  const date = useUi((s) => s.date)
+  const rows = useDaily(date, 30)
+  const series = useMemo(() => rows.map((r) => r.floors ?? null), [rows])
+  if (series.every((v) => v == null)) return <FloorsSetup />
+  return <RowTile title="Etagen" value={series.at(-1)} fmt={(x) => Math.round(x).toLocaleString('de-DE')} k="floors" series={series} color={colors.strain} analysis="floors" />
+}
+
 function SleepNeed() {
   const date = useUi((s) => s.date)
   const m = useDayMetrics(date)
@@ -509,6 +519,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   sleepNeed: { title: 'Schlafbedarf', desc: 'für heute Nacht', sizes: ['full', 'half'], Comp: SleepNeed },
   weight: { title: 'Gewicht', desc: 'letzte Messung, 30-T.-Verlauf', sizes: ['half', 'full'], Comp: Weight },
   steps: { title: 'Schritte', desc: 'Fortschritt zum Tagesziel', sizes: ['half', 'full'], Comp: Steps },
+  floors: { title: 'Etagen', desc: 'mit Trend, aus Health Connect', sizes: ['half', 'full'], Comp: Floors },
   hc: { title: 'Vom Handy', desc: 'Sauerstoff, Atmung, Puls aus Health Connect', sizes: ['full'], Comp: HcCard },
   form: { title: 'Form (TSB)', desc: 'frisch oder müde', sizes: ['half', 'full'], Comp: Form },
   strainChart: { title: '7-Tage-Diagramm', desc: 'Belastung und Erholung', sizes: ['full'], Comp: StrainChart },

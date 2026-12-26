@@ -24,6 +24,8 @@ export interface WellnessDay {
   vo2max: number | null
   steps: number | null
   bodyFat: number | null
+  /** Etagen (Intervals: nur manche Uhren, sonst aus Health Connect) */
+  floors?: number | null
   /** Intervals: 1 sehr gut … 4 schlecht */
   sleepQuality?: number | null
   avgSleepingHR?: number | null

@@ -380,6 +380,7 @@ export interface DailyRow {
   spO2?: number | null
   vo2max?: number | null
   bodyFat?: number | null
+  floors?: number | null
 }
 
 const eraMemo = new WeakMap<object, string[]>()
@@ -430,6 +431,7 @@ export function useDaily(date: Date, days: number): DailyRow[] {
         spO2: w?.spO2 ?? hc[d]?.spo2 ?? null,
         vo2max: w?.vo2max ?? null,
         bodyFat: w?.bodyFat ?? null,
+        floors: w?.floors ?? hc[d]?.floors ?? null,
       })
     }
     return out

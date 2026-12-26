@@ -16,7 +16,7 @@ export async function healthAvailable(): Promise<boolean> {
 
 export async function connectHealth(): Promise<boolean> {
   const { Health } = await import('@capgo/capacitor-health')
-  await Health.requestAuthorization({ read: ['sleep', 'heartRate', 'restingHeartRate', 'heartRateVariability', 'steps', 'weight', 'respiratoryRate', 'oxygenSaturation'], write: [] })
+  await Health.requestAuthorization({ read: ['sleep', 'heartRate', 'restingHeartRate', 'heartRateVariability', 'steps', 'weight', 'respiratoryRate', 'oxygenSaturation', 'flightsClimbed'], write: [] })
   return true
 }
 
@@ -40,6 +40,7 @@ export const PROBE_TYPES = [
   ['restingHeartRate', 'Ruhepuls'],
   ['heartRateVariability', 'HRV'],
   ['steps', 'Schritte'],
+  ['flightsClimbed', 'Etagen'],
   ['weight', 'Gewicht'],
   ['respiratoryRate', 'Atemfrequenz'],
   ['oxygenSaturation', 'Sauerstoff'],
@@ -69,6 +70,8 @@ export async function probeHealth(days = 7): Promise<Partial<Record<ProbeType, n
 /** Tageswerte aus Health Connect (Uhr → Zepp → Health Connect) */
 export interface HcDay {
   steps?: number
+  /** Etagen (Höhenmesser der Uhr) */
+  floors?: number
   rhr?: number
   hrv?: number
   spo2?: number
@@ -101,7 +104,7 @@ export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
   type Read = Exclude<ProbeType, 'stages'>
   const get = async (t: Read) => {
     try {
-      return (await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: 2000 })).samples
+      return (await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: t === 'flightsClimbed' ? 10000 : 2000 })).samples
     } catch {
       return []
     }
@@ -135,6 +138,7 @@ export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
   }
   await agg('steps', 'steps', 'sum')
   await agg('heartRate', 'hrMin', 'min')
+  await acc('flightsClimbed', 'floors', 'sum')
   await acc('restingHeartRate', 'rhr', 'avg')
   await acc('heartRateVariability', 'hrv', 'avg')
   await acc('oxygenSaturation', 'spo2', 'avg')

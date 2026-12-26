@@ -130,7 +130,8 @@ export function HealthConnectRow() {
             disabled={busy}
             onClick={async () => {
               tick()
-              if (!h.enabled) {
+              // auch später dazugekommene Datentypen (z. B. Etagen) einmal zur Freigabe anbieten
+              if (!h.enabled || PROBE_TYPES.some(([k]) => (h.probe[k] ?? -1) < 0)) {
                 try {
                   await connectHealth()
                   h.setEnabled(true)

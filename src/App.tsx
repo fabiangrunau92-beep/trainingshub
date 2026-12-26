@@ -15,7 +15,7 @@ import { SettingsPage } from './components/Settings'
 import { MorningBrief } from './components/extras/MorningBrief'
 import { NotifyScheduler } from './components/extras/NotifyScheduler'
 import { AppLock } from './components/extras/AppLock'
-import { useHealthAutoSync } from './native/healthSync'
+import { refreshHealth, useHealthAutoSync } from './native/healthSync'
 import { useAutoRefresh } from './native/autoRefresh'
 import { useShiftSync } from './native/shiftSync'
 import { useCalibration } from './native/calibSync'
@@ -133,6 +133,7 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     if (!hasKey || syncing) return
+    refreshHealth()
     await q.refetch()
   }, [hasKey, syncing, q])
 

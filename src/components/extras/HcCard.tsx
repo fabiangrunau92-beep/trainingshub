@@ -34,7 +34,7 @@ export function useHc(date: Date): HcView | null {
       .slice(-14)
       .map(([, v]) => v)
     const base: HcView['base'] = {}
-    for (const k of ['steps', 'rhr', 'hrv', 'spo2', 'resp', 'hrMin'] as const) {
+    for (const k of ['steps', 'floors', 'rhr', 'hrv', 'spo2', 'resp', 'hrMin'] as const) {
       const m = mean(prev.map((x) => x[k]).filter((x): x is number => x != null))
       if (m != null) base[k] = m
     }
@@ -54,6 +54,7 @@ export function HcCard() {
     ['Atemfrequenz', d.resp != null ? `${f1(d.resp)} /min` : '–', v.base.resp != null ? `Ø ${f1(v.base.resp)}` : null, v.respUp != null && v.respUp >= 1 ? colors.recYellow : undefined],
     ['Niedrigster Puls', d.hrMin != null ? `${Math.round(d.hrMin)} bpm` : '–', v.base.hrMin != null ? `Ø ${Math.round(v.base.hrMin)}` : null],
     ['Schritte', d.steps != null ? Math.round(d.steps).toLocaleString('de-DE') : '–', v.base.steps != null ? `Ø ${Math.round(v.base.steps).toLocaleString('de-DE')}` : null],
+    ['Etagen', d.floors != null ? `${Math.round(d.floors)}` : '–', v.base.floors != null ? `Ø ${Math.round(v.base.floors)}` : null],
     ['HRV (Uhr)', d.hrv != null ? `${Math.round(d.hrv)} ms` : '–', v.base.hrv != null ? `Ø ${Math.round(v.base.hrv)}` : null],
     ['Ruhepuls (Uhr)', d.rhr != null ? `${Math.round(d.rhr)} bpm` : '–', v.base.rhr != null ? `Ø ${Math.round(v.base.rhr)}` : null],
   ]

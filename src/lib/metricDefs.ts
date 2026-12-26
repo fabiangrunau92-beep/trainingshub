@@ -2,7 +2,7 @@ import type { DailyRow } from '../api/queries'
 import { colors } from '../theme/tokens'
 import { hm } from './format'
 
-export type MetricId = 'recovery' | 'hrv' | 'rhr' | 'sleepH' | 'sleepPct' | 'sleepScore' | 'strain' | 'load' | 'steps' | 'weight' | 'ctl' | 'tsb' | 'atl' | 'eftp' | 'rampRate' | 'avgSleepingHR' | 'respiration' | 'spO2' | 'vo2max' | 'bodyFat'
+export type MetricId = 'recovery' | 'hrv' | 'rhr' | 'sleepH' | 'sleepPct' | 'sleepScore' | 'strain' | 'load' | 'steps' | 'weight' | 'ctl' | 'tsb' | 'atl' | 'eftp' | 'rampRate' | 'avgSleepingHR' | 'respiration' | 'spO2' | 'vo2max' | 'bodyFat' | 'floors'
 
 export interface MetricDef {
   id: MetricId
@@ -43,6 +43,7 @@ export const METRICS: Record<MetricId, MetricDef> = {
   spO2: { id: 'spO2', label: 'Sauerstoffsättigung', unit: '%', color: colors.sleep, agg: 'avg', better: 'up', get: (r) => r.spO2 ?? null, fmt: d0, src: 'Uhr' },
   vo2max: { id: 'vo2max', label: 'VO2max', unit: '', color: colors.recGreen, agg: 'avg', better: 'up', get: (r) => r.vo2max ?? null, fmt: d1, src: 'Intervals' },
   bodyFat: { id: 'bodyFat', label: 'Körperfett', unit: '%', color: colors.text, agg: 'avg', better: 'down', get: (r) => r.bodyFat ?? null, fmt: d1, src: 'Intervals' },
+  floors: { id: 'floors', label: 'Etagen', unit: '', color: colors.strain, agg: 'avg', better: 'up', get: (r) => r.floors ?? null, fmt: d0, src: 'Uhr' },
 }
 
 export interface PeriodStat {

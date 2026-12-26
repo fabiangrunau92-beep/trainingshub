@@ -5,6 +5,7 @@ import { eraOf, isDevice } from '../utils/eras'
 import { dayOf } from '../api/dayCache'
 import { addDaysIso, type WellnessDay } from '../utils/biometricsEngine'
 import type { IntervalsData } from '../api/intervals'
+import { useHealth } from '../store/healthStore'
 import { useUi } from '../store/uiStore'
 import { judge, type Judgement } from './judge'
 import { METRICS } from './metrics'
@@ -81,9 +82,12 @@ export function useJudge(key: string, value: number | null | undefined, on?: str
   const { data } = useIntervals()
   const shown = isoDay(useUi((s) => s.date))
   const day = on ?? shown
+  const hc = useHealth((s) => (key === 'floors' ? s.daily : null))
   return useMemo(() => {
     const def = METRICS[key]
     if (!data || !def) return null
-    return judge(def, value, historyOf(data, key, day))
-  }, [data, key, value, day])
+    // Etagen stehen nicht in Intervals, sondern in Health Connect
+    const hist = hc ? Object.entries(hc).filter(([d]) => d >= addDaysIso(day, -365) && d < day).sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v.floors) : historyOf(data, key, day)
+    return judge(def, value, hist)
+  }, [data, key, value, day, hc])
 }

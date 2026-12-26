@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { mainSource } from '../native/health'
+import { describe, expect, it, vi } from 'vitest'
+import { mainSource, readDaily } from '../native/health'
 import { mergeDaily, mergeSleeps, type SleepSession } from '../store/healthStore'
 import { dayTicks, dayWindow } from './dayChart'
 import { groupSleeps, oneSource } from './sleep24'
@@ -39,5 +39,20 @@ describe('Tageskurve', () => {
     const p = (n: number, from: number) => Array.from({ length: n }, (_, i) => ({ date: String(i), v: i < from ? null : 1 }))
     expect(dayWindow(p(30, 5))).toHaveLength(25)
     expect(dayWindow(p(30, 25))).toHaveLength(14)
+  })
+  it('Etagen: Tagessumme aus einer Quelle, Tage ohne Etagen bleiben leer', async () => {
+    const at = (h: number) => new Date(2026, 11, 20, h).toISOString()
+    const rec = (h: number, value: number, sourceId: string) => ({ startDate: at(h), endDate: at(h), value, sourceId })
+    vi.doMock('@capgo/capacitor-health', () => ({
+      Health: {
+        readSamples: async ({ dataType }: { dataType: string }) => {
+          if (dataType !== 'flightsClimbed') throw new Error('nicht freigegeben')
+          return { samples: [rec(8, 3, 'zepp'), rec(12, 4, 'zepp'), rec(18, 5, 'zepp'), rec(12, 9, 'handy')] }
+        },
+        queryAggregated: async () => ({ samples: [] }),
+      },
+    }))
+    expect(await readDaily()).toEqual({ '2026-12-20': { floors: 12 } })
+    vi.doUnmock('@capgo/capacitor-health')
   })
 })
