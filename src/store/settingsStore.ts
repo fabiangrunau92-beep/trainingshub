@@ -22,7 +22,7 @@ interface SettingsState {
   /** Schriftgröße der ganzen App */
   textScale: 1 | 1.08 | 1.16
   /** Reiter beim Start */
-  startTab: 'overview' | 'sleep' | 'recovery' | 'strain' | 'age'
+  startTab: 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report'
   setPref: <K extends 'lumoName' | 'textScale' | 'startTab'>(k: K, v: SettingsState[K]) => void
   /** Design der Kacheln */
   theme: ThemePref

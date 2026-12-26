@@ -40,7 +40,7 @@ export async function nativeVersion(): Promise<number> {
   }
 }
 
-const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age' }
+const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age', report: 'report' }
 const OPEN: Record<string, OpenTarget> = { morning: 'morning', add: 'add', journal: 'journal', goals: 'goals', review: 'review', settings: 'settings' }
 
 /** Widget-Platz → Ziel: aus dem gewählten Inhalt ableiten */

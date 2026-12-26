@@ -39,6 +39,7 @@ import { Overview } from './tabs/Overview'
 import { Fitness } from './tabs/Fitness'
 import { Recovery } from './tabs/Recovery'
 import { Sleep } from './tabs/Sleep'
+import { Report } from './tabs/Report'
 import { Strain } from './tabs/Strain'
 import { PageHero, type HeroId } from './components/PageHero'
 import { easeOutExpo } from './theme/tokens'
@@ -50,6 +51,7 @@ const SCREENS: Record<TabId, React.MemoExoticComponent<() => React.JSX.Element>>
   recovery: memo(() => <Recovery />),
   strain: memo(() => <Strain />),
   age: memo(() => <Fitness />),
+  report: memo(() => <Report />),
 }
 const Hero = memo(PageHero)
 
@@ -58,10 +60,11 @@ const INTRO: Partial<Record<TabId, [string, string]>> = {
   recovery: ['Erholung', 'Wie bereit dein Körper ist – aus HRV, Ruhepuls und Schlaf.'],
   strain: ['Training', 'Belastung im Überblick, dazu Laufen und Radfahren mit Prognosen.'],
   age: ['Fitness', 'Ränge, Bestleistungen und dein Fitness-Alter.'],
+  report: ['Bericht', 'Deine letzten 30 Tage, verglichen mit den 30 Tagen davor.'],
 }
 
 /** Geräuschwort im Comic-Design */
-const BANG: Partial<Record<TabId, string>> = { sleep: 'Zzzz!', recovery: 'Ahhh!', strain: 'Wumm!', age: 'Zack!' }
+const BANG: Partial<Record<TabId, string>> = { sleep: 'Zzzz!', recovery: 'Ahhh!', strain: 'Wumm!', age: 'Zack!', report: 'Tadaa!' }
 
 export default function App() {
   useWidgetSync()
@@ -165,8 +168,8 @@ export default function App() {
                   >
                     {/* Akku: ausgeblendete Reiter ohne Dauer-Animationen (Bewegung erst wieder, wenn sichtbar) */}
                     <MotionConfig reducedMotion={on && !reduceMotion ? 'user' : 'always'}>
-                    {INTRO[t] && heroes && <Hero id={t as HeroId} title={INTRO[t]![0]} sub={INTRO[t]![1]} />}
-                    {INTRO[t] && !heroes && (
+                    {INTRO[t] && heroes && t !== 'report' && <Hero id={t as HeroId} title={INTRO[t]![0]} sub={INTRO[t]![1]} />}
+                    {INTRO[t] && (!heroes || t === 'report') && (
                       <div className="mb-3 flex items-center justify-between px-1">
                         <h1 className="text-2xl font-bold tracking-tight">{INTRO[t]![0]}</h1>
                         <span className="bang" aria-hidden><span>{BANG[t]}</span></span>

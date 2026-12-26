@@ -8,6 +8,7 @@
  * Aufruf: node scripts/layout-check.mjs [url]   (Vorschau: npx vite preview --port 4173)
  * ONLY=2 prüft nur diese Größe (Index in SIZES) – so laufen mehrere Größen gleichzeitig.
  * THEME=window prüft nur diese Kombination aus COMBOS.
+ * TAB=Bericht prüft nur diesen Reiter (und die Einstellungen).
  * Daten werden gemockt, Ergebnis landet in /tmp/layout-report.json; Exit-Code 1 bei Fehlern.
  */
 import { createRequire } from 'module'
@@ -35,7 +36,7 @@ const COMBOS = {
   360: ['cartoon+window+round', 'light+cartoon+sport'],
   390: ['light'],
 }
-const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness']
+const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness', 'Bericht'].filter((t) => !process.env.TAB || t === process.env.TAB)
 const SUBS = { Training: ['Übersicht', 'Laufen', 'Rad', 'Kraft'], Fitness: ['Stand', 'Rekorde', 'Körper'] }
 const SETTINGS = ['Ich', 'Aussehen', 'Extras', 'System']
 
@@ -174,6 +175,16 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Dienst ${i + 1}`, ...x })
     }
     await checkMore(t); if (!nokey) await checkAnalyses(t)
+    // Bericht: jede Aussage aufgeklappt prüfen
+    if (t === 'Bericht' && !nokey) {
+      const rows = p.locator('[data-value]:visible')
+      const n = await rows.count()
+      if (!n) report.push({ w, z, theme, where: t, kind: 'Bericht ohne Aussagen', el: t })
+      for (let i = 0; i < n; i++) {
+        await rows.nth(i).click()
+        for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Zeile ${i + 1}`, ...x })
+      }
+    }
     for (const s of SUBS[t] ?? []) {
       const ok = await p.getByRole('tab', { name: s, exact: true }).first().click({ timeout: 1500 }).then(() => true).catch(() => false)
       if (!ok && !nokey) report.push({ w, z, theme, where: t, kind: 'Unterreiter fehlt', el: s })

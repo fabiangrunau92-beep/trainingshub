@@ -6,8 +6,8 @@ export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' |
 
 export type Period = 'day' | 'week' | 'month'
 
-export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age'
-export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age']
+export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report'
+export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age', 'report']
 
 export const todayStart = () => startOfDay(new Date())
 
@@ -45,7 +45,7 @@ interface UiState {
 function startTab(): TabId {
   try {
     const t = JSON.parse(localStorage.getItem('fh-settings') ?? '{}')?.state?.startTab
-    return ['overview', 'sleep', 'recovery', 'strain', 'age'].includes(t) ? t : 'overview'
+    return ['overview', 'sleep', 'recovery', 'strain', 'age', 'report'].includes(t) ? t : 'overview'
   } catch {
     return 'overview'
   }

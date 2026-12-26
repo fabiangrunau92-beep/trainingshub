@@ -397,6 +397,7 @@ export function SettingsPage() {
                   <option value="recovery">Erholung</option>
                   <option value="strain">Training</option>
                   <option value="age">Fitness</option>
+                  <option value="report">Bericht</option>
                 </select>
               </Row>
             </Section>

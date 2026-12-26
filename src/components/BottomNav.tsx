@@ -29,21 +29,29 @@ const G: Record<TabId, React.ReactNode> = {
       <path d="M9.5 7h5M9.5 17h5" />
     </>
   ),
+  report: (
+    <>
+      <rect x="5" y="3.5" width="14" height="17" rx="2.5" />
+      <path d="M9 16.5v-3M12 16.5v-6M15 16.5v-4.5M9 7h3" />
+    </>
+  ),
 }
 
+/** Breite nach Wortlänge verteilt, damit sechs Namen auch auf schmalen Handys passen */
 const TABS: { id: TabId; label: string; color: string }[] = [
   { id: 'overview', label: 'Heute', color: colors.text },
   { id: 'sleep', label: 'Schlaf', color: colors.sleep },
   { id: 'recovery', label: 'Erholung', color: colors.recGreen },
   { id: 'strain', label: 'Training', color: colors.strain },
   { id: 'age', label: 'Fitness', color: colors.strain2 },
+  { id: 'report', label: 'Bericht', color: colors.violet },
 ]
 
 export function BottomNav() {
   const { tab, setTab } = useUi(useShallow((s) => ({ tab: s.tab, setTab: s.setTab })))
   return (
     <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-bg/90 backdrop-blur-xl" aria-label="Hauptnavigation">
-      <div role="tablist" className="mx-auto grid h-[3.75rem] max-w-xl md:max-w-3xl grid-cols-5 px-1">
+      <div role="tablist" className="mx-auto flex h-[3.75rem] max-w-xl px-1 md:max-w-3xl">
         {TABS.map(({ id, label, color }) => {
           const active = tab === id
           return (
@@ -58,7 +66,7 @@ export function BottomNav() {
                   setTab(id)
                 }
               }}
-              className="relative flex flex-col items-center justify-center gap-0.5"
+              className="relative flex min-w-0 flex-auto flex-col items-center justify-center gap-0.5"
             >
               {active && (
                 <motion.span layoutId="tab-pill" className="absolute top-1.5 h-8 w-12 rounded-lg" style={{ background: color, opacity: 0.14 }} transition={{ duration: 0.35, ease: easeOutExpo }} />
