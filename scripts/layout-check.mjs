@@ -69,6 +69,11 @@ const audit = (el0) => {
     if (own && parseFloat(cs.fontSize) < 11.9) out.push({ kind: 'Schrift zu klein', el: name(el), px: parseFloat(cs.fontSize) })
     if (own && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2 && !inScroller(el)) out.push({ kind: 'abgeschnitten', el: name(el), px: el.scrollWidth - el.clientWidth })
   }
+  const rings = els.filter((e) => e.matches('[data-ring]')).map((e) => e.getBoundingClientRect())
+  rings.forEach((a, i) => rings.slice(i + 1).forEach((b) => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push({ kind: 'Ringe überlappen', el: `${Math.round(a.width)} px breit` }) }))
+  for (const e of els) if (e.childElementCount === 0 && /[^.]\.\.(\s|$)/.test(e.textContent)) out.push({ kind: 'Doppelter Punkt', el: e.textContent.slice(-60) })
+  // Beschriftung breiter als ihr Knopf (overflow visible, fällt oben nicht auf)
+  for (const e of els) if (e.matches('button, [role="tab"]') && e.childElementCount === 0 && e.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(e); const t = rg.getBoundingClientRect(), k = e.getBoundingClientRect(); if (t.left < k.left - 0.5 || t.right > k.right + 0.5) out.push({ kind: 'Text breiter als Knopf', el: name(e), px: Math.round(t.width - k.width) }) }
   // Text-Überlappung: Textknoten-Rechtecke gegeneinander
   const boxes = []
   const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)

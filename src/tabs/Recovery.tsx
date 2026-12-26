@@ -30,7 +30,7 @@ import { colors, recoveryColor } from '../theme/tokens'
 
 const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
 const band = (b: Baseline | null): [number, number] | null => (b ? [b.mean - b.sd, b.mean + b.sd] : null)
-const zTxt = (z: number | null) => (z == null ? '–' : Math.abs(z) < 0.05 ? '± 0 σ' : `${z >= 0 ? '+' : '−'}${Math.abs(z).toFixed(1).replace('.', ',')} σ`)
+const zTxt = (z: number | null) => (z == null ? '–' : Math.abs(z) < 0.05 ? '± 0\u00a0σ' : `${z >= 0 ? '+' : '−'}${Math.abs(z).toFixed(1).replace('.', ',')}\u00a0σ`)
 
 /** HRV und Ruhepuls der letzten 7 Tage nebeneinander, Band = Normalbereich */
 function WeekCurves({ series }: { series: DayMetrics[] }) {

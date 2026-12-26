@@ -164,7 +164,7 @@ export function usePageAdvice(id: HeroKey): AdviceItem[] {
       const run = shiftTo ? longRun(shifts, end, shiftTo) : null
       if (run && streakAt(shifts, end) < LONG_STREAK) {
         const f = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })
-        out.push({ tone: 'tip', t: `${run.n} Dienste in Folge von ${f(run.from)} bis ${f(run.to)}. In dieser Zeit den Umfang halten, nicht steigern.` })
+        out.push({ tone: 'tip', t: `${run.n} Dienste in Folge von ${f(run.from)} bis ${f(run.to)} In dieser Zeit den Umfang halten, nicht steigern.` })
       }
       let on = 0
       for (let i = rows.length - 1; i >= 0 && isTrainDay(rows[i].load); i--) on++
