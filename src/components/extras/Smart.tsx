@@ -1,4 +1,5 @@
 // oxlint-disable react/only-export-components -- Komponenten + zugehörige Helfer
+import { useHasFloors } from './HcCard'
 import { useMemo, useState } from 'react'
 import { Coffee, Footprints, Undo2 } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
@@ -334,6 +335,7 @@ export function FieldTile({ slot }: { slot: string }) {
   const set = useSmart((s) => s.setField)
   const w = useWellnessDay(useUi((s) => s.date))
   const x = useExtra()
+  const hasFloors = useHasFloors()
   const [open, setOpen] = useState(false)
   const f = FIELDS[m]
   const v = f.get(w, x)
@@ -349,7 +351,7 @@ export function FieldTile({ slot }: { slot: string }) {
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Datenfeld wählen">
         <div className="grid grid-cols-2 gap-1.5 p-1">
-          {(Object.keys(FIELDS) as FieldMetric[]).map((k) => (
+          {(Object.keys(FIELDS) as FieldMetric[]).filter((k) => k !== 'floors' || k === m || hasFloors).map((k) => (
             <button key={k} type="button" onClick={() => (tick(), set(slot, k), setOpen(false))} className={`min-h-11 rounded-md border px-2.5 py-2 text-left text-sm ${k === m ? 'border-[var(--color-text)] bg-line' : 'border-line'}`}>
               {FIELDS[k].t}
             </button>

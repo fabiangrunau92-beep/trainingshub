@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { Reorder, useDragControls } from 'framer-motion'
 import { GripVertical, Minus, Plus, RotateCcw } from 'lucide-react'
 import { ACCENT_LABEL, ACCENTS, WIDGETS } from '../home/widgets'
+import { useHasFloors } from './extras/HcCard'
 import { tick } from '../lib/haptics'
 import { useHome, type Accent, type HeroStyle, type HomePrefs, type TrendRange, type WidgetId, type WidgetItem } from '../store/homeStore'
 import { useUi } from '../store/uiStore'
@@ -107,7 +108,8 @@ const CATS: [string, WidgetId[]][] = [
 export function HomeEditor() {
   const { homeEditOpen, setHomeEditOpen, notify } = useUi(useShallow((s) => ({ homeEditOpen: s.homeEditOpen, setHomeEditOpen: s.setHomeEditOpen, notify: s.notify })))
   const { widgets, prefs, setWidgets, add, setPref, reset } = useHome()
-  const missing = (Object.keys(WIDGETS) as WidgetId[]).filter((id) => !widgets.some((w) => w.id === id))
+  const hasFloors = useHasFloors()
+  const missing = (Object.keys(WIDGETS) as WidgetId[]).filter((id) => !widgets.some((w) => w.id === id) && (id !== 'floors' || hasFloors))
 
   return (
     <Sheet open={homeEditOpen} onClose={() => setHomeEditOpen(false)} title="Startseite bearbeiten">

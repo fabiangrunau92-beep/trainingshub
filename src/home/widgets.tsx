@@ -8,7 +8,6 @@ import type { MetricId } from '../lib/metricDefs'
 import { addDaysIso, type WellnessDay } from '../utils/biometricsEngine'
 import { useShallow } from 'zustand/react/shallow'
 // oxlint-disable react/only-export-components -- Registry-Datei: Kacheln + Metadaten gehören zusammen
-import { FloorsSetup } from '../components/extras/FloorsSetup'
 import { KcalTile } from '../components/extras/Kcal'
 import { HcCard, useHc } from '../components/extras/HcCard'
 import { motion } from 'framer-motion'
@@ -308,12 +307,12 @@ function Steps() {
   return <RowTile title="Schritte" value={v} fmt={(x) => Math.round(x).toLocaleString('de-DE')} k="steps" series={series} color={colors.recGreen} analysis="steps" extra={`Ziel ${goal.toLocaleString('de-DE')}`} />
 }
 
-/** Etagen der Uhr; solange keine da sind, steht hier, was fehlt */
+/** Etagen der Uhr; ohne Werte unsichtbar (Zepp gibt sie bisher nicht weiter) */
 export function Floors() {
   const date = useUi((s) => s.date)
   const rows = useDaily(date, 30)
   const series = useMemo(() => rows.map((r) => r.floors ?? null), [rows])
-  if (series.every((v) => v == null)) return <FloorsSetup />
+  if (series.every((v) => v == null)) return null
   return <RowTile title="Etagen" value={series.at(-1)} fmt={(x) => Math.round(x).toLocaleString('de-DE')} k="floors" series={series} color={colors.strain} analysis="floors" />
 }
 

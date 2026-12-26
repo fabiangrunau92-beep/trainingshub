@@ -18,6 +18,7 @@ import { ChartBox } from '../ChartBox'
 import { BAR_TIP } from '../chartTip'
 import { Segmented } from '../Segmented'
 import { Sheet } from '../Sheet'
+import { KcalGrant } from './KcalGrant'
 
 const int = (v: number) => Math.round(v).toLocaleString('de-DE')
 const dm = (d: string) => `${+d.slice(8, 10)}.${+d.slice(5, 7)}.`
@@ -222,6 +223,7 @@ export function KcalView() {
           ))}
         </div>
       </Card>
+      <KcalGrant />
       {v.cols.length > 0 ? (
         <>
           <Card title="Durchschnitt pro Tag in kcal">

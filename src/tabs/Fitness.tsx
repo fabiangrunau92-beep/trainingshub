@@ -5,6 +5,7 @@ import { addDaysIso } from '../utils/biometricsEngine'
 import { CoachView } from '../coach/CoachNote'
 import { judge } from '../coach/judge'
 import { WEEKLY } from '../coach/metrics'
+import { useHasFloors } from '../components/extras/HcCard'
 import { AdviceCard } from '../components/extras/Advice'
 import { ChartBox } from '../components/ChartBox'
 import { useEffect, useMemo, useState } from 'react'
@@ -184,6 +185,7 @@ function StepsView() {
 export function Fitness() {
   const [sub, setSub] = useState<Sub>('points')
   const setTab = useUi((s) => s.setTab)
+  const hasFloors = useHasFloors()
   useEffect(
     () =>
       onOpenUi('goals', () => {
@@ -205,7 +207,7 @@ export function Fitness() {
           page="body"
           items={[
             { id: 'weight', title: 'Gewicht', node: <WIDGETS.weight.Comp /> },
-            { id: 'floors', title: 'Etagen', node: <WIDGETS.floors.Comp /> },
+            hasFloors && { id: 'floors', title: 'Etagen', node: <WIDGETS.floors.Comp /> },
             { id: 'age', title: 'Fitness-Alter', node: <FitnessAge /> },
             { id: 'fact', title: 'Wissen', node: <FactCard slot="body" topics={T_BODY} /> },
             { id: 'kcal', title: 'Kalorien', hint: 'aktiv, passiv und Durchschnitte', more: true, node: <KcalView /> },

@@ -6,6 +6,7 @@ import { colors } from '../../theme/tokens'
  */
 import { useMemo } from 'react'
 import { isoDay } from '../../api/intervals'
+import { useDaily } from '../../api/queries'
 import type { HcDay } from '../../native/health'
 import { useHealth } from '../../store/healthStore'
 import { useUi } from '../../store/uiStore'
@@ -42,6 +43,11 @@ export function useHc(date: Date): HcView | null {
     const respUp = d?.resp != null && base.resp != null && prev.length >= 5 ? d.resp - base.resp : null
     return { day: d, base, respUp, spo2Low: d?.spo2 != null && d.spo2 < 94 }
   }, [daily, enabled, day])
+}
+
+/** Gibt es in den letzten 30 Tagen überhaupt Etagen? */
+export function useHasFloors(): boolean {
+  return useDaily(useUi((s) => s.date), 30).some((r) => r.floors != null)
 }
 
 export function HcCard() {
