@@ -6,7 +6,7 @@ import { FEEL_V, type Tap } from '../utils/feelModel'
 import { localDay } from '../utils/shifts'
 import { emptyEntry, useJournal } from './journalStore'
 
-/** So lange nach dem Tippen ersetzt eine neue Eingabe die letzte (vertippt) */
+/** So lange ersetzt eine neue Antwort auf dieselbe Frage die letzte (vertippt) */
 const FIX_MS = 2 * 60000
 /** ältere Eingaben fallen weg, damit der Gerätespeicher nicht vollläuft (≈ 60 Byte je Eingabe) */
 const MAX = 12000
@@ -48,11 +48,11 @@ export const useFeelLog = create<FeelState>()(
     (set, get) => ({
       log: [],
       add: (tap) => {
+        // jede Eingabe zählt, auch kurz nacheinander; falsche löscht man einzeln. Zeit = Kennung, daher nie doppelt
         const old = get().log
         const last = old.at(-1)
-        // Schätzung der ersten Fassung behalten: sie stand vor dem Tippen fest
-        const fix = last && tap.t >= last.t && tap.t - last.t < FIX_MS && localDay(tap.t) === localDay(last.t)
-        const log = (fix ? [...old.slice(0, -1), { ...tap, g: last.g, b: last.b }] : [...old, tap]).slice(-MAX)
+        const t = last && tap.t <= last.t && last.t - tap.t < FIX_MS ? last.t + 1 : tap.t
+        const log = [...old, { ...tap, t }].slice(-MAX)
         set({ log })
         syncJournal(localDay(tap.t), log)
       },

@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { useIntervals } from '../api/queries'
 import { Card, Skeleton } from '../components/Card'
 import { AdviceCard } from '../components/extras/Advice'
-import { AnswerForm, AskCard, FeelCard, PartsCard } from '../components/feel/FeelParts'
-import { FEEL_COLOR, FEEL_FILL, LEVEL_FILL } from '../components/feel/look'
+import { AnswerForm, AskCard, FeelCard, PartsCard, TapRow } from '../components/feel/FeelParts'
+import { FEEL_FILL, LEVEL_FILL } from '../components/feel/look'
 import { CausesCard, CourseCard, ProfilesCard, ScoreCard, TopicsCard } from '../components/feel/Patterns'
 import { AdviceCheckCard, FollowUp, SimilarCard } from '../components/feel/Learned'
 import { useFeelNow, useProfileFacts, type FeelNow } from '../components/feel/useFeel'
@@ -17,7 +17,7 @@ import { isTodaySelected, useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
 import { BIG, type Big } from '../utils/bigQuestions'
 import { PAIN_ON, spotName, topicOf, TOPICS, type Answer, type TopicId } from '../utils/feelAsk'
-import { atMin, estimate, FEEL_T, FEEL_V, situation, type Tap } from '../utils/feelModel'
+import { atMin, estimate, FEEL_T, FEEL_V, situation } from '../utils/feelModel'
 import type { Fact, Group } from '../utils/profile'
 import { localDay } from '../utils/shifts'
 
@@ -27,7 +27,7 @@ const when = (t: number) => `${new Date(t).toLocaleDateString('de-DE', { weekday
 
 /** Tag als Bild: Linie = Schätzung je Stunde, Punkte = Eingaben */
 function DayCard({ n }: { n: FeelNow }) {
-  const remove = useFeelLog((s) => s.remove)
+  const [all, setAll] = useState(false)
   const day = localDay(n.now)
   const t0 = atMin(day, 0)
   const x = (t: number) => ((t - t0) / 864e5) * 100
@@ -54,25 +54,9 @@ function DayCard({ n }: { n: FeelNow }) {
         </div>
       </div>
       <p className="mt-1 text-[12px] leading-snug text-label">Linie: meine Schätzung seit dem Aufstehen. Punkte: deine Eingaben{n.today.some((p) => p.k === 'stressed') ? ', „Gestresst“ hat keine eigene Höhe' : ''}.</p>
-      {n.today.length > 0 && (
-        <ul className="mt-2 divide-y divide-line">
-          {n.today.slice(-6).reverse().map((p) => <TapRow key={p.t} p={p} remove={remove} />)}
-        </ul>
-      )}
+      {n.today.length > 0 && <ul className="mt-2 divide-y divide-line">{(all ? n.today : n.today.slice(-6)).slice().reverse().map((p) => <TapRow key={p.t} p={p} />)}</ul>}
+      {!all && n.today.length > 6 && <button type="button" onClick={() => setAll(true)} className="min-h-11 text-[13px] font-semibold text-label">Alle {n.today.length} zeigen</button>}
     </Card>
-  )
-}
-
-function TapRow({ p, remove }: { p: Tap; remove: (t: number) => void }) {
-  return (
-    <li className="flex min-h-11 items-center gap-2.5 text-[13.5px]">
-      <span className="num shrink-0 text-label">{clock(p.t)}</span>
-      <span className="min-w-0 flex-1">
-        <span className="font-semibold" style={{ color: FEEL_COLOR[p.k] }}>{FEEL_T[p.k]}</span>
-        {p.g && <span className="text-[12px] text-label"> · {p.g === p.k ? 'richtig geschätzt' : `geschätzt: ${FEEL_T[p.g]}`}</span>}
-      </span>
-      <button type="button" aria-label={`Eingabe ${clock(p.t)} löschen`} onClick={() => (tick(), remove(p.t))} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center text-label"><Trash2 size={15} /></button>
-    </li>
   )
 }
 

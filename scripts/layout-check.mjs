@@ -222,6 +222,22 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     console.log("  ", t); await check(t)
     // die drei Alltagskarten müssen auf der Startseite stehen 
     if (t === 'Heute' && !nokey) for (const k of ['outdoor', 'yearago', 'feel']) if (!(await p.locator(`[data-${k}]`).count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: k })
+    // Gefühl: zweimal tippen gibt zwei Einträge, danach ist kein Knopf mehr markiert, Löschen entfernt genau einen
+    if (t === 'Heute' && !nokey) {
+      const card = p.locator('[data-feel]:visible').first(), rows = () => p.evaluate(() => JSON.parse(localStorage.getItem('fh-feel'))?.state.log.length ?? 0)
+      const bad = (el) => report.push({ w, z, theme, where: t, kind: 'Gefühl tippen', el })
+      const n0 = await rows()
+      await card.locator('[data-feel-pick="tired"]').click()
+      if (!(await card.getByRole('status').innerText()).includes('gespeichert')) bad('keine Bestätigung')
+      for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Gefühl getippt`, ...x })
+      await card.locator('[data-feel-pick="good"]').click()
+      if ((await rows()) !== n0 + 2) bad('zwei Tipps, nicht zwei Einträge')
+      await p.waitForTimeout(2900)
+      if (await card.locator('[data-feel-pick][aria-pressed="true"]').count()) bad('Auswahl bleibt markiert')
+      await card.getByRole('button', { name: /löschen$/ }).first().click()
+      if ((await rows()) !== n0 + 1) bad('Löschen wirkt nicht')
+      await check(`${t} › Gefühl`)
+    }
     // Dienste im Vergleich: jede Zeile aufgeklappt prüfen
     const duty = p.locator('[data-duty]:visible')
     if (t === 'Erholung' && !nokey && !(await duty.count())) report.push({ w, z, theme, where: t, kind: 'Dienstvergleich fehlt', el: t })

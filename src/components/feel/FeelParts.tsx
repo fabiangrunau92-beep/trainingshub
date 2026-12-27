@@ -1,11 +1,11 @@
-import { Check, ChevronRight, Minus, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { Check, ChevronRight, Minus, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { success, tick } from '../../lib/haptics'
 import { useFeelLog } from '../../store/feelStore'
 import { useUi } from '../../store/uiStore'
 import { alpha, colors } from '../../theme/tokens'
 import { BODY, PAIN_ON, spotName, topicOf, type Ask, type PainOn, type TopicId } from '../../utils/feelAsk'
-import { FEELS, FEEL_T, FEEL_V, type FeelId } from '../../utils/feelModel'
+import { FEELS, FEEL_T, type FeelId, type Tap } from '../../utils/feelModel'
 import { Card } from '../Card'
 import { FEEL_COLOR, FEEL_FILL, LEVEL_FILL } from './look'
 import { saveTap, useFeelNow, type FeelNow } from './useFeel'
@@ -34,28 +34,10 @@ export function FeelButtons({ on, pick }: { on?: FeelId | null; pick: (k: FeelId
   )
 }
 
-/** Schätzung der App neben der letzten Eingabe. Ohne frische Eingabe fragt sie: Stimmt’s? */
-function Guess({ n }: { n: FeelNow }) {
-  const { e, tap } = n
+/** Schätzung der App mit Gründen. Stimmt sie, reicht ein Tipp */
+function Guess({ n, pick }: { n: FeelNow; pick: (k: FeelId) => void }) {
+  const { e } = n
   const why = e.parts.slice(0, 2).map((p) => p.t)
-  const tile = 'min-w-0 rounded-md bg-line/50 px-3 py-2'
-  if (tap) {
-    const g = tap.g
-    const near = g && FEEL_V[g] != null && FEEL_V[tap.k] != null && Math.abs(FEEL_V[g]! - FEEL_V[tap.k]!) <= 1
-    return (
-      <div className="grid grid-cols-2 gap-2">
-        <div className={tile}>
-          <p className="text-[12px] text-label">Du, {clock(tap.t)} Uhr</p>
-          <p className="text-lg leading-tight font-bold" style={{ color: FEEL_COLOR[tap.k] }}>{FEEL_T[tap.k]}</p>
-        </div>
-        <div className={tile}>
-          <p className="text-[12px] text-label">Davor geschätzt</p>
-          <p className="text-lg leading-tight font-bold" style={{ color: g ? FEEL_COLOR[g] : undefined }}>{g ? FEEL_T[g] : '–'}</p>
-        </div>
-        {g && <p className="col-span-2 text-[13px] leading-snug text-label">{g === tap.k ? 'Richtig geschätzt.' : near ? 'Knapp daneben. Ich lerne daraus.' : 'Daneben. Ich lerne daraus.'}</p>}
-      </div>
-    )
-  }
   return (
     <div>
       <div className="flex items-center gap-3">
@@ -63,7 +45,7 @@ function Guess({ n }: { n: FeelNow }) {
           <p className="text-[12px] text-label">Meine Schätzung</p>
           <p className="text-xl leading-tight font-bold" style={{ color: FEEL_COLOR[e.id] }}>{FEEL_T[e.id]}</p>
         </div>
-        <button type="button" data-feel-yes onClick={() => (saveTap(e.id, n), success())} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md bg-text px-4 text-[13px] font-semibold text-bg">
+        <button type="button" data-feel-yes onClick={() => (pick(e.id), success())} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md bg-text px-4 text-[13px] font-semibold text-bg">
           <Check size={15} aria-hidden /> Stimmt
         </button>
       </div>
@@ -72,12 +54,38 @@ function Guess({ n }: { n: FeelNow }) {
   )
 }
 
+/** Eine Eingabe mit Uhrzeit, einzeln löschbar; gelöschte zählen nirgends mehr mit */
+export function TapRow({ p }: { p: Tap }) {
+  const remove = useFeelLog((s) => s.remove)
+  return (
+    <li className="flex min-h-11 items-center gap-2.5 text-[13.5px]">
+      <span className="num shrink-0 text-label">{clock(p.t)}</span>
+      <span className="min-w-0 flex-1">
+        <span className="font-semibold" style={{ color: FEEL_COLOR[p.k] }}>{FEEL_T[p.k]}</span>
+        {p.g && <span className="text-[12px] text-label"> · {p.g === p.k ? 'richtig geschätzt' : `geschätzt: ${FEEL_T[p.g]}`}</span>}
+      </span>
+      <button type="button" aria-label={`${FEEL_T[p.k]} um ${clock(p.t)} löschen`} onClick={() => (tick(), remove(p.t))} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center text-label"><Trash2 size={15} /></button>
+    </li>
+  )
+}
+
+/** so lange bleibt die Bestätigung stehen, danach sind die Knöpfe wieder frei */
+const SHOWN_MS = 2500
+const HOME_ROWS = 3
+
 /** Karte „Gefühl gegen Daten“: vorn auf Heute und oben im Reiter Gefühl */
 export function FeelCard({ home = false }: { home?: boolean }) {
   const n = useFeelNow()
   const setTab = useUi((s) => s.setTab)
+  const [saved, setSaved] = useState<{ k: FeelId; t: number } | null>(null)
+  useEffect(() => {
+    if (!saved) return
+    const id = setTimeout(() => setSaved(null), SHOWN_MS)
+    return () => clearTimeout(id)
+  }, [saved])
   if (!n) return null
   const open = () => (tick(), setTab('feel'))
+  const pick = (k: FeelId) => (saveTap(k, n), setSaved({ k, t: Date.now() }))
   const c = n.today.length
   return (
     <div data-feel>
@@ -85,17 +93,25 @@ export function FeelCard({ home = false }: { home?: boolean }) {
         title={home ? 'Gefühl gegen Daten' : 'Wie fühlst du dich gerade?'}
         action={home && <button type="button" data-feel-open onClick={open} className="-my-3 -mr-1 flex min-h-11 items-center gap-0.5 px-1 text-[12px] font-semibold text-label">Mehr <ChevronRight size={15} aria-hidden /></button>}
       >
-        {home ? <div onClick={open} className="cursor-pointer [&_button]:cursor-auto"><div onClick={(e) => (e.target as HTMLElement).closest('button') && e.stopPropagation()}><Guess n={n} /></div></div> : <Guess n={n} />}
-        <p className="mt-3 mb-2 text-[13px] text-label">{n.tap ? 'Hat sich etwas geändert? Tippe neu, so oft du willst.' : 'Oder tippe, wie es wirklich ist:'}</p>
-        <FeelButtons on={n.tap?.k} pick={(k) => saveTap(k, n)} />
+        {home ? <div onClick={(e) => !(e.target as HTMLElement).closest('button') && open()} className="cursor-pointer"><Guess n={n} pick={pick} /></div> : <Guess n={n} pick={pick} />}
+        <p className="mt-2 mb-1 flex min-h-9 items-center gap-1.5 text-[13px]" role="status">
+          {saved ? <><Check size={16} className="shrink-0" color={colors.recGreen} aria-hidden /><span className="font-semibold">{FEEL_T[saved.k]} um {clock(saved.t)} gespeichert</span></> : <span className="text-label">Oder tippe, so oft du willst:</span>}
+        </p>
+        <FeelButtons on={saved?.k} pick={pick} />
         {home && n.tap && n.tips[0] && <p className="mt-3 text-[13.5px] leading-snug">{n.tips[0].t}</p>}
+        {home && c > 0 && (
+          <div className="mt-3 border-t border-line pt-2" data-feel-log>
+            <p className="text-[12px] text-label">Heute eingetragen</p>
+            <ul className="divide-y divide-line">{n.today.slice(-HOME_ROWS).reverse().map((p) => <TapRow key={p.t} p={p} />)}</ul>
+            {c > HOME_ROWS && <button type="button" onClick={open} className="min-h-11 text-[13px] font-semibold text-label">Alle {c} zeigen</button>}
+          </div>
+        )}
         {home && n.ask && (
-          <button type="button" onClick={open} className="mt-3 flex min-h-11 w-full items-center gap-2 border-t border-line pt-2 text-left text-[13.5px] font-semibold">
+          <button type="button" onClick={open} className="mt-2 flex min-h-11 w-full items-center gap-2 border-t border-line pt-2 text-left text-[13.5px] font-semibold">
             <span className="min-w-0 flex-1">{n.ask.q}</span>
             <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
           </button>
         )}
-        {!home && c > 0 && <p className="mt-2 text-[12px] text-label">{c === 1 ? 'Eine Eingabe heute' : `${c} Eingaben heute`}</p>}
       </Card>
     </div>
   )
