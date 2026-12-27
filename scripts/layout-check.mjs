@@ -266,6 +266,11 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
           for (const loc of [p.locator('main [data-value]:visible'), p.getByRole('radiogroup', { name: 'Dienst' }).getByRole('radio')]) for (let i = 0, n = await loc.count(); i < n; i++) { await loc.nth(i).click(); await see(i + 1) }
         }
         if (s === 'Über dich' && !(await p.locator('[data-know]:visible').count())) bad('Profil ohne Aussagen', 'Über dich')
+        if (s === 'Über dich') {
+          if ((await p.locator('[data-big]:visible').count()) !== 5) bad('Fünf Fragen fehlen', 'Über dich')
+          const f = p.locator('main [data-value]:visible')
+          for (let i = 0, n = await f.count(); i < n; i++) { await f.nth(i).click(); await see(i + 1) }
+        }
       }
       // Stabi-Ablauf: jede Übung einmal zeigen, dann der Abschluss
       if (ok && s === 'Kraft') {

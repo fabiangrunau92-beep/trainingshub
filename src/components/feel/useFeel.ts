@@ -9,6 +9,7 @@ import { useJournal, type JournalEntry } from '../../store/journalStore'
 import { useSettings } from '../../store/settingsStore'
 import { useShifts } from '../../store/shiftStore'
 import { activityLoad, addDaysIso } from '../../utils/biometricsEngine'
+import { bigQuestions, type Big } from '../../utils/bigQuestions'
 import { answerTips, nextAsk, topicStat, TOPICS, type Answer, type Ask, type TopicStat } from '../../utils/feelAsk'
 import { causes, dayCourse, dayFeels, estimate, feelTips, idOfValue, learn, situation, wakeAt, type AnsKey, type Cause, type Estimate, type FeelCtx, type FeelId, type FeelModel, type FeelTip, type Situation, type Tap } from '../../utils/feelModel'
 import { gaps, profile, type Fact, type Gap } from '../../utils/profile'
@@ -141,17 +142,17 @@ export function saveTap(k: FeelId, n: FeelNow | null, blind = false) {
 }
 
 type PKey = [FeelBrain, IntervalsData, DailyRow[], Shift[], SleepSession[], Answer[], string]
-let pMemo: { key: PKey; out: { facts: Fact[]; gaps: Gap[]; since: string | null } } | null = null
+let pMemo: { key: PKey; out: { facts: Fact[]; gaps: Gap[]; big: Big[]; since: string | null } } | null = null
 function know(...key: PKey) {
   if (pMemo && pMemo.key.every((k, i) => k === key[i])) return pMemo.out
   const [b, data, rows, shifts, sleeps, answers, today] = key
   const i = { today, acts: data.activities, rows, shifts, covered: b.ctx.covered, sleeps, feel: { days: b.model.days, causes: b.causes, course: dayCourse(b.taps).text, topics: b.topics }, answers, now: Date.now() }
-  const out = { facts: profile(i), gaps: gaps(i), since: data.activities.reduce<string | null>((m, a) => (!m || a.date < m ? a.date : m), null) }
+  const out = { facts: profile(i), gaps: gaps(i), big: bigQuestions({ ...i, moods: dayFeels(b.taps).map((x) => ({ day: x.s.day, v: x.v })) }), since: data.activities.reduce<string | null>((m, a) => (!m || a.date < m ? a.date : m), null) }
   pMemo = { key, out }
   return out
 }
 /** Sätze „Das weiß ich über dich“; widersprochene sind schon aussortiert (stehen in `no`) */
-export function useProfileFacts(): { facts: Fact[]; no: Fact[]; gaps: Gap[]; acts: number; since: string | null } | null {
+export function useProfileFacts(): { facts: Fact[]; no: Fact[]; gaps: Gap[]; big: Big[]; acts: number; since: string | null } | null {
   const b = useFeelBrain()
   const { data } = useIntervals()
   const [today] = useState(() => new Date())
@@ -161,6 +162,6 @@ export function useProfileFacts(): { facts: Fact[]; no: Fact[]; gaps: Gap[]; act
   const answers = useFeelLog((s) => s.answers)
   const said = useFeelLog((s) => s.said)
   if (!b || !data) return null
-  const { facts, gaps: g, since } = know(b, data, rows, shifts, sleeps, answers, isoDay(today))
-  return { facts: facts.filter((f) => said[f.id] !== -1), no: facts.filter((f) => said[f.id] === -1), gaps: g, acts: data.activities.length, since }
+  const { facts, gaps: g, big, since } = know(b, data, rows, shifts, sleeps, answers, isoDay(today))
+  return { facts: facts.filter((f) => said[f.id] !== -1), no: facts.filter((f) => said[f.id] === -1), gaps: g, big, acts: data.activities.length, since }
 }

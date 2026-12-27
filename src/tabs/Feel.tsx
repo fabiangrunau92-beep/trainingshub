@@ -7,13 +7,14 @@ import { AnswerForm, AskCard, FeelCard, PartsCard } from '../components/feel/Fee
 import { FEEL_COLOR, FEEL_FILL, LEVEL_FILL } from '../components/feel/look'
 import { CausesCard, CourseCard, ProfilesCard, ScoreCard, TopicsCard } from '../components/feel/Patterns'
 import { useFeelNow, useProfileFacts, type FeelNow } from '../components/feel/useFeel'
-import { Rows } from '../components/Findings'
+import { Fold, Rows } from '../components/Findings'
 import { Sections } from '../components/Sections'
 import { SubTabs } from '../components/SubTabs'
 import { success, tick } from '../lib/haptics'
 import { useFeelLog } from '../store/feelStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
+import { BIG, type Big } from '../utils/bigQuestions'
 import { PAIN_ON, spotName, topicOf, TOPICS, type Answer, type TopicId } from '../utils/feelAsk'
 import { atMin, estimate, FEEL_T, FEEL_V, situation, type Tap } from '../utils/feelModel'
 import type { Fact, Group } from '../utils/profile'
@@ -174,6 +175,53 @@ function FactRow({ f }: { f: Fact }) {
   )
 }
 
+const STATE = { clear: { t: 'aus deinen Daten', c: colors.recGreen }, none: { t: 'kein klarer Unterschied', c: colors.label }, open: { t: 'noch offen', c: colors.recYellow } } as const
+
+/** Fünf Fragen: Antwort aus den Daten; solange sie fehlt, die eigene Einschätzung */
+function BigCard({ list }: { list: Big[] }) {
+  const own = useFeelLog((s) => s.own)
+  const setOwn = useFeelLog((s) => s.setOwn)
+  return (
+    <Card title="Fünf Fragen über dich">
+      <ul className="-my-3 divide-y divide-line">
+        {list.map((x) => {
+          const q = BIG.find((b) => b.id === x.id)!
+          const mine = own[x.id]
+          return (
+            <li key={x.id} data-big={x.id} className="py-3">
+              <p className="text-[15px] leading-snug font-semibold">{q.q}</p>
+              <p className="mt-0.5 text-[12px] font-semibold" style={{ color: STATE[x.state].c }}>{STATE[x.state].t}</p>
+              <p className="mt-1 text-[14px] leading-snug">{x.t}</p>
+              {mine != null && (
+                <p className="flex items-center gap-2 text-[13px] text-label">
+                  <span className="min-w-0 flex-1">Deine Einschätzung: {q.o[mine]}</span>
+                  <button type="button" onClick={() => (tick(), setOwn(x.id, null))} className="min-h-11 shrink-0 text-[12px] underline">Ändern</button>
+                </p>
+              )}
+              {mine == null && x.state !== 'clear' && (
+                <div className="mt-2.5">
+                  <p className="mb-1.5 text-[13px] text-label">{q.ask}</p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {q.o.map((t, k) => <button key={t} type="button" onClick={() => (success(), setOwn(x.id, k))} className="min-h-11 rounded-md border border-line px-2 py-1.5 text-[13px] leading-tight font-semibold active:bg-line">{t}</button>)}
+                  </div>
+                </div>
+              )}
+              {x.rows.length > 0 && (
+                <div className="mt-2.5">
+                  <Fold id={`big-${x.id}`} title="Zahlen dazu" text={x.base}>
+                    <Rows rows={x.rows} />
+                    {x.id !== 'duty' && <p className="mt-2 text-[12px] text-label">{x.id === 'signs' ? 'Links die drei Tage vor schlechten Tagen, rechts die übrigen. ' : ''}HRV und Ruhepuls gegen deinen Schnitt: 0 ist normal, −1 eine übliche Schwankung {x.id === 'signs' ? 'darunter' : 'schlechter'}.</p>}
+                  </Fold>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
+  )
+}
+
 function Me() {
   const p = useProfileFacts()
   const say = useFeelLog((s) => s.say)
@@ -193,6 +241,7 @@ function Me() {
             </Card>
           ),
         },
+        { id: 'big', title: 'Fünf Fragen über dich', node: <BigCard list={p.big} /> },
         ...groups.map(({ g, l }) => ({ id: g, title: g, node: <Card title={g}><ul className="-my-1.5 divide-y divide-line">{l.map((f) => <FactRow key={f.id} f={f} />)}</ul></Card> })),
         p.gaps.length > 0 && { id: 'gaps', title: 'Das weiß ich noch nicht', node: <Card title="Das weiß ich noch nicht"><Rows rows={p.gaps.map((x) => [x.t, x.need])} /></Card> },
         p.no.length > 0 && {

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { BigId } from '../utils/bigQuestions'
 import type { Answer, TopicId } from '../utils/feelAsk'
 import { FEEL_V, type Tap } from '../utils/feelModel'
 import { localDay } from '../utils/shifts'
@@ -24,6 +25,9 @@ interface FeelState {
   /** Urteil zu Sätzen im Profil: 1 = stimmt, -1 = stimmt nicht (Satz wird nicht mehr verwendet) */
   said: Record<string, 1 | -1>
   say: (id: string, v: 1 | -1 | null) => void
+  /** eigene Einschätzung zu den fünf Fragen (utils/bigQuestions), Nummer der Antwort */
+  own: Partial<Record<BigId, number>>
+  setOwn: (id: BigId, v: number | null) => void
 }
 
 /** Die erste Eingabe des Tages bis 14 Uhr ist zugleich die Antwort am Morgen im Journal */
@@ -61,6 +65,8 @@ export const useFeelLog = create<FeelState>()(
       skip: (q) => set((s) => ({ skips: { ...s.skips, [q]: Date.now() } })),
       said: {},
       say: (id, v) => set((s) => { const said = { ...s.said }; if (v) said[id] = v; else delete said[id]; return { said } }),
+      own: {},
+      setOwn: (id, v) => set((s) => ({ own: { ...s.own, [id]: v ?? undefined } })),
     }),
     { name: 'fh-feel', version: 1 },
   ),
