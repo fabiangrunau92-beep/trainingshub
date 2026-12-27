@@ -81,9 +81,9 @@ export function CourseCard({ b }: { b: FeelBrain }) {
               </div>
             ))}
           </div>
-          <div className="mt-1 flex gap-1.5">{TIMES.map((x) => <span key={x.t} className="min-w-0 flex-1 text-center text-[12px] text-label">{x.t}</span>)}</div>
+          <div className="mt-1 flex gap-1.5">{TIMES.map((x) => <span key={x.t} className="min-w-0 flex-1 text-[12px] text-label">{x.from}</span>)}</div>
           <p className="mt-2 text-[14px] leading-snug">{c.text ?? 'Noch kein klarer Unterschied zwischen den Tageszeiten.'}</p>
-          <p className="mt-1 text-[12px] leading-snug text-label">Uhrzeit und mittleres Gefühl von 1 bis 5, ab 3 Tagen je Tageszeit.</p>
+          <p className="mt-1 text-[12px] leading-snug text-label">Mittleres Gefühl von 1 bis 5, ab 3 Tagen je Säule. Unten steht, ab wie viel Uhr sie gilt.</p>
         </>
       ) : (
         <Empty t={`Tippe zu verschiedenen Uhrzeiten, wie es dir geht. Ab 3 Tagen je Tageszeit siehst du hier deine Hochs und Tiefs${types.length > 1 ? ', auch getrennt nach Dienst' : ''}.`} />
