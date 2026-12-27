@@ -51,13 +51,13 @@ const sgn = (v: number) => `${v > 0.05 ? '+' : ''}${f1(Math.abs(v) < 0.05 ? 0 : 
 const points = (v: number) => { const r = Math.round(v); return r > 0 ? `+${r}` : r < 0 ? `−${-r}` : '0' }
 const hours = (h: number) => `${f1(h).replace(',0', '')} Stunden`
 const nights = (n: number) => `${n} ${n === 1 ? 'Nacht' : 'Nächte'}`
-const sd = (l: number[]) => { const m = mean(l); return Math.sqrt(l.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(1, l.length - 1)) }
+export const sd = (l: number[]) => { const m = mean(l); return Math.sqrt(l.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(1, l.length - 1)) }
 /** Abstand der Mittelwerte in Standardfehlern; Untergrenze gegen zufällig gleiche Werte */
 const tOf = (a: number[], b: number[]) => (mean(a) - mean(b)) / Math.max(0.02, Math.hypot(sd(a) / Math.sqrt(a.length), sd(b) / Math.sqrt(b.length)))
 
 const WIN = 21
 /** je Tag Abstand zum eigenen Schnitt der Umgebung, in üblichen Schwankungen; dir −1 = weniger ist besser */
-function dev(rows: DailyRow[], f: (r: DailyRow) => number | null, dir: 1 | -1): Map<string, number> {
+export function dev(rows: DailyRow[], f: (r: DailyRow) => number | null, dir: 1 | -1): Map<string, number> {
   const res: { d: string; e: number; v: number }[] = []
   rows.forEach((r, i) => {
     const v = f(r)

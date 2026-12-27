@@ -262,6 +262,10 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
           await see('Anlass')
           await p.getByRole('button', { name: 'Beim Laufen', exact: true }).first().click({ timeout: 2000 }).catch(() => bad('Anlass fehlt', 'Laufen'))
         }
+        if (s === 'Jetzt') {
+          const f = p.locator('main [data-value]:visible')
+          for (let i = 0, n = await f.count(); i < n; i++) { await f.nth(i).click(); await see(i + 1) }
+        }
         if (s === 'Muster') {
           for (const loc of [p.locator('main [data-value]:visible'), p.getByRole('radiogroup', { name: 'Dienst' }).getByRole('radio')]) for (let i = 0, n = await loc.count(); i < n; i++) { await loc.nth(i).click(); await see(i + 1) }
         }

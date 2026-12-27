@@ -6,6 +6,7 @@ import { AdviceCard } from '../components/extras/Advice'
 import { AnswerForm, AskCard, FeelCard, PartsCard } from '../components/feel/FeelParts'
 import { FEEL_COLOR, FEEL_FILL, LEVEL_FILL } from '../components/feel/look'
 import { CausesCard, CourseCard, ProfilesCard, ScoreCard, TopicsCard } from '../components/feel/Patterns'
+import { AdviceCheckCard, FollowUp, SimilarCard } from '../components/feel/Learned'
 import { useFeelNow, useProfileFacts, type FeelNow } from '../components/feel/useFeel'
 import { Fold, Rows } from '../components/Findings'
 import { Sections } from '../components/Sections'
@@ -82,8 +83,10 @@ function Now({ n }: { n: FeelNow }) {
       items={[
         { id: 'ask', title: 'Wie fühlst du dich?', node: <FeelCard /> },
         { id: 'tips', title: 'Was du tun kannst', node: <AdviceCard title="Was du tun kannst" list={n.tips} max={3} /> },
-        n.ask && { id: 'question', title: 'Kurze Frage', node: <AskCard ask={n.ask} /> },
+        // höchstens eine Frage auf einmal
+        n.b.advice.pending ? { id: 'question', title: 'Nachgefragt', node: <FollowUp b={n.b} /> } : n.ask && { id: 'question', title: 'Kurze Frage', node: <AskCard ask={n.ask} /> },
         { id: 'parts', title: 'Woran es liegen könnte', node: <PartsCard n={n} /> },
+        { id: 'similar', title: 'Tage wie heute', node: <SimilarCard n={n} /> },
         { id: 'day', title: 'Dein Tag', node: <DayCard n={n} /> },
       ]}
     />
@@ -287,6 +290,7 @@ export function Feel() {
             { id: 'course', title: 'Dein Tagesverlauf', node: <CourseCard b={n.b} /> },
             { id: 'topics', title: 'Beschwerden und Kopf', node: <TopicsCard b={n.b} /> },
             { id: 'profiles', title: 'So sehen diese Tage aus', node: <ProfilesCard b={n.b} /> },
+            { id: 'advice', title: 'Haben meine Ratschläge geholfen?', node: <AdviceCheckCard b={n.b} /> },
           ]}
         />
       )}

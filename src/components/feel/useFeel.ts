@@ -9,6 +9,7 @@ import { useJournal, type JournalEntry } from '../../store/journalStore'
 import { useSettings } from '../../store/settingsStore'
 import { useShifts } from '../../store/shiftStore'
 import { activityLoad, addDaysIso } from '../../utils/biometricsEngine'
+import { adviceCheck, type AdviceCheck } from '../../utils/adviceCheck'
 import { bigQuestions, type Big } from '../../utils/bigQuestions'
 import { answerTips, nextAsk, topicStat, TOPICS, type Answer, type Ask, type TopicStat } from '../../utils/feelAsk'
 import { causes, dayCourse, dayFeels, estimate, feelTips, idOfValue, learn, situation, wakeAt, type AnsKey, type Cause, type Estimate, type FeelCtx, type FeelId, type FeelModel, type FeelTip, type Situation, type Tap } from '../../utils/feelModel'
@@ -19,6 +20,7 @@ import { usualWake } from '../../utils/sleepPlan'
 /** so weit zurück lernt das Modell */
 const LEARN_DAYS = 365
 const HOUR = 3600000
+const HALF = HOUR / 2
 
 export interface FeelBrain {
   ctx: FeelCtx
@@ -28,15 +30,16 @@ export interface FeelBrain {
   answers: { a: Answer; s: Situation }[]
   causes: Cause[]
   topics: TopicStat[]
+  advice: AdviceCheck
 }
 
-type Key = [IntervalsData, Tap[], Answer[], Record<string, JournalEntry>, Shift[], SleepSession[], string[], string | null, string | null, number]
+type Key = [IntervalsData, Tap[], Answer[], Record<string, JournalEntry>, Shift[], SleepSession[], string[], string | null, string | null, number, Record<string, 0 | 1>, number]
 let memo: { key: Key; out: FeelBrain } | null = null
 
 /** Rechnet nur neu, wenn sich Daten oder Eingaben ändern; Karte, Reiter und Ratschläge teilen sich das Ergebnis */
 function brain(...key: Key): FeelBrain {
   if (memo && memo.key.every((k, i) => k === key[i])) return memo.out
-  const [data, log, answers, journal, shifts, sleeps, wake, from, to] = key
+  const [data, log, answers, journal, shifts, sleeps, wake, from, to, , did, slot] = key
   const well = new Map(data.wellness.map((w) => [w.date, w]))
   const acts: FeelCtx['acts'] = new Map()
   for (const a of data.activities) {
@@ -63,7 +66,9 @@ function brain(...key: Key): FeelBrain {
   const taps = [...old, ...log].filter((x) => x.t >= min).sort((a, b) => a.t - b.t).map((tap) => ({ tap, s: situation(ctx, tap.t, tap.s) }))
   const ans = answers.filter((a) => a.t >= min).map((a) => ({ a, s: situation(ctx, a.t) }))
   const feel = new Map(dayFeels(taps).map((x) => [x.s.day, x.v]))
-  const out: FeelBrain = { ctx, model: learn(taps), taps, answers: ans, causes: causes(taps), topics: TOPICS.map((q) => topicStat(ans, q.id, feel)) }
+  const model = learn(taps)
+  const advice = adviceCheck({ taps, feel, answers, model, ctx, did, now: slot * HALF })
+  const out: FeelBrain = { ctx, model, advice, taps, answers: ans, causes: causes(taps), topics: TOPICS.map((q) => topicStat(ans, q.id, feel)) }
   memo = { key, out }
   return out
 }
@@ -79,7 +84,10 @@ export function useFeelBrain(): FeelBrain | null {
   const sleeps = useHealth((s) => s.sleeps)
   const wake = useSettings((s) => s.wake)
   const ver = useCalib((s) => s.ver)
-  return data ? brain(data, log, answers, journal, shifts, sleeps, wake, from, to, ver) : null
+  const did = useFeelLog((s) => s.did)
+  // für „frühestens nach 3 Stunden nachfragen“ reicht ein Halbstundentakt
+  const slot = Math.floor(useNow() / HALF)
+  return data ? brain(data, log, answers, journal, shifts, sleeps, wake, from, to, ver, did, slot) : null
 }
 
 /** Uhrzeit, alle fünf Minuten und beim Zurückkommen neu; nach jeder Eingabe sofort */
@@ -130,7 +138,8 @@ export function useFeelNow(): FeelNow | null {
     const a = answerTips(answers, now)
     // Warnungen zuerst; mit einer konkreten Antwort braucht es den allgemeinen Satz nicht
     const f = feelTips(e, tap?.k ?? null, lowDays).filter((x) => !a.length || !['ok', 'open', 'stress'].includes(x.key))
-    const tips = [...a, ...f].sort((x, y) => +(y.tone === 'warn') - +(x.tone === 'warn')).slice(0, 4)
+    const helped = new Set(b.advice.stats.filter((x) => x.clear === 1).map((x) => x.key))
+  const tips = [...a, ...f].map((x) => (helped.has(x.key) ? { ...x, t: `${x.t} Das hat dir bisher geholfen.` } : x)).sort((x, y) => +(y.tone === 'warn') - +(x.tone === 'warn')).slice(0, 4)
     const loadOn = (d: string) => (b.ctx.acts.get(d) ?? []).reduce((s, x) => s + x.load, 0)
     return { b, now, steps, e, tap, today: log.filter((x) => localDay(x.t) === day), tips, ask: nextAsk({ s: e.s, e, tap: tap?.k ?? null, lowDays, answers, skips, loadOn }) }
   }, [b, data, now, log, answers, skips, day, hc])

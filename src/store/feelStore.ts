@@ -28,6 +28,9 @@ interface FeelState {
   /** eigene Einschätzung zu den fünf Fragen (utils/bigQuestions), Nummer der Antwort */
   own: Partial<Record<BigId, number>>
   setOwn: (id: BigId, v: number | null) => void
+  /** Rat befolgt? Schlüssel „Tag|Rat“ (utils/adviceCheck) */
+  did: Record<string, 0 | 1>
+  setDid: (id: string, v: 0 | 1) => void
 }
 
 /** Die erste Eingabe des Tages bis 14 Uhr ist zugleich die Antwort am Morgen im Journal */
@@ -67,6 +70,8 @@ export const useFeelLog = create<FeelState>()(
       say: (id, v) => set((s) => { const said = { ...s.said }; if (v) said[id] = v; else delete said[id]; return { said } }),
       own: {},
       setOwn: (id, v) => set((s) => ({ own: { ...s.own, [id]: v ?? undefined } })),
+      did: {},
+      setDid: (id, v) => set((s) => ({ did: { ...s.did, [id]: v } })),
     }),
     { name: 'fh-feel', version: 1 },
   ),
