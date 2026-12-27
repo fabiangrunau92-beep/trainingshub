@@ -8,7 +8,7 @@ import { defaultLife } from './Smart'
 import { useTonight } from '../../lib/useTonight'
 import { useSettings } from '../../store/settingsStore'
 import { useSmart } from '../../store/smartStore'
-import { useUi } from '../../store/uiStore'
+import { isTodaySelected, useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
 import { monotony } from '../../utils/load'
 import { CAF_SLEEP_MG, caffeineAt, closedDays, durability, heatPenaltyPct, heatHrBpm, isTrainDay } from '../../utils/science'
@@ -20,6 +20,7 @@ import type { HeroKey } from '../lumo/HeroScene'
 import { useAcwr } from './smartHooks'
 import { useIllnessFlag } from './Phase'
 import { useDataStatus, useNowWeather } from './hooks'
+import { useFeelNow } from '../feel/useFeel'
 import { listDe } from '../../utils/dataStatus'
 
 const hmS = (h: number) => {
@@ -69,8 +70,28 @@ export function AdviceCard({ list, title = 'Verbessern', max = 3 }: { list: Advi
 
 const de1 = (v: number) => v.toFixed(1).replace('.', ',')
 
-/** Hinweise je Seite aus echten Daten */
+/** Welche Hinweise aus Gefühl und Antworten auf welche Seite gehören. Sie ändern weder Tageslimit noch Erholungswert */
+const FEEL_ON: Partial<Record<HeroKey, string[]>> = {
+  recovery: ['days', 'ill', 'chest', 'gap', 'stress', 'night', 'food'],
+  sleep: ['sleep', 'awake', 'fooled', 'inertia'],
+  strain: ['chest', 'pain', 'sore', 'today', 'load'],
+}
+
+/** Hinweise je Seite: Messwerte, dazu heute das Gefühl */
 export function usePageAdvice(id: HeroKey): AdviceItem[] {
+  const list = useDataAdvice(id)
+  const n = useFeelNow()
+  const today = useUi((s) => isTodaySelected(s.date))
+  return useMemo(() => {
+    const keys = FEEL_ON[id]
+    // ohne Eingabe von heute gäbe es nur Rat aus einer Schätzung
+    if (!n || !today || !keys || (!n.today.length && !n.tips.some((x) => ['ill', 'chest', 'pain', 'sore', 'food', 'stress'].includes(x.key)))) return list
+    return [...n.tips.filter((x) => keys.includes(x.key)).map(({ tone, t }) => ({ tone, t })), ...list]
+  }, [list, n, today, id])
+}
+
+/** Hinweise je Seite aus echten Daten */
+function useDataAdvice(id: HeroKey): AdviceItem[] {
   const date = useUi((s) => s.date)
   const rows = useDaily(date, 60)
   const { data } = useIntervals()

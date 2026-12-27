@@ -27,11 +27,11 @@ const G: Record<TabId, React.ReactNode> = {
       <path d="M9 16.5v-3M12 16.5v-6M15 16.5v-4.5M9 7h3" />
     </>
   ),
-  year: (
+  feel: (
     <>
-      <path d="M16.5 11.5S13 8.7 13 6.5a3.5 3.5 0 0 1 7 0c0 2.2-3.5 5-3.5 5Z" />
-      <path d="M16.5 15H9a2.2 2.2 0 0 1 0-4.5h1.5M16.5 15a2.3 2.3 0 0 1 0 4.5H7" />
-      <circle cx="5" cy="19.5" r="1.6" />
+      <path d="M12 20.5a8.5 8.5 0 1 1 8.4-9.8" />
+      <path d="M8.3 14.2c.9 1.4 2.2 2.1 3.7 2.1M9 9.4v.8M15 9.4v.8" />
+      <path d="M17.8 14.4v6M14.8 17.4h6" />
     </>
   ),
 }
@@ -44,7 +44,7 @@ const TABS: { id: TabId; label: string; color: string }[] = [
   { id: 'strain', label: 'Training', color: colors.strain },
   { id: 'age', label: 'Fitness', color: colors.strain2 },
   { id: 'report', label: 'Bericht', color: colors.violet },
-  { id: 'year', label: 'Dein Jahr', color: colors.recYellow },
+  { id: 'feel', label: 'Gefühl', color: colors.recYellow },
 ]
 
 export function BottomNav() {

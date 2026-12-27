@@ -40,12 +40,13 @@ export async function nativeVersion(): Promise<number> {
   }
 }
 
-const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age', report: 'report', year: 'year' }
+const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age', report: 'report', year: 'report', feel: 'feel' }
 const OPEN: Record<string, OpenTarget> = { morning: 'morning', add: 'add', journal: 'journal', goals: 'goals', review: 'review', settings: 'settings' }
 
 /** Widget-Platz → Ziel: aus dem gewählten Inhalt ableiten */
 function widgetTarget(slot: string): string {
   const kind = useSettings.getState().widgetKinds[slot] ?? ''
+  if (kind === 'feel') return 'feel'
   if (/sleep|bed|bank/i.test(kind)) return 'sleep'
   if (/recovery|hrv|rhr|energy/i.test(kind)) return 'recovery'
   if (/strain|readiness|suggest|gear|run|ride|training/i.test(kind)) return 'training'

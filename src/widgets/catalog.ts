@@ -40,6 +40,8 @@ export interface WidgetData {
   bed: { bed: string; wake: string; free: boolean; cells: string[]; mark: number | null } | null
   /** Uhrzeit der Aktualisierung HH:MM */
   time: string
+  /** Gefühl: Schätzung oder letzte Eingabe */
+  feel: { t: string; color: string; own: boolean; why: string | null; tip: string | null } | null
   /** Wochentags-Kürzel der letzten 7 Tage (heute zuletzt) */
   days: string[]
   plan: { title: string; minutes: number; rest: boolean; why: string; intensity: string } | null
@@ -122,6 +124,15 @@ export const KINDS: Kind[] = [
       insight: s === 'small' ? (d.plan ? (d.plan.rest ? 'Heute Ruhetag' : d.plan.title) : undefined) : planTxt(d),
       stats: coreStats(d),
       chart: s === 'large' ? { v: d.rec7, color: C.green, kind: 'bars', labels: d.days, colors: d.rec7.map((x) => (x == null ? null : recCol(x))), fmt: (n) => `${Math.round(n)}%` } : undefined,
+    }),
+  },
+  {
+    id: 'feel', title: 'Gefühl: Schätzung und Eingabe', group: 'Heute', sizes: ['small', 'medium', 'large'],
+    build: (d, s) => ({
+      accent: d.feel?.color ?? C.blue, label: 'Gefühl', time: d.time, bg: 'glow',
+      big: d.feel?.t ?? '–',
+      status: d.feel ? { t: d.feel.own ? 'deine Eingabe' : 'geschätzt', color: d.feel.color } : undefined,
+      insight: s === 'small' ? 'Tippen: Wie fühlst du dich?' : [d.feel?.why, s === 'large' ? d.feel?.tip : null, 'Tippe hier und trag ein, wie es dir geht.'].filter(Boolean).join(' '),
     }),
   },
   {

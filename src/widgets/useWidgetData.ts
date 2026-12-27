@@ -10,9 +10,14 @@ import { deltaIfBed, toClock } from '../utils/sleepPlan'
 import type { WidgetData, WLeague } from './catalog'
 import { useAcwr } from '../components/extras/smartHooks'
 import { useAutoRest, useSuggestion } from '../components/extras/hooks'
+import { useFeelNow } from '../components/feel/useFeel'
+import { FEEL_T, type FeelId } from '../utils/feelModel'
 import { useHc } from '../components/extras/HcCard'
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
+
+/** Zeichenfläche kennt keine Design-Variablen */
+const FEEL_HEX: Record<FeelId, string> = { power: '#6BC3D3', good: '#4CC38A', normal: '#9BB5DA', tired: '#E3B05F', exhausted: '#E86FA8', stressed: '#8E6FC4' }
 
 const avg = (v: (number | null)[]) => {
   const l = v.filter((x): x is number => x != null)
@@ -39,6 +44,7 @@ export function useWidgetData(): WidgetData | null {
   const hc = useHc(date)
   const stepGoal = useSettings((s) => s.manual.stepGoal) ?? 10000
   const acwr = useAcwr()
+  const fn = useFeelNow()
   return useMemo(() => {
     if (!data) return null
     const leagues: Partial<Record<Domain, WLeague>> = {}
@@ -77,6 +83,10 @@ export function useWidgetData(): WidgetData | null {
       bank: t?.bank ?? null,
       bed,
       time: `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`,
+      feel: fn && (() => {
+        const id = fn.tap?.k ?? fn.e.id
+        return { t: FEEL_T[id], color: FEEL_HEX[id], own: !!fn.tap, why: fn.e.parts[0] ? `${fn.e.parts[0].t}.` : null, tip: fn.tips[0]?.t ?? null }
+      })(),
       days: Array.from({ length: 7 }, (_, i) => WD[(date.getDay() + 1 + i) % 7]),
       plan: sug ? { title: sug.title, minutes: sug.minutes, rest: sug.kind === 'rest' || !!rest?.rest, why: rest?.rest ? rest.why : sug.why, intensity: sug.intensity } : null,
       sleep7: s7.map((x) => (x.sleepSecs != null ? x.sleepSecs / 3600 : null)),
@@ -87,5 +97,5 @@ export function useWidgetData(): WidgetData | null {
       ctl42: ctl,
       week: { rec: avg(wk.map((x) => x.recovery)), strain: wk.reduce((a, x) => a + x.strain, 0), sleepH: avg(wk.map((x) => (x.sleepSecs != null ? x.sleepSecs / 3600 : null))), active: wk.filter((x) => x.trainStrain > 0).length },
     }
-  }, [data, day, date, m, body, rd, st, lumo, s7, w, t, sug, rest, hc, stepGoal, acwr, hs])
+  }, [data, day, date, m, body, rd, st, lumo, s7, w, t, sug, rest, hc, stepGoal, acwr, hs, fn])
 }

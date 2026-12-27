@@ -41,7 +41,7 @@ import { Recovery } from './tabs/Recovery'
 import { Sleep } from './tabs/Sleep'
 import { Report } from './tabs/Report'
 import { Strain } from './tabs/Strain'
-import { JourneyCard } from './components/JourneyCard'
+import { Feel } from './tabs/Feel'
 import { PageHero, type HeroId } from './components/PageHero'
 import { easeOutExpo } from './theme/tokens'
 
@@ -53,7 +53,7 @@ const SCREENS: Record<TabId, React.MemoExoticComponent<() => React.JSX.Element>>
   strain: memo(() => <Strain />),
   age: memo(() => <Fitness />),
   report: memo(() => <Report />),
-  year: memo(() => <JourneyCard />),
+  feel: memo(() => <Feel />),
 }
 const Hero = memo(PageHero)
 
@@ -63,11 +63,11 @@ const INTRO: Partial<Record<TabId, [string, string]>> = {
   strain: ['Training', 'Belastung im Überblick, dazu Laufen und Radfahren mit Prognosen.'],
   age: ['Fitness', 'Ränge, Bestleistungen und dein Fitness-Alter.'],
   report: ['Bericht', 'Deine letzten 30 Tage, verglichen mit den 30 Tagen davor.'],
-  year: ['Dein Jahr', 'Kilometer und Stunden des Jahres, als Weg auf der Karte.'],
+  feel: ['Gefühl', 'Wie es dir geht, was deine Daten dazu sagen und was die App über dich weiß.'],
 }
 
 /** Geräuschwort im Comic-Design */
-const BANG: Partial<Record<TabId, string>> = { sleep: 'Zzzz!', recovery: 'Ahhh!', strain: 'Wumm!', age: 'Zack!', report: 'Tadaa!', year: 'Los!' }
+const BANG: Partial<Record<TabId, string>> = { sleep: 'Zzzz!', recovery: 'Ahhh!', strain: 'Wumm!', age: 'Zack!', report: 'Tadaa!', feel: 'Hmm!' }
 
 export default function App() {
   useWidgetSync()
@@ -171,8 +171,8 @@ export default function App() {
                   >
                     {/* Akku: ausgeblendete Reiter ohne Dauer-Animationen (Bewegung erst wieder, wenn sichtbar) */}
                     <MotionConfig reducedMotion={on && !reduceMotion ? 'user' : 'always'}>
-                    {INTRO[t] && heroes && t !== 'report' && t !== 'year' && <Hero id={t as HeroId} title={INTRO[t]![0]} sub={INTRO[t]![1]} />}
-                    {INTRO[t] && (!heroes || t === 'report' || t === 'year') && (
+                    {INTRO[t] && heroes && t !== 'report' && t !== 'feel' && <Hero id={t as HeroId} title={INTRO[t]![0]} sub={INTRO[t]![1]} />}
+                    {INTRO[t] && (!heroes || t === 'report' || t === 'feel') && (
                       <div className="mb-3 flex items-center justify-between px-1">
                         <h1 className="text-2xl font-bold tracking-tight">{INTRO[t]![0]}</h1>
                         <span className="bang" aria-hidden><span>{BANG[t]}</span></span>

@@ -80,7 +80,7 @@ export function MorningBrief() {
     <Sheet open={open} onClose={close} title={`Guten Morgen${name ? ', ' + name : ''}`}>
       {ask ? (
         <div className="space-y-3">
-          <FeelAsk day={day} inSheet />
+          <FeelAsk inSheet />
           <button type="button" onClick={() => setSkip(true)} className="min-h-11 w-full rounded-md border border-line text-sm text-label">
             Überspringen
           </button>

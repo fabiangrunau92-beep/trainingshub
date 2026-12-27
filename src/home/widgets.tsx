@@ -375,7 +375,7 @@ function Journal() {
     <Card title="Journal" onClick={() => (tick(), setJournalOpen(true))} action={<NotebookPen size={14} className="text-label" />} className="h-full">
       {e ? (
         <>
-          <p className="text-sm">{e.feeling ? ['Erschöpft', 'Müde', 'Okay', 'Gut', 'Top'][e.feeling - 1] : 'kein Check-in'}{e.stress ? ` · Stress ${e.stress}/5` : ''}</p>
+          <p className="text-sm">{e.feeling ? ['Erschöpft', 'Müde', 'Normal', 'Gut', 'Voller Power'][e.feeling - 1] : 'kein Check-in'}{e.stress ? ` · Stress ${e.stress}/5` : ''}</p>
           <p className="text-xs text-label">{tags.length ? tags.join(', ') : 'keine Gewohnheiten markiert'}</p>
           {e.note && <p className="mt-1 line-clamp-2 text-xs text-text/80">{e.note}</p>}
         </>
@@ -544,7 +544,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   limits: { title: 'Dein Limit heute', desc: 'wie viel heute höchstens drin ist', sizes: ['full'], Comp: () => <LimitCard /> },
   suggest: { title: 'Trainingsvorschlag', desc: 'passend zur Erholung, auf Tipp in Intervals', sizes: ['full'], Comp: () => <SuggestionCard /> },
   window: { title: 'Bestes Zeitfenster', desc: 'wann es zwischen Dienst und Schlaf hell und trocken ist', sizes: ['full'], Comp: () => <OutdoorCard /> },
-  felt: { title: 'Gefühl gegen Daten', desc: 'deine Antwort vom Morgen neben der Erholung', sizes: ['full'], Comp: FeelTile },
+  felt: { title: 'Gefühl gegen Daten', desc: 'Schätzung der App und deine Eingabe, so oft du willst', sizes: ['full'], Comp: FeelTile },
   yearago: { title: 'Heute vor einem Jahr', desc: 'was du trainiert hast und wie fit du warst', sizes: ['full'], Comp: YearAgoCard },
   sabbath: { title: 'Ruhetag', desc: 'erscheint, wenn die App heute Ruhe empfiehlt', sizes: ['full'], Comp: SabbathCard },
   review: { title: 'Jahresrückblick', desc: 'erscheint vom 20.12. bis 7.1.', sizes: ['full'], Comp: () => <YearReviewButton banner /> },

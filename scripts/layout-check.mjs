@@ -30,6 +30,16 @@ A.push(...[...YEARS].reverse().map((d, k) => ({ ...A[k], id: 'y' + k, start_date
 const WX = { hourly: { time: [0, 1].flatMap((o) => Array.from({ length: 24 }, (_, h) => `${new Date(Date.now() + o * 864e5).toLocaleDateString('sv')}T${String(h).padStart(2, '0')}:00`)), temperature_2m: Array.from({ length: 48 }, (_, i) => 2 + 6 * Math.sin((((i % 24) - 6) / 24) * Math.PI)), precipitation_probability: Array.from({ length: 48 }, (_, i) => (i % 24 < 11 ? 75 : 10)), wind_speed_10m: Array(48).fill(34), weather_code: Array(48).fill(2) } }
 // Antworten auf die Frage am Morgen (erfunden), auf Wunsch auch für heute
 const FEELS = (today) => Object.fromEntries(Array.from({ length: 24 }, (_, i) => i).filter((i) => i % 6 !== 5 && (today || i > 0)).map((i) => [new Date(Date.now() - i * 864e5).toLocaleDateString('sv'), { feeling: 1 + ((i * 7) % 5), stress: null, alcohol: false, lateCaffeine: false, lateMeal: false, screenLate: false, note: '' }]))
+// Eingaben „So fühle ich mich“ und Antworten auf Fragen über 40 Tage (erfunden), auf Wunsch auch für heute
+const TAPS = (today) => {
+  const K = ['tired', 'good', 'power', 'normal', 'exhausted', 'stressed'], log = [], answers = []
+  for (let i = 40; i >= (today ? 0 : 1); i--) for (const h of [7, 13, 19]) {
+    const t = i ? new Date(new Date().setHours(h, 5, 0, 0) - i * 864e5).getTime() : Date.now() - (20 - h) * 9e5
+    log.push({ t, k: K[(i + h) % 6], g: K[(i + h + (i % 3 ? 0 : 1)) % 6], ...(h === 7 ? { b: 1 } : {}) })
+    if (h === 19) for (const [j, q] of ['pain', 'stress', 'sore', 'mood'].entries()) { const v = (i + j) % 4; answers.push({ t: t + 6e4, q, v, ...(q === 'pain' && v ? { at: i % 3 ? 'knee-l' : 'lowback', on: 'run' } : {}) }) }
+  }
+  return { log, answers, skips: {}, said: { 't-sum': 1 } }
+}
 // Einzelheiten und Sekundenwerte einer Einheit (erfunden): mit Pause, Puls-Aussetzer und Hügeln
 const DETAIL = (id) => ({ ...A.find((a) => a.id === id), icu_rolling_ftp: 213, coasting_time: 420, max_speed: 14.2, gap: 3.2, total_elevation_loss: 128, min_altitude: 48, max_altitude: 1161, icu_joules: 684000, icu_joules_above_ftp: 9000, icu_max_wbal_depletion: 6300, icu_rolling_w_prime: 18000, icu_pm_ftp: 184, icu_pm_p_max: 550, strain_score: 52, ss_cp: 46, ss_w_prime: 5, ss_p_max: 1, carbs_used: 114, icu_hrr: { hrr: 21, start_bpm: 173 }, icu_power_hr_z2: 1.35, icu_power_hr_z2_mins: 31, average_stride: 0.71, lthr: 169, icu_weight: 84, icu_ctl: 15.2, icu_atl: 14.8, average_weather_temp: 26.4, average_feels_like: 29, average_wind_speed: 5.2, headwind_percent: 44, average_temp: 23.4, avg_lr_balance: 51.2, device_name: 'GARMIN INSTINCT3_SOLAR_50MM', gear: { id: 'g1', name: 'Laufschuh Langstrecke mit langem Namen' }, icu_intervals: [1, 2, 3, 4].flatMap((k) => [{ type: 'WORK', moving_time: 240, average_watts: 240 - k * 6, average_heartrate: 158 + k, average_speed: 3.9 - k * 0.1 }, { type: 'RECOVERY', moving_time: 120, average_watts: 110, average_speed: 2 }]) })
 const STREAMS = (id) => { const run = A.find((a) => a.id === id)?.type === 'Run'; const T = Array.from({ length: run ? 1900 : 3600 }, (_, i) => i + (i > 900 ? 200 : 0)); let d = 0; const v = T.map((_, i) => (run ? 3.1 : 8.2) + Math.sin(i / 90) * (run ? 0.4 : 1.6)); const la = T.map((_, i) => 50.9 + 0.06 * Math.sin(i / 600)), lo = T.map((_, i) => 6.9 + 0.09 * Math.cos(i / 500)); return [['time', T], ['velocity_smooth', v], ['distance', v.map((x) => (d += x))], ['altitude', T.map((_, i) => 60 + 25 * Math.sin(i / 300))], ['cadence', T.map((_, i) => (run ? 81 : 62 + 25 * Math.abs(Math.sin(i / 700))))], ['heartrate', T.map((_, i) => (i > 1200 && i < 1500 ? 60 : Math.round(120 + 28 * (1 - Math.exp(-i / 200)) + 6 * Math.sin(i / 120))))], ...(run ? [] : [['watts', T.map((_, i) => Math.round(185 + 30 * Math.sin(i / 80)))]])].map(([type, data]) => ({ type, data })).concat({ type: 'latlng', data: la, data2: lo }) }
@@ -47,8 +57,8 @@ const COMBOS = {
   360: ['cartoon+window+round', 'light+cartoon+sport'],
   390: ['light'],
 }
-const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness', 'Bericht', 'Dein Jahr'].filter((t) => !process.env.TAB || t === process.env.TAB)
-const SUBS = { Training: ['Übersicht', 'Laufen', 'Rad', 'Kraft'], Fitness: ['Stand', 'Rekorde', 'Körper'] }
+const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness', 'Bericht', 'Gefühl'].filter((t) => !process.env.TAB || t === process.env.TAB)
+const SUBS = { Training: ['Übersicht', 'Laufen', 'Rad', 'Kraft'], Fitness: ['Stand', 'Rekorde', 'Körper'], Bericht: ['30 Tage', 'Dein Jahr'], Gefühl: ['Jetzt', 'Eintragen', 'Muster', 'Über dich'] }
 const SETTINGS = ['Ich', 'Aussehen', 'Extras', 'System']
 
 const audit = (el0) => {
@@ -122,7 +132,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
   await p.route(/open-meteo/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: WX }))
   // Update-Blatt: erfundene neue Version mit kurzen und sehr langen Einträgen
   await p.route(/github/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { version: 'abcdef1', date: new Date().toISOString(), checksum: 'x', size: 860226, commits: [{ h: 'abcdef123456', p: [], t: ['Kurzer Punkt', 'Backup-Export mit Labor/Impfungen über Teilen-Menü, Morgen-Abruf nach Nachtdienst, Trainingsbelastungsauswertung', 'Zahlen hinter jeder Aussage'] }] } }))
-  await p.addInitScript(([z, combo, nokey, sleeps, feels, place]) => { const [theme, bg = 'same', font = 'same'] = combo.split('+'); localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme, bg, font }, version: 1 })); localStorage.setItem('fh-tour-v1', '1'); if (sleeps || z !== 1) localStorage.setItem('fh-health', JSON.stringify({ state: { ...(sleeps ? { sleeps, lastSleep: sleeps.at(-1) } : {}), ...(z !== 1 ? { enabled: true, lastSync: Date.now(), probe: { flightsClimbed: 90, steps: 200 }, daily: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), { floors: Math.round(9 + 6 * Math.sin(i)), steps: 9000 }])) } : {}) }, version: 1 })); localStorage.setItem('fh-extras', JSON.stringify({ state: { briefSeen: new Date().toLocaleDateString('sv'), place }, version: 2 })); localStorage.setItem('fh-journal', JSON.stringify({ state: { entries: feels }, version: 1 })) }, [z, theme, nokey, w === 360 ? null : SLEEPS, FEELS(w !== 390), w === 360 ? null : { name: 'Bad Neuenahr-Ahrweiler, Rheinland-Pfalz', lat: 50.54, lon: 7.11 }])
+  await p.addInitScript(([z, combo, nokey, sleeps, feels, place, taps]) => { if (taps) localStorage.setItem('fh-feel', JSON.stringify({ state: taps, version: 1 })); const [theme, bg = 'same', font = 'same'] = combo.split('+'); localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme, bg, font }, version: 1 })); localStorage.setItem('fh-tour-v1', '1'); if (sleeps || z !== 1) localStorage.setItem('fh-health', JSON.stringify({ state: { ...(sleeps ? { sleeps, lastSleep: sleeps.at(-1) } : {}), ...(z !== 1 ? { enabled: true, lastSync: Date.now(), probe: { flightsClimbed: 90, steps: 200 }, daily: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), { floors: Math.round(9 + 6 * Math.sin(i)), steps: 9000 }])) } : {}) }, version: 1 })); localStorage.setItem('fh-extras', JSON.stringify({ state: { briefSeen: new Date().toLocaleDateString('sv'), place }, version: 2 })); localStorage.setItem('fh-journal', JSON.stringify({ state: { entries: feels }, version: 1 })) }, [z, theme, nokey, w === 360 ? null : SLEEPS, FEELS(w !== 390), w === 360 ? null : { name: 'Bad Neuenahr-Ahrweiler, Rheinland-Pfalz', lat: 50.54, lon: 7.11 }, w === 360 ? null : TAPS(w !== 390)])
   if (process.env.PERF) {
     for (const r of await perf(p, URL0, TABS)) {
       console.log(`${r.bad ? '✗' : '✓'} ${r.where.padEnd(10)} ${r.kind.padEnd(24)} ${String(r.val).padStart(5)} ${r.unit.padEnd(2)} (höchstens ${r.max})`)
@@ -187,7 +197,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     }
     // Jahressummen: Rad, Laufen und Schritte nacheinander auf der Karte
     const way = p.locator('[data-journey]:visible')
-    if (t === 'Dein Jahr' && (await way.count()) !== 3) report.push({ w, z, theme, where: t, kind: 'Jahressummen fehlen', el: t })
+    if (t === 'Bericht › Dein Jahr' && (await way.count()) !== 3) report.push({ w, z, theme, where: t, kind: 'Jahressummen fehlen', el: t })
     for (let i = 0, n = await way.count(); i < n; i++) {
       await way.nth(i).click()
       // Symbol auf der Karte antippen: der Fakt darf nichts sprengen
@@ -200,8 +210,8 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, ...x })
     }
     if (await p.locator('[data-kcal]:visible').count()) await checkSheet('Kalorien', p.locator('[data-kcal]:visible'), [])
-    // Wissenskarte: Blatt mit Quelle öffnen (auf jeder Seite außer Bericht und Dein Jahr Pflicht)
-    if (t !== 'Bericht' && t !== 'Dein Jahr') await checkSheet(`Wissen ${t}`, p.locator('[data-fact]:visible'), [])
+    // Wissenskarte: Blatt mit Quelle öffnen (auf jeder Seite außer Bericht und Gefühl Pflicht)
+    if (!t.startsWith('Bericht') && t !== 'Gefühl') await checkSheet(`Wissen ${t}`, p.locator('[data-fact]:visible'), [])
     const inf = p.locator('[data-info]:visible')
     for (let i = 0, n = await inf.count(); i < n; i++) await checkSheet(`Erklärung ${await inf.nth(i).getAttribute('data-info')}`, inf.nth(i), [])
   }
@@ -210,8 +220,8 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     // sieben Symbole: jedes groß genug zum Tippen
     for (const q of await p.locator('nav [role="tab"]').evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((r) => [r.width, r.height]))) if (q[0] < (w < 344 ? 40 : 44) || q[1] < 48) report.push({ w, z, theme, where: t, kind: 'Reiter zu schmal', el: `${Math.round(q[0])} × ${Math.round(q[1])}` })
     console.log("  ", t); await check(t)
-    // die drei Alltagskarten müssen auf der Startseite stehen (Gefühl nur mit Antwort von heute)
-    if (t === 'Heute' && !nokey) for (const k of ['outdoor', 'yearago', ...(w === 390 ? [] : ['feel'])]) if (!(await p.locator(`[data-${k}]`).count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: k })
+    // die drei Alltagskarten müssen auf der Startseite stehen 
+    if (t === 'Heute' && !nokey) for (const k of ['outdoor', 'yearago', 'feel']) if (!(await p.locator(`[data-${k}]`).count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: k })
     // Dienste im Vergleich: jede Zeile aufgeklappt prüfen
     const duty = p.locator('[data-duty]:visible')
     if (t === 'Erholung' && !nokey && !(await duty.count())) report.push({ w, z, theme, where: t, kind: 'Dienstvergleich fehlt', el: t })
@@ -234,6 +244,29 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       const ok = await p.getByRole('tab', { name: s, exact: true }).first().click({ timeout: 1500 }).then(() => true).catch(() => false)
       if (!ok && !nokey) report.push({ w, z, theme, where: t, kind: 'Unterreiter fehlt', el: s })
       if (ok && s !== SUBS[t][0]) { await check(`${t} › ${s}`); await checkMore(`${t} › ${s}`) }
+      if (ok && s === 'Dein Jahr' && !nokey) await checkAnalyses(`${t} › ${s}`)
+      // Gefühl: jedes Thema öffnen, Schmerz bis zur Körperfigur; danach jede Zeile und jeden Dienst
+      if (ok && t === 'Gefühl' && !nokey) {
+        const bad = (kind, el) => report.push({ w, z, theme, where: `${t} › ${s}`, kind, el })
+        const see = async (k) => { for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › ${s} › ${k}`, ...x }) }
+        if (s === 'Eintragen') {
+          const topics = p.locator('[data-topic]:visible')
+          const ids = await topics.evaluateAll((l) => l.map((e) => e.getAttribute('data-topic')))
+          if (ids.length !== 9) bad('Themen fehlen', String(ids.length))
+          for (const id of ids) { await p.locator(`[data-topic="${id}"]:visible`).click(); await see(id) }
+          await p.locator('[data-topic="pain"]:visible').click()
+          await p.locator('li:has([data-topic="pain"]) [data-answer="2"]:visible').click()
+          await p.locator('[data-body]:visible').waitFor({ timeout: 2000 }).catch(() => bad('Körperfigur fehlt', 'Schmerz'))
+          await see('Körper')
+          await p.locator('[data-spot="knee-l"]:visible').first().click().catch(() => bad('Stelle nicht tippbar', 'Knie'))
+          await see('Anlass')
+          await p.getByRole('button', { name: 'Beim Laufen', exact: true }).first().click({ timeout: 2000 }).catch(() => bad('Anlass fehlt', 'Laufen'))
+        }
+        if (s === 'Muster') {
+          for (const loc of [p.locator('main [data-value]:visible'), p.getByRole('radiogroup', { name: 'Dienst' }).getByRole('radio')]) for (let i = 0, n = await loc.count(); i < n; i++) { await loc.nth(i).click(); await see(i + 1) }
+        }
+        if (s === 'Über dich' && !(await p.locator('[data-know]:visible').count())) bad('Profil ohne Aussagen', 'Über dich')
+      }
       // Stabi-Ablauf: jede Übung einmal zeigen, dann der Abschluss
       if (ok && s === 'Kraft') {
         for (const f of ['Knie', 'Hüfte', 'Schulter']) {

@@ -10,7 +10,6 @@ import { de } from 'date-fns/locale'
 import { closestCenter, DndContext, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { isoDay } from '../api/intervals'
 import { FeelAsk, useFeelOpen } from '../components/extras/FeelDataCard'
 import { QuickAdd } from '../components/QuickAdd'
 import { WIDGETS } from '../home/widgets'
@@ -114,7 +113,7 @@ export function Overview() {
 
       {quiet && <RestDayView why={rest.why} show={rest.show} />}
 
-      {!quiet && !edit && asking && <FeelAsk day={isoDay(date)} />}
+      {!quiet && !edit && asking && !widgets.some((w) => w.id === 'felt') && <FeelAsk />}
 
       {!quiet && (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>

@@ -6,7 +6,7 @@ import { emptyEntry, HABITS, useJournal, type JournalEntry } from '../store/jour
 import { useUi } from '../store/uiStore'
 import { Sheet } from './Sheet'
 
-const FEEL = ['Erschöpft', 'Müde', 'Okay', 'Gut', 'Top']
+const FEEL = ['Erschöpft', 'Müde', 'Normal', 'Gut', 'Power']
 
 function Scale({ label, value, onChange, names }: { label: string; value: number | null; onChange: (v: number) => void; names?: string[] }) {
   return (

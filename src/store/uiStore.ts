@@ -6,8 +6,8 @@ export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' |
 
 export type Period = 'day' | 'week' | 'month'
 
-export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report' | 'year'
-export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age', 'report', 'year']
+export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report' | 'feel'
+export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age', 'report', 'feel']
 
 export const todayStart = () => startOfDay(new Date())
 

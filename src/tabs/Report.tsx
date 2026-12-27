@@ -4,8 +4,10 @@ import { isoDay } from '../api/intervals'
 import { useDaily, useIntervals } from '../api/queries'
 import { DayChart } from '../components/DayChart'
 import { Rows } from '../components/Findings'
+import { JourneyCard } from '../components/JourneyCard'
 import { Sections } from '../components/Sections'
 import { Sparkline } from '../components/Sparkline'
+import { SubTabs } from '../components/SubTabs'
 import { useKcalOf } from '../components/extras/kcalHooks'
 import { typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
@@ -173,8 +175,8 @@ function Row({ m, open, toggle }: { m: Metric; open: boolean; toggle: () => void
   )
 }
 
-/** Reiter „Bericht“: immer die letzten 30 Tage bis zum gewählten Tag gegen die 30 Tage davor. Erst der Text des Trainers, dann je Wert eine Zeile mit 1–2 Sätzen, Einzelheiten auf Tippen. */
-export function Report() {
+/** Letzte 30 Tage: immer die letzten 30 Tage bis zum gewählten Tag gegen die 30 Tage davor. Erst der Text des Trainers, dann je Wert eine Zeile mit 1–2 Sätzen, Einzelheiten auf Tippen. */
+function MonthReport() {
   const date = useUi((s) => s.date)
   const { data } = useIntervals()
   const rows = useDaily(date, REPORT_ROWS)
@@ -250,5 +252,16 @@ export function Report() {
         }),
       ]}
     />
+  )
+}
+
+/** Reiter „Bericht“: letzte 30 Tage · Dein Jahr (Kilometer und Stunden als Weg auf der Karte) */
+export function Report() {
+  const [sub, setSub] = useState<'month' | 'year'>('month')
+  return (
+    <div className="space-y-3">
+      <SubTabs value={sub} options={[{ v: 'month', t: '30 Tage' }, { v: 'year', t: 'Dein Jahr' }]} onChange={setSub} />
+      {sub === 'month' ? <MonthReport /> : <JourneyCard />}
+    </div>
   )
 }
