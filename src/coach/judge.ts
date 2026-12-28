@@ -57,10 +57,11 @@ export function judge(def: MetricDef, value: number | null | undefined, hist: (n
   let level: Level
   let first: string
   if (def.better === 'mid') {
+    // „Normal“ hieße beim Gewicht auch „Normalgewicht“; das sagt erst die Einordnung nach Größe
     level = pct >= 85 ? 'high' : pct <= 15 ? 'low' : 'normal'
     first = level === 'normal' ? `Der Wert liegt in deinem üblichen Bereich${trend}.` : level === 'high' ? `Der Wert ist höher als ${prep}${pct} % ${span}${trend}.` : `Der Wert ist niedriger als ${prep}${100 - pct} % ${span}${trend}.`
     const say = level === 'high' ? def.say.hi : level === 'low' ? def.say.lo : def.say.mid
-    return { level, chip: level === 'low' ? 'Niedriger als sonst' : CHIP[level], text: `${first} ${say}`, vs, pct, n: h.length }
+    return { level, chip: level === 'low' ? 'Niedriger als sonst' : def.key === 'weight' && level === 'normal' ? 'Wie sonst' : CHIP[level], text: `${first} ${say}`, vs, pct, n: h.length }
   }
   const score = def.better === 'up' ? pct : 100 - pct
   level = score >= 90 ? 'top' : score >= 65 ? 'good' : score >= 35 ? 'normal' : score >= 12 ? 'low' : 'bad'

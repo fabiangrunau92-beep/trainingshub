@@ -9,6 +9,7 @@ import { useJudge } from '../coach/useCoach'
 import { LEVEL_TONE } from '../coach/judge'
 import { LumoFace } from './lumo/LumoFace'
 import { AdviceCard, usePageAdvice } from './extras/Advice'
+import { WeightClassCard } from './extras/WeightClassCard'
 import type { HeroKey } from './lumo/HeroScene'
 import { alpha, colors } from '../theme/tokens'
 import { Card } from './Card'
@@ -299,7 +300,7 @@ function CoachTop({ id }: { id: MetricId }) {
   const tone = j ? LEVEL_TONE[j.level] : 'info'
   const c = TONE_C[tone]
   const facts = [
-    x.best && `Bester Wert der letzten 30 Tage: ${f(x.best.v)} am ${short(x.best.d)}`,
+    def.better && x.best && `Bester Wert der letzten 30 Tage: ${f(x.best.v)} am ${short(x.best.d)}`,
     x.streak >= 2 && `Seit ${x.streak} Tagen ${def.better === 'down' ? 'unter' : 'über'} deinem Schnitt, eine gute Serie.`,
     x.rank != null && x.rank <= 10 && `Einer deiner ${x.rank === 1 ? 'besten' : `${x.rank} besten`} Tage ${x.one ? 'mit dieser Uhr' : 'im letzten Jahr'}.`,
     x.rank != null && x.rank > 10 && `Platz ${x.rank} von ${x.n} Tagen ${x.one ? 'mit dieser Uhr' : 'im letzten Jahr'}.`,
@@ -405,6 +406,7 @@ function MetricAnalysis({ id }: { id: MetricId }) {
   return (
     <div className="space-y-3">
       <CoachTop id={id} />
+      {id === 'weight' && <WeightClassCard />}
       {why.length > 0 && (
         <Card title="Was dahinterstecken kann">
           <FindingList list={why} />

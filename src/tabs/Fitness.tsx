@@ -18,6 +18,7 @@ import { colors } from '../theme/tokens'
 import { stepTarget, type Advice } from '../utils/sport'
 import { FitnessAge } from './FitnessAge'
 import { LabsCard, VaccineCard } from '../components/extras/Health'
+import { WeightClassCard } from '../components/extras/WeightClassCard'
 import { KcalView } from '../components/extras/Kcal'
 import { Points } from './Points'
 import { Records } from './Records'
@@ -102,6 +103,7 @@ export function Fitness() {
           items={[
           { id: 'age', ch: 'age', title: 'Fitness-Alter', node: <FitnessAge /> },
           { id: 'weight', ch: 'weight', title: 'Gewicht', node: <WIDGETS.weight.Comp /> },
+          { id: 'weightClass', ch: 'weight', title: 'Gewicht zur Größe', node: <WeightClassCard /> },
           hasFloors && { id: 'floors', ch: 'daily', title: 'Etagen', node: <WIDGETS.floors.Comp /> },
           { id: 'steps', ch: 'daily', title: 'Schritte', hint: '30 Tage und Wochentage', more: true, node: <StepsView /> },
           { id: 'kcal', ch: 'daily', title: 'Kalorien', hint: 'aktiv, passiv und Durchschnitte', more: true, node: <KcalView /> },
