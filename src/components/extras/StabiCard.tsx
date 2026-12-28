@@ -1,3 +1,4 @@
+import { useToday } from '../../lib/clock'
 import { useMemo, useState } from 'react'
 import { Play, Shuffle } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
@@ -40,7 +41,7 @@ export function StabiCard() {
   const { data } = useIntervals()
   const phase = useExtras((s) => s.phase?.kind)
   const done = useStabi((s) => s.done)
-  const [today] = useState(() => isoDay(new Date()))
+  const today = isoDay(useToday())
   const auto = useMemo(() => mainFocus(data?.activities ?? [], today), [data, today])
   const [own, setOwn] = useState<Focus | null>(null)
   const [extra, setExtra] = useState(0)

@@ -1,3 +1,4 @@
+import { useClockNow, useToday } from '../../lib/clock'
 import { alpha, colors } from '../../theme/tokens'
 import { wisdomFor } from '../../lib/lumoWisdom'
 /**
@@ -18,21 +19,21 @@ const PAUSE_KEY = 'fh-rest-pause'
 
 /** heute Ruhetag und Zahlen nicht ausdrücklich eingeblendet? */
 export function useQuietRest(): { quiet: boolean; why: string; show: () => void } {
-  const [now] = useState(() => new Date())
+  const now = useToday()
   const day = isoDay(now)
   const auto = useAutoRest(now)
-  const [shown, setShown] = useState(() => localStorage.getItem(SHOW_KEY) === day)
+  const [shown, setShown] = useState(() => localStorage.getItem(SHOW_KEY))
   const force = typeof location !== 'undefined' && new URLSearchParams(location.search).has('rest')
   return {
-    quiet: (force || !!auto?.rest) && !shown,
+    quiet: (force || !!auto?.rest) && shown !== day,
     why: auto?.why ?? '',
-    show: () => (localStorage.setItem(SHOW_KEY, day), setShown(true)),
+    show: () => (localStorage.setItem(SHOW_KEY, day), setShown(day)),
   }
 }
 
 /** nach 10 Minuten in der App am Ruhetag: einmal sanft ans Weglegen erinnern */
 export function useRestPhonePause() {
-  const [now] = useState(() => new Date())
+  const now = useToday()
   const auto = useAutoRest(now)
   const notify = useUi((s) => s.notify)
   useEffect(() => {
@@ -91,7 +92,7 @@ function Thanks() {
 
 /** stille Startseite am Ruhetag */
 export function RestDayView({ why, show }: { why: string; show: () => void }) {
-  const [now] = useState(() => new Date())
+  const now = useClockNow()
   const evening = now.getHours() >= 17
   const thought = wisdomFor(isoDay(now), ['rest', 'thanks'], 5)
   return (

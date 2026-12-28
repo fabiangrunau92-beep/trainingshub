@@ -1,6 +1,8 @@
-/** Health Connect automatisch abgleichen (beim Start, höchstens alle 6 Stunden) */
+/** Health Connect automatisch abgleichen (beim Start, bei Rückkehr am neuen Tag, sonst höchstens alle 3 Stunden) */
 import { useEffect } from 'react'
 import { useHealth } from '../store/healthStore'
+import { useClockNow } from '../lib/clock'
+import { localDay } from '../utils/shifts'
 import { isNative } from './native'
 import { probeHealth, readDaily, readSleeps } from './health'
 
@@ -21,10 +23,12 @@ export function refreshHealth() {
 }
 
 export function useHealthAutoSync() {
+  const now = useClockNow()
   useEffect(() => {
     const { enabled, lastSync } = useHealth.getState()
-    if (!enabled || Date.now() - lastSync < 6 * 3600000) return
+    // neuer Tag: die Nacht ist da, auch wenn der letzte Abgleich erst spät am Abend war
+    if (!enabled || (Date.now() - lastSync < 3 * 3600000 && localDay(lastSync) === localDay(Date.now()))) return
     const t = setTimeout(() => void syncHealth().catch(() => undefined), 4000)
     return () => clearTimeout(t)
-  }, [])
+  }, [now])
 }

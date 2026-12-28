@@ -1,7 +1,7 @@
+import { useHour, useToday } from '../lib/clock'
 import { wisdomFor, type Theme } from '../lib/lumoWisdom'
 import { useSettings } from '../store/settingsStore'
 import { motion } from './lumo/still'
-import { useState } from 'react'
 import { isoDay } from '../api/intervals'
 import type { LumoContext } from '../lib/lumo'
 import { useLumoLook } from './lumo/useLook'
@@ -76,7 +76,7 @@ function SkyIcon({ s }: { s: Sky }) {
 /** Illustrierter Seitenkopf mit Titel und Lumo (passend zum Bereich) */
 export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: string }) {
   const c = CFG[id]
-  const [day] = useState(() => isoDay(new Date()))
+  const day = isoDay(useToday())
   const look = useLumoLook(c.ctx)
   const w = useNowWeather()
   const sea = season(day)
@@ -86,7 +86,7 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
   const faith = useSettings((s) => s.verses)
   const wis = wisdomFor(day, WIS[id])
   const lumoPos = lumoSpot(hs.scene, id === 'age' ? 'right-[11%] bottom-[34%]' : id === 'sleep' ? 'right-[12%] bottom-[22%]' : 'right-[18%] bottom-[8%]')
-  const [hr] = useState(() => new Date().getHours())
+  const hr = useHour()
   const night = id === 'sleep' || hr >= 20 || hr < 6
   const mood = hs.mood ?? (hs.scene === 'bed' ? 'sleepy' : c.mood2)
   const face = <LumoFace scene={hs.scene} mood={mood} spot={id} size={hs.scene === 'peek' ? 76 : 68} outfit={hs.scene === 'bike' ? 'helmet' : look.outfit} extra={wet && !sea.festive ? 'umbrella' : hs.scene === 'beach' ? 'sunglasses' : look.extra} ambient={ambient} />

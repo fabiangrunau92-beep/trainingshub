@@ -1,3 +1,4 @@
+import { useToday } from '../../lib/clock'
 import { useState } from 'react'
 import { CalendarPlus, Check } from 'lucide-react'
 import { isoDay, postWorkout } from '../../api/intervals'
@@ -17,7 +18,7 @@ export function SuggestionCard({ inSheet = false }: { inSheet?: boolean }) {
   const notify = useUi((s) => s.notify)
   const s = useSuggestion(date)
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy' | 'done'>('idle')
-  const [todayIso] = useState(() => isoDay(new Date()))
+  const todayIso = isoDay(useToday())
   if (!s) return null
   const c = TONE[s.kind]
   const canPlan = s.kind !== 'rest' && s.sport != null && isoDay(date) >= todayIso

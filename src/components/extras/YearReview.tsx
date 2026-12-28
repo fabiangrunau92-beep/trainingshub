@@ -1,3 +1,4 @@
+import { useToday } from '../../lib/clock'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -277,7 +278,7 @@ function reviewYear(d: Date): number {
 const reviewSeason = (d: Date) => (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 7)
 
 export function YearReviewButton({ banner = false }: { banner?: boolean }) {
-  const [today] = useState(() => new Date())
+  const today = useToday()
   const [open, setOpen] = useState(false)
   const [year, setYear] = useState(() => reviewYear(today))
   const thisYear = today.getFullYear()

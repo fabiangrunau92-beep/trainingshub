@@ -1,3 +1,4 @@
+import { useClockNow } from '../../lib/clock'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { isoDay } from '../../api/intervals'
@@ -72,8 +73,8 @@ export function useStop(date: Date): string | null {
 export function useDataStatus(date: Date): DataStatus | null {
   const { data } = useIntervals()
   const day = isoDay(date)
-  const [now] = useState(() => Date.now())
-  return useMemo(() => (data ? dataStatus(data.wellness, data.activities, day, data.fetchedAt, Date.now(), day === isoDay(new Date(now))) : null), [data, day, now])
+  const now = useClockNow()
+  return useMemo(() => (data ? dataStatus(data.wellness, data.activities, day, data.fetchedAt, Date.now(), day === isoDay(now)) : null), [data, day, now])
 }
 
 /** Trainingsvorschlag für ein Datum, mit höchstens drei Gründen */

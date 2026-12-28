@@ -90,7 +90,7 @@ export function Records() {
             <div className="flex-1">
               <p className="text-[13px] font-semibold" style={{ color: colors.recYellow }}>Höchste Fitness</p>
               <p className="num text-2xl">{peak.v.toFixed(1).replace('.', ',')} <span className="text-xs text-label">Punkte · {dmy(peak.date)}</span></p>
-              {rec.form.now != null && (
+              {rec.form.now != null && peak.v > 0 && (
                 <>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
                     <div className="h-full rounded-full" style={{ width: `${Math.min(100, (rec.form.now / peak.v) * 100)}%`, background: colors.recYellow }} />

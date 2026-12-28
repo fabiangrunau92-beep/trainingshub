@@ -1,4 +1,5 @@
 // oxlint-disable react/only-export-components -- Komponenten + zugehörige Helfer
+import { useClockNow } from '../../lib/clock'
 import { useHasFloors } from './HcCard'
 import { useMemo, useState } from 'react'
 import { Coffee, Footprints, Undo2 } from 'lucide-react'
@@ -66,7 +67,7 @@ export function CaffeineTile() {
   const add = useSmart((s) => s.addCoffee)
   const undo = useSmart((s) => s.undoCoffee)
   const t = useTonight()
-  const [now] = useState(() => Date.now())
+  const now = useClockNow().getTime()
   const r = useMemo(() => {
     const d = new Date(now)
     d.setHours(0, 0, 0, 0)

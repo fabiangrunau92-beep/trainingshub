@@ -1,3 +1,4 @@
+import './lib/storageGuard'
 import { Capacitor } from '@capacitor/core'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { StrictMode } from 'react'

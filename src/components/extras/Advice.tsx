@@ -1,4 +1,5 @@
 // oxlint-disable react/only-export-components -- Karte + Hook gehören zusammen
+import { useClockNow } from '../../lib/clock'
 import { useMemo, useState } from 'react'
 import { CheckCircle2, ChevronDown, Lightbulb, TriangleAlert } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
@@ -104,7 +105,7 @@ function useDataAdvice(id: HeroKey): AdviceItem[] {
   const shiftTo = useShifts((s) => s.to)
   const st = useDataStatus(date)
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
-  const [now] = useState(() => Date.now())
+  const now = useClockNow().getTime()
   const end = isoDay(date)
   const { data: prof } = useProfile()
   const { data: pow } = usePowerCurves()

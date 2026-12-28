@@ -1,3 +1,4 @@
+import { startClock, useToday } from './lib/clock'
 import { Tour } from './coach/Tour'
 import { useWidgetSync } from './widgets/sync'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
@@ -16,7 +17,6 @@ import { MorningBrief } from './components/extras/MorningBrief'
 import { NotifyScheduler } from './components/extras/NotifyScheduler'
 import { AppLock } from './components/extras/AppLock'
 import { refreshHealth, useHealthAutoSync } from './native/healthSync'
-import { useDayRoll } from './lib/useDayRoll'
 import { useAutoRefresh } from './native/autoRefresh'
 import { useShiftSync } from './native/shiftSync'
 import { useCalibration } from './native/calibSync'
@@ -71,10 +71,10 @@ const INTRO: Partial<Record<TabId, [string, string]>> = {
 const BANG: Partial<Record<TabId, string>> = { sleep: 'Zzzz!', recovery: 'Ahhh!', strain: 'Wumm!', age: 'Zack!', report: 'Tadaa!', feel: 'Hmm!' }
 
 export default function App() {
+  useEffect(startClock, [])
   useWidgetSync()
   useHealthAutoSync()
   useAutoRefresh()
-  useDayRoll()
   useShiftSync()
   useCalibration()
   useLumoBodySync()
@@ -113,11 +113,16 @@ export default function App() {
   useEffect(() => {
     void initUpdater(useUi.getState().notify)
     void initNative()
-    setTimeout(() => {
+  }, [])
+  // Backup einmal am Tag, auch wenn Android die App tagelang im Speicher hält
+  const today = useToday()
+  useEffect(() => {
+    const id = setTimeout(() => {
       const b = useBackup.getState()
       if (b.on) void autoBackup(useSettings.getState().apiKey, b.last, b.setLast)
     }, 8000)
-  }, [])
+    return () => clearTimeout(id)
+  }, [today])
   const notice = useUi((s) => s.notice)
   const notify = useUi((s) => s.notify)
   const hasKey = useSettings((s) => !!s.apiKey)

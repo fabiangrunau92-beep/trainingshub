@@ -1,5 +1,6 @@
+import { useHour } from '../../lib/clock'
 import { useAcwr } from '../extras/smartHooks'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { isoDay } from '../../api/intervals'
 import { useDayMetrics, useDaily, useStandings } from '../../api/queries'
 import { lumoSay, type LumoContext, type LumoFacts, type LumoLine } from '../../lib/lumo'
@@ -11,15 +12,17 @@ import { DOMAIN_LABEL, type Domain } from '../../utils/leagues'
 const DOM: Partial<Record<LumoContext, Domain>> = { sleep: 'sleep', recovery: 'recovery', training: 'training', run: 'run', ride: 'ride', league: 'fitness', fitness: 'fitness' }
 
 /** Fakten für Lumo aus den vorhandenen Kennzahlen */
-export function useLumoFacts(ctx: LumoContext): LumoFacts | null {
-  const date = useUi((s) => s.date)
+/** `on` = fester Tag (Widgets, Morgen-Check), sonst der gewählte */
+export function useLumoFacts(ctx: LumoContext, on?: Date): LumoFacts | null {
+  const sel = useUi((s) => s.date)
+  const date = on ?? sel
   const m = useDayMetrics(date)
   const rows = useDaily(date, 28)
   const acwr = useAcwr()
   const st = useStandings(date)
-  const t = useTonight()
+  const t = useTonight(date)
   const goal = useSettings((s) => s.manual.sleepGoalH)
-  const [hour] = useState(() => new Date().getHours())
+  const hour = useHour()
   return useMemo(() => {
     if (!m) return null
     const hrvs = rows.slice(0, -1).map((r) => r.hrv).filter((x): x is number => x != null)
@@ -53,8 +56,9 @@ export function useLumoFacts(ctx: LumoContext): LumoFacts | null {
   }, [m, rows, acwr, st, t, goal, ctx, hour])
 }
 
-export function useLumo(ctx: LumoContext, slot = 0): LumoLine | null {
-  const f = useLumoFacts(ctx)
-  const day = isoDay(useUi((s) => s.date))
+export function useLumo(ctx: LumoContext, slot = 0, on?: Date): LumoLine | null {
+  const f = useLumoFacts(ctx, on)
+  const sel = useUi((s) => s.date)
+  const day = isoDay(on ?? sel)
   return useMemo(() => (f ? lumoSay(ctx, f, day, slot) : null), [f, ctx, day, slot])
 }

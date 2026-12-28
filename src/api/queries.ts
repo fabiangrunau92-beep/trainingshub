@@ -1,3 +1,4 @@
+import { useClockNow } from '../lib/clock'
 import type { DayPoint } from '../utils/dayChart'
 import { markHrIssues, withRunEf } from '../utils/hrQuality'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
@@ -12,9 +13,9 @@ import { cleanFitness, mergeRemoved, uniqueActivities, uniqueDays } from '../uti
 import { useCalib } from '../store/calibStore'
 import { useHealth } from '../store/healthStore'
 import { useShifts } from '../store/shiftStore'
-import { shiftOn, wakeForShift, type Shift } from '../utils/shifts'
+import { wakeOn, type Shift } from '../utils/shifts'
 import { usualWake } from '../utils/sleepPlan'
-import { activityLoad, addDaysIso, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
+import { activityLoad, addDaysIso, SLEEP_BASE_H, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 import { league, type League } from '../utils/rank'
 import { fitnessParts, matches, pointsOf, recoveryParts, rideParts, runParts, sleepParts, standing, trainingParts, type Domain, type Match, type Row as LRow, type Standing } from '../utils/leagues'
 import { energy, energyParts, fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type EnergyParts, type FitnessAge, type FitnessPoints } from '../utils/fitness'
@@ -163,11 +164,9 @@ export function useProfile() {
 export function wakeMinToday(day: string, sleepEnd: { date: string; endMin: number } | null, shifts: Shift[], wake: string[]): number {
   if (sleepEnd && sleepEnd.date === day && sleepEnd.endMin < 18 * 60) return sleepEnd.endMin
   const usual = usualWake(wake)
-  const sh = shiftOn(shifts, day)
-  return (sh && wakeForShift(sh, usual)) ?? usual
+  return wakeOn(shifts, day, usual, SLEEP_BASE_H)
 }
-const hoursSinceWake = (wakeMin: number) => {
-  const now = new Date()
+const hoursSinceWake = (wakeMin: number, now: Date) => {
   return Math.max(0, (now.getHours() * 60 + now.getMinutes() - wakeMin) / 60)
 }
 
@@ -235,6 +234,7 @@ export function useBody(date: Date): BodyMetrics | null {
   const shifts = useShifts((s) => s.shifts)
   const wake = useSettings((s) => s.wake)
   const wakeMin = wakeMinToday(day, lastSleep, shifts, wake)
+  const now = useClockNow()
   return useMemo(() => {
     if (!data || !m) return null
     const weight = manual.weight ?? lastWeight(data.wellness, day) ?? prof?.weight ?? null
@@ -243,7 +243,7 @@ export function useBody(date: Date): BodyMetrics | null {
     const sex = manual.sex ?? prof?.sex ?? 'M'
     const { eftp, vo2 } = vo2At(data, prof, sex, weight, maxHrOf(data, prof), day)
     const missing = [!age && 'Geburtsjahr', vo2.best == null && 'VO2max-Grundlage (FTP + Gewicht oder HFmax)'].filter(Boolean) as string[]
-    const awake = isToday(date) ? hoursSinceWake(wakeMin) : 16
+    const awake = isToday(date) ? hoursSinceWake(wakeMin, now) : 16
     const w = data.wellness.find((x) => x.date === day)
     return {
       weight,

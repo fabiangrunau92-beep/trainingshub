@@ -1,3 +1,4 @@
+import { useToday } from '../../lib/clock'
 import { useMemo, useState } from 'react'
 import { LocateFixed, Lock, MapPin, Search } from 'lucide-react'
 import { useStandings } from '../../api/queries'
@@ -121,7 +122,7 @@ export function BodyPicker() {
 
 /** Lumo-Garderobe: Accessoires werden mit der besten Liga freigeschaltet */
 export function Wardrobe() {
-  const [now] = useState(() => new Date())
+  const now = useToday()
   const st = useStandings(now)
   const w = useExtras((s) => s.wardrobe)
   const set = useExtras((s) => s.setWardrobe)

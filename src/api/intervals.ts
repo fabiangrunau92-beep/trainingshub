@@ -21,22 +21,45 @@ export const errorText: Record<IntervalsErrorCode, string> = {
   http: 'Intervals.icu-Fehler',
 }
 
-async function get<T>(key: string, path: string, signal?: AbortSignal): Promise<T> {
-  if (!key) throw new IntervalsError('nokey')
-  let r: Response
+/** ohne Grenze hinge der Abruf bei schlechtem Netz endlos und sperrte jede weitere Aktualisierung */
+const TIMEOUT_MS = 30000
+/** die ganze Historie darf länger dauern */
+const TIMEOUT_ALL_MS = 90000
+
+/** fetch samt Lesen der Antwort mit Zeitgrenze; Abbruch von außen bleibt ein AbortError */
+async function timed<T>(ms: number, signal: AbortSignal | undefined, run: (s: AbortSignal) => Promise<T>): Promise<T> {
+  const c = new AbortController()
+  let late = false
+  const id = setTimeout(() => ((late = true), c.abort()), ms)
+  const stop = () => c.abort()
+  if (signal?.aborted) stop()
+  signal?.addEventListener('abort', stop)
   try {
-    r = await fetch(API + path, {
-      headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), Accept: 'application/json' },
-      signal,
-    })
+    return await run(c.signal)
   } catch (e) {
-    if ((e as Error).name === 'AbortError') throw e
-    throw new IntervalsError('net', String(e))
+    if (e instanceof IntervalsError) throw e
+    if (late) throw new IntervalsError('net', 'timeout')
+    if (signal?.aborted || (e as Error).name === 'AbortError') throw e
+    // kein JSON: Wartungsseite statt Daten; alles andere ist die Verbindung
+    throw new IntervalsError(e instanceof SyntaxError ? 'http' : 'net', String(e))
+  } finally {
+    clearTimeout(id)
+    signal?.removeEventListener('abort', stop)
   }
+}
+
+const get = <T>(key: string, path: string, signal?: AbortSignal, ms = TIMEOUT_MS) => timed(ms, signal, (s) => load<T>(key, path, s))
+
+async function load<T>(key: string, path: string, signal: AbortSignal): Promise<T> {
+  if (!key) throw new IntervalsError('nokey')
+  const r = await fetch(API + path, {
+    headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), Accept: 'application/json' },
+    signal,
+  })
   if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
   if (r.status === 429) throw new IntervalsError('rate')
   if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
-  return r.json() as Promise<T>
+  return (await r.json()) as T
 }
 
 /* --------------------------- Null-tolerantes Mapping --------------------------- */
@@ -209,11 +232,13 @@ export async function fetchIntervals(key: string, athleteId: string, signal?: Ab
   const oldest = inc ? isoDay(new Date(Date.now() - REHISTORY_START * 86400000)) : HISTORY_START
   const q = `oldest=${oldest}&newest=${newest}`
   const [w, a] = await Promise.all([
-    get<Raw[]>(key, `athlete/${athleteId}/wellness?${q}`, signal),
-    get<Raw[]>(key, `athlete/${athleteId}/activities?${q}`, signal),
+    get<Raw[]>(key, `athlete/${athleteId}/wellness?${q}`, signal, TIMEOUT_ALL_MS),
+    get<Raw[]>(key, `athlete/${athleteId}/activities?${q}`, signal, TIMEOUT_ALL_MS),
   ])
-  const nw = (Array.isArray(w) ? w : []).map(toWellness).filter((x): x is WellnessDay => x != null)
-  const na = (Array.isArray(a) ? a : []).map(toActivity).filter((x): x is Activity => x != null)
+  // eine unerwartete Antwort darf die gespeicherte Historie nicht leeren
+  if (!Array.isArray(w) || !Array.isArray(a)) throw new IntervalsError('http', 'unerwartete Antwort')
+  const nw = w.map(toWellness).filter((x): x is WellnessDay => x != null)
+  const na = a.map(toActivity).filter((x): x is Activity => x != null)
   const keepW = inc && prev ? prev.wellness.filter((x) => x.date < oldest) : []
   const keepA = inc && prev ? prev.activities.filter((x) => x.date < oldest) : []
   const u = uniqueActivities([...keepA, ...na])
@@ -283,11 +308,12 @@ export async function fetchProfile(key: string, athleteId: string, signal?: Abor
 /** Wellness-Felder eines Tages in Intervals.icu schreiben (z. B. Gewicht) */
 export async function putWellness(key: string, athleteId: string, date: string, body: Record<string, number | string | null>): Promise<void> {
   if (!key) throw new IntervalsError('nokey')
-  const r = await fetch(`${API}athlete/${athleteId || '0'}/wellness/${date}`, {
+  const r = await timed(TIMEOUT_MS, undefined, (signal) => fetch(`${API}athlete/${athleteId || '0'}/wellness/${date}`, {
     method: 'PUT',
     headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ id: date, ...body }),
-  })
+    signal,
+  }))
   if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
   if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
 }
@@ -519,11 +545,12 @@ export async function fetchPaceCurves(key: string, athleteId: string, signal?: A
 /** Geplante Einheit in den Intervals-Kalender legen (nur auf ausdrücklichen Tipp) */
 export async function postWorkout(key: string, athleteId: string, ev: { date: string; name: string; type: string; description: string; movingSec: number }): Promise<void> {
   if (!key) throw new IntervalsError('nokey')
-  const r = await fetch(`${API}athlete/${athleteId || '0'}/events`, {
+  const r = await timed(TIMEOUT_MS, undefined, (signal) => fetch(`${API}athlete/${athleteId || '0'}/events`, {
     method: 'POST',
     headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ category: 'WORKOUT', start_date_local: `${ev.date}T00:00:00`, name: ev.name, type: ev.type, description: ev.description, moving_time: ev.movingSec }),
-  })
+    signal,
+  }))
   if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
   if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
 }

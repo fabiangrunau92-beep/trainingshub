@@ -4,8 +4,9 @@
  * wechselt Lumo die Umgebung (Zuhause, Rad, Laufbahn, Strand …) – überraschend, aber nachvollziehbar.
  * Nur feste Bilder (SVG), keine Bewegung.
  */
+import { useHour } from '../../lib/clock'
 import { motion } from './still'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { isoDay } from '../../api/intervals'
 import { useDayActivities, useDayMetrics } from '../../api/queries'
 import type { LumoMood } from '../../lib/lumo'
@@ -59,7 +60,7 @@ export function useHeroState(id: HeroKey): HeroState {
   const a = useAcwr()
   const phase = useExtras((s) => s.phase?.kind)
   const w = useNowWeather()
-  const [hour] = useState(() => new Date().getHours())
+  const hour = useHour()
   const day = isoDay(date)
   return useMemo(() => {
     const seed = `${day}-${id}-${Math.floor(hour / 4)}`

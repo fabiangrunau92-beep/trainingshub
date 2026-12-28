@@ -1,3 +1,4 @@
+import { useToday } from '../../lib/clock'
 import { useEffect, useMemo, useState } from 'react'
 import { dayOf } from '../../api/dayCache'
 import { isoDay, type IntervalsData } from '../../api/intervals'
@@ -164,7 +165,7 @@ function know(...key: PKey) {
 export function useProfileFacts(): { facts: Fact[]; no: Fact[]; gaps: Gap[]; big: Big[]; acts: number; since: string | null } | null {
   const b = useFeelBrain()
   const { data } = useIntervals()
-  const [today] = useState(() => new Date())
+  const today = useToday()
   const rows: DailyRow[] = useDaily(today, 365)
   const shifts = useShifts((s) => s.shifts)
   const sleeps = useHealth((s) => s.sleeps)

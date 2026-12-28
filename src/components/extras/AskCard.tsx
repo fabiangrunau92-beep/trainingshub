@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { ArrowRight, ChevronRight, Search, X } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
 import { useIntervals } from '../../api/queries'
+import { useToday } from '../../lib/clock'
 import { tick } from '../../lib/haptics'
 import { useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
@@ -103,7 +104,7 @@ function Answer({ a, q }: { a: AskAnswer; q: string }) {
 export function AskCard() {
   const { data } = useIntervals()
   const id = useId()
-  const [today] = useState(() => isoDay(new Date()))
+  const today = isoDay(useToday())
   const [q, setQ] = useState('')
   const [asked, setAsked] = useState('')
   const [from, setFrom] = useState(() => Math.floor(Date.parse(today) / 86400000) % ASK_EXAMPLES.length)

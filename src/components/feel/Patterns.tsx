@@ -1,3 +1,4 @@
+import { useClockNow } from '../../lib/clock'
 import { useState } from 'react'
 import { useFeelLog } from '../../store/feelStore'
 import { alpha, colors } from '../../theme/tokens'
@@ -113,7 +114,7 @@ export function ProfilesCard({ b }: { b: FeelBrain }) {
 export function TopicsCard({ b }: { b: FeelBrain }) {
   const answers = useFeelLog((s) => s.answers)
   const said = useFeelLog((s) => s.said)
-  const [now] = useState(() => Date.now())
+  const now = useClockNow().getTime()
   const spots = painSpots(answers, now)
   const list = b.topics.filter((x) => x.days > 0)
   return (

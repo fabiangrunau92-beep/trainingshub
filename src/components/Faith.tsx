@@ -1,3 +1,4 @@
+import { useClockNow, useHour } from '../lib/clock'
 import { colors } from '../theme/tokens'
 import { wisdomFor, type Theme } from '../lib/lumoWisdom'
 import { useEffect, useRef, useState } from 'react'
@@ -18,7 +19,7 @@ import { Sheet } from './Sheet'
 export function BlessingTile() {
   const on = useSettings((s) => s.verses)
   const [open, setOpen] = useState(false)
-  const [h] = useState(() => new Date().getHours())
+  const h = useHour()
   const date = isoDay(useUi((s) => s.date))
   const { thanks, addThanks } = useFaith()
   const [note, setNote] = useState('')
@@ -169,7 +170,7 @@ export function StilleSheet({ open, onClose }: { open: boolean; onClose: () => v
       if (el >= total) {
         clearInterval(id)
         setRun(false)
-        addStille(new Date().toISOString().slice(0, 10), min)
+        addStille(isoDay(new Date()), min)
         tick()
       }
     }, 200)
@@ -216,7 +217,7 @@ export function StilleTile() {
   const on = useSettings((s) => s.verses)
   const [open, setOpen] = useState(false)
   const { stille } = useFaith()
-  const [now] = useState(() => Date.now())
+  const now = useClockNow().getTime()
   if (!on) return null
   const week = stille.filter((x) => Date.parse(x.date) > now - 7 * 864e5).reduce((s, x) => s + x.min, 0)
   return (

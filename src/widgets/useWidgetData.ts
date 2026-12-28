@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useClockNow } from '../lib/clock'
+import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
 import { useBody, useDayMetrics, useHealthspan, useIntervals, useReadiness, useStandings, useSeries, useWellnessDay } from '../api/queries'
 import { useLumo } from '../components/lumo/useLumo'
@@ -26,7 +27,7 @@ const avg = (v: (number | null)[]) => {
 
 /** alle Daten für die Widgets – immer für heute */
 export function useWidgetData(): WidgetData | null {
-  const [date] = useState(() => new Date())
+  const date = useClockNow()
   const day = isoDay(date)
   const { data } = useIntervals()
   const m = useDayMetrics(date)
@@ -35,10 +36,10 @@ export function useWidgetData(): WidgetData | null {
   const hs = useHealthspan(date)
   const rd = useReadiness(date)
   const st = useStandings(date)
-  const lumo = useLumo('home')
+  const lumo = useLumo('home', 0, date)
   const s7 = useSeries(date, 7)
   const w = useWellnessDay(date)
-  const t = useTonight()
+  const t = useTonight(date)
   const sug = useSuggestion(date)
   const rest = useAutoRest(date)
   const hc = useHc(date)

@@ -3,6 +3,7 @@
  * AES-GCM, Schlüssel per PBKDF2 aus deinem Intervals-API-Key → nur du kannst es öffnen.
  * Ablage: Dokumente/FitnessHub (bleibt bei Neuinstallation erhalten), die letzten 7 Tage.
  */
+import { isoDay } from '../api/intervals'
 import { isNative } from './native'
 
 const SKIP = new Set(['fh-query-cache'])
@@ -12,7 +13,12 @@ async function key(secret: string, salt: Uint8Array) {
   const base = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveKey'])
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as BufferSource, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
 }
-const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u))
+/** in Stücken: ab etwa 125.000 Zeichen bricht fromCharCode(...alles) ab, und das Backup fiele stillschweigend aus */
+const b64 = (u: Uint8Array) => {
+  let s = ''
+  for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192))
+  return btoa(s)
+}
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 
 export function snapshot(): Record<string, string> {
@@ -44,7 +50,7 @@ export async function autoBackup(secret: string, last: number, done: (t: number)
   if (!isNative() || !secret || Date.now() - last < 20 * 3600000) return
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    const day = new Date().toISOString().slice(0, 10)
+    const day = isoDay(new Date())
     const data = await encrypt(snapshot(), secret)
     await Filesystem.writeFile({ path: `FitnessHub/backup-${day}.fhb`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
     const list = await Filesystem.readdir({ path: 'FitnessHub', directory: Directory.Documents })

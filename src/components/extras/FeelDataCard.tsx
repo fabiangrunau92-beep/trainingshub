@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useClockNow } from '../../lib/clock'
+import { useMemo } from 'react'
 import { isoDay } from '../../api/intervals'
 import { useDaily, useDayMetrics } from '../../api/queries'
 import { useHome } from '../../store/homeStore'
@@ -30,7 +31,8 @@ export function useFeelOpen(date: Date): boolean {
   const on = useHome((s) => s.prefs.checkin)
   const shifts = useShifts((s) => s.shifts)
   const wake = useSettings((s) => s.wake)
-  const [min] = useState(() => new Date().getHours() * 60 + new Date().getMinutes())
+  const now = useClockNow()
+  const min = now.getHours() * 60 + now.getMinutes()
   const log = useFeelLog((s) => s.log)
   return on && f == null && !log.some((x) => localDay(x.t) === day) && isTodaySelected(date) && min < Math.max(14 * 60, wakeOn(shifts, day, usualWake(wake), 8) + 240)
 }

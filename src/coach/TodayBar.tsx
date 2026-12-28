@@ -1,5 +1,5 @@
+import { useHour } from '../lib/clock'
 import { BedDouble, Check, Dumbbell, HeartPulse, Moon } from 'lucide-react'
-import { useState } from 'react'
 import { useDayActivities, useDayMetrics } from '../api/queries'
 import { useSuggestion } from '../components/extras/hooks'
 import { de1, hm } from '../lib/format'
@@ -8,6 +8,9 @@ import { useTonight } from '../lib/useTonight'
 import { isTodaySelected, useUi } from '../store/uiStore'
 import { colors, recoveryColor } from '../theme/tokens'
 import { toClock } from '../utils/sleepPlan'
+
+/** Bettzeit im laufenden Tag; nach Mitternacht oder nach dem Nachtdienst liegt sie erst morgen */
+const bedOf = (min: number) => { const x = ((min % 1440) + 1440) % 1440; return x < 720 ? x + 1440 : x }
 
 /** Heute-Leiste: Schlaf → Erholung → Training → Abend. Die aktuelle Phase leuchtet, erledigte bekommen einen Haken. */
 export function TodayBar() {
@@ -18,7 +21,7 @@ export function TodayBar() {
   const acts = useDayActivities(date)
   const sug = useSuggestion(date)
   const t = useTonight()
-  const [hour] = useState(() => new Date().getHours())
+  const hour = useHour()
   const today = isTodaySelected(date)
   const now = !today ? -1 : hour < 9 ? 1 : hour < 18 ? 2 : 3
   const trained = acts.length > 0
@@ -26,7 +29,7 @@ export function TodayBar() {
     { I: Moon, t: 'Schlaf', v: m?.sleepSecs ? `${hm(m.sleepSecs)} h` : '–', done: m?.sleepSecs != null, c: colors.sleep, go: () => openAnalysis('sleepPct') },
     { I: HeartPulse, t: 'Erholung', v: m?.recovery != null ? `${m.recovery} %` : '–', done: m?.recovery != null, c: m?.recovery != null ? recoveryColor(m.recovery) : colors.label, go: () => openAnalysis('recovery') },
     { I: Dumbbell, t: 'Training', v: trained ? `Tageslast ${de1(m?.strain ?? 0)}` : sug ? sug.title : '–', done: trained, c: colors.strain, go: () => setTab('strain') },
-    { I: BedDouble, t: 'Abend', v: t ? `Bett ${toClock(t.b.bedMin)}` : '–', done: today && t != null && hour * 60 >= t.b.bedMin, c: colors.sleep, go: () => setTab('sleep') },
+    { I: BedDouble, t: 'Abend', v: t ? `Bett ${toClock(t.b.bedMin)}` : '–', done: today && t != null && hour * 60 >= bedOf(t.b.bedMin), c: colors.sleep, go: () => setTab('sleep') },
   ]
   return (
     <div className="card px-2 py-2.5">

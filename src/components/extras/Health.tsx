@@ -1,3 +1,4 @@
+import { useToday } from '../../lib/clock'
 import { useState } from 'react'
 import { Camera, ImagePlus, Plus, Syringe, Trash2 } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
@@ -162,7 +163,7 @@ export function VaccineCard() {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState(VACCINES[0].name)
   const [date, setDate] = useState(() => isoDay(new Date()))
-  const [today] = useState(() => isoDay(new Date()))
+  const today = isoDay(useToday())
   const latest = new Map<string, (typeof list)[number]>()
   for (const v of list) if (!latest.has(v.name)) latest.set(v.name, v)
   return (

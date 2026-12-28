@@ -88,6 +88,13 @@ const dayOf = (iso: string) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** Zwei Abrufe verbinden; der letzte Tag des ersten ist an der Grenze angeschnitten und fällt weg */
+export function joinReads<T extends { startDate: string }>(old: T[], recent: T[]): T[] {
+  const cut = old.length ? dayOf(old.at(-1)!.startDate) : ''
+  const from = recent.length ? dayOf(recent[0].startDate) : '9999'
+  return [...old.filter((s) => dayOf(s.startDate) < cut && dayOf(s.startDate) < from), ...recent]
+}
+
 /** Messungen der Quelle mit den meisten Einträgen, gleiche Zeitpunkte nur einmal */
 export function mainSource<T extends { startDate: string; sourceId?: string; sourceName?: string }>(l: T[]): T[] {
   const by = new Map<string, Map<string, T>>()
@@ -106,8 +113,14 @@ export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
   const out: Record<string, HcDay> = {}
   type Read = Exclude<ProbeType, 'stages'>
   const get = async (t: Read) => {
+    const limit = t === 'flightsClimbed' ? 10000 : 2000
+    const read = async (from: Date) => (await Health.readSamples({ dataType: t, startDate: from.toISOString(), endDate: end.toISOString(), limit, ascending: true })).samples
     try {
-      return (await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: t === 'flightsClimbed' ? 10000 : 2000 })).samples
+      const l = await read(start)
+      if (l.length < limit) return l
+      // Health Connect liest vom ältesten Tag an und hört an der Grenze auf: die neuesten Tage fehlen dann, also eigens holen
+      const recent = await read(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 4))
+      return joinReads(l, recent)
     } catch {
       return []
     }

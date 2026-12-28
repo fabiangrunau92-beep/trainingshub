@@ -1,3 +1,7 @@
+import { morningOpen } from '../../utils/nightAhead'
+import { usualWake } from '../../utils/sleepPlan'
+import { useShifts } from '../../store/shiftStore'
+import { useClockNow } from '../../lib/clock'
 import { useEffect, useState } from 'react'
 import { isoDay } from '../../api/intervals'
 import { useDayMetrics, useReadiness } from '../../api/queries'
@@ -23,7 +27,7 @@ const hm = (h: number) => {
 
 /** Ruhetag-Karte: erscheint, wenn die App heute Ruhe empfiehlt */
 export function SabbathCard() {
-  const [now] = useState(() => new Date())
+  const now = useClockNow()
   const auto = useAutoRest(now)
   if (!auto?.rest) return null
   const evening = now.getHours() >= 17
@@ -42,7 +46,9 @@ export function SabbathCard() {
 
 /** Morgen-Check: beim ersten Öffnen am Tag (bis 14 Uhr) – erst die Frage nach dem Gefühl, dann Bereitschaft, Schlaf, Limit, Zeitfenster */
 export function MorningBrief() {
-  const [today] = useState(() => new Date())
+  const today = useClockNow()
+  const shifts = useShifts((s) => s.shifts)
+  const wake = useSettings((s) => s.wake)
   const day = isoDay(today)
   const seen = useExtras((s) => s.briefSeen)
   const setSeen = useExtras((s) => s.setBriefSeen)
@@ -52,17 +58,17 @@ export function MorningBrief() {
   const lumoOn = useSettings((s) => s.lumo)
   const m = useDayMetrics(today)
   const rd = useReadiness(today)
-  const l = useLumo('home', 0)
+  const l = useLumo('home', 0, today)
   const [open, setOpen] = useState(false)
   const [skip, setSkip] = useState(false)
   const ask = useFeelOpen(today) && !skip
   useEffect(() => onOpenUi('morning', () => setOpen(true)), [])
   useEffect(() => {
-    if (enabled && seen !== day && m && today.getHours() < 14) {
+    if (enabled && seen !== day && m && morningOpen(shifts, day, today.getHours() * 60 + today.getMinutes(), usualWake(wake), goal ?? 8, m.sleepSecs != null)) {
       const t = setTimeout(() => setOpen(true), 900)
       return () => clearTimeout(t)
     }
-  }, [enabled, seen, day, m, today])
+  }, [enabled, seen, day, m, today, shifts, wake, goal])
   // Solange die Frage offen ist, bleiben die Werte dahinter unlesbar
   const veil = open && ask
   useEffect(() => {

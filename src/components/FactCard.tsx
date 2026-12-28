@@ -1,3 +1,4 @@
+import { useToday } from '../lib/clock'
 import { ChevronRight, ExternalLink } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { isoDay } from '../api/intervals'
@@ -50,7 +51,7 @@ export function FactCard({ slot, topics = null }: { slot: string; topics?: FactT
   const date = useUi((s) => s.date)
   const today = isTodaySelected(date)
   const data = useFactData()
-  const day = useUi((s) => s.day)
+  const day = isoDay(useToday())
   const id = useFacts((s) => (s.log.day === day ? s.log.slots[slot] : undefined))
   const choose = useFacts((s) => s.choose)
   const seen = useFacts((s) => s.seen)
