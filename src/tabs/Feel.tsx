@@ -60,18 +60,30 @@ function DayCard({ n }: { n: FeelNow }) {
   )
 }
 
+const NOW = [
+  { id: 'state', title: 'Wie geht es dir jetzt?' },
+  { id: 'why', title: 'Woran könnte es liegen?' },
+  { id: 'do', title: 'Was hilft dir jetzt?' },
+]
+const PATTERN = [
+  { id: 'causes', title: 'Was steckt dahinter?' },
+  { id: 'course', title: 'Wie verläuft dein Tag?' },
+  { id: 'score', title: 'Wie gut liege ich damit?', lead: 'Hier prüfe ich meine eigenen Schätzungen und Ratschläge.' },
+]
+
 function Now({ n }: { n: FeelNow }) {
   return (
     <Sections
       page="feel-now"
+      chapters={NOW}
       items={[
-        { id: 'ask', title: 'Wie fühlst du dich?', node: <FeelCard /> },
-        { id: 'tips', title: 'Was du tun kannst', node: <AdviceCard title="Was du tun kannst" list={n.tips} max={3} /> },
+        { id: 'ask', ch: 'state', title: 'Dein Gefühl', node: <FeelCard /> },
         // höchstens eine Frage auf einmal
-        n.b.advice.pending ? { id: 'question', title: 'Nachgefragt', node: <FollowUp b={n.b} /> } : n.ask && { id: 'question', title: 'Kurze Frage', node: <AskCard ask={n.ask} /> },
-        { id: 'parts', title: 'Woran es liegen könnte', node: <PartsCard n={n} /> },
-        { id: 'similar', title: 'Tage wie heute', node: <SimilarCard n={n} /> },
-        { id: 'day', title: 'Dein Tag', node: <DayCard n={n} /> },
+        n.b.advice.pending ? { id: 'question', ch: 'state', title: 'Nachgefragt', node: <FollowUp b={n.b} /> } : n.ask && { id: 'question', ch: 'state', title: 'Kurze Frage', node: <AskCard ask={n.ask} /> },
+        { id: 'parts', ch: 'why', title: 'Mögliche Gründe', node: <PartsCard n={n} /> },
+        { id: 'day', ch: 'why', title: 'Dein Tag', node: <DayCard n={n} /> },
+        { id: 'tips', ch: 'do', title: 'Vorschläge', node: <AdviceCard title="Vorschläge" list={n.tips} max={3} /> },
+        { id: 'similar', ch: 'do', title: 'Tage wie heute', node: <SimilarCard n={n} /> },
       ]}
     />
   )
@@ -268,13 +280,14 @@ export function Feel() {
       {n && sub === 'pattern' && (
         <Sections
           page="feel-pattern"
+          chapters={PATTERN}
           items={[
-            { id: 'score', title: 'Trefferquote', node: <ScoreCard /> },
-            { id: 'causes', title: 'Was dein Gefühl beeinflusst', node: <CausesCard b={n.b} /> },
-            { id: 'course', title: 'Dein Tagesverlauf', node: <CourseCard b={n.b} /> },
-            { id: 'topics', title: 'Beschwerden und Kopf', node: <TopicsCard b={n.b} /> },
-            { id: 'profiles', title: 'So sehen diese Tage aus', node: <ProfilesCard b={n.b} /> },
-            { id: 'advice', title: 'Haben meine Ratschläge geholfen?', node: <AdviceCheckCard b={n.b} /> },
+            { id: 'causes', ch: 'causes', title: 'Was dein Gefühl beeinflusst', node: <CausesCard b={n.b} /> },
+            { id: 'topics', ch: 'causes', title: 'Beschwerden und Kopf', node: <TopicsCard b={n.b} /> },
+            { id: 'profiles', ch: 'causes', title: 'So sehen diese Tage aus', node: <ProfilesCard b={n.b} /> },
+            { id: 'course', ch: 'course', title: 'Dein Tagesverlauf', node: <CourseCard b={n.b} /> },
+            { id: 'score', ch: 'score', title: 'Trefferquote', node: <ScoreCard /> },
+            { id: 'advice', ch: 'score', title: 'Haben meine Ratschläge geholfen?', node: <AdviceCheckCard b={n.b} /> },
           ]}
         />
       )}

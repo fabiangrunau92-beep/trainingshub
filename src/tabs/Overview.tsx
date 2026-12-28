@@ -14,7 +14,9 @@ import { FeelAsk, useFeelOpen } from '../components/extras/FeelDataCard'
 import { QuickAdd } from '../components/QuickAdd'
 import { WIDGETS } from '../home/widgets'
 import { tick } from '../lib/haptics'
-import { useHome, type WidgetItem } from '../store/homeStore'
+import { Chapter } from '../components/Chapter'
+import { HOME_CHAPTERS, homeChapter, useHome, type WidgetItem } from '../store/homeStore'
+import { byChapter } from '../utils/chapters'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 
@@ -32,11 +34,12 @@ function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
   const size = 'full'
   return (
     <div
+      data-tile
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 10 : undefined }}
-      className={`relative ${size === 'full' ? 'col-span-2' : 'col-span-1'} ${edit ? '' : 'has-[>div:empty]:hidden'}`}
+      className={`relative ${size === 'full' ? 'col-span-2' : 'col-span-1'} ${edit ? '' : 'last:odd:col-span-full has-[>div:empty]:hidden'}`}
     >
-      <div className={`h-full [&>*]:h-full ${edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}`}>
+      <div data-item={w.id} className={`h-full [&>*]:h-full ${edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}`}>
         <def.Comp />
       </div>
       {edit && (
@@ -62,7 +65,10 @@ function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
 export function Overview() {
   const date = useUi((s) => s.date)
   const { setJournalOpen, setHomeEditOpen } = useUi(useShallow((s) => ({ setJournalOpen: s.setJournalOpen, setHomeEditOpen: s.setHomeEditOpen })))
-  const { widgets, prefs, setWidgets } = useHome()
+  const { widgets: saved, prefs, setWidgets } = useHome()
+  // jedes Thema steht zusammen, auch wenn Kacheln später dazukamen
+  const groups = byChapter(saved.map((w) => w.id), homeChapter)
+  const widgets = groups.flatMap((g) => g.ids.map((id) => saved.find((w) => w.id === id)!))
   const name = useSettings((s) => s.manual.name)
   const asking = useFeelOpen(date)
   const [edit, setEdit] = useState(false)
@@ -118,16 +124,29 @@ export function Overview() {
       {!quiet && (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
         <SortableContext items={widgets.map((w) => w.id)} strategy={rectSortingStrategy}>
+          {!edit && (
+            <div className="pb-20">
+              {groups.map((g) => (
+                <Chapter key={g.id} title={HOME_CHAPTERS.find((c) => c.id === g.id)?.title}>
+                  <div className={`grid grid-flow-row-dense grid-cols-2 md:grid-cols-4 ${gap}`}>
+                    {widgets.filter((w) => g.ids.includes(w.id)).map((w) => (
+                      <Tile key={w.id} w={w} edit={false} />
+                    ))}
+                  </div>
+                </Chapter>
+              ))}
+            </div>
+          )}
+          {edit && (
           <div className={`grid grid-flow-row-dense grid-cols-2 pb-20 md:grid-cols-4 ${gap}`}>
             {widgets.map((w) => (
-              <Tile key={w.id} w={w} edit={edit} />
+              <Tile key={w.id} w={w} edit />
             ))}
-            {edit && (
               <button type="button" onClick={() => (tick(), setHomeEditOpen(true))} className="col-span-1 flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-xs text-label active:bg-line/50">
                 <Plus size={18} /> Kachel
               </button>
-            )}
           </div>
+          )}
         </SortableContext>
       </DndContext>
       )}

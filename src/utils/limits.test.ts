@@ -24,7 +24,7 @@ describe('Tageslimit', () => {
     expect(l.weekMax).toBeCloseTo(16.5)
     expect(l.max).toBe(1.5)
     expect(l.state).toBe('near')
-    expect(limitWarning(l)).toContain('in 7 Tagen')
+    expect(limitWarning(l)).toContain('In 7 Tagen waren es')
   })
   it('warnt ab 80 % und darüber', () => {
     const p = [act(10, 'Run', 5, 40)]

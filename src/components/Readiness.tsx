@@ -41,7 +41,7 @@ export function RecoveryFactors() {
   if (!m || m.factors.length === 0) return null
   const max = Math.max(0.5, ...m.factors.map((f) => Math.abs(f.contribution)))
   return (
-    <Card title="Was deine Erholung beeinflusst">
+    <Card title="Einfluss der Werte">
       <ul className="space-y-2.5">
         {m.factors.map((f) => {
           const pos = f.contribution >= 0

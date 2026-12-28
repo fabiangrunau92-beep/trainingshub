@@ -77,25 +77,25 @@ export interface Advice {
 export function sportAdvice(s: SportStats, sport: SportId): Advice[] {
   const out: Advice[] = []
   if (sport === 'strength') {
-    out.push(s.perWeek.n >= 2 ? { tone: 'good', t: `${s.perWeek.n.toFixed(1).replace('.', ',')} Einheiten/Woche – Empfehlung (2×) erreicht.` } : { tone: 'tip', t: 'Ziel: 2 Krafteinheiten pro Woche, alle großen Muskelgruppen.' })
+    out.push(s.perWeek.n >= 2 ? { tone: 'good', t: `Mit ${s.perWeek.n.toFixed(1).replace('.', ',')} Einheiten pro Woche erreichst du die Empfehlung von zwei.` } : { tone: 'tip', t: 'Zwei Krafteinheiten pro Woche für alle großen Muskelgruppen wären ideal.' })
     return out
   }
-  if (s.perWeek.n < 2) out.push({ tone: 'tip', t: 'Regelmäßigkeit zuerst: 3 Einheiten pro Woche bringen mehr als eine lange.' })
+  if (s.perWeek.n < 2) out.push({ tone: 'tip', t: 'Trainiere zuerst regelmäßiger, denn drei Einheiten pro Woche bringen mehr als eine lange.' })
   if (s.dist.model !== 'zu wenig Daten') {
-    if (s.dist.low < 0.7) out.push({ tone: 'tip', t: `Nur ${Math.round(s.dist.low * 100)} % locker. Ziel rund 80 %: lockere Einheiten wirklich locker fahren.` })
-    else if (s.dist.high < 0.05 && s.perWeek.n >= 3) out.push({ tone: 'tip', t: 'Basis steht. Eine Intervall-Einheit pro Woche (z. B. 4 × 4 min hart) hebt die VO2max.' })
-    else out.push({ tone: 'good', t: `Intensitätsverteilung ${s.dist.model} – passt.` })
+    if (s.dist.low < 0.7) out.push({ tone: 'tip', t: `Nur ${Math.round(s.dist.low * 100)} % deiner Zeit sind locker, gut wären rund 80 %. Mach lockere Einheiten also wirklich locker.` })
+    else if (s.dist.high < 0.05 && s.perWeek.n >= 3) out.push({ tone: 'tip', t: 'Deine Basis steht, jetzt hebt eine Intervall-Einheit pro Woche die VO₂max, zum Beispiel 4 × 4 Minuten hart.' })
+    else out.push({ tone: 'good', t: `Locker und hart sind bei dir gut verteilt (${s.dist.model}).` })
   }
   if (s.ef != null && s.efPrev != null) {
     const d = (s.ef - s.efPrev) / s.efPrev
-    if (d > 0.02) out.push({ tone: 'good', t: `Effizienz +${Math.round(d * 100)} %: mehr Leistung pro Herzschlag.` })
-    else if (d < -0.03) out.push({ tone: 'warn', t: `Effizienz −${Math.round(-d * 100)} %: Ermüdung, Hitze oder weniger Grundlage.` })
+    if (d > 0.02) out.push({ tone: 'good', t: `Du leistest ${Math.round(d * 100)} % mehr pro Herzschlag als in den vier Wochen davor.` })
+    else if (d < -0.03) out.push({ tone: 'warn', t: `Du leistest ${Math.round(-d * 100)} % weniger pro Herzschlag, das kann an Ermüdung, Hitze oder weniger Grundlage liegen.` })
   }
   if (s.decoupling != null) {
-    if (s.decoupling < 5) out.push({ tone: 'good', t: `Entkopplung ${s.decoupling.toFixed(1).replace('.', ',')} % auf langen Einheiten – Grundlage stabil.` })
-    else out.push({ tone: 'tip', t: `Entkopplung ${s.decoupling.toFixed(1).replace('.', ',')} %: Puls driftet. Mehr lange lockere Einheiten bauen Grundlage.` })
+    if (s.decoupling < 5) out.push({ tone: 'good', t: `Dein Puls bleibt in langen Einheiten stabil (Entkopplung ${s.decoupling.toFixed(1).replace('.', ',')} %), die Grundlage passt.` })
+    else out.push({ tone: 'tip', t: `Dein Puls driftet in langen Einheiten (Entkopplung ${s.decoupling.toFixed(1).replace('.', ',')} %), mehr lange lockere Einheiten bauen Grundlage auf.` })
   }
-  if (s.prevWeek.h > 0 && s.perWeek.h > s.prevWeek.h * 1.3) out.push({ tone: 'warn', t: 'Umfang über 30 % gestiegen – langsamer steigern (Faustregel: etwa 10 % pro Woche).' })
+  if (s.prevWeek.h > 0 && s.perWeek.h > s.prevWeek.h * 1.3) out.push({ tone: 'warn', t: 'Dein Umfang ist um über 30 % gestiegen, steigere langsamer, als Faustregel um etwa 10 % pro Woche.' })
   return out
 }
 

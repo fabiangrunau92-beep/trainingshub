@@ -4,7 +4,6 @@ import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
 import { useDaily, useIntervals, useWellnessDay } from '../api/queries'
 import { Card } from '../components/Card'
-import { ACWR_TEXT } from '../components/extras/Smart'
 import { useAcwr } from '../components/extras/smartHooks'
 import { useStop } from '../components/extras/hooks'
 import { LimitsWithAmpel } from '../components/extras/LimitCard'
@@ -32,24 +31,19 @@ export function TrainingCoach() {
   const prev = rows.slice(0, -7)
   const avgWeek = prev.length >= 14 ? (prev.reduce((s, r) => s + r.load, 0) / prev.length) * 7 : null
   const wRel = avgWeek ? Math.round(((week - avgWeek) / avgWeek) * 100) : null
-  const s1 = a ? `Belastungsampel: ${ACWR_TEXT[a.zone]}.` : 'Noch zu wenig Training für die Ampel.'
-  const s2 = wRel == null ? '' : Math.abs(wRel) < 10 ? ' Diese Woche trainierst du so viel wie sonst.' : wRel > 0 ? ` Diese Woche ${wRel} % mehr Last als üblich.` : ` Diese Woche ${-wRel} % weniger Last als üblich.`
-  const s3 = stop ? ` ${stop}` : tsb == null ? '' : tsb < -25 ? ' Deine Ermüdung ist hoch, Erholung hat Vorrang.' : tsb > 5 ? ' Du bist frisch und belastbar.' : ' Deine Form liegt im Aufbaubereich.'
+  const s2 = wRel == null ? 'Für einen Vergleich gibt es noch zu wenig Training.' : Math.abs(wRel) < 10 ? 'In den letzten 7 Tagen hast du so viel trainiert wie sonst' : `In den letzten 7 Tagen hast du ${Math.abs(wRel)} % ${wRel > 0 ? 'mehr' : 'weniger'} trainiert als sonst`
+  const s3 = tsb == null ? '' : tsb < -25 ? 'bist jetzt sehr müde, Erholung hat also Vorrang' : tsb > 5 ? 'bist frisch und belastbar' : 'bist im normalen Aufbau'
+  const say = `${s2}${wRel == null ? (s3 ? ` Du ${s3}.` : '') : s3 ? ` und ${s3}.` : '.'}${stop ? ` ${stop}` : ''}`
   const mood = a?.zone === 'danger' ? 'tired' : tsb != null && tsb > 5 ? 'cheer' : 'happy'
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="card relative overflow-hidden p-3.5" style={{ background: `linear-gradient(135deg, ${alpha(colors.strain, 15)}, transparent 55%), var(--color-card)` }}>
-      <div className="relative flex items-start gap-3">
+      <div className="relative flex items-center gap-3">
         <div className="say-face shrink-0">
           <LumoFace size={72} mood={mood} outfit="headband" scene="training" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="label" style={{ color: colors.strain }}>
-            Einordnung
-          </p>
-          <p className="say mt-0.5 text-[14px] leading-snug">
-            {s1}
-            {s2}
-            {s3}
+          <p className="say text-[14px] leading-snug">
+            {say}
           </p>
         </div>
       </div>

@@ -70,11 +70,11 @@ const clock = (s: Slot) => `${toClock(s.from)} bis ${toClock(s.to)}`
 function describe({ win, sun }: Plan): string {
   if (!win) return ''
   const w = win.wx
-  const wx = w ? `${Math.round(w.temp)}\u00a0°C, Regenrisiko ${Math.round(w.rain)}\u00a0%${w.wind >= 30 ? `, Wind bis ${Math.round(w.wind)}\u00a0km/h` : ''}` : ''
+  const wx = w ? `${Math.round(w.temp)}\u00a0°C, ${Math.round(w.rain)}\u00a0% Regenrisiko${w.wind >= 30 ? ` und Wind bis ${Math.round(w.wind)}\u00a0km/h` : ''}` : ''
   const dark = !sun ? 'Dunkel' : win.from >= sun.to ? `Dunkel, die Sonne geht um ${toClock(sun.to)} Uhr unter` : win.to <= sun.from ? `Dunkel, die Sonne geht um ${toClock(sun.from)} Uhr auf` : 'Teils dunkel'
-  const head = win.kind === 'good' ? (w ? 'Hell und trocken' : 'Hell') : win.kind === 'dark' ? (w ? `${dark}, aber trocken` : dark) : win.kind === 'wet' ? 'Hell, aber nicht sicher trocken' : `${dark}, und nicht sicher trocken`
+  const head = win.kind === 'good' ? (w ? 'Es ist hell und trocken' : 'Es ist hell') : win.kind === 'dark' ? (w ? `${dark}, aber trocken` : dark) : win.kind === 'wet' ? 'Es ist hell, aber nicht sicher trocken' : `${dark}, und nicht sicher trocken`
   const span = win.span.to - win.span.from > win.to - win.from ? ` Ähnlich gut passt es von ${clock(win.span)}\u00a0Uhr.` : ''
-  return `${head}${wx ? `: ${wx}` : ''}.${span}`
+  return `${head}${wx ? ` bei ${wx}` : ''}.${span}`
 }
 
 const FROM = 5 * 60
@@ -128,7 +128,7 @@ export function OutdoorCard({ inSheet = false }: { inSheet?: boolean }) {
   const { win, shift } = p
   const body = (
     <>
-      {!p.today && <p className="mb-1 text-[13px] leading-snug text-label">Für heute ist kein Fenster mehr frei. Morgen:</p>}
+      {!p.today && <p className="mb-1 text-[13px] leading-snug text-label">Für heute ist kein Fenster mehr frei, morgen passt es am besten von</p>}
       {win ? (
         <>
           <p className="headline text-[19px] leading-tight font-bold">{clock(win)} Uhr</p>
@@ -140,7 +140,7 @@ export function OutdoorCard({ inSheet = false }: { inSheet?: boolean }) {
       {!inSheet && <Strip p={p} />}
       {p.today && win && stop && <p className="mt-2 text-[13px] leading-snug">Training ist heute nicht mehr dran, ein Spaziergang passt.</p>}
       <p className="mt-2 text-[12px] leading-snug text-label">
-        {shift ? `${KIND_LABEL[shift.kind]} ${toClock(minOfDay(shift.start))} bis ${toClock(minOfDay(shift.end))} Uhr, dazu Zeit für den Weg.` : known ? 'Kein Dienst.' : 'Ohne Dienstplan gerechnet.'}
+        {shift ? `Eingerechnet ist dein ${KIND_LABEL[shift.kind]} von ${toClock(minOfDay(shift.start))} bis ${toClock(minOfDay(shift.end))} Uhr mit Zeit für den Weg.` : known ? 'Kein Dienst.' : 'Ohne Dienstplan gerechnet.'}
         {place && p.hours.length > 0 && ` Wetter: ${place.name}.`}
         {place && !p.hours.length && (f.isFetching ? ' Wetter wird geladen.' : ' Wetter gerade nicht abrufbar.')}
       </p>

@@ -103,11 +103,11 @@ function BankWeekView({ b }: { b: SleepBank }) {
             {hm(Math.abs(b.balanceH) * 3600)}
             <span className="ml-1 text-base text-label">h</span>
           </p>
-          <p className="mt-1 text-xs text-label">{debt >= 0.1 ? (debt < 1 ? 'fast ausgeglichen' : debt < 3 ? 'leicht im Minus' : debt < 6 ? 'deutlich im Minus' : 'stark im Minus') : 'im Plus – gut gemacht'}</p>
+          <p className="mt-1 text-xs text-label">{debt >= 0.1 ? (debt < 1 ? 'fast ausgeglichen' : debt < 3 ? 'leicht im Minus' : debt < 6 ? 'deutlich im Minus' : 'stark im Minus') : 'im Plus'}</p>
           <p className="mt-0.5 text-xs text-label">Letzte 7 Nächte · {b.span}</p>
           {b.measured < 7 && (
             <p className="mt-0.5 text-xs" style={{ color: colors.recYellow }}>
-              Nur {b.measured} von 7 Nächten gemessen – Konto unvollständig
+              Gemessen: {b.measured} von 7 Nächten, das Konto ist unvollständig
             </p>
           )}
         </div>
@@ -131,7 +131,7 @@ function BankWeekView({ b }: { b: SleepBank }) {
           )
         })}
       </div>
-      {b.payback > 0 && <p className="mt-3 rounded-xl bg-line px-3 py-2 text-xs">So gleichst du aus: {Math.min(b.payback, 7)} Nächte je 1 h länger – oder {Math.ceil(debt / 0.5)} Nächte je 30 min früher ins Bett.</p>}
+      {b.payback > 0 && <p className="mt-3 rounded-xl bg-line px-3 py-2 text-xs">Ausgleichen kannst du das mit {Math.min(b.payback, 7)} Nächten, in denen du 1 h länger schläfst, oder mit {Math.ceil(debt / 0.5)} Nächten, in denen du 30 Minuten früher ins Bett gehst.</p>}
     </>
   )
 }
@@ -164,8 +164,9 @@ function SleepDay() {
       <Sections
         page="sleep"
         title="Schlaf"
+        chapters={CHAPTERS}
         items={[
-          { id: 'ring', title: 'Letzte Nacht', node: (
+          { id: 'ring', ch: 'night', title: 'Letzte Nacht', node: (
       <Card className="overflow-hidden" onClick={() => openInfo('sleep')} >
         <Aurora color={colors.sleep} />
         <div className="relative flex items-center gap-4">
@@ -190,12 +191,8 @@ function SleepDay() {
         <SayLine ctx="sleep" className="relative mt-3" />
       </Card>
           ) },
-          { id: 'advice', title: 'Verbessern', node: <PageAdvice id="sleep" /> },
-          { id: 'plan', title: 'Heute Nacht', node: <SleepPlanCard /> },
-          bank && bank.measured > 0 && { id: 'bank', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
-          { id: 'rhythm', title: 'Schlafrhythmus', node: <SleepRhythmCard /> },
-          { id: 'values', title: 'Analyse', node: (
-      <Card title="Analyse">
+          { id: 'values', ch: 'night', title: 'Analyse', node: (
+      <Card title="Einordnung">
         <CoachList
           items={[
             { k: 'sleepPct', v: m?.sleepPct, show: m?.sleepPct != null ? `${Math.round(m.sleepPct)} %` : '' },
@@ -206,11 +203,7 @@ function SleepDay() {
         />
       </Card>
           ) },
-          { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="sleep" /> },
-          { id: 'perf', title: 'Schlaf und Leistung', node: <SleepPerfCard /> },
-          { id: 'fact', title: 'Wissen', node: <FactCard slot="sleep" topics={T_SLEEP} /> },
-          { id: 'day24', title: 'Schlaf in 24 Stunden', hint: 'mit Nickerchen', more: true, node: <Sleep24Card /> },
-          { id: 'need', title: 'So entsteht dein Bedarf', hint: 'Grundbedarf und Belastung', more: true, node: (
+          { id: 'need', ch: 'night', title: 'So entsteht dein Bedarf', hint: 'Grundbedarf und Belastung', more: true, node: (
       <Card title="Bedarf letzte Nacht" onClick={() => openInfo('sleep')} action={<Info size={13} className="text-label" aria-hidden />}>
         {m ? (
           <>
@@ -232,7 +225,11 @@ function SleepDay() {
         )}
       </Card>
           ) },
-          { id: 'chart', title: 'Verlauf', hint: '7 und 30 Tage', more: true, node: (
+          { id: 'day24', ch: 'night', title: 'Schlaf in 24 Stunden', hint: 'mit Nickerchen', more: true, node: <Sleep24Card /> },
+          { id: 'plan', ch: 'tonight', title: 'Heute Nacht', node: <SleepPlanCard /> },
+          { id: 'advice', ch: 'tonight', title: 'Verbessern', node: <PageAdvice id="sleep" /> },
+          bank && bank.measured > 0 && { id: 'bank', ch: 'account', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
+          { id: 'chart', ch: 'account', title: 'Verlauf', hint: '7 und 30 Tage', more: true, node: (
       <Card>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="label">Verlauf · Ø {avgH != null ? hm(avgH * 3600) : '–'} h</h2>
@@ -258,7 +255,11 @@ function SleepDay() {
         </ChartBox>
       </Card>
           ) },
-          { id: 'league', title: 'Rang Schlaf', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="sleep" /> },
+          { id: 'rhythm', ch: 'rhythm', title: 'Schlafrhythmus', node: <SleepRhythmCard /> },
+          { id: 'month', ch: 'effect', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="sleep" /> },
+          { id: 'perf', ch: 'effect', title: 'Schlaf und Leistung', node: <SleepPerfCard /> },
+          { id: 'league', ch: 'effect', title: 'Rang Schlaf', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="sleep" /> },
+          { id: 'fact', title: 'Wissen', node: <FactCard slot="sleep" topics={T_SLEEP} /> },
           versesOn && { id: 'verse', title: 'Nachtgedanke', last: true, node: (
         <p className="paper mx-auto px-2 pt-1 text-center font-serif text-xs italic text-label">
           „{nv.t}“ <span className="not-italic">frei nach {nv.ref}</span>
@@ -270,6 +271,13 @@ function SleepDay() {
   )
 }
 
+const CHAPTERS = [
+  { id: 'night', title: 'Wie war die letzte Nacht?' },
+  { id: 'tonight', title: 'Was hilft heute Nacht?' },
+  { id: 'account', title: 'Schläfst du genug?', lead: 'Eine kurze Nacht macht wenig aus, entscheidend ist die Summe.' },
+  { id: 'rhythm', title: 'Schläfst du regelmäßig?', lead: 'Neben der Dauer zählt, ob die Zeiten zueinander passen.' },
+  { id: 'effect', title: 'Was macht das mit dir?', lead: 'So hängen Schlaf, Erholung und Leistung bei dir zusammen.' },
+]
 const T_SLEEP: FactTopic[] = ['sleep', 'shift']
 
 export function Sleep() {

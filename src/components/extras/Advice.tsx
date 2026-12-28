@@ -125,47 +125,47 @@ function useDataAdvice(id: HeroKey): AdviceItem[] {
       return v.length >= 7 ? v.reduce((s, x) => s + x, 0) / v.length : null
     }
     if (id === 'recovery') {
-      if (ill) out.push({ tone: 'warn', t: 'Ruhepuls hoch und HRV tief zugleich – ein ungewöhnliches Muster für dich. Das kann vieles sein, etwa Stress, schlechter Schlaf oder ein Infekt. Heute kein intensives Training.' })
+      if (ill) out.push({ tone: 'warn', t: 'Dein Ruhepuls ist hoch und die HRV zugleich tief, das ist für dich ungewöhnlich. Dahinter können Stress, schlechter Schlaf oder ein Infekt stecken, deshalb heute nicht intensiv trainieren.' })
       // Tageslage zuerst, damit die Karte nie leer ist
       const rec = last.recovery
       const ago = st?.ageMin == null ? '' : st.ageMin < 2 ? ' (gerade abgerufen)' : st.ageMin < 120 ? ` (letzter Abruf vor ${st.ageMin} Minuten)` : ` (letzter Abruf vor ${Math.round(st.ageMin / 60)} Stunden)`
-      if (rec == null && st?.state === 'verspätet') out.push({ tone: 'tip', t: `Von heute fehlen noch ${listDe(st.missing)}${ago}. Deine Uhr hat sie noch nicht an Intervals übertragen. Später oben aktualisieren, dann passen sich alle Empfehlungen an.` })
-      else if (rec == null) out.push({ tone: 'tip', t: `Für diesen Tag fehlen ${st ? listDe(st.missing) : 'Werte'}. Ohne sie gibt es keinen Erholungswert.` })
-      else if (st && st.missing.length) out.push({ tone: 'tip', t: `Erholung ohne ${listDe(st.missing)} berechnet – der Wert ist weniger sicher.` })
-      else if (!ill && rec >= 67) out.push({ tone: 'good', t: `Erholung ${Math.round(rec)} %: ein grüner Tag. Wenn eine harte Einheit ansteht, dann heute.` })
+      if (rec == null && st?.state === 'verspätet') out.push({ tone: 'tip', t: `Von heute fehlen noch ${listDe(st.missing)}${ago}, weil deine Uhr sie noch nicht an Intervals übertragen hat. Aktualisiere später oben, dann passen sich alle Empfehlungen an.` })
+      else if (rec == null) out.push({ tone: 'tip', t: `Für diesen Tag fehlen ${st ? listDe(st.missing) : 'Werte'}. Deshalb gibt es keinen Erholungswert.` })
+      else if (st && st.missing.length) out.push({ tone: 'tip', t: `Heute ${st.missing.length > 1 ? 'fehlen' : 'fehlt'} noch ${listDe(st.missing)}, deshalb ist der Erholungswert weniger sicher.` })
+      else if (!ill && rec >= 67) out.push({ tone: 'good', t: 'Wenn du eine harte Einheit vorhast, ist heute ein guter Tag dafür.' })
       else if (t?.shift.afterNight) void 0 // eigener Hinweis unten
-      else if (!ill && rec >= 34) out.push({ tone: 'tip', t: `Erholung ${Math.round(rec)} %: mittlerer Tag. Ruhige Grundlage oder Technik statt Intervalle.` })
-      else if (!ill) out.push({ tone: 'warn', t: `Erholung nur ${Math.round(rec)} %: heute locker bewegen, früh schlafen, viel trinken.` })
+      else if (!ill && rec >= 34) out.push({ tone: 'tip', t: 'Heute passt ruhige Grundlage oder Technik besser als Intervalle.' })
+      else if (!ill) out.push({ tone: 'warn', t: 'Beweg dich heute nur locker, trink genug und geh früh schlafen, dann erholst du dich schneller.' })
       // Nach dem Nachtdienst: niedriger Wert ist erwartbar (innere Uhr verschoben) – Vergleich nur mit eigenen Tagen nach Nachtdiensten
       if (t?.shift.afterNight) {
         const byDay = new Map(rows.map((x) => [x.date, x.recovery]))
         const st = afterNightStats(shifts, (d) => byDay.get(d) ?? null, end)
-        const cmp = st.n >= 2 && st.avg != null && rec != null ? ` Nach deinen letzten ${st.n} Nachtdiensten lag sie im Schnitt bei ${Math.round(st.avg)} %${rec >= st.avg ? ' – heute also eher besser.' : ' – heute etwas darunter.'}` : ''
-        out.unshift({ tone: 'tip', t: `Nach dem Nachtdienst: Schlaf gegen die innere Uhr senkt HRV und hebt den Ruhepuls, auch ohne Überlastung.${cmp} Heute Schlaf nachholen, Training nur locker.` })
+        const cmp = st.n >= 2 && st.avg != null && rec != null ? ` Nach deinen letzten ${st.n} Nachtdiensten lag die Erholung im Schnitt bei ${Math.round(st.avg)} %, heute liegt sie ${rec >= st.avg ? 'eher darüber' : 'etwas darunter'}.` : ''
+        out.unshift({ tone: 'tip', t: `Nach dem Nachtdienst hast du gegen deine innere Uhr geschlafen, das senkt die HRV und hebt den Ruhepuls auch ohne Überlastung.${cmp} Hol heute Schlaf nach und trainiere nur locker.` })
       }
       const h = mean((r) => r.hrv)
-      if (last.hrv != null && h && last.hrv < h * 0.88) out.push({ tone: 'warn', t: `HRV ${Math.round(((h - last.hrv) / h) * 100)} % unter deinem Schnitt: locker bewegen, viel trinken, früh schlafen.` })
-      else if (last.hrv != null && h && last.hrv > h * 1.08) out.push({ tone: 'good', t: 'HRV über deinem Schnitt – gute Grundlage für eine harte Einheit.' })
+      if (last.hrv != null && h && last.hrv < h * 0.88) out.push({ tone: 'warn', t: `Deine HRV liegt ${Math.round(((h - last.hrv) / h) * 100)} % unter deinem Schnitt, deshalb helfen heute lockere Bewegung, genug Trinken und früher Schlaf.` })
+      else if (last.hrv != null && h && last.hrv > h * 1.08) out.push({ tone: 'good', t: 'Deine HRV liegt über deinem Schnitt, das ist eine gute Grundlage für eine harte Einheit.' })
       const r = mean((x) => x.rhr)
-      if (last.rhr != null && r && last.rhr - r >= 4 && !ill) out.push({ tone: 'warn', t: `Ruhepuls ${Math.round(last.rhr - r)} Schläge über normal – Stress, Alkohol, Hitze oder ein Infekt?` })
+      if (last.rhr != null && r && last.rhr - r >= 4 && !ill) out.push({ tone: 'warn', t: `Dein Ruhepuls liegt ${Math.round(last.rhr - r)} Schläge über normal. Dahinter können Stress, Alkohol, Hitze oder ein Infekt stecken.` })
       const sl = rows.slice(-3).map((x) => x.sleepH).filter((x): x is number => x != null)
-      if (sl.length === 3 && sl.every((x) => x < goal - 1)) out.push({ tone: 'tip', t: 'Drei kurze Nächte in Folge drücken die Erholung. Heute zuerst Schlaf.' })
+      if (sl.length === 3 && sl.every((x) => x < goal - 1)) out.push({ tone: 'tip', t: 'Drei kurze Nächte in Folge drücken die Erholung, deshalb geht Schlaf heute vor.' })
     }
     if (id === 'sleep') {
-      if (st && !st.sleep && st.state === 'verspätet') out.push({ tone: 'tip', t: 'Der Schlaf von letzter Nacht ist noch nicht in Intervals. Schlafkonto und Bettzeit rechnen bis dahin ohne diese Nacht.' })
+      if (st && !st.sleep && st.state === 'verspätet') out.push({ tone: 'tip', t: 'Die letzte Nacht ist noch nicht in Intervals, deshalb rechnen Schlafkonto und Bettzeit vorerst ohne sie.' })
       if (t) {
         const debt = Math.max(0, -t.bank.balanceH)
         // derselbe Wert wie Schlafkonto-Karte und Lumo (letzte 7 Nächte)
-        if (debt >= 3) out.push({ tone: 'warn', t: `Schlafkonto −${hmS(debt)} h in den letzten 7 Nächten. ${t.b.paybackMin > 0 ? `Heute ab ${toClock(t.b.bedMin)} ins Bett – das baut ca. ${Math.round(t.b.paybackMin)} Minuten ab.` : t.b.sleepInMin > 0 ? `Morgen ist frei: bis zu ${t.b.sleepInMin} Minuten länger schlafen, mehr verschiebt die innere Uhr.` : `Heute spätestens ${toClock(t.b.latestMin)} ins Bett.`}` })
-        else if (debt >= 1) out.push({ tone: 'tip', t: `Schlafkonto −${hmS(debt)} h in den letzten 7 Nächten. Heute ab ${toClock(t.b.bedMin)} ins Bett, dann ist es in wenigen Nächten weg.` })
-        else if (t.bank.measured >= 7) out.push({ tone: 'good', t: 'Schlafkonto der letzten 7 Nächte ausgeglichen. Gleiche Bettzeit halten.' })
-        if (t.bank.measured < 7) out.push({ tone: 'tip', t: `Nur ${t.bank.measured} von 7 Nächten gemessen. Nächte ohne Messung zählen nicht mit, das Schlafkonto ist also unvollständig.` })
+        if (debt >= 3) out.push({ tone: 'warn', t: `Dir fehlen aus den letzten 7 Nächten ${hmS(debt)} h Schlaf. ${t.b.paybackMin > 0 ? `Wenn du heute um ${toClock(t.b.bedMin)} ins Bett gehst, holst du etwa ${Math.round(t.b.paybackMin)} Minuten davon auf.` : t.b.sleepInMin > 0 ? `Weil du morgen ausschlafen kannst, darfst du bis zu ${t.b.sleepInMin} Minuten länger schlafen, noch mehr würde die innere Uhr verschieben.` : `Geh deshalb heute spätestens um ${toClock(t.b.latestMin)} ins Bett.`}` })
+        else if (debt >= 1) out.push({ tone: 'tip', t: `Dir fehlen aus den letzten 7 Nächten ${hmS(debt)} h Schlaf. Wenn du um ${toClock(t.b.bedMin)} ins Bett gehst, holst du das in wenigen Nächten auf.` })
+        else if (t.bank.measured >= 7) out.push({ tone: 'good', t: 'Dein Schlafkonto der letzten 7 Nächte ist ausgeglichen, behalte deine Bettzeit also bei.' })
+        if (t.bank.measured < 7) out.push({ tone: 'tip', t: `Gemessen ${t.bank.measured === 1 ? 'ist' : 'sind'} nur ${t.bank.measured} von 7 Nächten, das Schlafkonto ist also unvollständig.` })
         const bed = new Date(now)
         bed.setHours(0, 0, 0, 0)
         const caf = caffeineAt(doses, t.bedAt ?? bed.getTime() + t.b.bedMin * 60000)
         const n = t.shift.today
-        if (t.shift.night && n) out.push({ tone: 'tip', t: `${KIND_LABEL[n.kind]} bis ${toClock(minOfDay(n.end))}: danach gleich schlafen. Letzter Kaffee etwa 6 Stunden vor Dienstende, sonst kann er den Tagschlaf stören.` })
-        if (caf >= CAF_SLEEP_MG) out.push({ tone: 'warn', t: `Zur Bettzeit noch ≈ ${Math.round(caf)} mg Koffein im Blut – kein Kaffee mehr heute.` })
+        if (t.shift.night && n) out.push({ tone: 'tip', t: `Dein ${KIND_LABEL[n.kind]} geht bis ${toClock(minOfDay(n.end))} Uhr. Geh danach gleich schlafen und trink den letzten Kaffee etwa 6 Stunden vor Dienstende, sonst kann er den Tagschlaf stören.` })
+        if (caf >= CAF_SLEEP_MG) out.push({ tone: 'warn', t: `Zur Bettzeit hast du noch etwa ${Math.round(caf)} mg Koffein im Blut, trink heute also keinen Kaffee mehr.` })
       }
       const w7 = rows.slice(-7).map((x) => x.sleepH).filter((x): x is number => x != null)
       if (w7.length >= 5) {
@@ -175,45 +175,45 @@ function useDataAdvice(id: HeroKey): AdviceItem[] {
       }
     }
     if (id === 'strain' || id === 'age') {
-      if (a?.zone === 'danger') out.push({ tone: 'warn', t: `Belastungsampel rot (${de1(a.ratio)}): Die letzte Woche war deutlich mehr, als dein Körper gewohnt ist. 2–3 lockere Tage.` })
-      else if (a?.zone === 'high') out.push({ tone: 'warn', t: `Belastungsampel gelb (${de1(a.ratio)}): Last nicht weiter steigern.` })
-      else if (a?.zone === 'low') out.push({ tone: 'tip', t: 'Weniger Last als gewohnt. Wer aufbauen will, steigert langsam, als Faustregel um etwa 10 % pro Woche.' })
-      else if (a?.zone === 'sweet') out.push({ tone: 'good', t: 'Belastung im grünen Bereich: gleichmäßiger Aufbau. Eine Garantie gegen Verletzungen ist das nicht.' })
+      if (a?.zone === 'danger') out.push({ tone: 'warn', t: `Die letzte Woche war deutlich mehr, als dein Körper gewohnt ist (Verhältnis ${de1(a.ratio)}). Plane deshalb zwei bis drei lockere Tage ein.` })
+      else if (a?.zone === 'high') out.push({ tone: 'warn', t: `Deine Last ist zuletzt schnell gestiegen (Verhältnis ${de1(a.ratio)}), steigere sie jetzt nicht weiter.` })
+      else if (a?.zone === 'low') out.push({ tone: 'tip', t: 'Du trainierst gerade weniger als gewohnt. Wenn du aufbauen willst, steigere langsam, als Faustregel um etwa 10 % pro Woche.' })
+      else if (a?.zone === 'sweet') out.push({ tone: 'good', t: 'Du baust gleichmäßig auf, das ist gut, auch wenn es keine Garantie gegen Verletzungen ist.' })
       const mo = monotony(closedDays(rows, isoDay(new Date())).slice(-7))
-      if (mo && mo.monotony > 2) out.push({ tone: 'tip', t: 'Jeder Tag ähnlich hart. Wechsle mehr zwischen hart und locker: Bei hoher, gleichförmiger Last wurden Sportler in einer Studie öfter krank (Foster 1998).' })
+      if (mo && mo.monotony > 2) out.push({ tone: 'tip', t: 'Deine Tage sind alle ähnlich hart, wechsle mehr zwischen hart und locker. Bei hoher, gleichförmiger Last wurden Sportler in einer Studie öfter krank (Foster 1998).' })
       // Lange Dienstserie früh ankündigen; läuft sie schon lange, steht der Abschlag am Limit
       const run = shiftTo ? longRun(shifts, end, shiftTo) : null
       if (run && streakAt(shifts, end) < LONG_STREAK) {
         const f = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })
-        out.push({ tone: 'tip', t: `${run.n} Dienste in Folge von ${f(run.from)} bis ${f(run.to)} In dieser Zeit den Umfang halten, nicht steigern.` })
+        out.push({ tone: 'tip', t: `Von ${f(run.from)} bis ${f(run.to)} hast du ${run.n} Dienste in Folge, halte den Umfang in dieser Zeit und steigere ihn nicht.` })
       }
       let on = 0
       for (let i = rows.length - 1; i >= 0 && isTrainDay(rows[i].load); i--) on++
-      if (on >= 6) out.push({ tone: 'warn', t: `${on} Tage ohne Pause. Ein Ruhetag bringt jetzt mehr als eine weitere Einheit.` })
-      if (w && w.temp >= 22) out.push({ tone: 'tip', t: `${Math.round(w.temp)} °C: rechne mit ≈ ${de1(heatPenaltyPct(w.temp))} % langsamerem Tempo und ≈ +${heatHrBpm(w.temp)} Puls. Nach Gefühl laufen, nicht nach Pace.` })
-      if (w && w.temp <= 0) out.push({ tone: 'tip', t: `${Math.round(w.temp)} °C: 10 Minuten länger einlaufen, Intervalle eher drinnen.` })
+      if (on >= 6) out.push({ tone: 'warn', t: `Du hast ${on} Tage ohne Pause trainiert, ein Ruhetag bringt jetzt mehr als eine weitere Einheit.` })
+      if (w && w.temp >= 22) out.push({ tone: 'tip', t: `Bei ${Math.round(w.temp)} °C bist du etwa ${de1(heatPenaltyPct(w.temp))} % langsamer, und dein Puls liegt rund ${heatHrBpm(w.temp)} Schläge höher. Lauf deshalb nach Gefühl, nicht nach Tempo.` })
+      if (w && w.temp <= 0) out.push({ tone: 'tip', t: `Bei ${Math.round(w.temp)} °C lohnt es sich, 10 Minuten länger einzulaufen und Intervalle eher drinnen zu machen.` })
       const du = data ? durability(data.activities, end) : null
-      if (du) out.push(du.rating === 'gut' ? { tone: 'good', t: `Durchhaltevermögen stark: nur ${de1(du.median)} % Puls-Drift in langen Einheiten.` } : { tone: 'tip', t: `Puls-Drift ${de1(du.median)} % in langen Einheiten. Mehr lange, ruhige Einheiten verbessern das.` })
+      if (du) out.push(du.rating === 'gut' ? { tone: 'good', t: `Dein Durchhaltevermögen ist stark, dein Puls driftet in langen Einheiten nur um ${de1(du.median)} %.` } : { tone: 'tip', t: `In langen Einheiten driftet dein Puls um ${de1(du.median)} %, mehr lange, ruhige Einheiten verbessern das.` })
       const c0 = rows.at(-8)?.ctl
-      if (c0 != null && last.ctl != null && last.ctl - c0 > 8) out.push({ tone: 'warn', t: `Fitness steigt ${de1(last.ctl - c0)} Punkte pro Woche – über 8 wird es riskant.` })
+      if (c0 != null && last.ctl != null && last.ctl - c0 > 8) out.push({ tone: 'warn', t: `Deine Fitness steigt um ${de1(last.ctl - c0)} Punkte pro Woche, ab etwa 8 wird das riskant.` })
       // Zonen-Check: eingestellte Schwellen gegen die Leistungen der letzten 90 Tage
       const zr = zones.ride
-      if (zr) out.push({ tone: 'tip', t: `FTP in Intervals ${Math.round(zr.set)} W, deine letzten 90 Tage passen eher zu ${zr.est} W. Deine Watt-Zonen sind dadurch ${zr.rel > 0 ? 'zu leicht' : 'zu hart'}. Grundlage: ${zr.basis}.` })
+      if (zr) out.push({ tone: 'tip', t: `Deine FTP steht in Intervals auf ${Math.round(zr.set)} W, die letzten 90 Tage passen aber eher zu ${zr.est} W. Deine Watt-Zonen sind dadurch ${zr.rel > 0 ? 'zu leicht' : 'zu hart'} (Grundlage: ${zr.basis}).` })
       const zu = zones.run
       if (zu) {
         const pc = (v: number) => {
           const s = Math.round(1000 / v)
           return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
         }
-        out.push({ tone: 'tip', t: `Laufschwelle in Intervals ${pc(zu.set)} /km, deine Zeiten der letzten 90 Tage passen eher zu ${pc(zu.est)} /km. Tempo-Zonen in Intervals prüfen. Grundlage: ${zu.basis}.` })
+        out.push({ tone: 'tip', t: `Deine Laufschwelle steht in Intervals auf ${pc(zu.set)} /km, die letzten 90 Tage passen aber eher zu ${pc(zu.est)} /km. Prüfe dort deine Tempo-Zonen (Grundlage: ${zu.basis}).` })
       }
       // Material: Verschleiß
       for (const g of (gear ?? []).filter((x) => !x.retired)) {
         const lim = gearLife[g.id] ?? g.limitKm ?? defaultLife(g.type, g.name)
         if (!lim) continue
         const left = lim - g.km
-        if (left <= 0) out.push({ tone: 'warn', t: `${g.name}: ${Math.round(g.km).toLocaleString('de-DE')} km, Lebensdauer erreicht. Bald austauschen.` })
-        else if (left / lim < 0.1) out.push({ tone: 'tip', t: `${g.name}: noch etwa ${Math.round(left)} km bis zur geplanten Lebensdauer.` })
+        if (left <= 0) out.push({ tone: 'warn', t: `„${g.name}“ hat mit ${Math.round(g.km).toLocaleString('de-DE')} km die geplante Lebensdauer erreicht und sollte bald ersetzt werden.` })
+        else if (left / lim < 0.1) out.push({ tone: 'tip', t: `„${g.name}“ erreicht in etwa ${Math.round(left)} km die geplante Lebensdauer.` })
       }
     }
     return out

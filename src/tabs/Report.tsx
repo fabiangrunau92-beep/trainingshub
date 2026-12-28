@@ -29,11 +29,13 @@ const LOOK: Record<MetricKey, { icon: LucideIcon; color: string; minSpan: number
   weight: { icon: Scale, color: colors.violet, minSpan: 3 },
 }
 const TONE: Record<Verdict, string> = { better: colors.recGreen, worse: colors.recRed, changed: colors.strain2, same: colors.label, none: colors.label }
-const GROUPS: { id: string; title: string; ids: MetricKey[] }[] = [
-  { id: 'move', title: 'Bewegung', ids: ['train', 'ctl', 'steps', 'kcal'] },
-  { id: 'rest', title: 'Schlaf und Erholung', ids: ['sleep', 'hrv', 'rhr'] },
-  { id: 'body', title: 'Körper', ids: ['weight'] },
+const GROUPS: { id: string; title: string; q: string; ids: MetricKey[] }[] = [
+  { id: 'move', title: 'Bewegung', q: 'Wie viel hast du dich bewegt?', ids: ['train', 'ctl', 'steps', 'kcal'] },
+  { id: 'rest', title: 'Schlaf und Erholung', q: 'Hast du dich gut erholt?', ids: ['sleep', 'hrv', 'rhr'] },
+  { id: 'body', title: 'Körper', q: 'Was macht dein Gewicht?', ids: ['weight'] },
 ]
+
+const CHAPTERS = [{ id: 'sum', title: 'Wie liefen die letzten 30 Tage?' }, ...GROUPS.map((g) => ({ id: g.id, title: g.q }))]
 const SUMMARY: [Verdict, string, string][] = [['better', '▲', 'Besser'], ['worse', '▼', 'Schlechter'], ['changed', '◆', 'Verändert'], ['same', '●', 'Gleich'], ['none', '○', 'Ohne Vergleich']]
 
 /** Phasen, in denen ein Rat zum Training nicht passt */
@@ -194,9 +196,11 @@ function MonthReport() {
     <Sections
       page="report"
       title="Bericht"
+      chapters={CHAPTERS}
       items={[
         {
           id: 'sum',
+          ch: 'sum',
           title: 'Ergebnis',
           node: (
             <section className="card p-4">
@@ -236,6 +240,7 @@ function MonthReport() {
           return (
             list.length > 0 && {
               id: g.id,
+              ch: g.id,
               title: g.title,
               node: (
                 <section className="card px-4 pt-4 pb-1">

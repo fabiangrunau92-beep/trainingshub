@@ -44,7 +44,7 @@ export function useLimits(date: Date): Limit[] {
   const day = isoDay(date)
   return useMemo(() => {
     if (!data) return []
-    const pause = phase === 'sick' ? 'Du bist krank: heute kein Sport.' : phase === 'rest' ? 'Du hast eine Ruhephase eingestellt.' : auto?.rest ? auto.why : null
+    const pause = phase === 'sick' ? 'Du bist krank, deshalb heute kein Sport.' : phase === 'rest' ? 'Du hast eine Ruhephase eingestellt.' : auto?.rest ? auto.why : null
     return dayLimits(data.activities, day, { pause, injured: phase === 'injured', reduced: rd?.level === 'reduced', zone: ewmaAcwr(closedDays(rows, isoDay(new Date())))?.zone, duty: dutyForm(shifts, day) })
   }, [data, auto, rd, rows, phase, day, shifts])
 }
@@ -103,7 +103,7 @@ export function useSuggestion(date: Date): Suggestion | null {
       tsb: last?.tsb ?? null,
       hardDaysAgo: null,
       afterNight: nightEndingOn(shifts, day) != null,
-      shiftToday: today ? `Heute ${KIND_LABEL[today.kind]} ${toClock(minOfDay(today.start))}–${toClock(minOfDay(today.end))}.` : null,
+      shiftToday: today ? `Heute hast du ${KIND_LABEL[today.kind]} von ${toClock(minOfDay(today.start))} bis ${toClock(minOfDay(today.end))} Uhr.` : null,
     })
     return { ...s, reasons: s.capped ? [s.why, ...r].slice(0, 3) : r, provisional: !!st?.provisional }
   }, [s, st, m, rows, shifts, auto, day])

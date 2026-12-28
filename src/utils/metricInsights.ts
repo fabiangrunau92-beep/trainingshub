@@ -203,12 +203,12 @@ export function monthTraining(rows: DailyRow[], acts: Activity[], end: string, h
   const x = h(cur)
   const y = h(prev)
   const r = y > 0 ? (x - y) / y : null
-  out.push({ id: 'vol', title: 'Umfang', value: hoursOf(x), tone: r == null || Math.abs(r) < 0.15 ? 'ok' : r > 0.5 ? 'warn' : r > 0 ? 'good' : 'warn', text: `${cur.length} ${cur.length === 1 ? 'Einheit' : 'Einheiten'} in vier Wochen. ${r == null ? 'In den vier Wochen davor gab es kein Training.' : Math.abs(r) < 0.15 ? `Etwa so viel wie in den vier Wochen davor (${hoursOf(y)}).` : `Das sind ${d0(Math.abs(r) * 100)} % ${r > 0 ? 'mehr' : 'weniger'} als in den vier Wochen davor (${hoursOf(y)}).`}` })
+  out.push({ id: 'vol', title: 'Umfang', value: hoursOf(x), tone: r == null || Math.abs(r) < 0.15 ? 'ok' : r > 0.5 ? 'warn' : r > 0 ? 'good' : 'warn', text: `Du hast in vier Wochen ${cur.length === 1 ? 'eine Einheit' : `${cur.length} Einheiten`} trainiert${r == null ? ', in den vier Wochen davor keine.' : Math.abs(r) < 0.15 ? `, etwa so viel wie in den vier Wochen davor (${hoursOf(y)}).` : `, das sind ${d0(Math.abs(r) * 100)} % ${r > 0 ? 'mehr' : 'weniger'} Zeit als in den vier Wochen davor (${hoursOf(y)}).`}` })
   const days = [...new Set(cur.map((a) => a.date))].sort()
   let gap = 0
   const marks = [day(28), ...days, end]
   for (let i = 1; i < marks.length; i++) gap = Math.max(gap, Math.round((Date.parse(marks[i]) - Date.parse(marks[i - 1])) / 864e5) - 1)
-  if (days.length) out.push({ id: 'reg', title: 'Regelmäßigkeit', value: `${days.length} aktive Tage`, tone: gap <= 4 ? 'good' : gap <= 8 ? 'ok' : 'warn', text: gap <= 4 ? `Deine längste Pause waren ${gap} Tage. So bleibt die Anpassung erhalten.` : `Deine längste Pause waren ${gap} Tage. Zwei Einheiten pro Woche mit gewohnter Intensität reichen oft, um die Ausdauer in solchen Phasen zu halten.` })
+  if (days.length) out.push({ id: 'reg', title: 'Regelmäßigkeit', value: `${days.length} aktive Tage`, tone: gap <= 4 ? 'good' : gap <= 8 ? 'ok' : 'warn', text: gap <= 4 ? (gap ? `Deine längste Pause dauerte nur ${gap === 1 ? 'einen Tag' : `${gap} Tage`}, so bleibt die Anpassung erhalten.` : 'Du hast keinen Tag Pause gemacht.') : `Deine längste Pause dauerte ${gap} Tage. Zwei Einheiten pro Woche mit gewohnter Intensität reichen oft, um die Ausdauer in solchen Phasen zu halten.` })
   const c1 = rows.at(-1)?.ctl
   const c0 = rows.at(-29)?.ctl
   if (c1 != null && c0 != null) {
@@ -223,7 +223,7 @@ export function monthTraining(rows: DailyRow[], acts: Activity[], end: string, h
   const top = [...cur].sort((p, q) => (q.load ?? 0) - (p.load ?? 0))[0]
   if (top?.load && cur.length >= 3) {
     const tot = cur.reduce((s, a) => s + (a.load ?? 0), 0)
-    out.push({ id: 'top', title: 'Härteste Einheit', value: `Last ${d0(top.load)}`, tone: 'info', text: `${top.name || top.type} am ${short(top.date)}, das sind ${d0((top.load / tot) * 100)} % deiner Last aus vier Wochen.` })
+    out.push({ id: 'top', title: 'Härteste Einheit', value: `Last ${d0(top.load)}`, tone: 'info', text: `Das war „${top.name || top.type}“ am ${short(top.date)} mit ${d0((top.load / tot) * 100)} % deiner Last aus vier Wochen.` })
   }
   return out
 }
@@ -236,11 +236,11 @@ export function monthSleep(rows: DailyRow[], goalH: number): Point[] {
   if (s.length < 7) return out
   const m = mean(s)!
   const pm = p.length >= 7 ? mean(p) : null
-  out.push({ id: 'avg', title: 'Schnitt pro Nacht', value: `${hmH(m)} h`, tone: m >= goalH - 0.25 ? 'good' : m >= goalH - 1 ? 'ok' : 'warn', text: `Aus ${s.length} gemessenen Nächten. ${m >= goalH - 0.25 ? 'Damit erreichst du dein Schlafziel.' : `Zu deinem Ziel von ${hmH(goalH)} Stunden fehlen pro Nacht ${d0((goalH - m) * 60)} Minuten.`}${pm ? ` In den vier Wochen davor waren es ${hmH(pm)} h.` : ''}` })
+  out.push({ id: 'avg', title: 'Schnitt pro Nacht', value: `${hmH(m)} h`, tone: m >= goalH - 0.25 ? 'good' : m >= goalH - 1 ? 'ok' : 'warn', text: `Aus ${s.length} gemessenen Nächten ergibt sich, dass ${m >= goalH - 0.25 ? 'du dein Schlafziel erreichst' : `dir pro Nacht ${d0((goalH - m) * 60)} Minuten zu deinem Ziel von ${hmH(goalH)} h fehlen`}.${pm ? ` In den vier Wochen davor waren es im Schnitt ${hmH(pm)} h.` : ''}` })
   const dev = sd(s)
-  out.push({ id: 'reg', title: 'Gleichmäßigkeit', value: `±${d0(dev * 60)} min`, tone: dev <= 0.75 ? 'good' : dev <= 1.1 ? 'ok' : 'warn', text: dev <= 0.75 ? 'Deine Nächte sind ähnlich lang. Das hilft der inneren Uhr.' : 'Deine Nächte sind unterschiedlich lang. Bei wechselnden Diensten ist das kaum zu vermeiden, an freien Tagen hilft eine ähnliche Bettzeit.' })
+  out.push({ id: 'reg', title: 'Gleichmäßigkeit', value: `±${d0(dev * 60)} min`, tone: dev <= 0.75 ? 'good' : dev <= 1.1 ? 'ok' : 'warn', text: dev <= 0.75 ? 'Deine Nächte sind ähnlich lang, und das hilft der inneren Uhr.' : 'Deine Nächte sind unterschiedlich lang. Bei wechselnden Diensten ist das kaum zu vermeiden, an freien Tagen hilft eine ähnliche Bettzeit.' })
   const best = [...cur].filter((r) => r.sleepH != null).sort((a, b) => b.sleepH! - a.sleepH!)
-  if (best.length >= 7) out.push({ id: 'span', title: 'Kürzeste und längste Nacht', value: `${hmH(best.at(-1)!.sleepH!)} bis ${hmH(best[0].sleepH!)} h`, tone: 'info', text: `Am kürzesten in der Nacht zum ${short(best.at(-1)!.date)}, am längsten in der Nacht zum ${short(best[0].date)}` })
+  if (best.length >= 7) out.push({ id: 'span', title: 'Kürzeste und längste Nacht', value: `${hmH(best.at(-1)!.sleepH!)} bis ${hmH(best[0].sleepH!)} h`, tone: 'info', text: `Am kürzesten hast du in der Nacht zum ${short(best.at(-1)!.date)} geschlafen, am längsten in der Nacht zum ${short(best[0].date)}` })
   // Wirkung auf die HRV: längere gegen kürzere Hälfte der Nächte
   const pr = alignEras(rows.slice(-90), ['sleepH', 'hrv']).filter((r) => r.sleepH != null && r.hrv != null).sort((a, b) => a.sleepH! - b.sleepH!)
   if (pr.length >= 12) {
@@ -263,7 +263,7 @@ export function monthRecovery(rows: DailyRow[]): Point[] {
   if (rec.length >= 7) {
     const g = rec.filter((x) => x >= 67).length
     const b = rec.filter((x) => x < 34).length
-    out.push({ id: 'days', title: 'Grüne Tage', value: `${g} von ${rec.length}`, tone: g >= rec.length / 2 ? 'good' : b > rec.length / 4 ? 'warn' : 'ok', text: `Dazu ${rec.length - g - b} gelbe und ${b} rote Tage, im Schnitt ${d0(mean(rec)!)} % Erholung. ${g >= rec.length / 2 ? 'Du erholst dich gut von deinem Alltag und Training.' : b > rec.length / 4 ? 'Viele rote Tage sind ein Zeichen, Schlaf und Belastung zu prüfen.' : 'Eine durchschnittliche Phase.'}` })
+    out.push({ id: 'days', title: 'Grüne Tage', value: `${g} von ${rec.length}`, tone: g >= rec.length / 2 ? 'good' : b > rec.length / 4 ? 'warn' : 'ok', text: `Dazu kommen ${rec.length - g - b} gelbe und ${b} rote Tage, im Schnitt lag die Erholung bei ${d0(mean(rec)!)} %. ${g >= rec.length / 2 ? 'Du erholst dich gut von deinem Alltag und Training.' : b > rec.length / 4 ? 'Viele rote Tage sind ein Zeichen, Schlaf und Belastung zu prüfen.' : 'Das ist eine durchschnittliche Phase.'}` })
   }
   const cmp = (k: 'hrv' | 'rhr', title: string, unit: string, up: boolean) => {
     const x = nn(rows.slice(-7).map((r) => r[k]))
@@ -274,7 +274,7 @@ export function monthRecovery(rows: DailyRow[]): Point[] {
     const b = mean(y)!
     const d = a - b
     const small = Math.abs(d) < Math.max(sd(y) * 0.5, 0.8)
-    out.push({ id: k, title, value: `${d0(b)} → ${d0(a)} ${unit}`, tone: small ? 'ok' : d > 0 === up ? 'good' : 'warn', text: small ? 'Letzte Woche im Vergleich zu den Wochen davor: keine echte Veränderung.' : `Letzte Woche ${d > 0 ? 'höher' : 'niedriger'} als in den Wochen davor. ${d > 0 === up ? 'Das spricht für gute Erholung.' : 'Das spricht für mehr Belastung, wenig Schlaf oder Stress.'}` })
+    out.push({ id: k, title, value: `${d0(b)} → ${d0(a)} ${unit}`, tone: small ? 'ok' : d > 0 === up ? 'good' : 'warn', text: small ? 'In den letzten 7 Tagen hat sich gegenüber den vier Wochen davor nichts Deutliches verändert.' : `Der Wert war in den letzten 7 Tagen ${d > 0 ? 'höher' : 'niedriger'} als in den vier Wochen davor, das spricht für ${d > 0 === up ? 'gute Erholung' : 'mehr Belastung, wenig Schlaf oder Stress'}.` })
   }
   cmp('hrv', 'HRV', 'ms', true)
   cmp('rhr', 'Ruhepuls', 'bpm', false)

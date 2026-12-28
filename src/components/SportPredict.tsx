@@ -15,12 +15,12 @@ const f1 = (v: number) => v.toFixed(1).replace('.', ',')
 const f2 = (v: number) => v.toFixed(2).replace('.', ',')
 const dm = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(2, 4)}`
 
-/** Laufen: VDOT, Zielzeiten 5 km – Marathon, Schrittlänge & Kadenz */
-export function RunAnalysis() {
+/** VDOT, Umfang und Schrittdaten der letzten Läufe */
+function useRuns() {
   const date = useUi((s) => s.date)
   const { data } = useIntervals()
   const end = isoDay(date)
-  const r = useMemo(() => {
+  return useMemo(() => {
     const acts = data?.activities ?? []
     const best = bestVdot(acts, end)
     const runs = acts.filter((a) => SPORT_RE.run.test(a.type) && a.date <= end)
@@ -36,77 +36,83 @@ export function RunAnalysis() {
     return { best, km8, pace8, longest, strides }
   }, [data, end])
 
-  if (!r.best && !r.strides.length) return null
-  const last8 = r.strides.slice(-8)
-  const avgSpm = last8.length ? last8.reduce((s, x) => s + x.spm, 0) / last8.length : null
-  const avgM = last8.length ? last8.reduce((s, x) => s + x.m, 0) / last8.length : null
+}
+
+/** Zielzeiten 5 km bis Marathon */
+export function RunTimes() {
+  const r = useRuns()
+  if (!r.best) return null
   // Tanda gilt für Marathonzeiten von 2:45 bis 3:36 h (n = 46); weit außerhalb nicht anzeigen
   const tandaRaw = r.km8 >= 30 && r.pace8 ? tanda(r.km8, r.pace8) : null
   const tandaM = tandaRaw != null && tandaRaw >= 9000 && tandaRaw <= 14400 ? tandaRaw : null
-
   return (
-    <>
-      {r.best && (
-        <Card title="Zielzeiten">
-          <div className="mb-2 flex items-baseline justify-between">
-            <p className="text-xs text-label">
-              VDOT <span className="num text-lg text-text">{f1(r.best.v)}</span>
-            </p>
-            <p className="text-[12px] text-label">
-              aus {f1((r.best.act.distanceM ?? 0) / 1000)} km in {clockS(r.best.act.durationSec ?? 0)} · {dm(r.best.act.date)}
-            </p>
-          </div>
-          <div className="divide-y divide-line">
-            {RUNS.map((x) => {
-              const t = timeForVdot(r.best!.v, x.d)
-              return (
-                <div key={x.k} className="flex items-center py-1.5 text-sm">
-                  <span className="flex-1">{x.label}</span>
-                  <span className="num w-20 text-right">{clockS(t)}</span>
-                  <span className="num w-20 text-right text-xs text-label">{paceS(t / (x.d / 1000))} /km</span>
-                </div>
-              )
-            })}
-          </div>
-          {tandaM && (
-            <p className="mt-2 text-xs leading-snug text-label">
-              Marathon nach Umfang (Tanda): <span className="num text-text">{clockS(tandaM)}</span> bei Ø {f1(r.km8)} km/Woche.
-              {r.longest < 25 && ` Längster Lauf zuletzt ${f1(r.longest)} km – für den Marathon zählt vor allem der lange Lauf.`}
-            </p>
-          )}
-          <p className="mt-1 text-[12px] text-label">Daniels/Gilbert-Äquivalenz · Quelle: Intervals</p>
-        </Card>
+    <Card title="Zielzeiten">
+      <div className="mb-2 flex items-baseline justify-between">
+        <p className="text-xs text-label">
+          VDOT <span className="num text-lg text-text">{f1(r.best.v)}</span>
+        </p>
+        <p className="text-[12px] text-label">
+          aus {f1((r.best.act.distanceM ?? 0) / 1000)} km in {clockS(r.best.act.durationSec ?? 0)} · {dm(r.best.act.date)}
+        </p>
+      </div>
+      <div className="divide-y divide-line">
+        {RUNS.map((x) => {
+          const t = timeForVdot(r.best!.v, x.d)
+          return (
+            <div key={x.k} className="flex items-center py-1.5 text-sm">
+              <span className="flex-1">{x.label}</span>
+              <span className="num w-20 text-right">{clockS(t)}</span>
+              <span className="num w-20 text-right text-xs text-label">{paceS(t / (x.d / 1000))} /km</span>
+            </div>
+          )
+        })}
+      </div>
+      {tandaM && (
+        <p className="mt-2 text-xs leading-snug text-label">
+          Marathon nach Umfang (Tanda): <span className="num text-text">{clockS(tandaM)}</span> bei Ø {f1(r.km8)} km/Woche.
+          {r.longest < 25 && ` Längster Lauf zuletzt ${f1(r.longest)} km – für den Marathon zählt vor allem der lange Lauf.`}
+        </p>
       )}
-      {avgSpm != null && avgM != null && (
-        <Card title="Laufökonomie">
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div>
-              <p className="num text-xl">{Math.round(avgSpm)}</p>
-              <p className="text-[12px] text-label">Schritte/min</p>
-            </div>
-            <div>
-              <p className="num text-xl">{f2(avgM)}</p>
-              <p className="text-[12px] text-label">m Schrittlänge</p>
-            </div>
-            <div>
-              <p className="num text-xl">{paceS(last8.reduce((s, x) => s + x.pace, 0) / last8.length)}</p>
-              <p className="text-[12px] text-label">Ø Pace /km</p>
-            </div>
-          </div>
-          <div className="mt-2">
-            <Sparkline values={r.strides.map((x) => x.m)} color={colors.strain} height={32} />
-            <p className="text-[12px] text-label">Schrittlänge der letzten {r.strides.length} Läufe</p>
-          </div>
-          <p className="mt-2 text-xs leading-snug text-label">
-            {avgSpm < 160
-              ? 'Kadenz eher niedrig. 5 % mehr Schritte pro Minute entlasten das Knie, 10 % auch die Hüfte (Heiderscheit 2011).'
-              : avgSpm > 185
-                ? 'Sehr hohe Kadenz. Bei schnellen Läufen ist das normal.'
-                : 'Kadenz im üblichen Bereich (160–185). Tempo kommt vor allem über die Schrittlänge.'}
-          </p>
-        </Card>
-      )}
-    </>
+      <p className="mt-1 text-[12px] text-label">Daniels/Gilbert-Äquivalenz · Quelle: Intervals</p>
+    </Card>
+  )
+}
+
+/** Schrittfrequenz, Schrittlänge und Tempo */
+export function RunEconomy() {
+  const r = useRuns()
+  const last8 = r.strides.slice(-8)
+  const avgSpm = last8.length ? last8.reduce((s, x) => s + x.spm, 0) / last8.length : null
+  const avgM = last8.length ? last8.reduce((s, x) => s + x.m, 0) / last8.length : null
+  if (avgSpm == null || avgM == null) return null
+  return (
+    <Card title="Laufökonomie">
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div>
+          <p className="num text-xl">{Math.round(avgSpm)}</p>
+          <p className="text-[12px] text-label">Schritte/min</p>
+        </div>
+        <div>
+          <p className="num text-xl">{f2(avgM)}</p>
+          <p className="text-[12px] text-label">m Schrittlänge</p>
+        </div>
+        <div>
+          <p className="num text-xl">{paceS(last8.reduce((s, x) => s + x.pace, 0) / last8.length)}</p>
+          <p className="text-[12px] text-label">Ø Pace /km</p>
+        </div>
+      </div>
+      <div className="mt-2">
+        <Sparkline values={r.strides.map((x) => x.m)} color={colors.strain} height={32} />
+        <p className="text-[12px] text-label">Schrittlänge der letzten {r.strides.length} Läufe</p>
+      </div>
+      <p className="mt-2 text-xs leading-snug text-label">
+        {avgSpm < 160
+          ? 'Kadenz eher niedrig. 5 % mehr Schritte pro Minute entlasten das Knie, 10 % auch die Hüfte (Heiderscheit 2011).'
+          : avgSpm > 185
+            ? 'Sehr hohe Kadenz. Bei schnellen Läufen ist das normal.'
+            : 'Kadenz im üblichen Bereich (160–185). Tempo kommt vor allem über die Schrittlänge.'}
+      </p>
+    </Card>
   )
 }
 

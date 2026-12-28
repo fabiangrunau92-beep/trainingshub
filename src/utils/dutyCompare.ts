@@ -128,5 +128,5 @@ export function dutyVerdict(list: DutyStat[], shifts: Shift[]): string | null {
     if (hit) return `Nach einem ${groupName(hit.group, shifts)} ist ${SIZE[k](hit.diff[k]!.d)} ${than}.`
   }
   const names = duties.map((x) => groupName(x.group, shifts))
-  return `Bisher kein klarer Unterschied zwischen ${names.join(', ')} und freien Tagen.`
+  return `Bisher macht es für deine Werte keinen klaren Unterschied, ob du ${names.join(', ')} oder frei hast.`
 }

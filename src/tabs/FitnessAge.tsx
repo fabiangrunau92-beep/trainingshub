@@ -1,4 +1,3 @@
-import { LabsCard, VaccineCard } from '../components/extras/Health'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
@@ -164,8 +163,6 @@ export function FitnessAge() {
         <p className="mb-4 text-sm text-label">Intervals.icu liefert keins, oder es sind noch keine Daten geladen.</p>
         <button type="button" onClick={() => setSettingsOpen(true)} className="min-h-12 rounded-xl bg-text px-5 font-semibold text-bg">Profil öffnen</button>
       </Card>
-      <LabsCard />
-      <VaccineCard />
       </div>
     )
 
@@ -241,8 +238,6 @@ export function FitnessAge() {
           </ul>
         </Card>
       ))}
-      <LabsCard />
-      <VaccineCard />
     </div>
   )
 }

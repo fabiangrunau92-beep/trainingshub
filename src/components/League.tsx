@@ -41,7 +41,7 @@ function Form({ s }: { s: DomainStanding }) {
   return (
     <div className="flex items-center gap-1">
       {last.map((m) => (
-        <span key={m.week} className="grid h-5 w-5 place-items-center rounded text-[12px] font-bold text-bg" style={{ background: m.result === 'S' ? colors.recGreen : m.result === 'U' ? '#9AA2AE' : PINK }} title={`Woche bis ${m.week}`}>
+        <span key={m.week} className="grid h-5 w-5 place-items-center rounded text-[12px] font-bold text-bg" style={{ background: m.result === 'S' ? colors.recGreen : m.result === 'U' ? colors.label : PINK }} title={`Woche bis ${m.week}`}>
           {m.result === 'S' ? '▲' : m.result === 'U' ? '●' : '▼'}
         </span>
       ))}

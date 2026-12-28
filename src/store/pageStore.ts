@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-/** v3: neue Anordnung, alte Reihenfolgen passen nicht mehr. Reihenfolge und ausgeblendete Abschnitte je Seite */
+/** v4: Seiten nach Themen geordnet, alte Reihenfolgen passen nicht mehr; Ausgeblendetes bleibt ausgeblendet. Reihenfolge und ausgeblendete Abschnitte je Seite */
 export interface PageLayout {
   order: string[]
   hidden: string[]
@@ -32,7 +32,7 @@ export const usePages = create<PageState>()(
           return { pages }
         }),
     }),
-    { name: 'fh-pages', version: 3, migrate: () => ({ pages: {} }) as never },
+    { name: 'fh-pages', version: 4, migrate: (p, v) => (v < 3 ? { pages: {} } : { pages: Object.fromEntries(Object.entries((p as { pages?: Record<string, PageLayout> })?.pages ?? {}).map(([k, x]) => [k, { order: [], hidden: x.hidden ?? [] }])) }) as never },
   ),
 )
 

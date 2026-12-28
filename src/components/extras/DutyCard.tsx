@@ -48,15 +48,15 @@ export function DutyCard() {
         </div>
         <div className={tile}>
           <p className="num text-xl">{streak}</p>
-          <p className="text-[12px] text-label">in Folge</p>
+          <p className="text-[12px] text-label">Dienste in Folge</p>
         </div>
       </div>
       <p className="mt-1.5 text-[12px] text-label">Letzte 7 Tage, {wk.n} {wk.n === 1 ? 'Dienst' : 'Dienste'}</p>
       <p className="mt-2.5 border-l-2 pl-2.5 text-[13px] leading-snug" style={{ borderColor: cut ? colors.recYellow : colors.strain }}>
-        {today ? `${KIND_LABEL[today.kind]} ${toClock(minOfDay(today.start))} bis ${toClock(minOfDay(today.end))} Uhr. ` : `${isTodaySelected(date) ? 'Heute' : 'An diesem Tag'} kein Dienst. `}
+        {today ? `Dein ${KIND_LABEL[today.kind]} geht von ${toClock(minOfDay(today.start))} bis ${toClock(minOfDay(today.end))} Uhr. ` : `${isTodaySelected(date) ? 'Heute' : 'An diesem Tag'} hast du keinen Dienst. `}
         {stop}
-        {!stop && win && `Zeit für Training: ${toClock(win.from)} bis ${toClock(win.to)} Uhr${win.hardUntil == null ? ', nur locker' : win.hardUntil < win.to ? `, harte Einheiten bis ${toClock(win.hardUntil)} Uhr` : ''}. `}
-        {today && !win && !stop && 'Kein sinnvolles Zeitfenster für Training. '}
+        {!stop && win && `Zum Trainieren bleibt Zeit von ${toClock(win.from)} bis ${toClock(win.to)} Uhr${win.hardUntil == null ? ', aber nur locker' : win.hardUntil < win.to ? `, harte Einheiten besser nur bis ${toClock(win.hardUntil)} Uhr` : ''}. `}
+        {today && !win && !stop && 'Für Training bleibt daneben kein sinnvolles Zeitfenster. '}
         {cut?.why}
       </p>
       {next.length > 0 && (

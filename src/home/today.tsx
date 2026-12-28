@@ -55,14 +55,13 @@ export function NowCard() {
   const r = m?.recovery
   const w = faith ? wisdomFor(isoDay(date), r == null ? ['hope', 'thanks'] : r >= 67 ? ['effort', 'joy'] : r >= 34 ? ['discipline', 'patience'] : ['rest', 'patience'], 11) : null
   return (
-    <Card title={today ? 'Heute' : 'An diesem Tag'}>
+    <Card title={today ? 'Dein Tag' : 'An diesem Tag'}>
       <SayLine ctx="home">
         <b className="headline block text-[16px] leading-tight">{title}</b>
         <span className="mt-1 block">{why.length ? why.join(' ') : 'Alle Werte liegen in deinem üblichen Bereich.'}</span>
         {shift && (
           <span className="mt-1 block text-[13px] text-label">
-            {KIND_LABEL[shift.kind]} {toClock(minOfDay(shift.start))} bis {toClock(minOfDay(shift.end))} Uhr
-            {win && !stop && !hasWindow && `. Zeit für Training: ${toClock(win.from)} bis ${toClock(win.to)} Uhr`}
+            Dein {KIND_LABEL[shift.kind]} geht von {toClock(minOfDay(shift.start))} bis {toClock(minOfDay(shift.end))} Uhr{win && !stop && !hasWindow && `, zum Trainieren bleibt Zeit von ${toClock(win.from)} bis ${toClock(win.to)} Uhr`}.
           </span>
         )}
       </SayLine>
@@ -119,14 +118,14 @@ export function ValuesCard() {
   const jr = useJudge('rhr', m?.restingHR)
   const n = (v: number | null | undefined) => (v == null ? '–' : String(Math.round(v)))
   return (
-    <Card title="Werte" className="pb-2">
+    <Card title="HRV, Puls und Energie" className="pb-2">
       <div className="-mt-2 divide-y divide-line">
         <ValueRow id="hrv" name="HRV" value={n(m?.hrv)} unit="ms" chip={jh?.chip} tone={jh ? TONE_COLOR[LEVEL_TONE[jh.level]] : undefined} chart={<DayChart points={pts('hrv')} color={colors.recGreen} band={band(m?.hrvBase)} minSpan={16} />} onClick={() => openAnalysis('hrv')} />
         <ValueRow id="rhr" name="Ruhepuls" value={n(m?.restingHR)} unit="bpm" chip={jr?.chip} tone={jr ? TONE_COLOR[LEVEL_TONE[jr.level]] : undefined} chart={<DayChart points={pts('rhr')} color={colors.recRed} band={band(m?.rhrBase)} minSpan={8} />} onClick={() => openAnalysis('rhr')} />
         {b?.vo2.best != null && <ValueRow info="vo2" name="VO₂max" value={n(b.vo2.best)} unit="ml/kg/min" chip={b.vo2.list.some((x) => x.key === 'watch') ? 'von der Uhr' : 'geschätzt'} chart={<DayChart points={vs} color={colors.strain2} minSpan={6} />} onClick={() => openInfo('vo2')} />}
         <ValueRow info="energy" name="Energie" value={n(e)} unit="%" chip={e == null ? undefined : e >= 60 ? 'Gut' : e >= 30 ? 'Mittel' : 'Niedrig'} tone={e == null ? undefined : e >= 60 ? colors.recGreen : e >= 30 ? colors.recYellow : colors.recRed} right={<BatteryScene level={e} size={44} />} onClick={() => openInfo('energy')} />
       </div>
-      <p className="mt-1 border-t border-line pt-2 text-[12px] text-label">HRV und Ruhepuls: jeder Punkt ist ein Tag, die helle Fläche dein Normalbereich.</p>
+      <p className="mt-1 border-t border-line pt-2 text-[12px] text-label">Jeder Punkt ist ein Tag, die helle Fläche zeigt deinen Normalbereich.</p>
     </Card>
   )
 }
@@ -169,7 +168,7 @@ export function TrainingShort() {
     return d > addDaysIso(now, -7) ? WD[new Date(d + 'T12:00:00').getDay()] : `${d.slice(8, 10)}.${d.slice(5, 7)}.`
   }
   return (
-    <Card title="Training" className="pb-2">
+    <Card title="Letztes Training und diese Woche" className="pb-2">
       <div className="-mt-2 divide-y divide-line">
         {last && <LinkRow title={last.name || typeDe(last.type)} sub={`${day(last.date)} · ${hm(last.durationSec)} h${last.distanceM ? ` · ${de1(last.distanceM / 1000)} km` : ''}`} onClick={() => openWorkout(last.id)} />}
         <LinkRow title="Diese Woche" sub={n ? `${n} ${n === 1 ? 'Einheit' : 'Einheiten'} · ${hm(h)} h${km > 0 ? ` · ${de1(km)} km` : ''}` : 'noch keine Einheit'} onClick={() => setTab('strain')} />

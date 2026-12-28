@@ -79,6 +79,19 @@ const audit = (el0) => {
     if (own && parseFloat(cs.fontSize) < 11.9) out.push({ kind: 'Schrift zu klein', el: name(el), px: parseFloat(cs.fontSize) })
     if (own && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2 && !inScroller(el)) out.push({ kind: 'abgeschnitten', el: name(el), px: el.scrollWidth - el.clientWidth })
   }
+  // Schrift auf eigener Fläche: Farbe muss sich klar abheben (sonst weiß auf weiß)
+  const cx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+  const rgba = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data] }
+  const lum = (c) => { const [r, g, b] = c.map((x) => { const v = x / 255; return v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  for (const el of els) {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue
+    const cs = getComputedStyle(el)
+    const bg = rgba(cs.backgroundColor)
+    if (bg[3] < 250 || cs.backgroundImage !== 'none' || el.closest(':disabled')) continue
+    const [x, y] = [lum(bg), lum(rgba(cs.color))]
+    const k = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+    if (k < 2.5) out.push({ kind: 'kaum lesbar', el: name(el), px: Math.round(k * 10) / 10 })
+  }
   const rings = els.filter((e) => e.matches('[data-ring]')).map((e) => e.getBoundingClientRect())
   rings.forEach((a, i) => rings.slice(i + 1).forEach((b) => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push({ kind: 'Ringe überlappen', el: `${Math.round(a.width)} px breit` }) }))
   for (const e of els) if (e.childElementCount === 0 && /[^.]\.\.(\s|$)/.test(e.textContent)) out.push({ kind: 'Doppelter Punkt', el: e.textContent.slice(-60) })

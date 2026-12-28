@@ -28,7 +28,7 @@ describe('Dienste im Vergleich', () => {
     expect(dutyVerdict([s, free], l)).toBe('Klarer Unterschied beim Spätdienst: Am Morgen danach ist die Erholung im Schnitt 20 Punkte niedriger als nach freien Tagen.')
   })
   it('meldet keinen Unterschied, wenn keiner da ist, und nichts bei zu wenig Nächten', () => {
-    expect(dutyVerdict(dutyCompare(l, rows(0)), l)).toBe('Bisher kein klarer Unterschied zwischen Spätdienst und freien Tagen.')
+    expect(dutyVerdict(dutyCompare(l, rows(0)), l)).toBe('Bisher macht es für deine Werte keinen klaren Unterschied, ob du Spätdienst oder frei hast.')
     expect(dutyVerdict(dutyCompare(l, rows(20).slice(0, 6)), l)).toBeNull()
   })
   it('Fabians echte Tage ab 13.12.: Früh reicht, Spät am 1.1. komplett, Z offen', () => {

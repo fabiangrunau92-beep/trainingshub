@@ -77,8 +77,9 @@ function RecoveryDay() {
       <Sections
         page="recovery"
         title="Erholung"
+        chapters={CHAPTERS}
         items={[
-          { id: 'ring', title: 'Erholung', node: (
+          { id: 'ring', ch: 'now', title: 'Erholung', node: (
       <Card className="overflow-hidden" onClick={() => openInfo('recovery')}>
         <Aurora color={col} />
         <div className="relative flex items-center gap-4">
@@ -91,12 +92,8 @@ function RecoveryDay() {
         <SayLine ctx="recovery" className="relative mt-3" />
       </Card>
           ) },
-          { id: 'advice', title: 'Verbessern', node: <PageAdvice id="recovery" /> },
-          { id: 'insights', title: 'Hinweise', node: <InsightsCard /> },
-          { id: 'factors', title: 'Was heute zählt', node: <RecoveryFactors /> },
-          { id: 'mini', title: '7 Tage', node: <WeekCurves series={series7} /> },
-          { id: 'values', title: 'Analyse', node: (
-      <Card title="Analyse">
+          { id: 'values', ch: 'now', title: 'Analyse', node: (
+      <Card title="Einordnung">
         <CoachList
           items={[
             { k: 'recovery', v: m?.recovery, show: m?.recovery != null ? `${Math.round(m.recovery)} %` : '' },
@@ -108,11 +105,9 @@ function RecoveryDay() {
         />
       </Card>
           ) },
-          duty && { id: 'duty', title: 'Dienste im Vergleich', node: <DutyCompareCard /> },
-          { id: 'feel', title: 'Gefühl gegen Daten', node: <FeelHistoryCard /> },
-          { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="recovery" /> },
-          { id: 'fact', title: 'Wissen', node: <FactCard slot="recovery" topics={T_REC} /> },
-          { id: 'trends', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 und 30 Tage', more: true, node: (
+          { id: 'factors', ch: 'why', title: 'Was heute zählt', node: <RecoveryFactors /> },
+          { id: 'mini', ch: 'why', title: '7 Tage', node: <WeekCurves series={series7} /> },
+          { id: 'trends', ch: 'why', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 und 30 Tage', more: true, node: (
             <div className="space-y-3">
       <div className="flex justify-end">
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }]} />
@@ -145,17 +140,31 @@ function RecoveryDay() {
       </div>
             </div>
           ) },
-          { id: 'patterns', title: 'Deine Muster', hint: 'was dir guttut und was bremst', more: true, node: <PatternsCard /> },
-          { id: 'readiness', title: 'Trainingsbereitschaft', hint: 'Erholung und Form zusammen', more: true, node: <ReadinessCard /> },
-          { id: 'hc', title: 'Vom Handy', hint: 'Atmung, Sauerstoff, Puls', more: true, node: <HcCard /> },
-          { id: 'learn', title: 'Lernt dich kennen', hint: 'wie gut der Wert zu dir passt', more: true, node: <LearnCard /> },
-          { id: 'league', title: 'Rang Erholung', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="recovery" /> },
+          { id: 'hc', ch: 'why', title: 'Vom Handy', hint: 'Atmung, Sauerstoff, Puls', more: true, node: <HcCard /> },
+          { id: 'advice', ch: 'do', title: 'Verbessern', node: <PageAdvice id="recovery" /> },
+          { id: 'insights', ch: 'do', title: 'Hinweise', node: <InsightsCard /> },
+          { id: 'readiness', ch: 'do', title: 'Trainingsbereitschaft', hint: 'Erholung und Form zusammen', more: true, node: <ReadinessCard /> },
+          duty && { id: 'duty', ch: 'duty', title: 'Dienste im Vergleich', node: <DutyCompareCard /> },
+          { id: 'feel', ch: 'feel', title: 'Gefühl gegen Daten', node: <FeelHistoryCard /> },
+          { id: 'month', ch: 'trend', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="recovery" /> },
+          { id: 'patterns', ch: 'trend', title: 'Deine Muster', hint: 'was dir guttut und was bremst', more: true, node: <PatternsCard /> },
+          { id: 'learn', ch: 'trend', title: 'Lernt dich kennen', hint: 'wie gut der Wert zu dir passt', more: true, node: <LearnCard /> },
+          { id: 'league', ch: 'trend', title: 'Rang Erholung', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="recovery" /> },
+          { id: 'fact', title: 'Wissen', node: <FactCard slot="recovery" topics={T_REC} /> },
         ]}
       />
     </div>
   )
 }
 
+const CHAPTERS = [
+  { id: 'now', title: 'Wie erholt bist du?' },
+  { id: 'why', title: 'Woran liegt das?', lead: 'Der Wert entsteht aus HRV, Ruhepuls und Schlaf, verglichen mit deinem Normalbereich.' },
+  { id: 'do', title: 'Was heißt das für heute?' },
+  { id: 'duty', title: 'Welche Rolle spielt der Dienst?' },
+  { id: 'feel', title: 'Passt dein Gefühl dazu?' },
+  { id: 'trend', title: 'Wohin geht der Trend?', lead: 'Ein einzelner Tag schwankt, vier Wochen zeigen die Richtung.' },
+]
 const T_REC: FactTopic[] = ['recovery', 'mind', 'watch']
 
 export function Recovery() {

@@ -246,7 +246,7 @@ function describe(k: FKey, s: Situation): string {
     case 'inertia': return 'Gerade aufgestanden'
     case 'today': return `Heute schon trainiert, Last ${Math.round(s.loadToday)}`
     case 'before': return `Training am Vortag, Last ${Math.round(s.loadBefore)}`
-    case 'form': return x < 0 ? `Ermüdung aus dem Training, Form ${Math.round(s.tsb ?? 0)}`.replace('-', '−') : `Ausgeruht vom Training, Form +${Math.round(s.tsb ?? 0)}`
+    case 'form': return x < 0 ? `Ermüdung aus dem Training, Form ${Math.round(s.tsb ?? 0)}`.replace('-', '−') : `Vom Training ausgeruht, Form +${Math.round(s.tsb ?? 0)}`
     case 'duty': return s.duty && s.duty in KIND_LABEL ? `${KIND_LABEL[s.duty as ShiftKind]} heute` : 'Dienst heute'
     case 'night': return s.duty === 'nacht' ? 'Mitten im Nachtdienst' : 'Nach dem Nachtdienst'
     case 'pain': return ['', 'Leichte Schmerzen', 'Schmerzen', 'Starke Schmerzen'][x] + ' angegeben'

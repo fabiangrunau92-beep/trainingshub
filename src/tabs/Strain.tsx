@@ -16,11 +16,11 @@ import { useState } from 'react'
 import { PeriodView } from '../components/Period'
 import { LeagueCard } from '../components/League'
 import { SayLine } from '../components/lumo/SayLine'
-import { RideAnalysis, RunAnalysis } from '../components/SportPredict'
+import { RideAnalysis, RunEconomy, RunTimes } from '../components/SportPredict'
 import { SubTabs } from '../components/SubTabs'
 import { useIntervals } from '../api/queries'
 import { SPORT_RE } from '../utils/sport'
-import { SportView } from './Fitness'
+import { SportAdvice, SportForm, SportIntensity, SportJudge, SportPower, SportVolume, useSport } from '../components/SportParts'
 import { LoadScience } from '../components/LoadScience'
 import { useDayActivities, useDayMetrics, useSportZones, useWellnessDay } from '../api/queries'
 import { activityLoad } from '../utils/biometricsEngine'
@@ -108,6 +108,51 @@ const T_RUN: FactTopic[] = ['run']
 const T_RIDE: FactTopic[] = ['ride']
 const T_STR: FactTopic[] = ['strength']
 
+const CHAPTERS = [
+  { id: 'today', title: 'Was ist heute drin?' },
+  { id: 'week', title: 'Wie läuft deine Woche?' },
+  { id: 'duty', title: 'Passt das zu deinem Dienst?', lead: 'Dienst und Training belasten denselben Körper.' },
+  { id: 'recent', title: 'Was hast du zuletzt trainiert?' },
+  { id: 'effect', title: 'Macht dich das fitter?', lead: 'Training hebt die Fitness langsam und die Ermüdung schnell. Die Form ist der Unterschied.' },
+  { id: 'care', title: 'Was hält dich gesund?' },
+]
+const SPORT_CHAPTERS = [
+  { id: 'level', title: 'Wo stehst du?' },
+  { id: 'goal', title: 'Was kannst du schaffen?' },
+  { id: 'style', title: 'Wie ist dein Laufstil?' },
+  { id: 'volume', title: 'Wie viel trainierst du?', lead: 'Die Werte sind ein Schnitt pro Woche aus den letzten vier Wochen, Prozent zeigen den Abstand zu den vier Wochen davor.' },
+  { id: 'better', title: 'Was bringt dich weiter?' },
+]
+
+/** Laufen, Rad oder Kraft: Stand, Ziel, Umfang, nächster Schritt */
+function SportPage({ sport }: { sport: Exclude<Sub, 'all'> }) {
+  const d = useSport(sport)
+  const run = sport === 'run'
+  const endurance = sport !== 'strength'
+  return (
+    <Sections
+      page={sport}
+      title={LABEL[sport]}
+      chapters={SPORT_CHAPTERS}
+      items={[
+        endurance && { id: 'lumo', ch: 'level', title: 'Einordnung', node: <Card><SayLine ctx={sport} /></Card> },
+        endurance && { id: 'league', ch: 'level', title: `Rang ${LABEL[sport]}`, node: <LeagueCard d={sport} big /> },
+        endurance && { id: 'form', ch: 'level', title: 'Ausdauerwerte', node: <SportForm d={d} /> },
+        endurance && { id: 'predict', ch: 'goal', title: run ? 'Zielzeiten' : 'Fahrzeiten', node: run ? <RunTimes /> : <RideAnalysis /> },
+        sport === 'ride' && { id: 'power', ch: 'goal', title: 'Leistungskurve und Bestwerte', node: <SportPower d={d} /> },
+        endurance && { id: 'indoor', ch: 'goal', title: run ? 'Laufband-Umrechner' : 'Rollentrainer-Umrechner', hint: run ? 'Tempo und Steigung in draußen umrechnen' : 'Watt in Tempo draußen umrechnen', more: true, node: run ? <TreadmillCard /> : <TrainerCard /> },
+        run && { id: 'economy', ch: 'style', title: 'Laufökonomie', node: <RunEconomy /> },
+        { id: 'stats', ch: 'volume', title: 'Umfang', node: <SportVolume d={d} /> },
+        { id: 'values', ch: 'volume', title: 'Einordnung des Umfangs', node: <SportJudge d={d} /> },
+        { id: 'advice', ch: 'better', title: 'Verbessern', node: <SportAdvice d={d} /> },
+        endurance && { id: 'dist', ch: 'better', title: 'Intensität', node: <SportIntensity d={d} /> },
+        !endurance && { id: 'stabi', ch: 'better', title: 'Stabi und Mobility', node: <StabiCard /> },
+        { id: 'fact', title: 'Wissen', node: <FactCard slot={sport} topics={run ? T_RUN : endurance ? T_RIDE : T_STR} /> },
+      ]}
+    />
+  )
+}
+
 type Sub = 'all' | 'run' | 'ride' | 'strength'
 const LABEL: Record<Sub, string> = { all: 'Übersicht', run: 'Laufen', ride: 'Rad', strength: 'Kraft' }
 
@@ -125,48 +170,29 @@ export function Strain() {
         <Sections
           page="training"
           title="Training"
+          chapters={CHAPTERS}
           items={[
-            { id: 'coach', title: 'Einordnung und Limits', node: <TrainingCoach /> },
-            { id: 'advice', title: 'Verbessern', node: <PageAdvice id="strain" /> },
-            ...(duty ? [{ id: 'duty', title: 'Dienst und Belastung', node: <DutyCard /> }] : []),
-            { id: 'week', title: 'Diese Woche', node: <WeekSummary /> },
-            { id: 'story', title: 'Wochenrückblick', node: <WeekStory /> },
-            { id: 'month', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="training" /> },
-            { id: 'fact', title: 'Wissen', node: <FactCard slot="training" topics={T_LOAD} /> },
-            { id: 'feed', title: 'Letzte Trainings', node: <TrainingFeed n={3} /> },
-            { id: 'load', title: 'Belastung', node: <LoadCard /> },
-            { id: 'all', title: 'Alle Trainings', hint: 'die letzten 40 mit Einordnung', more: true, node: <TrainingFeed n={40} /> },
-            { id: 'map', title: 'Deine Landkarte', hint: 'alle Strecken im Freien', more: true, node: <TrackMap /> },
-            { id: 'effect', title: 'Wirkt dein Training?', hint: '4 und 12 Wochen', more: true, node: <EffectCard /> },
-            { id: 'main', title: 'Belastung und Pulszonen', hint: 'Tag, Woche, Monat', more: true, node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
-            { id: 'suggest', title: 'Trainingsidee für heute', hint: 'passend zu Erholung und Limit', more: true, node: <SuggestionCard /> },
-            { id: 'stabi', title: 'Stabi und Mobility', hint: '15 Minuten ohne Geräte für Knie, Hüfte oder Schulter', more: true, node: <StabiCard /> },
-            { id: 'gear', title: 'Ausrüstung', hint: 'Kilometer und Verschleiß', more: true, node: <GearCard /> },
-            { id: 'league', title: 'Rang Training', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="training" /> },
-          ]}
+          { id: 'coach', ch: 'today', title: 'Einordnung und Limits', node: <TrainingCoach /> },
+          { id: 'advice', ch: 'today', title: 'Verbessern', node: <PageAdvice id="strain" /> },
+          { id: 'suggest', ch: 'today', title: 'Trainingsidee für heute', hint: 'passend zu Erholung und Limit', more: true, node: <SuggestionCard /> },
+          { id: 'week', ch: 'week', title: 'Diese Woche', node: <WeekSummary /> },
+          { id: 'story', ch: 'week', title: 'Wochenrückblick', node: <WeekStory /> },
+          duty && { id: 'duty', ch: 'duty', title: 'Dienst und Belastung', node: <DutyCard /> },
+          { id: 'feed', ch: 'recent', title: 'Letzte Trainings', node: <TrainingFeed n={3} /> },
+          { id: 'all', ch: 'recent', title: 'Alle Trainings', hint: 'die letzten 40 mit Einordnung', more: true, node: <TrainingFeed n={40} /> },
+          { id: 'map', ch: 'recent', title: 'Deine Landkarte', hint: 'alle Strecken im Freien', more: true, node: <TrackMap /> },
+          { id: 'load', ch: 'effect', title: 'Belastung', node: <LoadCard /> },
+          { id: 'month', ch: 'effect', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="training" /> },
+          { id: 'effect', ch: 'effect', title: 'Wirkt dein Training?', hint: '4 und 12 Wochen', more: true, node: <EffectCard /> },
+          { id: 'main', ch: 'effect', title: 'Belastung und Pulszonen', hint: 'Tag, Woche, Monat', more: true, node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
+          { id: 'league', ch: 'effect', title: 'Rang Training', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="training" /> },
+          { id: 'stabi', ch: 'care', title: 'Stabi und Mobility', hint: '15 Minuten ohne Geräte für Knie, Hüfte oder Schulter', more: true, node: <StabiCard /> },
+          { id: 'gear', ch: 'care', title: 'Ausrüstung', hint: 'Kilometer und Verschleiß', more: true, node: <GearCard /> },
+          { id: 'fact', title: 'Wissen', node: <FactCard slot="training" topics={T_LOAD} /> },
+        ]}
         />
-      ) : sub === 'strength' ? (
-        <div className="space-y-3">
-          <SportView sport="strength" />
-          <StabiCard />
-          <FactCard slot="strength" topics={T_STR} />
-        </div>
       ) : (
-        <Sections
-          key={sub}
-          page={sub}
-          title={LABEL[sub]}
-          items={[
-            { id: 'lumo', title: 'Einordnung', node: <Card><SayLine ctx={sub} /></Card> },
-            { id: 'fact', title: 'Wissen', node: <FactCard slot={sub} topics={sub === 'run' ? T_RUN : T_RIDE} /> },
-            { id: 'league', title: `Rang ${LABEL[sub]}`, node: <LeagueCard d={sub} big /> },
-            { id: 'predict', title: sub === 'run' ? 'Zielzeiten & Laufökonomie' : 'Fahrzeiten', node: <div className="space-y-3">{sub === 'run' ? <RunAnalysis /> : <RideAnalysis />}</div> },
-            { id: 'stats', title: 'Kennzahlen & Umfang', node: <SportView sport={sub} /> },
-            sub === 'run'
-              ? { id: 'indoor', title: 'Laufband-Umrechner', hint: 'Tempo und Steigung in draußen umrechnen', more: true, node: <TreadmillCard /> }
-              : { id: 'indoor', title: 'Rollentrainer-Umrechner', hint: 'Watt in Tempo draußen umrechnen', more: true, node: <TrainerCard /> },
-          ]}
-        />
+        <SportPage key={sub} sport={sub} />
       )}
     </div>
   )

@@ -15,13 +15,9 @@ export function CoachView({ j }: { j: Judgement | null; compact?: boolean }) {
   const tone = LEVEL_TONE[j.level]
   const c = TONE[tone]
   return (
-    <div className="mt-1 border-l-2 pl-2.5" style={{ borderColor: c }}>
-      <p className="min-w-0 text-[13px] leading-snug text-label">
-        <span className="mr-1 inline-block rounded-sm px-1.5 py-px text-[12px] font-bold" style={{ background: `color-mix(in srgb, ${c} 22%, transparent)`, color: c }}>
-          {j.chip}
-        </span>
-        {j.text}
-      </p>
+    <div className="mt-1">
+      <p className="text-[13px] font-semibold" style={{ color: c }}>{j.chip}</p>
+      <p className="min-w-0 text-[13.5px] leading-snug">{j.text}</p>
     </div>
   )
 }
@@ -35,7 +31,7 @@ export function CoachList({ items }: { items: { k: string; v: number | null | un
   const list = items.filter((i) => i.v != null)
   if (!list.length) return null
   return (
-    <div className="space-y-1.5" onClick={(e) => e.stopPropagation()}>
+    <div className="space-y-2.5" onClick={(e) => e.stopPropagation()}>
       {list.map((i) => (
         <CoachRow key={i.k} {...i} />
       ))}
@@ -50,11 +46,14 @@ function CoachRow({ k, v, show }: { k: string; v: number | null | undefined; sho
   const a = k in ANALYSABLE ? (k as MetricId) : null
   return (
     <button type="button" data-analysis={a ?? undefined} disabled={!a} onClick={() => a && (tick(), open(a))} className="block w-full rounded-md px-1 py-1 text-left enabled:active:bg-line/50">
-      <p className="flex items-center justify-between text-[13px] font-semibold">
-        <span>
-          {METRICS[k]?.label ?? k} <span className="num font-normal text-label">{show}</span>
+      <p className="flex items-center gap-1 text-[14px] font-semibold">
+        <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
+          <span>
+            {METRICS[k]?.label ?? k} <span className="num whitespace-nowrap">{show}</span>
+          </span>
+          {j.vs && <span className="text-[12px] font-normal text-label">{j.vs}</span>}
         </span>
-        {a && <ChevronRight size={14} className="text-label" aria-hidden />}
+        {a && <ChevronRight size={14} className="shrink-0 text-label" aria-hidden />}
       </p>
       <CoachView j={j} compact />
     </button>

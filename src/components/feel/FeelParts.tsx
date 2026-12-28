@@ -90,7 +90,7 @@ export function FeelCard({ home = false }: { home?: boolean }) {
   return (
     <div data-feel>
       <Card
-        title={home ? 'Gefühl gegen Daten' : 'Wie fühlst du dich gerade?'}
+        title={home ? 'Gefühl gegen Daten' : 'Dein Gefühl'}
         action={home && <button type="button" data-feel-open onClick={open} className="-my-3 -mr-1 flex min-h-11 items-center gap-0.5 px-1 text-[12px] font-semibold text-label">Mehr <ChevronRight size={15} aria-hidden /></button>}
       >
         {home ? <div onClick={(e) => !(e.target as HTMLElement).closest('button') && open()} className="cursor-pointer"><Guess n={n} pick={pick} /></div> : <Guess n={n} pick={pick} />}
@@ -213,7 +213,7 @@ export function PartsCard({ n }: { n: FeelNow }) {
   const { parts, missing } = n.e
   const max = Math.max(0.5, ...parts.map((p) => Math.abs(p.v)))
   return (
-    <Card title="Woran es liegen könnte">
+    <Card title="Mögliche Gründe">
       {parts.length === 0 && <p className="text-[14px] leading-snug">Kein Wert sticht heute heraus, alles liegt nah an deinem üblichen Bereich.</p>}
       <ul className="space-y-2.5">
         {parts.slice(0, 6).map((p) => {

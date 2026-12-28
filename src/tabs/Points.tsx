@@ -19,6 +19,11 @@ import { addDaysIso } from '../utils/biometricsEngine'
 import { progress } from '../utils/rank'
 import { de1 } from '../lib/format'
 
+const CHAPTERS = [
+  { id: 'rank', title: 'Wo stehst du?' },
+  { id: 'path', title: 'Wie bist du hierher gekommen?' },
+  { id: 'goal', title: 'Wo willst du hin?' },
+]
 const T_FIT: FactTopic[] = ['load', 'mind', 'body']
 
 export function Points() {
@@ -41,11 +46,24 @@ export function Points() {
       <Sections
         page="league"
         title="Rang"
+        chapters={CHAPTERS}
         items={[
-          { id: 'league', title: 'Gesamtfitness', node: <LeagueCard d="fitness" big figure={lumo ? <LumoFace size={100} mood="cheer" /> : undefined} /> },
-          { id: 'table', title: 'Deine Bereiche', node: <LeagueTable /> },
-          { id: 'season', title: 'Wochenvergleich', hint: 'jede Woche mit der davor', more: true, node: <SeasonTable /> },
-          p && { id: 'streaks', title: 'Serien', hint: 'Tage und Wochen in Folge', more: true, node: (
+          { id: 'league', ch: 'rank', title: 'Gesamtfitness', node: <LeagueCard d="fitness" big figure={lumo ? <LumoFace size={100} mood="cheer" /> : undefined} /> },
+          { id: 'table', ch: 'rank', title: 'Deine Bereiche', node: <LeagueTable /> },
+          p && { id: 'path', ch: 'path', title: 'Fitnessverlauf', node: (
+          <Card title="Fitnessverlauf">
+            <div className={`flex h-24 items-end ${p.path.length > 14 ? 'gap-px' : 'gap-1'}`}>
+              {p.path.map((x) => (
+                <div key={x.date} className="flex flex-1 flex-col items-center gap-1">
+                  <div className="w-full rounded-t" style={{ height: `${Math.max(4, (x.ctl / maxPath) * 72)}px`, background: c, opacity: 0.35 + 0.65 * (x.ctl / maxPath) }} />
+                  <span className="text-[12px] text-label">{p.path.length > 14 ? (x.date.slice(5, 7) === '01' ? `'${x.date.slice(2, 4)}` : '') : x.date.slice(5, 7)}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+          ) },
+          { id: 'season', ch: 'path', title: 'Wochenvergleich', hint: 'jede Woche mit der davor', more: true, node: <SeasonTable /> },
+          p && { id: 'streaks', ch: 'path', title: 'Serien', hint: 'Tage und Wochen in Folge', more: true, node: (
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-line p-2 text-center">
               <Flame size={16} className="mx-auto" style={{ color: colors.recYellow }} aria-hidden />
@@ -64,7 +82,9 @@ export function Points() {
             </div>
           </div>
           ) },
-          p && { id: 'quests', title: 'Wochenziele', hint: 'Fitness halten oder steigern', more: true, node: (
+          { id: 'review', ch: 'path', title: 'Jahresrückblick', hint: 'dein Jahr in Bildern', more: true, node: <YearReviewButton /> },
+          { id: 'goals', ch: 'goal', title: 'Ziele', node: <div id="goals"><Goals part="goals" /></div> },
+          p && { id: 'quests', ch: 'goal', title: 'Wochenziele', hint: 'Fitness halten oder steigern', more: true, node: (
           <Card title="Wochenziele">
             <ul className="space-y-2.5">
               {quests.map((q) => {
@@ -90,22 +110,8 @@ export function Points() {
             <p className="mt-2 text-[12px] text-label">Letzte 7 Tage · Intervals</p>
           </Card>
           ) },
-          p && { id: 'path', title: 'Fitnessverlauf', node: (
-          <Card title="Fitnessverlauf">
-            <div className={`flex h-24 items-end ${p.path.length > 14 ? 'gap-px' : 'gap-1'}`}>
-              {p.path.map((x) => (
-                <div key={x.date} className="flex flex-1 flex-col items-center gap-1">
-                  <div className="w-full rounded-t" style={{ height: `${Math.max(4, (x.ctl / maxPath) * 72)}px`, background: c, opacity: 0.35 + 0.65 * (x.ctl / maxPath) }} />
-                  <span className="text-[12px] text-label">{p.path.length > 14 ? (x.date.slice(5, 7) === '01' ? `'${x.date.slice(2, 4)}` : '') : x.date.slice(5, 7)}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-          ) },
-          { id: 'goals', title: 'Ziele', node: <div id="goals"><Goals part="goals" /></div> },
+          { id: 'challenges', ch: 'goal', title: 'Herausforderungen', hint: 'eine Woche oder ein Monat', more: true, node: <Goals part="challenges" /> },
           { id: 'fact', title: 'Wissen', node: <FactCard slot="stand" topics={T_FIT} /> },
-          { id: 'challenges', title: 'Herausforderungen', hint: 'eine Woche oder ein Monat', more: true, node: <Goals part="challenges" /> },
-          { id: 'review', title: 'Jahresrückblick', hint: 'dein Jahr in Bildern', more: true, node: <YearReviewButton /> },
           { id: 'verse', title: 'Vers', last: true, node: <VerseLine th={['effort', 'discipline']} /> },
         ]}
       />

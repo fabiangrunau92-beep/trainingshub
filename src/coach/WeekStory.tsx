@@ -37,16 +37,16 @@ export function WeekStory() {
     const ctl1 = rows.at(-1)?.ctl
     const top = [...acts].sort((a, b) => (b.load ?? 0) - (a.load ?? 0))[0]
     const out: string[] = []
-    out.push(acts.length ? `${days === 7 ? 'Diese Woche' : `In den ${days} Tagen seit Montag`} warst du ${acts.length}-mal aktiv: ${hm(h)} h${km >= 1 ? ` und ${de1(km)} km` : ''}.` : `Seit Montag gab es noch kein Training.`)
+    out.push(acts.length ? `${days === 1 ? 'Heute' : 'Seit Montag'} hast du ${acts.length === 1 ? 'einmal' : `${acts.length}-mal`} trainiert, zusammen ${hm(h)} h${km >= 1 ? ` und ${de1(km)} km` : ''}.` : 'Seit Montag gab es noch kein Training.')
     if (hp > 0 && acts.length) {
       const d = Math.round(((h - hp) / hp) * 100)
       out.push(Math.abs(d) < 10 ? 'Das ist etwa so viel wie in der gleichen Zeit letzte Woche.' : d > 0 ? `Das sind ${d} % mehr als im gleichen Zeitraum letzte Woche.` : `Das sind ${-d} % weniger als im gleichen Zeitraum letzte Woche.`)
     }
-    if (top) out.push(`Dein Höhepunkt: ${top.name || typeDe(top.type)} am ${WD[new Date(top.date + 'T12:00:00').getDay()]} mit ${hm(top.durationSec)} h.`)
+    if (top && acts.length > 1) out.push(`Am meisten gefordert hat dich „${top.name || typeDe(top.type)}“ am ${WD[new Date(top.date + 'T12:00:00').getDay()]} mit ${hm(top.durationSec)} h.`)
     if (rec != null) out.push(`Deine Erholung lag im Schnitt bei ${Math.round(rec)} %${recP != null ? (Math.abs(rec - recP) < 3 ? ', so wie in der Vorwoche' : rec > recP ? `, ${Math.round(rec - recP)} Punkte besser als in der Vorwoche` : `, ${Math.round(recP - rec)} Punkte schwächer als in der Vorwoche`) : ''}.`)
     if (sl != null) out.push(`Geschlafen hast du im Schnitt ${hm(sl * 3600)} h.`)
     if (ctl0 != null && ctl1 != null && Math.abs(ctl1 - ctl0) >= 0.5) out.push(`Deine Fitness ist um ${ctl1 > ctl0 ? '+' : '−'}${de1(Math.abs(ctl1 - ctl0))} Punkte ${ctl1 > ctl0 ? 'gestiegen' : 'gesunken'}.`)
-    const fazit = !acts.length ? 'Ein ruhiger Start. Auch Pausen gehören zum Plan.' : rec != null && rec < 40 && hp > 0 && h > hp ? 'Viel Arbeit bei wenig Erholung. Plane in den nächsten Tagen bewusst Ruhe ein.' : rec != null && rec >= 60 ? 'Eine starke Woche: Training und Erholung passen zusammen.' : 'Eine solide Woche. Weiter so, Schritt für Schritt.'
+    const fazit = !acts.length ? 'Auch Pausen gehören dazu.' : rec != null && rec < 40 && hp > 0 && h > hp ? 'Das war viel Training bei wenig Erholung, plane in den nächsten Tagen also Ruhe ein.' : rec != null && rec >= 60 ? 'Training und Erholung passen gut zusammen.' : ''
     return { out, fazit }
   }, [all, rows, end])
   return (

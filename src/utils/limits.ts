@@ -69,11 +69,11 @@ export function sportLimit(all: Activity[], day: string, sport: LimitSport, form
     cap = Math.max(r.floor, l30 * 1.1)
     why =
       sport === 'run'
-        ? `Längster Lauf der letzten 30 Tage: ${fmtLimit(l30, r.unit)}. Läufe, die über 10 % länger sind, gehen öfter mit Verletzungen einher.`
-        : `Längste Fahrt der letzten 30 Tage: ${fmtLimit(l30, r.unit)}. Höchstens 10 % mehr.`
+        ? `Dein längster Lauf der letzten 30 Tage war ${fmtLimit(l30, r.unit)}, und Läufe, die über 10 % länger sind, gehen öfter mit Verletzungen einher.`
+        : `Deine längste Fahrt der letzten 30 Tage dauerte ${fmtLimit(l30, r.unit)}, mehr als 10 % obendrauf sollten es nicht sein.`
   } else {
     cap = l90 > 0 ? Math.max(r.floor, l90 / 2) : r.floor
-    why = `Über 30 Tage ${sport === 'run' ? 'nicht gelaufen' : 'nicht gefahren'}: kurz wieder einsteigen${l90 > 0 ? `, höchstens die Hälfte von früher (${fmtLimit(l90, r.unit)})` : ''}.`
+    why = `Du bist über 30 Tage ${sport === 'run' ? 'nicht gelaufen' : 'nicht gefahren'}, steig deshalb kurz wieder ein${l90 > 0 ? `, höchstens die Hälfte von früher (${fmtLimit(l90, r.unit)})` : ''}.`
   }
 
   // Woche: 130 % des Üblichen (4 Wochen vor den letzten 7 Tagen), aber immer Platz für drei volle Einheiten
@@ -94,7 +94,7 @@ export function sportLimit(all: Activity[], day: string, sport: LimitSport, form
   }
   if (weekMax - last6 < cap) {
     cap = Math.max(0, weekMax - last6)
-    why = `In den letzten 6 Tagen schon ${fmtLimit(last6, r.unit)}. Mehr als ${fmtLimit(weekMax, r.unit)} in 7 Tagen sind gerade zu viel.`
+    why = `In den letzten 6 Tagen waren es schon ${fmtLimit(last6, r.unit)}, und mehr als ${fmtLimit(weekMax, r.unit)} in 7 Tagen sind gerade zu viel.`
   }
   let max = Math.floor(cap / r.step + 1e-6) * r.step
   if (max < r.floor / 2) max = 0
@@ -103,7 +103,7 @@ export function sportLimit(all: Activity[], day: string, sport: LimitSport, form
     why = form.pause
   } else if (form.injured && sport === 'run') {
     max = 0
-    why = 'Du bist verletzt: heute nicht laufen.'
+    why = 'Du bist verletzt, deshalb heute nicht laufen.'
   }
 
   // eigenes Tempo der letzten 90 Tage, sonst vorsichtig 8 min/km
@@ -122,14 +122,14 @@ export function dayLimits(acts: Activity[], day: string, form: LimitForm): Limit
   const list = (['run', 'ride'] as const).map((s) => sportLimit(acts, day, s, form)).filter((x): x is Limit => x != null)
   const over = list.find((l) => l.state === 'over')
   if (!over) return list
-  return list.map((l) => (l.state === 'over' ? l : { ...l, max: 0, maxMin: 0, state: 'pause' as const, why: `Für heute genug: beim ${NAME[over.sport]} warst du schon über dem Limit.` }))
+  return list.map((l) => (l.state === 'over' ? l : { ...l, max: 0, maxMin: 0, state: 'pause' as const, why: `Für heute ist es genug, beim ${NAME[over.sport]} warst du schon über dem Limit.` }))
 }
 
 /** Kurze Warnung, sobald es eng wird oder zu viel war */
 export function limitWarning(l: Limit): string | null {
   if (l.state === 'over')
-    return l.max === 0 ? `Heute war eine Pause sinnvoll, du hast schon ${fmtLimit(l.done, l.unit)}. Mehr sollte es nicht werden.` : `Mit ${fmtLimit(l.done, l.unit)} bist du über deinem Limit von ${fmtLimit(l.max, l.unit)}. Schluss für heute, morgen locker.`
+    return l.max === 0 ? `Heute war eine Pause sinnvoll, du hast schon ${fmtLimit(l.done, l.unit)}. Mehr sollte es nicht werden.` : `Mit ${fmtLimit(l.done, l.unit)} bist du über deinem Limit von ${fmtLimit(l.max, l.unit)}. Hör für heute auf und mach morgen locker.`
   if (l.state !== 'near') return null
   const left = Math.max(0, Math.min(l.max - l.done, l.weekMax - l.week))
-  return l.done >= l.max * NEAR ? `Limit für heute fast erreicht, noch höchstens ${fmtLimit(left, l.unit)}.` : `${fmtLimit(l.week, l.unit)} in 7 Tagen, ab ${fmtLimit(l.weekMax, l.unit)} wird es zu viel.`
+  return l.done >= l.max * NEAR ? `Dein Limit ist fast erreicht, es ${fmtLimit(left, l.unit) === '1 km' ? 'ist' : 'sind'} noch höchstens ${fmtLimit(left, l.unit)} drin.` : `In 7 Tagen waren es ${fmtLimit(l.week, l.unit)}, ab ${fmtLimit(l.weekMax, l.unit)} wird es zu viel.`
 }

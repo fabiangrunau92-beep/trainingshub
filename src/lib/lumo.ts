@@ -50,54 +50,57 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
     const debt = f.debtH ?? 0
     if (f.sleepH != null && f.sleepGoalH) {
       const diff = f.sleepH - f.sleepGoalH
-      if (diff >= -0.25) L.push(`Letzte Nacht ${hm(f.sleepH)} h – Ziel erreicht.`, `${hm(f.sleepH)} h Schlaf, dein Ziel ist erreicht. Das ist die beste Grundlage für die Erholung.`)
-      else L.push(`Letzte Nacht ${hm(f.sleepH)} h, also ${hm(-diff)} h unter deinem Ziel. Heute 30 min früher ins Bett gleicht das spürbar aus.`, `Dir fehlten ${hm(-diff)} h zum Ziel. Mehr Schlaf verbesserte in Studien Reaktionszeit und Stimmung.`)
+      if (diff >= -0.25) L.push(`Du hast ${hm(f.sleepH)} h geschlafen und dein Ziel erreicht, das ist die beste Grundlage für die Erholung.`)
+      else L.push(`Du hast ${hm(f.sleepH)} h geschlafen, das sind ${hm(-diff)} h weniger als dein Ziel.`)
+    } else L.push('Die letzte Nacht ist noch nicht übertragen. Sobald sie da ist, steht hier, wie gut du geschlafen hast.')
+    // auf der Schlafseite hat das Schlafkonto ein eigenes Thema
+    if (ctx !== 'sleep') {
+      if (debt >= 3) L.push(`Aus den letzten 7 Nächten fehlen dir ${hm(debt)} h Schlaf. Mehrere frühe Abende helfen mehr als einmal lange ausschlafen, weil sie die innere Uhr weniger verschieben.`)
+      else if (debt >= 1) L.push(`Aus den letzten 7 Nächten fehlen dir nur ${hm(debt)} h Schlaf, das holst du mit etwas früheren Abenden schnell auf.`)
+      else L.push('Dein Schlafkonto der letzten 7 Nächte ist ausgeglichen, regelmäßige Zeiten halten es stabil.')
     }
-    if (debt >= 3) L.push(`Dein Schlafkonto der letzten 7 Nächte steht bei −${hm(debt)} h. Zu wenig Schlaf über mehrere Nächte bremst die Leistung. Mehrere frühe Abende verschieben die innere Uhr weniger als langes Ausschlafen.`)
-    else if (debt >= 1) L.push(`Kleines Minus im Schlafkonto der letzten 7 Nächte (−${hm(debt)} h). Zwei Abende je 30 min früher gleichen es aus.`)
-    else L.push('Dein Schlafkonto der letzten 7 Nächte ist ausgeglichen. Regelmäßige Zeiten halten es stabil.')
     return { themes: debt >= 2 ? ['night', 'rest', 'discipline'] : ['night', 'thanks', 'rest'], mood: night ? 'sleepy' : debt >= 2 ? 'tired' : 'calm', lines: L }
   }
   if (ctx === 'league' || ctx === 'fitness' || (ctx === 'home' && f.league && f.league.zone !== 'mid')) {
     const lg = f.league
     if (lg) {
-      if (lg.zone === 'up') L.push(`${lg.domain}: oberer Bereich von „${lg.name}“. Bei konstanter Woche ist die nächste Stufe in Reichweite.`, `${lg.domain}: kurz vor der nächsten Stufe.`)
-      else if (lg.zone === 'down') L.push(`${lg.domain}: unterer Bereich von „${lg.name}“. Regelmäßiges Training hebt den Wert wieder.`, `${lg.domain}: Der Wert liegt knapp über der unteren Grenze der Stufe.`)
-      else L.push(`${lg.domain}: stabil in „${lg.name}“.${lg.delta != null ? ` ${lg.delta >= 0 ? '+' : '−'}${f1(Math.abs(lg.delta))} Punkte zur Vorwoche.` : ''}`)
+      if (lg.zone === 'up') L.push(`Bei ${lg.domain} stehst du im oberen Bereich von „${lg.name}“, mit einer konstanten Woche ist die nächste Stufe in Reichweite.`)
+      else if (lg.zone === 'down') L.push(`Bei ${lg.domain} stehst du im unteren Bereich von „${lg.name}“, regelmäßiges Training hebt den Wert wieder.`)
+      else L.push(`Bei ${lg.domain} stehst du stabil in „${lg.name}“${lg.delta != null ? `, ${f1(Math.abs(lg.delta))} Punkte ${lg.delta >= 0 ? 'über' : 'unter'} der Vorwoche` : ''}.`)
       if (f.matchStreak) L.push(`Deine letzten Wochen: ${f.matchStreak.replace(/S/g, '▲').replace(/U/g, '●').replace(/N/g, '▼')}. ${/S{2,}$/.test(f.matchStreak) ? 'Anhaltend steigend.' : 'Regelmäßigkeit stabilisiert den Verlauf.'}`)
     }
     const up = lg?.zone === 'up' || (lg?.delta ?? 0) > 0
     return { themes: up ? ['joy', 'effort', 'thanks'] : ['patience', 'hope', 'humility'], mood: up ? 'cheer' : 'think', lines: L.length ? L : ['Noch zu wenig Daten für eine Einstufung.'] }
   }
   if (ctx === 'run' && (f.vdot != null || f.marathon)) {
-    if (f.vdot != null) L.push(`Dein VDOT liegt bei ${f1(f.vdot)}. Jeder Punkt mehr ist rund 2 % schnellere Rennen.`)
-    if (f.marathon) L.push(`Marathon-Prognose: ${f.marathon}. Die Zeit sinkt vor allem mit Umfang über lange, lockere Läufe.`)
+    if (f.vdot != null) L.push(`Deine Laufleistung liegt bei einem VDOT von ${f1(f.vdot)}, und jeder Punkt mehr macht dich im Rennen rund 2 % schneller.`)
+    if (f.marathon) L.push(`Für den Marathon rechne ich mit ${f.marathon}, schneller wirst du vor allem mit langen, lockeren Läufen.`)
     return { themes: ['patience', 'effort', 'discipline'], mood: 'happy', lines: L }
   }
   if (ctx === 'ride' && f.wkg != null) {
-    L.push(`${f1(f.wkg)} W/kg an der Schwelle. Für +0,1 W/kg brauchst du rund ${Math.round((f.wkg > 0 ? 0.1 / f.wkg : 0) * 100)} % mehr FTP – oder etwas weniger Gewicht.`)
-    if (f.ctl != null) L.push(`Fitness ${Math.round(f.ctl)}${f.ctlWeek != null ? `, ${f.ctlWeek >= 0 ? '+' : '−'}${f1(Math.abs(f.ctlWeek))} in 7 Tagen` : ''}. Mehr als +5 pro Woche ist auf Dauer zu viel.`)
+    L.push(`An der Schwelle leistest du ${f1(f.wkg)} W/kg, für 0,1 mehr brauchst du rund ${Math.round((f.wkg > 0 ? 0.1 / f.wkg : 0) * 100)} % mehr FTP oder etwas weniger Gewicht.`)
+    if (f.ctl != null) L.push(`Deine Fitness liegt bei ${Math.round(f.ctl)}${f.ctlWeek != null ? `, das sind ${f1(Math.abs(f.ctlWeek))} Punkte ${f.ctlWeek >= 0 ? 'mehr' : 'weniger'} als vor einer Woche` : ''}. Mehr als 5 Punkte Zuwachs pro Woche sind auf Dauer zu viel.`)
     return { themes: ['effort', 'patience', 'discipline'], mood: 'happy', lines: L }
   }
   // Erholung / Training / Start
   if (rec != null) {
-    if (rec >= 67) L.push(`Erholung ${Math.round(rec)} %. Dein Körper ist bereit, intensives Training ist möglich.`, `${Math.round(rec)} % Erholung, im grünen Bereich. Ein guter Tag für eine Einheit mit Qualität.`)
-    else if (rec >= 34) L.push(`Erholung ${Math.round(rec)} %. Ein mittlerer Tag für lockeres bis moderates Training.`, `${Math.round(rec)} % Erholung, mittlerer Bereich. Grundlagentraining passt gut.`)
-    else L.push(`Nur ${Math.round(rec)} % Erholung. Ruhe bringt heute mehr als intensives Training.`, `${Math.round(rec)} % Erholung, niedriger Bereich. Heute höchstens lockere Bewegung.`)
+    if (rec >= 67) L.push(`Mit ${Math.round(rec)} % bist du gut erholt, dein Körper ist auch für intensives Training bereit.`)
+    else if (rec >= 34) L.push(`Mit ${Math.round(rec)} % bist du mittelmäßig erholt, lockeres bis moderates Training passt gut.`)
+    else L.push(`Mit ${Math.round(rec)} % bist du kaum erholt, deshalb bringt dir Ruhe heute mehr als intensives Training.`)
   }
-  if (f.hrvDeltaPct != null && Math.abs(f.hrvDeltaPct) >= 5) L.push(`HRV ${f.hrvDeltaPct > 0 ? '+' : '−'}${Math.round(Math.abs(f.hrvDeltaPct))} % zu deinem 30-Tage-Schnitt. ${f.hrvDeltaPct > 0 ? 'Gutes Zeichen für Anpassung.' : 'Achte auf Schlaf, Stress und Flüssigkeit.'}`)
-  if (f.rhrDelta != null && f.rhrDelta >= 3) L.push(`Ruhepuls +${Math.round(f.rhrDelta)} Schläge über normal – das kann ein Zeichen von Müdigkeit oder Infekt sein.`)
+  if (f.hrvDeltaPct != null && Math.abs(f.hrvDeltaPct) >= 5) L.push(`Deine HRV liegt ${Math.round(Math.abs(f.hrvDeltaPct))} % ${f.hrvDeltaPct > 0 ? 'über deinem Schnitt, ein gutes Zeichen für Anpassung' : 'unter deinem Schnitt, achte deshalb auf Schlaf, Stress und genug Trinken'}.`)
+  if (f.rhrDelta != null && f.rhrDelta >= 3) L.push(`Dein Ruhepuls liegt ${Math.round(f.rhrDelta)} Schläge über normal, das kann an Müdigkeit oder einem Infekt liegen.`)
   if (f.acwr != null && (ctx === 'training' || ctx === 'home')) {
-    if (f.acwr > 1.5) L.push(`Belastungsquote ${f1(f.acwr)}: Die letzten 7 Tage waren deutlich mehr als dein Schnitt. Das ist ein Warnsignal, keine Vorhersage. Umfang in den nächsten Tagen senken.`)
-    else if (f.acwr < 0.8 && f.acwr > 0) L.push(`Belastungsquote ${f1(f.acwr)}: weniger als gewohnt. Gut zur Erholung, auf Dauer sinkt die Fitness.`)
-    else if (f.acwr > 0) L.push(`Belastungsquote ${f1(f.acwr)} – im grünen Bereich (0,8–1,3): gleichmäßiger Aufbau.`)
+    if (f.acwr > 1.5) L.push(`In den letzten 7 Tagen hast du deutlich mehr trainiert als gewohnt (Quote ${f1(f.acwr)}), mach die nächsten Tage deshalb weniger.`)
+    else if (f.acwr < 0.8 && f.acwr > 0) L.push(`Du trainierst gerade weniger als gewohnt (Quote ${f1(f.acwr)}), das hilft der Erholung, senkt auf Dauer aber die Fitness.`)
+    else if (f.acwr > 0) L.push(`Du baust gleichmäßig auf, deine Belastungsquote liegt mit ${f1(f.acwr)} im grünen Bereich.`)
   }
   const low = rec != null && rec < 34
   const high = rec != null && rec >= 67
   return {
     themes: low ? ['rest', 'humility', 'hope'] : high ? ['effort', 'joy', 'body'] : ['discipline', 'patience', 'body', 'thanks'],
     mood: low ? 'tired' : high ? 'cheer' : 'calm',
-    lines: L.length ? L : ['Noch keine Werte für heute. Nach der nächsten Synchronisierung der Uhr folgt die Einordnung.'],
+    lines: L.length ? L : ['Von heute gibt es noch keine Werte, die Einordnung folgt, sobald deine Uhr sie überträgt.'],
   }
 }
 

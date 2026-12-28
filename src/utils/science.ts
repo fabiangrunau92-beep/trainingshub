@@ -190,10 +190,10 @@ export function autoRest(o: { daily: number[]; zone: AcwrZone | null; tsb: numbe
   let streak = 0
   for (let i = o.daily.length - 2; i >= 0 && isTrainDay(o.daily[i]); i--) streak++
   // Tagschlaf nach Nachtdienst ist kürzer und flacher; Training verschiebt den Schlaf weiter (Åkerstedt 2003)
-  if (o.afterNight) return { rest: true, why: 'Nach dem Nachtdienst: heute Schlaf nachholen statt Training, höchstens ein lockerer Spaziergang.', streak }
+  if (o.afterNight) return { rest: true, why: 'Hol nach dem Nachtdienst heute lieber Schlaf nach, mehr als ein lockerer Spaziergang sollte es nicht sein.', streak }
   if (o.zone === 'danger' && o.level === 'reduced') return { rest: true, why: 'Die Last ist zuletzt stark gestiegen und du bist nur mäßig erholt.', streak }
-  if (o.tsb != null && o.tsb < -30) return { rest: true, why: `Form bei ${Math.round(o.tsb)}: Die Ermüdung ist sehr hoch.`, streak }
-  if (o.level === 'rest' || (o.readiness != null && o.readiness < 33)) return { rest: true, why: 'Bereitschaft sehr niedrig: Dein Körper braucht heute Erholung.', streak }
-  if (streak >= 6) return { rest: true, why: `${streak} Trainingstage am Stück: Ein Ruhetag pro Woche hilft, Übertraining zu vermeiden.`, streak }
+  if (o.tsb != null && o.tsb < -30) return { rest: true, why: `Du bist vom Training sehr müde (Form −${Math.abs(Math.round(o.tsb))}).`, streak }
+  if (o.level === 'rest' || (o.readiness != null && o.readiness < 33)) return { rest: true, why: 'Dein Körper braucht heute Erholung.', streak }
+  if (streak >= 6) return { rest: true, why: `Du hast ${streak} Tage am Stück trainiert, ein Ruhetag pro Woche hilft, Übertraining zu vermeiden.`, streak }
   return { rest: false, why: '', streak }
 }

@@ -53,7 +53,7 @@ describe('Sportarten', () => {
     expect(s.weeks.at(-1)!.n).toBe(2) // Woche ab Mo 14.12.: Fahrten am 15. und 19.
     expect(s.total).toBe(2)
     const adv = sportAdvice(s, 'ride').map((a) => a.t)
-    expect(adv.some((t) => t.includes('Regelmäßigkeit'))).toBe(true)
+    expect(adv.some((t) => t.includes('regelmäßiger'))).toBe(true)
   })
   it('Schrittziel nach Alter', () => {
     expect(stepTarget(34)).toEqual([8000, 10000])

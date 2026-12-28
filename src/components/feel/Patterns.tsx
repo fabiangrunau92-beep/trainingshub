@@ -150,7 +150,7 @@ export function ScoreCard() {
   const s = score(log)
   const pc = (a: number, n: number) => Math.round((a / n) * 100)
   return (
-    <Card title="Wie gut kenne ich dein Gefühl?">
+    <Card title="Trefferquote">
       {s.n < MIN_SCORE_N ? (
         <>
           <Empty t={`Die Trefferquote zeige ich ab ${MIN_SCORE_N} Eingaben, vorher wäre sie Zufall. Bisher zählen ${s.n}.`} />
