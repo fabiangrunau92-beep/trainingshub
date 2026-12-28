@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_LOG, markSeen, personal, pickFact, WHEN, type FactData } from './factPick'
+import { EMPTY_LOG, markSeen, personal, pickFact, WHEN, WISH, type FactData } from './factPick'
 import { FACTS, type FactTopic } from './facts'
 
 const TOPICS = [...new Set(FACTS.flatMap((x) => x.tp))] as FactTopic[]
@@ -42,6 +42,28 @@ describe('Wissen: Auswahl', () => {
     }
     expect(new Set(ids.slice(0, FACTS.length)).size).toBe(FACTS.length)
     expect(ids[FACTS.length]).toBe(ids[0])
+  })
+  it('wechselt jeden Tag, auch wenn niemand die Karte gesehen hat', () => {
+    const f: FactData = { sleepH: 5.5, sleepGoalH: 8, steps: 9000 }
+    let log = EMPTY_LOG
+    let last = ''
+    for (let i = 0; i < 40; i++) {
+      const r = pickFact(log, 'home', null, f, `2027-01-${i}`)
+      expect(r.fact.id).not.toBe(last)
+      last = r.fact.id
+      log = r.log
+    }
+  })
+  it('Wunschthemen kommen auch dran, wenn andere Einträge besser zur Lage passen', () => {
+    const f: FactData = { sleepH: 5.5, sleepGoalH: 8, steps: 9000, acwr: 1, ctl: 40 }
+    let log = EMPTY_LOG
+    let n = 0
+    for (let i = 0; i < 40; i++) {
+      const r = pickFact(log, 'home', null, f, `2027-02-${i}`)
+      log = markSeen(r.log, r.fact.id)
+      if (r.fact.tp.some((t) => WISH.includes(t))) n++
+    }
+    expect(n).toBeGreaterThan(12)
   })
   it('nicht gesehene Einträge gelten nicht als verbraucht', () => {
     const r = pickFact(EMPTY_LOG, 'sleep', ['sleep'], null, 'a')

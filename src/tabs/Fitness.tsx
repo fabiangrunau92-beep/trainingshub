@@ -31,7 +31,7 @@ const CHAPTERS = [
   { id: 'daily', title: 'Wie aktiv ist dein Alltag?', lead: 'Auch was du neben dem Training tust, zählt.' },
   { id: 'care', title: 'Ist deine Vorsorge aktuell?' },
 ]
-const T_BODY: FactTopic[] = ['body', 'food']
+const T_BODY: FactTopic[] = ['body', 'food', 'health', 'supp', 'skin', 'aging']
 
 function StepsView() {
   const date = useUi((s) => s.date)

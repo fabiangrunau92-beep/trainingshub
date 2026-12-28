@@ -24,7 +24,7 @@ const CHAPTERS = [
   { id: 'path', title: 'Wie bist du hierher gekommen?' },
   { id: 'goal', title: 'Wo willst du hin?' },
 ]
-const T_FIT: FactTopic[] = ['load', 'mind', 'body']
+const T_FIT: FactTopic[] = ['load', 'mind', 'mental', 'body']
 
 export function Points() {
   const date = useUi((s) => s.date)

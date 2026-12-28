@@ -1,7 +1,9 @@
 /**
  * Auswahl für Lumos Wissen: zuerst noch nie gezeigte Einträge, davon bevorzugt solche, die zur Lage passen.
  * Sind alle gezeigt, kommt der am längsten nicht gezeigte. Je Tag und Platz bleibt die Auswahl stehen,
- * und kein Eintrag steht am selben Tag an zwei Plätzen.
+ * am nächsten Tag kommt immer ein anderer. Kein Eintrag steht am selben Tag an zwei Plätzen.
+ * Auf Plätzen mit Wunschthemen (WISH) kommt etwa jedes zweite Mal zuerst eines davon, sonst kämen Einträge
+ * ohne passende Lage kaum an die Reihe.
  */
 import { FACTS, type Fact, type FactTopic, type FactWhen } from './facts'
 
@@ -88,8 +90,14 @@ export interface FactLog {
   day: string
   /** heutige Auswahl je Platz */
   slots: Record<string, string>
+  /** Auswahl des vorigen Tages, wird heute nicht wiederholt */
+  prev?: string[]
 }
 export const EMPTY_LOG: FactLog = { seen: {}, n: 0, day: '', slots: {} }
+
+/** Themen, die Fabian sich gewünscht hat und zu denen selten eine Lage passt */
+export const WISH: FactTopic[] = ['health', 'supp', 'mental', 'skin', 'aging']
+const wished = (x: Fact) => x.tp.some((t) => WISH.includes(t))
 
 const hash = (t: string) => {
   let h = 7
@@ -99,19 +107,21 @@ const hash = (t: string) => {
 
 /** Eintrag für einen Platz; `next` erzwingt einen neuen. Gibt auch die gemerkte Tagesauswahl zurück. */
 export function pickFact(log: FactLog, slot: string, topics: FactTopic[] | null, f: FactData | null, day: string, next = false): { fact: Fact; log: FactLog } {
-  const base = log.day === day ? log : { ...log, day, slots: {} }
+  const base = log.day === day ? log : { ...log, day, slots: {}, prev: Object.values(log.slots) }
   const cur = FACTS.find((x) => x.id === base.slots[slot])
   if (cur && !next) return { fact: cur, log: base }
-  const taken = new Set(Object.values(base.slots))
+  const taken = new Set([...Object.values(base.slots), ...(base.prev ?? [])])
   const all = FACTS.filter((x) => !topics || x.tp.some((t) => topics.includes(t)))
   const free = all.filter((x) => !taken.has(x.id))
   const pool = free.length ? free : all
+  const wish = (!topics || topics.some((t) => WISH.includes(t))) && hash(`${day}${slot}${next ? base.n : ''}`) % 2 === 0
   const fact = [...pool].sort((a, b) => {
     const sa = base.seen[a.id] ?? 0
     const sb = base.seen[b.id] ?? 0
     // nie gezeigte zuerst, unter ihnen passende; danach nach Alter der letzten Anzeige
     if (!sa !== !sb) return sa ? 1 : -1
     if (sa && sb) return sa - sb
+    if (wish && wished(a) !== wished(b)) return wished(a) ? -1 : 1
     return score(b, f) - score(a, f) || hash(a.id + day) - hash(b.id + day)
   })[0]
   return { fact, log: { ...base, slots: { ...base.slots, [slot]: fact.id } } }

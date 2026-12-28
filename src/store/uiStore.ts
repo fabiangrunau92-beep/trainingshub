@@ -1,5 +1,5 @@
 import type { MetricId } from '../lib/metricDefs'
-import { addDays, isToday, startOfDay } from 'date-fns'
+import { addDays, format, isToday, startOfDay } from 'date-fns'
 import { create } from 'zustand'
 
 export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' | 'sleepDur' | 'energy' | 'weight' | 'fitAge' | 'points' | 'spo2' | 'readiness' | 'vo2'
@@ -9,6 +9,8 @@ export type Period = 'day' | 'week' | 'month'
 export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report' | 'feel'
 export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age', 'report', 'feel']
 
+const dayKey = (d = new Date()) => format(d, 'yyyy-MM-dd')
+
 export const todayStart = () => startOfDay(new Date())
 
 interface UiState {
@@ -16,6 +18,8 @@ interface UiState {
   /** Animationsrichtung beim Tabwechsel: 1 = nach rechts */
   tabDir: number
   date: Date
+  /** heutiger Kalendertag, wechselt über rollDay auch in der offenen App */
+  day: string
   notice: string | null
   journalOpen: boolean
   workoutId: string | null
@@ -39,6 +43,8 @@ interface UiState {
   notify: (msg: string) => void
   shiftDate: (days: number) => void
   resetDate: () => void
+  /** neuer Kalendertag? Dann „heute“ mitnehmen; ein selbst gewählter früherer Tag bleibt stehen */
+  rollDay: () => void
 }
 
 /** Start-Reiter aus den Einstellungen (persistiert in fh-settings) */
@@ -55,6 +61,7 @@ export const useUi = create<UiState>((set) => ({
   tab: startTab(),
   tabDir: 0,
   date: startOfDay(new Date()),
+  day: dayKey(),
   notice: null,
   journalOpen: false,
   workoutId: null,
@@ -85,6 +92,12 @@ export const useUi = create<UiState>((set) => ({
       return next > startOfDay(new Date()) ? s : { date: next }
     }),
   resetDate: () => set({ date: startOfDay(new Date()) }),
+  rollDay: () =>
+    set((s) => {
+      const day = dayKey()
+      if (day === s.day) return s
+      return dayKey(s.date) === s.day ? { day, date: startOfDay(new Date()) } : { day }
+    }),
 }))
 
 export const isTodaySelected = (d: Date) => isToday(d)

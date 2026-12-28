@@ -165,7 +165,7 @@ const CHAPTERS = [
   { id: 'feel', title: 'Passt dein Gefühl dazu?' },
   { id: 'trend', title: 'Wohin geht der Trend?', lead: 'Ein einzelner Tag schwankt, vier Wochen zeigen die Richtung.' },
 ]
-const T_REC: FactTopic[] = ['recovery', 'mind', 'watch']
+const T_REC: FactTopic[] = ['recovery', 'mind', 'mental', 'watch']
 
 export function Recovery() {
   return <PeriodView metrics={['recovery', 'hrv', 'rhr', 'sleepPct']} day={<RecoveryDay />} extra={() => (<><BodyAnalysis /><InsightsCard empty /></>)} />

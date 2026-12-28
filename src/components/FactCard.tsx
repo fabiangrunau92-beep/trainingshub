@@ -50,7 +50,7 @@ export function FactCard({ slot, topics = null }: { slot: string; topics?: FactT
   const date = useUi((s) => s.date)
   const today = isTodaySelected(date)
   const data = useFactData()
-  const [day] = useState(() => isoDay(new Date()))
+  const day = useUi((s) => s.day)
   const id = useFacts((s) => (s.log.day === day ? s.log.slots[slot] : undefined))
   const choose = useFacts((s) => s.choose)
   const seen = useFacts((s) => s.seen)
