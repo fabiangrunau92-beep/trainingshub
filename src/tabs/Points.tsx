@@ -12,6 +12,7 @@ import { VerseLine } from '../components/Faith'
 import { LeagueCard, LeagueTable, SeasonTable } from '../components/League'
 import { LumoFace } from '../components/lumo/LumoFace'
 import { Goals } from '../components/extras/Goals'
+import { WhatIfCard } from '../components/extras/WhatIfCard'
 import { YearReviewButton } from '../components/extras/YearReview'
 import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
@@ -84,6 +85,7 @@ export function Points() {
           ) },
           { id: 'review', ch: 'path', title: 'Jahresrückblick', hint: 'dein Jahr in Bildern', more: true, node: <YearReviewButton /> },
           { id: 'goals', ch: 'goal', title: 'Ziele', node: <div id="goals"><Goals part="goals" /></div> },
+          { id: 'whatif', ch: 'goal', title: 'Was wäre, wenn', node: <WhatIfCard /> },
           p && { id: 'quests', ch: 'goal', title: 'Wochenziele', hint: 'Fitness halten oder steigern', more: true, node: (
           <Card title="Wochenziele">
             <ul className="space-y-2.5">

@@ -27,6 +27,7 @@ import { SuggestionCard } from '../components/extras/SuggestionCard'
 import { SabbathCard } from '../components/extras/MorningBrief'
 import { FeelTile } from '../components/extras/FeelDataCard'
 import { OutdoorCard } from '../components/extras/OutdoorCard'
+import { AskCard } from '../components/extras/AskCard'
 import { YearAgoCard } from '../components/extras/YearAgoCard'
 import { YearReviewButton } from '../components/extras/YearReview'
 import { ChallengesHome } from '../components/extras/Goals'
@@ -545,6 +546,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   suggest: { title: 'Trainingsvorschlag', desc: 'passend zur Erholung, auf Tipp in Intervals', sizes: ['full'], Comp: () => <SuggestionCard /> },
   window: { title: 'Bestes Zeitfenster', desc: 'wann es zwischen Dienst und Schlaf hell und trocken ist', sizes: ['full'], Comp: () => <OutdoorCard /> },
   felt: { title: 'Gefühl gegen Daten', desc: 'Schätzung der App und deine Eingabe, so oft du willst', sizes: ['full'], Comp: FeelTile },
+  ask: { title: 'Frag deine Daten', desc: 'Frage eintippen, Antwort aus deiner ganzen Historie', sizes: ['full'], Comp: AskCard },
   yearago: { title: 'Heute vor einem Jahr', desc: 'was du trainiert hast und wie fit du warst', sizes: ['full'], Comp: YearAgoCard },
   sabbath: { title: 'Ruhetag', desc: 'erscheint, wenn die App heute Ruhe empfiehlt', sizes: ['full'], Comp: SabbathCard },
   review: { title: 'Jahresrückblick', desc: 'erscheint vom 20.12. bis 7.1.', sizes: ['full'], Comp: () => <YearReviewButton banner /> },

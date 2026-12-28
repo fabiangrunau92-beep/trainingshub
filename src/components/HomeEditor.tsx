@@ -96,7 +96,7 @@ function Thumb({ id, mini }: { id: WidgetId; mini?: boolean }) {
 }
 
 const CATS: [string, WidgetId[]][] = [
-  ['Überblick', ['hero', 'now', 'values', 'training', 'readiness', 'insights', 'tip', 'week', 'lumo', 'phase', 'changes', 'strainChart', 'activities']],
+  ['Überblick', ['hero', 'now', 'values', 'training', 'readiness', 'insights', 'tip', 'week', 'lumo', 'phase', 'changes', 'strainChart', 'activities', 'ask']],
   ['Freie Datenfelder', ['field1', 'field2', 'field3', 'field4']],
   ['Erholung & Schlaf', ['hrv', 'rhr', 'resp', 'spo2', 'sleepDur', 'sleepNeed', 'sleepPlan', 'energy', 'felt', 'feel', 'caffeine']],
   ['Training', ['acwr', 'durability', 'form', 'goal', 'points', 'limits', 'suggest', 'window', 'yearago', 'commute', 'gear', 'records']],

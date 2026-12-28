@@ -7,9 +7,11 @@ import { useSettings } from '../store/settingsStore'
 import { alpha, colors } from '../theme/tokens'
 import { toClock } from '../utils/sleepPlan'
 import { useHealth } from '../store/healthStore'
+import { isTodaySelected, useUi } from '../store/uiStore'
 import { Card } from './Card'
+import { NightRoute, useRunningNight } from './NightRoute'
 import { useShifts } from '../store/shiftStore'
-import { KIND_LABEL, minOfDay, NAP_MIN, PREP_MIN } from '../utils/shifts'
+import { KIND_LABEL, minOfDay, PREP_MIN } from '../utils/shifts'
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const norm = (m: number) => (m < 12 * 60 ? m + 1440 : m)
@@ -73,10 +75,13 @@ export function SleepTimeline({ compact = false }: { compact?: boolean }) {
 /** Karte: ideale Bettzeit (mit Schuldabbau), spätestens, Aufstehen/Ausschlafen */
 export function SleepPlanCard() {
   const t = useTonight()
+  const running = useRunningNight()
+  const isToday = useUi((s) => isTodaySelected(s.date))
   if (!t) return null
   const { b, wd } = t
   const { night, next, known, today } = t.shift
-  if (night && today) return <NightCard t={t} />
+  const shift = (isToday && running) || (night && today)
+  if (shift) return <NightRoute s={shift} needH={t.targetH} />
   return (
     <Card title="Heute Nacht" action={<BedDouble size={14} className="text-label" aria-hidden />}>
       <div className="mb-3 grid grid-cols-3 gap-2 text-center">
@@ -109,35 +114,6 @@ export function SleepPlanCard() {
           )}
         </p>
       )}
-    </Card>
-  )
-}
-
-type Tonight = NonNullable<ReturnType<typeof useTonight>>
-/** Nachtdienst heute: Vorschlaf vorher, danach bald und dunkel schlafen */
-function NightCard({ t }: { t: Tonight }) {
-  const s = t.shift.today!
-  const n = t.shift.night!
-  return (
-    <Card title="Nachtdienst heute" action={<BedDouble size={14} className="text-label" aria-hidden />}>
-      <div className="mb-3 grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-md bg-line/50 py-1.5">
-          <p className="text-[12px] text-label">Vorschlaf</p>
-          <p className="num text-2xl">{toClock(n.napMin)}</p>
-        </div>
-        <div className="rounded-md bg-rec-green/10 py-1.5">
-          <p className="text-[12px] text-label">Danach ins Bett</p>
-          <p className="num text-2xl text-rec-green">{toClock(n.bedMin)}</p>
-        </div>
-        <div className="rounded-md bg-line/50 py-1.5">
-          <p className="text-[12px] text-label">Schlafen bis</p>
-          <p className="num text-2xl">{toClock(n.wakeMin)}</p>
-        </div>
-      </div>
-      <p className="border-l-2 border-rec-green/60 pl-2.5 text-[13px] leading-snug">
-        Dienst {toClock(minOfDay(s.start))} bis {toClock(minOfDay(s.end))} laut Kalender. Vor dem Dienst bis zu {NAP_MIN} min hinlegen, das hält nachts wacher. Nach dem Dienst
-        direkt heim, Sonnenbrille auf dem Weg, Zimmer dunkel und kühl – dann {hm(n.needMin * 60)} h am Stück.
-      </p>
     </Card>
   )
 }

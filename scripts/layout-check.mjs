@@ -268,6 +268,20 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
         await rows.nth(i).click()
         for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Zeile ${i + 1}`, ...x })
       }
+      // Frag deine Daten: Summe, Rangliste, Balken und nicht verstandenes Wort
+      const card = p.locator('[data-ask]:visible').first()
+      for (const [q, ok] of [['Wie viele Kilometer bin ich dieses Jahr Rad gefahren?', true], ['Was waren meine längsten Fahrten?', true], ['In welchem Monat bin ich am meisten gelaufen?', true], ['Wie viel bin ich an Weihnachten gefahren?', false]]) {
+        await card.getByRole('textbox').fill(q, { timeout: 3000 }).catch(() => {})
+        await card.getByRole('button', { name: 'Antwort zeigen' }).click({ timeout: 3000 }).catch(() => {})
+        const live = card.locator('[aria-live]')
+        if (!(await live.count()) || !!(await live.getByRole('button', { name: /^Ohne/ }).count()) === ok) report.push({ w, z, theme, where: t, kind: 'Frage falsch beantwortet', el: q })
+        for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › ${q}`, ...x })
+      }
+    }
+    if (t === 'Fitness' && !nokey) {
+      const s = p.locator('[data-whatif]:visible input[type="range"]').first()
+      if (!(await s.count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: 'Was wäre, wenn' })
+      else for (const k of ['Home', 'End']) { await s.press(k); for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Was wäre, wenn ${k}`, ...x }) }
     }
     for (const s of SUBS[t] ?? []) {
       const ok = await p.getByRole('tab', { name: s, exact: true }).first().click({ timeout: 1500 }).then(() => true).catch(() => false)
@@ -323,6 +337,13 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
         }
       }
     }
+  }
+  // Schlaf an einem Tag mit Nachtdienst: statt „Heute Nacht“ steht dort der Fahrplan
+  if (!nokey && TABS.includes('Schlaf')) {
+    await p.goto(URL0.replace(/\?.*|$/, '?shifts=night')); await p.waitForTimeout(1500)
+    await p.getByRole('tab', { name: 'Schlaf', exact: true }).first().click()
+    await check('Schlaf › Nachtdienst')
+    if (!(await p.locator('[data-nightroute]').count())) report.push({ w, z, theme, where: 'Schlaf', kind: 'Karte fehlt', el: 'Fahrplan für die Nacht' })
   }
   await p.getByRole('button', { name: 'Einstellungen' }).first().click().catch(() => {})
   await p.waitForTimeout(600)

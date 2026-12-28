@@ -8,6 +8,7 @@ import { JourneyCard } from '../components/JourneyCard'
 import { Sections } from '../components/Sections'
 import { Sparkline } from '../components/Sparkline'
 import { SubTabs } from '../components/SubTabs'
+import { AskCard } from '../components/extras/AskCard'
 import { useKcalOf } from '../components/extras/kcalHooks'
 import { typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
@@ -35,7 +36,7 @@ const GROUPS: { id: string; title: string; q: string; ids: MetricKey[] }[] = [
   { id: 'body', title: 'Körper', q: 'Was macht dein Gewicht?', ids: ['weight'] },
 ]
 
-const CHAPTERS = [{ id: 'sum', title: 'Wie liefen die letzten 30 Tage?' }, ...GROUPS.map((g) => ({ id: g.id, title: g.q }))]
+const CHAPTERS = [{ id: 'sum', title: 'Wie liefen die letzten 30 Tage?' }, ...GROUPS.map((g) => ({ id: g.id, title: g.q })), { id: 'ask', title: 'Was möchtest du wissen?' }]
 const SUMMARY: [Verdict, string, string][] = [['better', '▲', 'Besser'], ['worse', '▼', 'Schlechter'], ['changed', '◆', 'Verändert'], ['same', '●', 'Gleich'], ['none', '○', 'Ohne Vergleich']]
 
 /** Phasen, in denen ein Rat zum Training nicht passt */
@@ -255,6 +256,7 @@ function MonthReport() {
             }
           )
         }),
+        { id: 'ask', ch: 'ask', title: 'Frag deine Daten', node: <AskCard /> },
       ]}
     />
   )

@@ -48,6 +48,7 @@ export type WidgetId =
   | 'window'
   | 'felt'
   | 'yearago'
+  | 'ask'
   | 'sabbath'
   | 'review'
   | 'challenges'
@@ -106,7 +107,7 @@ const CHAPTER_WIDGETS: Record<string, WidgetId[]> = {
   body: ['values', 'energy', 'hrv', 'rhr', 'resp', 'spo2', 'hc', 'weight', 'fitAge', 'field1', 'field2', 'field3', 'field4'],
   night: ['sleepPlan', 'sleepDur', 'sleepNeed'],
   done: ['training', 'activities', 'week', 'weekstory', 'strainChart', 'kcal', 'steps', 'floors', 'commute', 'points', 'form', 'durability', 'changes', 'league', 'leagues', 'records', 'challenges', 'gear', 'yearago'],
-  more: ['fact', 'verse', 'blessing', 'psalm'],
+  more: ['ask', 'fact', 'verse', 'blessing', 'psalm'],
 }
 const CH_OF = Object.fromEntries(Object.entries(CHAPTER_WIDGETS).flatMap(([c, l]) => l.map((id) => [id, c]))) as Record<WidgetId, string>
 export const homeChapter = (id: string): string | undefined => CH_OF[id as WidgetId]

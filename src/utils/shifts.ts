@@ -7,7 +7,7 @@
  * - Nachtdienst verschiebt die innere Uhr: Ruhepuls steigt, HRV (Vagus) sinkt, ohne dass man
  *   „schlecht erholt“ ist (Morris et al. 2016, PNAS 113:E1402).
  * - Schlaf nach dem Nachtdienst möglichst bald und dunkel, Vorschlaf (Nap) vor dem Dienst
- *   verbessert die Wachheit (Ruggiero & Redeker 2014, Biol Res Nurs 16:134; Åkerstedt 2003, Occup Med 53:89).
+ *   verbessert zusammen mit Koffein die Wachheit (Schweitzer et al. 2006, Sleep 29:39; Åkerstedt 2003, Occup Med 53:89).
  * - Koffein: letzte Tasse ≥ 6 h vor dem Schlaf, auch nach dem Nachtdienst (Drake et al. 2013, J Clin Sleep Med 9:1195).
  */
 export type ShiftKind = 'frueh' | 'tag' | 'spaet' | 'nacht'
