@@ -8,7 +8,7 @@ const config: CapacitorConfig = {
   appName: 'Fitness Hub',
   webDir: 'dist',
   backgroundColor: '#0A1120',
-  android: {
+  android: { webContentsDebuggingEnabled: true,
     backgroundColor: '#0A1120',
   },
   plugins: {
