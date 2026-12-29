@@ -4,7 +4,14 @@ import { useHealth } from '../store/healthStore'
 import { useClockNow } from '../lib/clock'
 import { localDay } from '../utils/shifts'
 import { isNative } from './native'
-import { probeHealth, readDaily, readSleeps } from './health'
+import { probeHealth, readDaily, readHours, readSleeps } from './health'
+
+/** Puls und Schritte je Stunde für die Energiekurve; ohne neue Werte bleibt der alte Stand */
+export async function syncHours(days: number) {
+  const at = Date.now()
+  const l = await readHours(days)
+  if (Object.keys(l).length) useHealth.getState().setHours(l, at)
+}
 
 export async function syncHealth(): Promise<number> {
   const h = useHealth.getState()
@@ -12,6 +19,7 @@ export async function syncHealth(): Promise<number> {
   h.setSleeps(l)
   h.setProbe(await probeHealth(7))
   h.setDaily(await readDaily(30))
+  await syncHours(30)
   h.setSync(Date.now())
   return l.length
 }
@@ -31,4 +39,17 @@ export function useHealthAutoSync() {
     const t = setTimeout(() => void syncHealth().catch(() => undefined), 4000)
     return () => clearTimeout(t)
   }, [now])
+  // beim Öffnen nur heute und gestern je Stunde nachholen: zwei kleine Abfragen, höchstens alle 10 Minuten
+  useEffect(() => {
+    const go = () => {
+      const { enabled, hoursAt } = useHealth.getState()
+      if (enabled && isNative() && document.visibilityState === 'visible' && Date.now() - hoursAt > 10 * 60000) void syncHours(Object.keys(useHealth.getState().hours).length ? 1 : 30).catch(() => undefined)
+    }
+    const t = setTimeout(go, 3000)
+    document.addEventListener('visibilitychange', go)
+    return () => {
+      clearTimeout(t)
+      document.removeEventListener('visibilitychange', go)
+    }
+  }, [])
 }

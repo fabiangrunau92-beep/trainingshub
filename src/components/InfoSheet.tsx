@@ -185,13 +185,10 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         value: f0(b?.energy),
         unit: '%',
         color: colors.recGreen,
-        facts: [
-          ['Start am Morgen (Erholung)', f0(b?.energyParts?.start, ' %')],
-          ['Abzug Belastung', b?.energyParts ? `− ${Math.round(-b.energyParts.strain)} %` : '–'],
-          ['Abzug wache Stunden', b?.energyParts ? `− ${Math.round(-b.energyParts.awake)} %` : '–'],
-        ],
+        facts: [],
         text: [
-          'Eigene Schätzung, keine Messung: Der Akku startet morgens mit deiner Erholung. Jeder Tageslast-Punkt aus Training zieht 2,5 % ab, jede wache Stunde 1,2 %. Für vergangene Tage siehst du den Stand am Abend.',
+          'Eigene Schätzung, keine Messung: Der Akku startet morgens mit deiner Erholung. Wache Zeit, Training, Schritte und ein Puls, der höher liegt, als deine Bewegung erklärt, ziehen genau in ihrer Stunde ab. Ein Nickerchen lädt etwas auf.',
+          'Stress selbst gibt deine Uhr nicht an die App weiter. Ein erhöhter Puls ohne Bewegung spricht für Anspannung, kann aber auch von Kaffee, Essen, Wärme oder einem Infekt kommen. Tippst du unter Gefühl „Gestresst“ ein, zählt diese Stunde sicher mit.',
         ],
       }
     case 'weight':
@@ -327,7 +324,7 @@ export function InfoSheet() {
           </p>
           {info === 'energy' && (
             <div className="mb-4">
-              <EnergyCourse date={date} />
+              <EnergyCourse date={date} full />
             </div>
           )}
           {i.facts.length > 0 && (

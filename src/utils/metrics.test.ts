@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { addDaysIso, computeDay, type DayMetrics, type WellnessDay } from './biometricsEngine'
-import { energyParts } from './fitness'
 import { healthspanUncertainty } from './healthspan'
 import { dropOutliers, hrvMethod, hrvTrend } from './hrv'
 import { insights } from './insights'
@@ -106,13 +105,7 @@ describe('Trainingsbereitschaft', () => {
   })
 })
 
-describe('Energie-Akku und Fitness-Alter-Spanne', () => {
-  it('Energie zerlegt: Start − Strain − Wachzeit', () => {
-    const e = energyParts(80, 10, 5)!
-    expect(e.start + e.strain + e.awake).toBeCloseTo(49, 9)
-    expect(e.value).toBe(49)
-    expect(energyParts(null, 10, 5)).toBeNull()
-  })
+describe('Fitness-Alter-Spanne', () => {
   it('Spanne wächst bei wenig Daten und geschätzter VO2max', () => {
     expect(healthspanUncertainty({ confidence: 1, validDays180: 120, status: 'OK' }, true)).toEqual({ spread: 1, quality: 'high' })
     expect(healthspanUncertainty({ confidence: 0.1, validDays180: 9, status: 'INSUFFICIENT_DATA' }, false)).toEqual({ spread: 6.1, quality: 'insufficient' })

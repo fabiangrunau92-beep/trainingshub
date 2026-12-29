@@ -1,13 +1,14 @@
 import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
-import { useDayMetrics, useIntervals, wakeMinToday } from '../api/queries'
+import { useDayMetrics } from '../api/queries'
 import { useHealth } from '../store/healthStore'
 import { useSettings } from '../store/settingsStore'
 import { useShifts } from '../store/shiftStore'
-import { activityLoad, addDaysIso } from '../utils/biometricsEngine'
-import { energyAt, energyCourse, tiredSpan, type EnergyPoint } from '../utils/energyDay'
-import { HOME_MIN, KIND_LABEL, localDay, shiftOn } from '../utils/shifts'
-import { useClockNow } from './clock'
+import { addDaysIso } from '../utils/biometricsEngine'
+import { energyRun, tiredSpan, type EnergyHour, type EnergyParts, type EnergyPoint } from '../utils/energyDay'
+import { HOME_MIN, KIND_LABEL, localDay, shiftOn, wakeOn } from '../utils/shifts'
+import { usualWake } from '../utils/sleepPlan'
+import { useEnergyInput, useEnergyNow } from './energyInput'
 import { useTonight } from './useTonight'
 
 export interface EnergyDay {
@@ -15,19 +16,21 @@ export interface EnergyDay {
   /** Minuten seit 0 Uhr; null = vergangener Tag */
   now: number | null
   value: number
+  parts: EnergyParts
+  hours: EnergyHour[]
   shift: { from: number; to: number; label: string } | null
   acts: { from: number; to: number }[]
   tired: [number, number] | null
+  /** was an Stundenwerten da ist */
+  data: { steps: boolean; hr: boolean; learned: number; ready: boolean }
 }
 
 /** Energie-Akku über den gewählten Tag, bei einem Nachtdienst bis zur Bettzeit am nächsten Morgen */
 export function useEnergyDay(date: Date): EnergyDay | null {
-  const { data } = useIntervals()
-  const clock = useClockNow()
+  const clock = useEnergyNow()
   const shifts = useShifts((s) => s.shifts)
-  const sleeps = useHealth((s) => s.sleeps)
-  const lastSleep = useHealth((s) => s.lastSleep)
   const wakeTimes = useSettings((s) => s.wake)
+  const hours = useHealth((s) => s.hours)
   const today = localDay(clock.getTime())
   const sel = isoDay(date)
   // nach Mitternacht läuft der Tag des Nachtdienstes weiter
@@ -36,35 +39,28 @@ export function useEnergyDay(date: Date): EnergyDay | null {
   const base = useMemo(() => (day === sel ? date : new Date(day + 'T12:00:00')), [day, sel, date])
   const m = useDayMetrics(base)
   const tonight = useTonight(base)
+  const live = sel === today
+  const s = shiftOn(shifts, day)
+  const zero = new Date(day + 'T00:00:00').getTime()
+  const min = (ms: number) => Math.round((ms - zero) / 60000)
+  let end = s?.kind === 'nacht' ? min(s.end) + HOME_MIN : null
+  if (end == null && live && tonight) end = tonight.b.bedMin < wakeOn(shifts, day, usualWake(wakeTimes), 8) ? tonight.b.bedMin + 1440 : tonight.b.bedMin
+  const q = useEnergyInput(day, m, live, end)
+  const from = s ? min(s.start) : 0
+  const to = s ? min(s.end) : 0
   return useMemo(() => {
-    if (!data || !m || m.recovery == null || day > today) return null
-    const zero = new Date(day + 'T00:00:00').getTime()
-    const min = (ms: number) => Math.round((ms - zero) / 60000)
-    const slept = sleeps.find((s) => s.date === day)
-    // heute derselbe Weg wie beim Energie-Akku, damit beide Zahlen übereinstimmen
-    const wake = day !== today && slept && slept.endMin < 18 * 60 ? slept.endMin : wakeMinToday(day, lastSleep, shifts, wakeTimes)
-    const live = sel === today
-    const now = live ? min(clock.getTime()) : null
-    if (now != null && now < wake) return null
-    const s = shiftOn(shifts, day)
-    const night = s?.kind === 'nacht' ? min(s.end) + HOME_MIN : null
-    let bed = night ?? wake + 16 * 60
-    if (live && night == null && tonight) bed = tonight.b.bedMin < wake ? tonight.b.bedMin + 1440 : tonight.b.bedMin
-    const acts = data.activities
-      .filter((a) => a.date === day && (activityLoad(a) ?? 0) > 0)
-      .map((a) => {
-        const start = Number(a.start.slice(11, 13)) * 60 + Number(a.start.slice(14, 16))
-        return { start, end: start + (a.elapsedSec ?? a.durationSec ?? 0) / 60, load: activityLoad(a)! }
-      })
-    const i = { recovery: m.recovery, strain: m.trainStrain, acts, wake, end: Math.max(bed, now ?? 0, wake + 60), sleepH: m.sleepSecs ? m.sleepSecs / 3600 : null, naps: slept?.naps }
-    const points = energyCourse(i)
+    if (!q || day > today) return null
+    const i = q.input
+    if (i.now != null && i.now < i.wake) return null
+    const r = energyRun(i)
+    const h = hours[day]
     return {
-      points,
-      now,
-      value: energyAt(i, now ?? i.end),
-      shift: s && min(s.end) > wake ? { from: Math.max(wake, min(s.start)), to: Math.min(i.end, min(s.end)), label: KIND_LABEL[s.kind] } : null,
-      acts: acts.filter((a) => a.end > wake && a.start < i.end).map((a) => ({ from: Math.max(wake, a.start), to: Math.min(i.end, a.end) })),
-      tired: tiredSpan(points),
+      ...r,
+      now: i.now,
+      shift: s && to > i.wake ? { from: Math.max(i.wake, from), to: Math.min(i.end, to), label: KIND_LABEL[s.kind] } : null,
+      acts: i.acts.filter((a) => a.end > i.wake && a.start < i.end).map((a) => ({ from: Math.max(i.wake, a.start), to: Math.min(i.end, a.end) })),
+      tired: tiredSpan(r.points),
+      data: { steps: !!h?.steps.some((x) => x != null), hr: !!h?.hr.some((x) => x != null), learned: q.learned, ready: !!i.model },
     }
-  }, [data, m, day, sel, today, clock, shifts, sleeps, lastSleep, wakeTimes, tonight])
+  }, [q, day, today, hours, s, from, to])
 }

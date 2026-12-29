@@ -1,5 +1,6 @@
+import { useEnergyInput } from '../lib/energyInput'
+import { energyRun } from '../utils/energyDay'
 import { windEffect, type WindEffect } from '../utils/wind'
-import { useClockNow } from '../lib/clock'
 import type { DayPoint } from '../utils/dayChart'
 import { markHrIssues, withRunEf } from '../utils/hrQuality'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
@@ -14,13 +15,12 @@ import { eraOf, eraStarts } from '../utils/eras'
 import { cleanFitness, mergeRemoved, uniqueActivities, uniqueDays } from '../utils/unique'
 import { useCalib } from '../store/calibStore'
 import { useHealth } from '../store/healthStore'
-import { useShifts } from '../store/shiftStore'
 import { wakeOn, type Shift } from '../utils/shifts'
 import { usualWake } from '../utils/sleepPlan'
 import { activityLoad, addDaysIso, SLEEP_BASE_H, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 import { league, type League } from '../utils/rank'
 import { fitnessParts, matches, pointsOf, recoveryParts, rideParts, runParts, sleepParts, standing, trainingParts, type Domain, type Match, type Row as LRow, type Standing } from '../utils/leagues'
-import { energy, energyParts, fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type EnergyParts, type FitnessAge, type FitnessPoints } from '../utils/fitness'
+import { fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type FitnessAge, type FitnessPoints } from '../utils/fitness'
 import { readiness, type Readiness } from '../utils/readiness'
 import { analyseStreams } from '../utils/streamAnalysis'
 import { insights, type Insight } from '../utils/insights'
@@ -168,9 +168,6 @@ export function wakeMinToday(day: string, sleepEnd: { date: string; endMin: numb
   const usual = usualWake(wake)
   return wakeOn(shifts, day, usual, SLEEP_BASE_H)
 }
-const hoursSinceWake = (wakeMin: number, now: Date) => {
-  return Math.max(0, (now.getHours() * 60 + now.getMinutes() - wakeMin) / 60)
-}
 
 export interface BodyMetrics {
   weight: number | null
@@ -180,7 +177,6 @@ export interface BodyMetrics {
   fitAge: FitnessAge | null
   energy: number | null
   points: FitnessPoints | null
-  energyParts: EnergyParts | null
   eftp: number | null
   ftp: number | null
   rampRate: number | null
@@ -234,11 +230,7 @@ export function useBody(date: Date): BodyMetrics | null {
   const manual = useSettings((s) => s.manual)
   const m = useDayMetrics(date)
   const day = isoDay(date)
-  const lastSleep = useHealth((s) => s.lastSleep)
-  const shifts = useShifts((s) => s.shifts)
-  const wake = useSettings((s) => s.wake)
-  const wakeMin = wakeMinToday(day, lastSleep, shifts, wake)
-  const now = useClockNow()
+  const q = useEnergyInput(day, m, isToday(date), null)
   return useMemo(() => {
     if (!data || !m) return null
     const weight = lastWeight(data.wellness, day) ?? prof?.weight ?? manual.weight ?? null
@@ -246,7 +238,6 @@ export function useBody(date: Date): BodyMetrics | null {
     const sex = manual.sex ?? prof?.sex ?? 'M'
     const { eftp, vo2 } = vo2At(data, prof, manual, sex, weight, maxHrOf(data, prof, manual), day)
     const missing = [!age && 'Geburtsjahr', vo2.best == null && 'VO2max-Grundlage (FTP + Gewicht oder HFmax)'].filter(Boolean) as string[]
-    const awake = isToday(date) ? hoursSinceWake(wakeMin, now) : 16
     const w = data.wellness.find((x) => x.date === day)
     return {
       weight,
@@ -254,8 +245,7 @@ export function useBody(date: Date): BodyMetrics | null {
       sex,
       vo2,
       fitAge: fitnessAge(vo2.best, age, sex),
-      energy: energy(m.recovery, m.trainStrain, awake),
-      energyParts: energyParts(m.recovery, m.trainStrain, awake),
+      energy: q && energyRun(q.input).value,
       points: fitnessPoints(data.wellness, day, data.activities.filter((a) => a.date <= day && a.date > addDaysIso(day, -7)).reduce((t, a) => t + (a.load ?? 0), 0)),
       eftp,
       ftp: prof?.ftp ?? null,
@@ -266,7 +256,7 @@ export function useBody(date: Date): BodyMetrics | null {
       sleepQuality: w?.sleepQuality ?? null,
       missing,
     }
-  }, [data, prof, manual, m, day, date, wakeMin, now])
+  }, [data, prof, manual, m, day, q])
 }
 
 const STRENGTH = /^(WeightTraining|Workout|Crossfit|Pilates)$/i

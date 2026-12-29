@@ -1,6 +1,7 @@
 /** Health Connect: Schlafzeiten (Bett/Aufstehen) lokal übernehmen – Intervals liefert keine Uhrzeiten */
 import type { SleepSession } from '../store/healthStore'
 import { isNative } from './native'
+import { emptyHours, type HoursByDay } from '../utils/dayHours'
 import { groupSleeps, oneSource } from '../utils/sleep24'
 
 
@@ -161,5 +162,27 @@ export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
   await acc('oxygenSaturation', 'spo2', 'avg')
   await acc('respiratoryRate', 'resp', 'avg')
   await acc('weight', 'weight', 'last')
+  return out
+}
+
+/** Puls und Schritte je Stunde, von Health Connect zusammengefasst; Beginn 0 Uhr vor `days` Tagen */
+export async function readHours(days: number): Promise<HoursByDay> {
+  const { Health } = await import('@capgo/capacitor-health')
+  const end = new Date()
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - days)
+  const out: HoursByDay = {}
+  const get = async (t: 'heartRate' | 'steps', how: 'average' | 'sum', put: (d: HoursByDay[string], h: number, v: number) => void) => {
+    try {
+      const { samples } = await Health.queryAggregated({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'hour', aggregation: how })
+      for (const s of samples) {
+        const v = s.values?.[how] ?? s.value
+        if (Number.isFinite(v) && v >= 0) put((out[dayOf(s.startDate)] ??= emptyHours()), new Date(s.startDate).getHours(), Math.round(v))
+      }
+    } catch {
+      /* Typ nicht freigegeben */
+    }
+  }
+  await get('heartRate', 'average', (d, h, v) => v > 0 && (d.hr[h] = v))
+  await get('steps', 'sum', (d, h, v) => (d.steps[h] = v))
   return out
 }
