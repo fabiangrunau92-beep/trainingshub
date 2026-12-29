@@ -3,6 +3,9 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useDaily, useIntervals, type DailyRow } from '../api/queries'
 import { drivers, percentileOfLast, periodCompare } from '../utils/drivers'
+import type { Link, Target } from '../utils/brain'
+import { expectedPoint, forecastPoint, linkText, linkValue, thanOf, worth } from '../utils/brainText'
+import { useLate, useLinks, useOutlook } from '../lib/useBrain'
 import { analyse, METRICS, periodStat, type MetricId } from '../lib/metricDefs'
 import { useUi, type InfoKey, type Period } from '../store/uiStore'
 import { useJudge } from '../coach/useCoach'
@@ -211,6 +214,52 @@ const SKIP: Partial<Record<MetricId, string[]>> = { recovery: ['sleep'], load: [
 /** Werte, die sich über Wochen aufbauen: Vortag und Wochentag sagen darüber nichts aus */
 const SLOW: MetricId[] = ['ctl', 'atl', 'tsb', 'eftp', 'rampRate']
 
+const TARGETS: Partial<Record<MetricId, Target[]>> = { recovery: ['recovery'], hrv: ['hrv'], rhr: ['rhr'], sleepH: ['sleepH'] }
+
+/** Alle Quellen gegen diesen Wert, jeweils bereinigt um Schlaf, Training und den Vortag (utils/brain) */
+function LinkCard({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
+  const def = METRICS[id]
+  const list = useLinks(rows, TARGETS[id])
+  const [open, setOpen] = useState<string | null>(null)
+  const shown = [...list.filter(worth), ...list.filter((l) => !worth(l) && Math.abs(l.r) >= 0.08)].slice(0, 7)
+  if (!shown.length) return null
+  const max = Math.max(...shown.map((l) => Math.abs(l.diff)), 1e-9)
+  const strength = (l: Link) => (!worth(l) ? 'noch nicht eindeutig' : Math.abs(l.r) >= 0.5 ? 'stark' : Math.abs(l.r) >= 0.3 ? 'mittel' : 'schwach, aber gesichert')
+  return (
+    <Card title={`Was beeinflusst ${def.label}?`}>
+      <ul className="space-y-1">
+        {shown.map((l) => {
+          const c = !worth(l) ? colors.label : (def.better === 'down' ? l.diff < 0 : l.diff > 0) ? colors.recGreen : PINK
+          const w = (Math.abs(l.diff) / max) * 50
+          const on = open === l.key
+          return (
+            <li key={l.key}>
+              <button type="button" aria-expanded={on} data-value={l.key} onClick={() => (tick(), setOpen(on ? null : l.key))} className="block min-h-11 w-full py-1 text-left active:opacity-80">
+                <span className="flex justify-between gap-2 text-[13px]">
+                  <span>{l.name}</span>
+                  <span className="num whitespace-nowrap" style={{ color: c }}>{linkValue(l)}</span>
+                </span>
+                <span className="relative mt-1 block h-1.5 rounded bg-line">
+                  <span className="absolute top-0 left-1/2 h-full w-px bg-label/60" />
+                  <span className="absolute inset-y-0 rounded" style={{ background: c, width: `${w}%`, left: l.diff >= 0 ? '50%' : `${50 - w}%` }} />
+                </span>
+                <span className="mt-0.5 block text-[12px] text-label">Zusammenhang {strength(l)}, {l.n} Tage</span>
+              </button>
+              {on && (
+                <div className="mb-1 rounded-md bg-line/40 px-2.5 py-2 text-[13px] leading-snug">
+                  {worth(l) ? linkText(l) : `Der Unterschied ist zu klein oder zu unregelmäßig. Er kann Zufall sein, deshalb nutzt die App ihn nicht.`}
+                  <span className="mt-1 block text-[12px] text-label">Verglichen mit Werten {thanOf(l.key)}. Schlaf, Training und der Wert vom Vortag sind herausgerechnet.</span>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-2 text-[12px] text-label">{list.length === 1 ? 'Ein möglicher Einfluss' : `${list.length} mögliche Einflüsse`} geprüft, gesichert {list.filter(worth).length === 1 ? 'ist einer' : `sind ${list.filter(worth).length}`}. Zusammenhang, keine Ursache.</p>
+    </Card>
+  )
+}
+
 /** Einflussfaktoren: wie stark hängt die Metrik an Training, Schlaf, Form, Schritten */
 function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
   const def = METRICS[id]
@@ -280,7 +329,8 @@ function CoachTop({ id }: { id: MetricId }) {
     const vals = (isDevice(id) ? year.filter((r) => r.era === era) : year).map((r) => ({ d: r.date, v: def.get(r) }))
     const avgOf = (n: number) => {
       const l = vals.slice(-n).map((r) => r.v).filter((q): q is number => q != null)
-      return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null
+      // ein Schnitt über 90 Tage braucht mehr als zwei Wochen mit dieser Uhr
+      return l.length && vals.length >= n / 2 ? l.reduce((a, b) => a + b, 0) / l.length : null
     }
     const up = def.better !== 'down'
     const last30 = vals.slice(-30).filter((r): r is { d: string; v: number } => r.v != null)
@@ -394,15 +444,28 @@ function AnalysisBody({ id }: { id: MetricId }) {
   )
 }
 
+const NO_TARGET: Target[] = []
+
 /** Einschätzung, Gründe, Entwicklung und die übrigen Werte des Tages */
 function MetricAnalysis({ id }: { id: MetricId }) {
-  const { year } = useYearTo(id)
+  const { year, late } = useYearTo(id)
   const { data } = useIntervals()
   const def = METRICS[id]
+  const known = useLinks(year, TARGETS[id] ?? NO_TARGET)
   const advice = usePageAdvice(ADVICE_OF[id] ?? 'recovery')
   const has = year.length > 0 && def.get(year[year.length - 1]) != null
-  const why = useMemo(() => (has ? reasonsFor(id, year, data?.activities ?? []).map((p) => ({ ...p, more: metricMore(p, def, year) })) : []), [has, id, def, year, data])
-  const pts = useMemo(() => metricPoints(def, year, data?.activities ?? []).map((p) => ({ ...p, more: metricMore(p, def, year) })), [def, year, data])
+  const why = useMemo(() => (has ? reasonsFor(id, year, data?.activities ?? []).map((p) => {
+    // was dieser Grund bei dir gemessen ausmacht
+    const l = known.find((x) => x.key === p.id && worth(x))
+    return { ...p, text: l && p.value !== 'keins' ? `${p.text} ${linkText(l)}` : p.text, more: metricMore(p, def, year) }
+  }) : []), [has, id, def, year, data, known])
+  const evening = useLate()
+  const { next, now } = useOutlook(id === 'recovery')
+  const pts = useMemo(() => [
+    ...(now && !late ? [expectedPoint(now)] : []),
+    ...(next ? [forecastPoint(next, evening)] : []),
+    ...metricPoints(def, year, data?.activities ?? []).map((p) => ({ ...p, more: metricMore(p, def, year) })),
+  ], [def, year, data, next, now, late, evening])
   return (
     <div className="space-y-3">
       <CoachTop id={id} />
@@ -501,7 +564,7 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
       {a ? (
         view === 'pattern' && <>
           <p className="text-xs text-label">Gerechnet mit den letzten 12 Monaten ({a.n} Tage mit Wert).</p>
-          {!SLOW.includes(id) && <Drivers id={id} rows={rows} />}
+          {TARGETS[id] ? <LinkCard id={id} rows={rows} /> : !SLOW.includes(id) && <Drivers id={id} rows={rows} />}
           {patterns.map((p) => (
             <Fold key={p.id} id={p.id} title={p.title} text={p.text}>
               {p.bars && <PatternBars bars={p.bars} color={def.color} from={p.id === 'months' && def.agg !== 'sum'} />}

@@ -16,6 +16,8 @@ import { de1, hm, typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { wisdomFor } from '../lib/lumoWisdom'
 import { useTonight } from '../lib/useTonight'
+import { useLate, useOutlook } from '../lib/useBrain'
+import { forecastLine } from '../utils/brainText'
 import { useHome } from '../store/homeStore'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
@@ -41,16 +43,20 @@ export function NowCard() {
   const hasWindow = useHome((s) => s.widgets.some((w) => w.id === 'window'))
   const win = useTrainWindow(date)
   const faith = useSettings((s) => s.verses)
-  const tip = coachTip(m, today, stop)
+  const late = useLate()
+  const { next } = useOutlook(late)
+  const tip = coachTip(m, today, stop, late)
   const hot = acwr?.zone === 'danger' || acwr?.zone === 'high'
   // steigt die Belastung schnell, nie zu harter Belastung raten – auch nicht bei grüner Erholung
-  const title = stop ? 'Für heute genug' : m?.zone === 'green' && hot ? 'Heute locker bleiben' : tip.title
+  const title = stop ? 'Für heute genug' : m?.zone === 'green' && hot && !late ? 'Heute locker bleiben' : tip.title
   const missing = m?.status === 'nodata' || m?.status === 'baseline' || !m
   const why = stop
     ? [stop]
     : missing
       ? [today && st?.missing.length ? `Von heute fehlen noch ${listDe(st.missing)}.` : tip.text]
-      : [...(m?.zone === 'green' && hot ? ['Deine Belastung ist zuletzt schnell gestiegen.'] : []), ...(sug?.reasons ?? [])].slice(0, 2)
+      : [...(m?.zone === 'green' && hot ? ['Deine Belastung ist zuletzt schnell gestiegen.'] : []), ...(sug?.reasons ?? []).filter((x) => !late || x !== sug?.why)].slice(0, 2)
+  // am Abend als dritter Satz der Blick auf morgen; vor einem Nachtdienst gilt er nicht
+  const ahead = late && !missing && next && t?.shift.today?.kind !== 'nacht' ? ` ${forecastLine(next)}` : ''
   const shift = today ? t?.shift.today : null
   const r = m?.recovery
   const w = faith ? wisdomFor(isoDay(date), r == null ? ['hope', 'thanks'] : r >= 67 ? ['effort', 'joy'] : r >= 34 ? ['discipline', 'patience'] : ['rest', 'patience'], 11) : null
@@ -58,7 +64,7 @@ export function NowCard() {
     <Card title={today ? 'Dein Tag' : 'An diesem Tag'}>
       <SayLine ctx="home">
         <b className="headline block text-[16px] leading-tight">{title}</b>
-        <span className="mt-1 block">{why.length ? why.join(' ') : 'Alle Werte liegen in deinem üblichen Bereich.'}</span>
+        <span className="mt-1 block">{why.length ? why.join(' ') : 'Alle Werte liegen in deinem üblichen Bereich.'}{ahead}</span>
         {shift && (
           <span className="mt-1 block text-[13px] text-label">
             Dein {KIND_LABEL[shift.kind]} geht von {toClock(minOfDay(shift.start))} bis {toClock(minOfDay(shift.end))} Uhr{win && !stop && !hasWindow && `, zum Trainieren bleibt Zeit von ${toClock(win.from)} bis ${toClock(win.to)} Uhr`}.

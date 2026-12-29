@@ -38,8 +38,9 @@ export function useLumoFacts(ctx: LumoContext, on?: Date): LumoFacts | null {
     const wkg = st?.ride.now?.parts.find((p) => p.k === 'wkg')
     return {
       recovery: m.recovery,
-      hrvDeltaPct: m.hrv != null && hb ? ((m.hrv - hb) / hb) * 100 : null,
-      rhrDelta: m.restingHR != null && rb ? m.restingHR - rb : null,
+      // nur, wenn der Abstand größer ist als die übliche Schwankung
+      hrvDeltaPct: m.hrv != null && hb && m.hrvZ != null && Math.abs(m.hrvZ) >= 1 ? ((m.hrv - hb) / hb) * 100 : null,
+      rhrDelta: m.restingHR != null && rb && m.rhrZ != null && Math.abs(m.rhrZ) >= 1 ? m.restingHR - rb : null,
       sleepH: m.sleepSecs != null ? m.sleepSecs / 3600 : null,
       sleepGoalH: goal ?? t?.targetH ?? 8,
       debtH: t ? Math.max(0, -t.bank.balanceH) : null,

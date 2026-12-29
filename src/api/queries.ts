@@ -11,6 +11,7 @@ import { useSettings } from '../store/settingsStore'
 import { ageOn } from '../utils/age'
 import { dayOf } from './dayCache'
 import { cleanWeights } from '../utils/weightQuality'
+import { cleanRhr } from '../utils/rhrQuality'
 import { eraOf, eraStarts } from '../utils/eras'
 import { cleanFitness, mergeRemoved, uniqueActivities, uniqueDays } from '../utils/unique'
 import { useCalib } from '../store/calibStore'
@@ -64,14 +65,14 @@ export function useIntervals() {
 
 /**
  * Einziger Zugang zu den Rohdaten: Sperre gegen Doppelte (utils/unique), CTL/ATL ohne Doppelte,
- * Puls-Ausreißer markieren und aus Puls-Trends nehmen (Cache bleibt roh, Ergebnis gemerkt je Datenstand)
+ * Puls-Ausreißer markieren und aus Puls-Trends nehmen, unmögliche Ruhepulswerte entfernen (Cache bleibt roh, Ergebnis gemerkt je Datenstand)
  */
 let hrMemo: [IntervalsData | null, IntervalsData | null] = [null, null]
 function cleanHr(d: IntervalsData): IntervalsData {
   if (hrMemo[0] === d) return hrMemo[1]!
   const u = uniqueActivities(d.activities)
   const removed = mergeRemoved(d.removed, u.removed)
-  const out = { ...d, removed, activities: withRunEf(markHrIssues(u.kept)), wellness: cleanWeights(cleanFitness(uniqueDays(d.wellness), removed)) }
+  const out = { ...d, removed, activities: withRunEf(markHrIssues(u.kept)), wellness: cleanRhr(cleanWeights(cleanFitness(uniqueDays(d.wellness), removed))) }
   hrMemo = [d, out]
   return out
 }

@@ -118,3 +118,9 @@ export function usualSteps(hours: HoursByDay, except: string): number[] | null {
   if (l.length < 5) return null
   return Array.from({ length: 24 }, (_, h) => l.reduce((s, [, x]) => s + (x.steps[h] ?? 0), 0) / l.length)
 }
+
+/** Anteil der ruhigen Stunden eines Tages, in denen der Puls mindestens eine Streuung über dem erwarteten lag; ab 6 Stunden */
+export function tenseShare(m: HrModel, d: DayHours, wake: number, busy: Span[]): number | null {
+  const z = d.hr.flatMap((_, h) => { const t = quietHour(h, wake, busy) ? tensionAt(m, d, h) : null; return t ? [t.z] : [] })
+  return z.length >= 6 ? z.filter((x) => x >= 1).length / z.length : null
+}

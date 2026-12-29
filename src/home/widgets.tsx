@@ -1,3 +1,4 @@
+import { useLate } from '../lib/useBrain'
 import { TodayBar } from '../coach/TodayBar'
 import { NowCard, TrainingShort, ValuesCard } from './today'
 import { WeekStory } from '../coach/WeekStory'
@@ -188,7 +189,8 @@ function Tip() {
   const date = useUi((s) => s.date)
   const m = useDayMetrics(date)
   const stop = useStop(date)
-  const tip = coachTip(m, isTodaySelected(date), stop)
+  const late = useLate()
+  const tip = coachTip(m, isTodaySelected(date), stop, late)
   const recCol = m?.recovery != null ? recoveryColor(m.recovery) : colors.text
   const Art = m?.zone === 'red' ? MoonScene : m?.zone === 'green' ? FlameScene : HeartScene
   return (

@@ -5,10 +5,10 @@ const M = (key: string, label: string, unit: string, better: MetricDef['better']
 
 export const METRICS: Record<string, MetricDef> = Object.fromEntries(
   [
-    M('recovery', 'Erholung', '%', 'up', 0, 'Damit bist du gut erholt und verträgst heute auch eine harte Einheit.', 'Das reicht gut für ein normales Training.', 'Dein Körper ist also noch nicht ganz erholt, trainiere heute lieber locker oder kürzer.'),
-    M('hrv', 'HRV', 'ms', 'up', 0, 'Das spricht für ein entspanntes Nervensystem und gute Erholung.', 'Dein Nervensystem ist also im Gleichgewicht.', 'Oft stecken Stress, wenig Schlaf, Alkohol oder ein Infekt dahinter, deshalb heute eher ruhig bleiben.'),
+    M('recovery', 'Erholung', '%', 'up', 0, 'Damit bist du gut erholt und verträgst auch eine harte Einheit.', 'Das reicht gut für ein normales Training.', 'Dein Körper ist also noch nicht ganz erholt, lockeres oder kürzeres Training passt besser.'),
+    M('hrv', 'HRV', 'ms', 'up', 0, 'Das spricht für ein entspanntes Nervensystem und gute Erholung.', 'Dein Nervensystem ist also im Gleichgewicht.', 'Oft stecken Stress, wenig Schlaf, Alkohol oder ein Infekt dahinter, ein ruhiger Tag hilft dann am meisten.'),
     M('rhr', 'Ruhepuls', 'bpm', 'down', 0, 'Herz und Kreislauf sind also gut erholt.', 'Das ist für dich normal.', 'Dahinter können Ermüdung, Hitze oder ein beginnender Infekt stecken.'),
-    M('sleepH', 'Schlafdauer', 'h', 'up', 1, 'So viel Schlaf hilft dir, dich an das Training anzupassen.', 'Das ist ausreichend, etwas mehr würde der Erholung aber helfen.', 'Das war zu kurz, geh heute deshalb 30 bis 60 Minuten früher ins Bett.'),
+    M('sleepH', 'Schlafdauer', 'h', 'up', 1, 'Das war länger als deine meisten Nächte und hilft der Erholung.', 'So lang schläfst du meistens, empfohlen werden mindestens 7 Stunden.', 'Für dich war das eine kurze Nacht, geh am nächsten Abend 30 bis 60 Minuten früher ins Bett.'),
     M('sleepScore', 'Schlafwert', '', 'up', 0, 'Deine Uhr hat also ruhigen, erholsamen Schlaf gemessen.', 'Die Schlafqualität war damit normal für dich.', 'Die Nacht war unruhig, was an spätem Essen, Alkohol oder Koffein am Nachmittag liegen kann.'),
     M('sleepPct', 'Schlaf', '%', 'up', 0, 'Deinen Schlafbedarf hast du damit gut gedeckt.', 'Deinen Bedarf hast du damit zum großen Teil gedeckt.', 'Dein Bedarf ist damit nicht gedeckt, und die Schlafschuld wächst.'),
     M('avgSleepingHR', 'Puls im Schlaf', 'bpm', 'down', 0, 'Dein Körper konnte nachts also gut abschalten.', 'Das ist für deine Nächte üblich.', 'Das kommt oft nach harten Einheiten, spätem Essen oder Alkohol vor, geh den Tag deshalb eher ruhig an.'),
@@ -21,8 +21,8 @@ export const METRICS: Record<string, MetricDef> = Object.fromEntries(
     M('ctl', 'Fitness', '', 'up', 0, 'Die Arbeit der letzten Wochen zahlt sich aus.', 'Du hältst damit dein gewohntes Niveau.', 'Regelmäßiges Training bringt sie schneller zurück als einzelne harte Tage.'),
     M('atl', 'Ermüdung', '', 'mid', 0, 'Die letzten Tage waren anstrengend, plane also bald einen lockeren Tag ein.', 'Die Ermüdung bleibt damit im Rahmen.', 'Du bist also frisch und belastbar.'),
     M('tsb', 'Form', '', 'mid', 0, 'Du bist sehr frisch, das ist ideal vor einem Wettkampf, sonst darfst du wieder mehr trainieren.', 'Du liegst damit zwischen Aufbau und Frische.', 'Du bist müder als sonst, achte deshalb auf Schlaf und plane Erholung ein.'),
-    M('strain', 'Tageslast', '', 'mid', 1, 'Für dich war das ein harter Tag, plane morgen also Erholung ein.', 'Das ist für dich eine normale Belastung.', 'Ein so ruhiger Tag hilft der Erholung.'),
-    M('load', 'Trainingslast', '', 'mid', 0, 'Das baut Form auf, solange die Erholung mitkommt.', 'Das ist für dich eine normale Last.', 'Heute war also wenig Training dabei.'),
+    M('strain', 'Tageslast', '', 'mid', 1, 'Für dich war das ein harter Tag, plane danach also Erholung ein.', 'Das ist für dich eine normale Belastung.', 'Ein so ruhiger Tag hilft der Erholung.'),
+    M('load', 'Trainingslast', '', 'mid', 0, 'Das baut Form auf, solange die Erholung mitkommt.', 'Das ist für dich eine normale Last.', 'An diesem Tag war also wenig Training dabei.'),
     M('eftp', 'eFTP', 'W', 'up', 0, 'An der Schwelle bist du gerade besonders stark.', 'Du hältst damit dein gewohntes Niveau.', 'Nach Pausen ist das normal und kommt schnell wieder.'),
     M('vo2max', 'VO2max', '', 'up', 1, 'Deine Ausdauer ist gerade besonders gut.', 'Deine Ausdauer ist damit wie gewohnt.', 'Lange lockere Einheiten und Intervalle heben sie wieder.'),
     M('rampRate', 'Anstieg Fitness', '/Woche', 'mid', 1, 'Ab etwa 5 bis 8 pro Woche ist das ein schneller Aufbau, steigere lieber gleichmäßig.', 'Du baust also gleichmäßig auf.', 'In einer Erholungswoche ist das gewollt, sonst darf der Umfang wieder wachsen.'),

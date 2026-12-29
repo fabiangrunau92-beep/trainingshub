@@ -100,9 +100,11 @@ export function metricPoints(def: MetricDef, rows: DailyRow[], acts: Activity[])
     out.push({ id: 'year', title: 'Vor einem Jahr', value: f(y), tone: old ? 'info' : same ? 'ok' : good(x - y), text: old ? `Damals mit einer anderen Uhr gemessen. Heute liegt dein Vier-Wochen-Schnitt bei ${f(x)}, der Unterschied kann auch an der Uhr liegen.` : same ? 'Du stehst heute genau dort, wo du vor einem Jahr warst.' : `Heute liegt dein Vier-Wochen-Schnitt bei ${f(x)}, also ${f(Math.abs(x - y))} ${x > y ? 'höher' : 'niedriger'}.` })
   }
   // 3. Schwankung
-  if (['hrv', 'rhr', 'sleepH', 'recovery'].includes(id) && m28.length >= 10) {
-    const s = sd(m28)
-    const m = mean(m28)!
+  const eraNow = rows.at(-1)?.era
+  const own28 = dev ? nn(rows.slice(-28).filter((r) => r.era === eraNow).map((r) => def.get(r))) : m28
+  if (['hrv', 'rhr', 'sleepH', 'recovery'].includes(id) && own28.length >= 10) {
+    const s = sd(own28)
+    const m = mean(own28)!
     const lim = id === 'rhr' ? 0.05 : id === 'sleepH' ? 0.12 : id === 'hrv' ? 0.15 : 0.25
     const wide = s / m > lim
     out.push({ id: 'sd', title: 'Schwankung', value: `±${def.fmt(s)}${u}`, tone: wide ? 'warn' : 'good', text: `An den meisten Tagen liegst du zwischen ${f(m - s)} und ${f(m + s)}. ${wide ? 'Das ist recht unruhig. Gleichmäßiger Schlaf und verteilte Belastung machen die Werte ruhiger.' : 'Das ist ein ruhiger Verlauf, Abweichungen fallen dadurch schnell auf.'}` })

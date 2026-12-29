@@ -34,7 +34,7 @@ export function insights(series: DayMetrics[], wellness: WellnessDay[]): Insight
       tone: 'warn',
       title: atlUp ? 'HRV sinkt, Belastung steigt' : 'HRV unter deinem Normalbereich',
       text: atlUp
-        ? 'Dein 7-Tage-Schnitt der HRV liegt unter deinem persönlichen Normalbereich, und die Ermüdung (ATL) ist in 3 Tagen gestiegen. Eine lockere Einheit könnte heute sinnvoller sein als eine weitere harte.'
+        ? 'Dein 7-Tage-Schnitt der HRV liegt unter deinem persönlichen Normalbereich, und die Ermüdung (ATL) ist in 3 Tagen gestiegen. Eine lockere Einheit ist als Nächstes sinnvoller als eine weitere harte.'
         : 'Dein 7-Tage-Schnitt der HRV liegt unter deinem persönlichen Normalbereich. Achte auf Schlaf und halte die Intensität eher moderat, bis er sich erholt.',
     })
   }
