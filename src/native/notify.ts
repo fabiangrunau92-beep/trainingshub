@@ -23,6 +23,20 @@ export interface Planned {
   action?: 'snooze'
 }
 
+/**
+ * Gezeigte Hinweise wegräumen, sobald die App offen ist. Android zählt am App-Symbol, was noch in der Leiste liegt:
+ * Wer die App über das Symbol öffnet statt über den Hinweis, behielt sonst eine „1“. Geplante Hinweise bleiben bestehen.
+ */
+export async function clearShown() {
+  if (!isNative() || document.visibilityState !== 'visible') return
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications')
+    await LocalNotifications.removeAllDeliveredNotifications()
+  } catch {
+    /* alte APK */
+  }
+}
+
 let ready = false
 export async function initNotifications() {
   if (!isNative() || ready) return
@@ -45,6 +59,9 @@ export async function initNotifications() {
       const url = (n.extra as { url?: string } | undefined)?.url
       if (url) route(url)
     })
+    // erst nach dem Zuhörer: ein angetippter Hinweis soll noch zu seiner Seite führen
+    document.addEventListener('visibilitychange', () => void clearShown())
+    void clearShown()
   } catch {
     /* Web oder alte APK */
   }
