@@ -22,7 +22,7 @@ interface FeelState {
   /** zuletzt übersprungen je Frage */
   skips: Partial<Record<TopicId, number>>
   skip: (q: TopicId) => void
-  /** Urteil zu Sätzen im Profil: 1 = stimmt, -1 = stimmt nicht (Satz wird nicht mehr verwendet) */
+  /** früher bewertete Sätze im Profil; −1 = ausgeblendet. Neu bewerten geht nicht mehr, nur wieder anzeigen (null) */
   said: Record<string, 1 | -1>
   say: (id: string, v: 1 | -1 | null) => void
   /** eigene Einschätzung zu den fünf Fragen (utils/bigQuestions), Nummer der Antwort */

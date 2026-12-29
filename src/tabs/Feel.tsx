@@ -1,4 +1,4 @@
-import { Check, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useIntervals } from '../api/queries'
 import { Card, Skeleton } from '../components/Card'
@@ -162,14 +162,10 @@ function Add({ n }: { n: FeelNow }) {
 const GROUPS: Group[] = ['Training', 'Körper und Schlaf', 'Dienst', 'Gefühl']
 
 function FactRow({ f }: { f: Fact }) {
-  const mine = useFeelLog((s) => s.said[f.id])
-  const say = useFeelLog((s) => s.say)
-  const btn = 'grid h-11 w-10 shrink-0 place-items-center rounded-md'
   return (
-    <li className="flex items-start gap-1 py-1.5" data-know={f.id}>
-      <span className="min-w-0 flex-1 py-1.5 text-[14px] leading-snug">{f.t}<span className="mt-0.5 block text-[12px] text-label">{f.base}</span></span>
-      <button type="button" aria-label="Stimmt" aria-pressed={mine === 1} onClick={() => (success(), say(f.id, mine === 1 ? null : 1))} className={btn} style={{ color: mine === 1 ? colors.recGreen : colors.label }}><Check size={18} strokeWidth={mine === 1 ? 3 : 2} /></button>
-      <button type="button" aria-label="Stimmt nicht" onClick={() => (tick(), say(f.id, -1))} className={`${btn} -mr-2 text-label`}><X size={18} /></button>
+    <li className="py-3 text-[14px] leading-snug" data-know={f.id}>
+      {f.t}
+      <span className="mt-0.5 block text-[12px] text-label">{f.base}</span>
     </li>
   )
 }
@@ -236,23 +232,22 @@ function Me() {
           node: (
             <Card title="Das weiß ich über dich">
               <p className="text-[15px] leading-snug font-semibold">{p.facts.length} {p.facts.length === 1 ? 'Aussage' : 'Aussagen'} aus {p.acts.toLocaleString('de-DE')} Einheiten{p.since ? ` seit ${p.since.slice(0, 4)}` : ''}, deinem Schlaf, deinen Diensten und deinen Eingaben.</p>
-              <p className="mt-1.5 text-[13px] leading-snug text-label">Tippe den Haken, wenn es stimmt, und das Kreuz, wenn nicht. Was nicht stimmt, zeige und nutze ich nicht mehr.</p>
             </Card>
           ),
         },
         { id: 'big', title: 'Fünf Fragen über dich', node: <BigCard list={p.big} /> },
-        ...groups.map(({ g, l }) => ({ id: g, title: g, node: <Card title={g}><ul className="-my-1.5 divide-y divide-line">{l.map((f) => <FactRow key={f.id} f={f} />)}</ul></Card> })),
+        ...groups.map(({ g, l }) => ({ id: g, title: g, node: <Card title={g}><ul className="-my-3 divide-y divide-line">{l.map((f) => <FactRow key={f.id} f={f} />)}</ul></Card> })),
         p.gaps.length > 0 && { id: 'gaps', title: 'Das weiß ich noch nicht', node: <Card title="Das weiß ich noch nicht"><Rows rows={p.gaps.map((x) => [x.t, x.need])} /></Card> },
         p.no.length > 0 && {
           id: 'no',
-          title: 'Von dir verworfen',
+          title: 'Von dir ausgeblendet',
           node: (
-            <Card title="Von dir verworfen">
+            <Card title="Von dir ausgeblendet">
               <ul className="-my-1 divide-y divide-line">
                 {p.no.map((f) => (
                   <li key={f.id} className="flex items-center gap-2 py-1.5 text-[13.5px] leading-snug text-label">
                     <span className="min-w-0 flex-1">{f.t}</span>
-                    <button type="button" aria-label="Doch richtig" onClick={() => (tick(), say(f.id, null))} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center"><RotateCcw size={16} /></button>
+                    <button type="button" aria-label="Wieder anzeigen" onClick={() => (tick(), say(f.id, null))} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center"><RotateCcw size={16} /></button>
                   </li>
                 ))}
               </ul>
