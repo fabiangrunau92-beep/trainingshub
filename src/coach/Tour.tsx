@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useState } from 'react'
 import { LumoFace } from '../components/lumo/LumoFace'
+import { useBack } from '../lib/back'
 import { tick } from '../lib/haptics'
 import type { LumoMood } from '../lib/lumo'
 
@@ -30,6 +31,7 @@ export function Tour() {
     setStep(-1)
   }
   const s = STEPS[step]
+  useBack(!!s, done)
   return (
     <AnimatePresence>
       {s && (

@@ -4,7 +4,7 @@ import { bmr, kcalAvg, kcalDays, kcalRanges, trainKcal, type KcalBody } from './
 
 const act = (p: Partial<Activity>) => ({ id: 'a', date: '2026-12-02', start: '2026-12-02T10:00:00', type: 'Ride', name: '', durationSec: 3600, distanceM: null, load: 40, kcal: null, avgWatts: null, ...p }) as Activity
 const well = (date: string, p: Partial<WellnessDay> = {}) => ({ date, steps: null, weight: null, ...p }) as WellnessDay
-const body: KcalBody = { weight: 84, fixed: false, heightCm: 176, birthYear: 1992, sex: 'M' }
+const body: KcalBody = { weight: 84, heightCm: 176, ageOn: (d) => +d.slice(0, 4) - 1992, sex: 'M' }
 
 describe('Kalorien', () => {
   it('Grundumsatz nach Mifflin-St Jeor', () => {

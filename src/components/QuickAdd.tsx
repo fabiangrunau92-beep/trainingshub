@@ -7,6 +7,7 @@ import { queryClient } from '../api/queries'
 import { tick } from '../lib/haptics'
 import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
+import { parseNum, within } from '../utils/num'
 import { Sheet } from './Sheet'
 import { WeightField } from './WeightField'
 
@@ -27,21 +28,22 @@ interface NumDef {
   k: string
   t: string
   unit: string
-  step?: number
+  /** plausibler Bereich, damit ein Tippfehler nicht bei Intervals.icu landet */
+  r: readonly [number, number]
 }
 const BODY: NumDef[] = [
-  { k: 'systolic', t: 'Blutdruck systolisch', unit: 'mmHg' },
-  { k: 'diastolic', t: 'Blutdruck diastolisch', unit: 'mmHg' },
-  { k: 'bodyFat', t: 'Körperfett', unit: '%', step: 0.1 },
-  { k: 'abdomen', t: 'Bauchumfang', unit: 'cm', step: 0.5 },
-  { k: 'bloodGlucose', t: 'Blutzucker', unit: 'mmol/l', step: 0.1 },
-  { k: 'lactate', t: 'Laktat', unit: 'mmol/l', step: 0.1 },
+  { k: 'systolic', t: 'Blutdruck systolisch', unit: 'mmHg', r: [60, 260] },
+  { k: 'diastolic', t: 'Blutdruck diastolisch', unit: 'mmHg', r: [30, 160] },
+  { k: 'bodyFat', t: 'Körperfett', unit: '%', r: [3, 60] },
+  { k: 'abdomen', t: 'Bauchumfang', unit: 'cm', r: [40, 200] },
+  { k: 'bloodGlucose', t: 'Blutzucker', unit: 'mmol/l', r: [1, 35] },
+  { k: 'lactate', t: 'Laktat', unit: 'mmol/l', r: [0.3, 30] },
 ]
 const FOOD: NumDef[] = [
-  { k: 'kcalConsumed', t: 'Gegessen', unit: 'kcal' },
-  { k: 'carbohydrates', t: 'Kohlenhydrate', unit: 'g' },
-  { k: 'protein', t: 'Eiweiß', unit: 'g' },
-  { k: 'fatTotal', t: 'Fett', unit: 'g' },
+  { k: 'kcalConsumed', t: 'Gegessen', unit: 'kcal', r: [50, 15000] },
+  { k: 'carbohydrates', t: 'Kohlenhydrate', unit: 'g', r: [1, 2000] },
+  { k: 'protein', t: 'Eiweiß', unit: 'g', r: [1, 600] },
+  { k: 'fatTotal', t: 'Fett', unit: 'g', r: [1, 600] },
 ]
 
 /** Plus-Menü: Gewicht, Befinden, Journal, Check-in – Werte gehen nach Intervals.icu */
@@ -108,7 +110,14 @@ function Nums({ defs, onDone }: { defs: NumDef[]; onDone: () => void }) {
   const notify = useUi((s) => s.notify)
   const [v, setV] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
-  const body = Object.fromEntries(Object.entries(v).filter(([, x]) => x.trim() !== '').map(([k, x]) => [k, Number(x.replace(',', '.'))]).filter(([, x]) => Number.isFinite(x as number)))
+  const filled = defs.filter((d) => v[d.k]?.trim())
+  const save = async () => {
+    const bad = filled.find((d) => !within(parseNum(v[d.k]), d.r))
+    if (bad) return notify(`${bad.t}: bitte ${String(bad.r[0]).replace('.', ',')} bis ${bad.r[1].toLocaleString('de-DE')} ${bad.unit} eintragen`)
+    setBusy(true)
+    if (await saveWellness(Object.fromEntries(filled.map((d) => [d.k, parseNum(v[d.k])])), notify)) onDone()
+    setBusy(false)
+  }
   return (
     <div className="space-y-2">
       {defs.map((d) => (
@@ -118,7 +127,7 @@ function Nums({ defs, onDone }: { defs: NumDef[]; onDone: () => void }) {
           <span className="text-xs text-label">{d.unit}</span>
         </label>
       ))}
-      <button type="button" disabled={busy || !Object.keys(body).length} onClick={async () => (setBusy(true), (await saveWellness(body, notify)) && onDone(), setBusy(false))} className="mt-2 min-h-12 w-full rounded-xl bg-text font-semibold text-bg disabled:opacity-40">
+      <button type="button" disabled={busy || !filled.length} onClick={() => void save()} className="mt-2 min-h-12 w-full rounded-xl bg-text font-semibold text-bg disabled:opacity-40">
         {busy ? 'Speichert …' : 'In Intervals speichern'}
       </button>
     </div>

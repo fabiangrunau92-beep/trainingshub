@@ -3,6 +3,7 @@
  * Widgets und Mitteilungen auf dem Tag stehen, an dem die App zuletzt neu gestartet wurde.
  * Neu gestellt wird beim Zurückkommen und zur vollen Stunde (ein Zeitgeber je Stunde, schont den Akku).
  */
+import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { useUi } from '../store/uiStore'
 import { localDay } from '../utils/shifts'
@@ -54,3 +55,18 @@ export const useToday = () => useClock((s) => s.day)
 export const useHour = () => useClock((s) => s.now.getHours())
 /** Zeitpunkt, höchstens eine Stunde alt */
 export const useClockNow = () => useClock((s) => s.now)
+
+/** Zeitpunkt auf die Minute genau, nur für Karten mit laufender Uhrzeit; ruht im Hintergrund */
+export function useMinute(): number {
+  const [t, setT] = useState(() => Date.now())
+  useEffect(() => {
+    const go = () => document.visibilityState === 'visible' && setT(Date.now())
+    const id = setInterval(go, 60000)
+    document.addEventListener('visibilitychange', go)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', go)
+    }
+  }, [])
+  return t
+}

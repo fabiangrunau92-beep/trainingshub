@@ -207,13 +207,13 @@ export default function App() {
       <AppLock />
       <LumoSplash />
       <AnimatePresence>
-        {notice && (
-          <motion.div
+        {/* über Blättern und Einstellungen (z-50 bis z-70), sonst bleiben Fehlermeldungen dort unsichtbar */}
+        {notice && (          <motion.div
             role="status"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            className="card fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-40 mx-auto w-fit px-4 py-2 text-sm"
+            className="card fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5rem)] pointer-events-none z-[90] mx-auto w-fit max-w-[calc(100%-2rem)] px-4 py-2 text-center text-sm"
           >
             {notice}
           </motion.div>

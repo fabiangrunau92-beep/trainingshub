@@ -55,17 +55,12 @@ export async function autoBackup(secret: string, last: number, done: (t: number)
     await Filesystem.writeFile({ path: `FitnessHub/backup-${day}.fhb`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
     const list = await Filesystem.readdir({ path: 'FitnessHub', directory: Directory.Documents })
     const old = list.files.map((f) => f.name).filter((n) => n.startsWith('backup-')).sort().slice(0, -7)
-    for (const n of old) await Filesystem.deleteFile({ path: `FitnessHub/${n}`, directory: Directory.Documents })
     done(Date.now())
+    // Dateien einer früheren Installation darf die App nicht immer löschen; das Backup selbst ist dann trotzdem fertig
+    for (const n of old) await Filesystem.deleteFile({ path: `FitnessHub/${n}`, directory: Directory.Documents }).catch(() => {})
   } catch {
     /* nächster Start versucht es erneut */
   }
-}
-
-/** Wiederherstellen aus Datei-Inhalt */
-export async function restore(file: string, secret: string) {
-  const data = await decrypt(file, secret)
-  for (const [k, v] of Object.entries(data)) if (k.startsWith('fh-')) localStorage.setItem(k, v)
 }
 
 /* ---------- Export zum Mitnehmen (unabhängig vom API-Key, ohne ihn) ---------- */

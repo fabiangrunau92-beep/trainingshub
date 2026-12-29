@@ -4,6 +4,7 @@ import { Check, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from '
 import { KeepAwake } from '@capacitor-community/keep-awake'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
 import { isoDay } from '../../api/intervals'
+import { useBack } from '../../lib/back'
 import { success, tick } from '../../lib/haptics'
 import { useStabi } from '../../store/stabiStore'
 import { colors } from '../../theme/tokens'
@@ -58,15 +59,7 @@ export function StabiPlayer({ steps, focus, onClose }: { steps: Step[]; focus: F
     if (voice) void TextToSpeech.speak({ text: cue === 'end' ? 'Geschafft.' : prep ? label(cur) : 'Los.', lang: 'de-DE' }).catch(quiet)
   }, [cue, counts, add, focus, voice, prep, cur])
 
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.stopImmediatePropagation()
-      onClose()
-    }
-    window.addEventListener('keydown', k, true)
-    return () => window.removeEventListener('keydown', k, true)
-  }, [onClose])
+  useBack(true, onClose)
 
   const seek = (to: number) => {
     tick()

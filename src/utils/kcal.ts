@@ -9,10 +9,9 @@ import { addDaysIso, footSteps, STRIDE_WALK_M, type Activity, type WellnessDay }
 export interface KcalBody {
   /** kg, falls kein Gewicht je Tag vorliegt */
   weight: number | null
-  /** von Hand eingetragen: gilt für alle Tage */
-  fixed: boolean
   heightCm: number | null
-  birthYear: number | null
+  /** Alter am Tag; null = unbekannt */
+  ageOn: (day: string) => number | null
   sex: 'M' | 'F'
 }
 export interface KcalDay {
@@ -51,24 +50,24 @@ export function trainKcal(a: Activity, kg: number, bmrDay: number): number {
  * Fehlen Gewicht, Größe oder Alter, kommt eine leere Liste.
  */
 export function kcalDays(wellness: WellnessDay[], acts: Activity[], hc: Record<string, { steps?: number; kcal?: number }>, body: KcalBody, from: string, to: string, now?: { day: string; part: number }): KcalDay[] {
-  const { heightCm, birthYear, sex } = body
-  if (!heightCm || !birthYear) return []
+  const { heightCm, ageOn, sex } = body
+  if (!heightCm || ageOn(to) == null) return []
   const byDay = new Map<string, Activity[]>()
   for (const a of acts) if (a.date >= from && a.date <= to) byDay.set(a.date, [...(byDay.get(a.date) ?? []), a])
   let i = 0
-  let kg = body.fixed ? body.weight : null
+  let kg: number | null = null
   // vor der ersten Messung gilt die erste
   const first = wellness.find((w) => w.weight)?.weight ?? body.weight
   const out: KcalDay[] = []
   for (let d = from; d <= to; d = addDaysIso(d, 1)) {
     let w: WellnessDay | null = null
     for (; i < wellness.length && wellness[i].date <= d; i++) {
-      if (!body.fixed && wellness[i].weight) kg = wellness[i].weight
+      if (wellness[i].weight) kg = wellness[i].weight
       if (wellness[i].date === d) w = wellness[i]
     }
     const m = kg ?? first
     if (!m) return []
-    const day = bmr(m, heightCm, Number(d.slice(0, 4)) - birthYear, sex)
+    const day = bmr(m, heightCm, ageOn(d) ?? 0, sex)
     const passive = day * (now?.day === d ? now.part : 1)
     const l = byDay.get(d) ?? []
     const train = l.reduce((s, a) => s + trainKcal(a, m, day), 0)

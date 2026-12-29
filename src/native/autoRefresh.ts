@@ -47,16 +47,19 @@ export function useAutoRefresh() {
       void refresh()
     }
     let off: (() => void) | undefined
+    let gone = false
     if (isNative()) {
       void import('@capacitor/app').then(({ App }) =>
         App.addListener('resume', onVis).then((h) => {
           off = () => void h.remove()
+          if (gone) off()
         }),
       )
     }
     document.addEventListener('visibilitychange', onVis)
     void refresh()
     return () => {
+      gone = true
       document.removeEventListener('visibilitychange', onVis)
       off?.()
     }

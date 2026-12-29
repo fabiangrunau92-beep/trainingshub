@@ -5,12 +5,14 @@ import { isToday } from 'date-fns'
 import { ChevronRight } from 'lucide-react'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { isoDay } from '../../api/intervals'
+import { useClockNow } from '../../lib/clock'
 import { useIntervals, useProfile } from '../../api/queries'
 import { tick } from '../../lib/haptics'
 import { useHealth } from '../../store/healthStore'
 import { useSettings } from '../../store/settingsStore'
 import { useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
+import { ageOn } from '../../utils/age'
 import { addDaysIso, type Activity } from '../../utils/biometricsEngine'
 import { kcalAvg, kcalDays, kcalRanges, type KcalAvg, type KcalDay } from '../../utils/kcal'
 import { Card } from '../Card'
@@ -45,21 +47,23 @@ export function useKcal(days: number): Kcal | null | undefined {
   const hc = useHealth((s) => s.daily)
   const end = isoDay(date)
   const today = isToday(date)
+  // stündlich neu, sonst bliebe „bis jetzt“ auf dem Stand vom Öffnen
+  const clock = useClockNow().getTime()
   return useMemo(() => {
     if (!data) return undefined
-    const now = new Date()
+    const now = new Date(Math.max(clock, Date.now()))
     const l = kcalDays(
       data.wellness,
       data.activities,
       hc,
-      { weight: manual.weight ?? prof?.weight ?? null, fixed: manual.weight != null, heightCm: manual.heightCm ?? prof?.heightCm ?? null, birthYear: manual.birthYear ?? prof?.birthYear ?? null, sex: manual.sex ?? prof?.sex ?? 'M' },
+      { weight: prof?.weight ?? manual.weight ?? null, heightCm: manual.heightCm ?? prof?.heightCm ?? null, ageOn: (d) => ageOn(d, manual.birthYear, prof), sex: manual.sex ?? prof?.sex ?? 'M' },
       addDaysIso(end, -days),
       end,
       today ? { day: end, part: (now.getHours() * 60 + now.getMinutes()) / 1440 } : undefined,
     )
     if (!l.length) return null
     return { day: l[l.length - 1], today, past: today ? l.slice(0, -1) : l.slice(1) }
-  }, [data, prof, manual, hc, end, today, days])
+  }, [data, prof, manual, hc, end, today, days, clock])
 }
 
 /** Anteile Training, Alltag, Passiv als Balken */

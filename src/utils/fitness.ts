@@ -16,6 +16,8 @@ export interface Vo2Input {
   measured: number | null // vo2max aus Uhr/Intervals
   /** Bezeichnung der Leistungsgrundlage, z. B. 'eFTP' */
   ftpLabel?: string
+  /** `measured` ist ein selbst eingetragener Laborwert */
+  lab?: boolean
 }
 
 export interface Vo2Estimate {
@@ -27,7 +29,7 @@ export interface Vo2Estimate {
 
 export function vo2Estimates(p: Vo2Input): { list: Vo2Estimate[]; best: number | null } {
   const list: Vo2Estimate[] = []
-  if (isNum(p.measured) && p.measured > 10) list.push({ key: 'watch', name: 'Von der Uhr', value: p.measured, formula: 'Messwert aus Intervals.icu' })
+  if (isNum(p.measured) && p.measured > 10) list.push({ key: 'watch', name: p.lab ? 'Aus dem Labor' : 'Von der Uhr', value: p.measured, formula: p.lab ? 'Eigene Angabe in den Einstellungen' : 'Messwert aus Intervals.icu' })
   if (isNum(p.ftp) && isNum(p.weight) && p.weight > 30) {
     const pMax = p.ftp / 0.78
     list.push({ key: 'ftp', name: 'Aus der Radleistung', value: (10.8 * pMax) / p.weight + 7, formula: `10,8 × (${p.ftpLabel ?? 'FTP'} ${Math.round(p.ftp)} W ÷ 0,78) ÷ ${p.weight.toFixed(1).replace('.', ',')} kg + 7` })

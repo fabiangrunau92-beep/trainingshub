@@ -5,6 +5,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { useSettings } from '../store/settingsStore'
 import { useUi, type TabId } from '../store/uiStore'
+import { goBack } from '../lib/back'
 import { openUi, type OpenTarget } from './bus'
 
 export const isNative = () => Capacitor.isNativePlatform()
@@ -71,7 +72,7 @@ export function route(url: string) {
   else if (host === 'setup' && arg && !useSettings.getState().apiKey) useSettings.getState().setApiKey(decodeURIComponent(arg))
 }
 
-/** Geteilter Inhalt: Text → Journal-Notiz vorschlagen; Dateien → Hinweis (Import folgt per Update) */
+/** Geteilter Inhalt: Text → Journal-Notiz vorschlagen; Dateien → Hinweis, wo ein Backup eingelesen wird */
 function onShare(s: SharePayload | null) {
   if (!s) return
   const ui = useUi.getState()
@@ -81,15 +82,10 @@ function onShare(s: SharePayload | null) {
     } catch {
       /* ignorieren */
     }
-    openUi('journal')
+    ui.setJournalOpen(true)
     ui.notify('Geteilten Text übernommen')
   } else if (s.uris?.length) {
-    try {
-      sessionStorage.setItem('fh-shared-uris', JSON.stringify(s.uris.slice(0, 10)))
-    } catch {
-      /* ignorieren */
-    }
-    ui.notify(`${s.uris.length} Datei(en) empfangen`)
+    ui.notify('Dateien lassen sich so nicht übernehmen. Ein Backup öffnest du in den Einstellungen unter Daten.')
   }
 }
 
@@ -100,6 +96,7 @@ export async function initNative() {
   try {
     const { App } = await import('@capacitor/app')
     App.addListener('appUrlOpen', (e) => route(e.url))
+    App.addListener('backButton', () => void (goBack() || App.minimizeApp()))
     const launch = await App.getLaunchUrl()
     if (launch?.url) route(launch.url)
   } catch {

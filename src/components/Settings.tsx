@@ -1,10 +1,15 @@
 import { useShallow } from 'zustand/react/shallow'
 import { WidgetSettings } from '../widgets/WidgetSettings'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Download, RefreshCw, Trash2, Upload, User, Target, Link2, Palette, Smartphone, Hand, Database, Sparkles, Gauge, Moon, Bell, ShieldCheck, Info as InfoI, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, RefreshCw, Upload, User, Target, Link2, Palette, Smartphone, Hand, Database, Sparkles, Gauge, Moon, Bell, ShieldCheck, Info as InfoI, type LucideIcon } from 'lucide-react'
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
-import { queryClient, useProfile } from '../api/queries'
+import { isoDay } from '../api/intervals'
+import { queryClient, reloadAll, useProfile } from '../api/queries'
+import { useBack } from '../lib/back'
+import { useToday } from '../lib/clock'
 import { tick } from '../lib/haptics'
+import { ageOn } from '../utils/age'
+import { parseNum, within } from '../utils/num'
 import { ThemePicker } from './ThemePicker'
 import { Segmented } from './Segmented'
 import { WeightField } from './WeightField'
@@ -91,23 +96,39 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   )
 }
 
+const de = (v: number) => String(v).replace('.', ',')
+/** plausible Werte, damit ein Tippfehler nicht unbemerkt in die Rechnungen geht */
+const RANGE: Partial<Record<keyof Manual, [number, number]>> = {
+  birthYear: [1900, new Date().getFullYear() - 5], heightCm: [100, 230], bodyFat: [3, 60], bikeKg: [3, 40], maxHr: [100, 230],
+  ftp: [40, 600], vo2maxLab: [15, 95], commuteKm: [0.1, 200], sleepGoalH: [4, 12], stepGoal: [500, 60000],
+}
+
 function NumField({ k, placeholder, manual, setManual, step = 'decimal' }: { k: keyof Manual; placeholder: string; manual: Manual; setManual: (m: Manual) => void; step?: 'decimal' | 'numeric' }) {
   return (
     <input
       inputMode={step}
       aria-label={String(k)}
-      defaultValue={manual[k] != null ? String(manual[k]).replace('.', ',') : ''}
+      defaultValue={manual[k] != null ? de(manual[k] as number) : ''}
       placeholder={placeholder}
       onBlur={(e) => {
-        const v = Number(e.target.value.replace(',', '.'))
-        setManual({ ...manual, [k]: e.target.value.trim() && Number.isFinite(v) && v > 0 ? v : undefined })
+        const text = e.target.value.trim()
+        let v = parseNum(text)
+        // Größe in Metern getippt
+        if (k === 'heightCm' && v != null && v > 1 && v < 2.5) v = Math.round(v * 100)
+        const [lo, hi] = RANGE[k] ?? [0, 100000]
+        if (text && !within(v, [lo, hi])) {
+          useUi.getState().notify(`Bitte einen Wert von ${de(lo)} bis ${de(hi)} eintragen`)
+          e.target.value = manual[k] != null ? de(manual[k] as number) : ''
+          return
+        }
+        e.target.value = text && v != null ? de(v) : ''
+        setManual({ ...manual, [k]: text && v != null ? v : undefined })
       }}
       className="num min-h-10 w-24 rounded-lg border border-line bg-bg px-2 text-right text-sm outline-none focus:border-text"
     />
   )
 }
 
-const currentYear = () => new Date().getFullYear()
 const avatarHue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 200)
 
 /** Einstellungen als eigene Seite (schiebt von rechts herein) */
@@ -126,8 +147,7 @@ export function SettingsPage() {
   const [keyEdit, setKeyEdit] = useState(false)
   const [val, setVal] = useState('')
   const name = manual.name ?? ''
-  const birth = manual.birthYear ?? prof?.birthYear ?? null
-  const age = birth ? currentYear() - birth : null
+  const age = ageOn(isoDay(useToday()), manual.birthYear, prof)
   const sex = manual.sex ?? prof?.sex ?? 'M'
   const hue = avatarHue(name || 'Fitness')
 
@@ -141,14 +161,20 @@ export function SettingsPage() {
       if (!/cancel/i.test(e instanceof Error ? e.message : String(e))) notify('Backup konnte nicht gespeichert werden')
     }
   }
+  const writeAndReload = (stores: Record<string, string>) => {
+    notify('Backup wird wiederhergestellt …')
+    // erst direkt vor dem Neuladen schreiben, damit offene Seiten nichts überschreiben
+    setTimeout(() => {
+      for (const [k, v] of Object.entries(stores)) if (k.startsWith('fh-')) localStorage.setItem(k, v)
+      location.reload()
+    }, 1200)
+  }
   const importJson = async (f: File) => {
     const txt = await f.text()
     if (txt.includes('"ct"') && txt.includes('"salt"')) {
       try {
-        const { restore } = await import('../native/backup')
-        await restore(txt, apiKey)
-        notify('Verschlüsseltes Backup wiederhergestellt – lade neu …')
-        setTimeout(() => location.reload(), 1200)
+        const { decrypt } = await import('../native/backup')
+        writeAndReload(await decrypt(txt, apiKey))
       } catch {
         notify('Backup passt nicht zu diesem API-Key')
       }
@@ -158,13 +184,7 @@ export function SettingsPage() {
       const d = JSON.parse(txt) as { app?: string; stores?: unknown; journal?: Record<string, JournalEntry>; profile?: Manual; home?: { widgets?: WidgetItem[]; prefs?: Partial<HomePrefs> } }
       if (d.app === 'fitness-hub' && d.stores) {
         const { readExport } = await import('../native/backup')
-        const stores = readExport(d, apiKey)
-        notify('Backup wird wiederhergestellt …')
-        // erst direkt vor dem Neuladen schreiben, damit offene Seiten nichts überschreiben
-        setTimeout(() => {
-          for (const [k, v] of Object.entries(stores)) localStorage.setItem(k, v)
-          location.reload()
-        }, 1200)
+        writeAndReload(readExport(d, apiKey))
         return
       }
       if (d.app !== 'fitness-hub' || typeof d.journal !== 'object' || !d.journal) throw new Error()
@@ -178,6 +198,8 @@ export function SettingsPage() {
       notify('Datei ist kein Fitness-Hub-Backup')
     }
   }
+
+  useBack(settingsOpen, () => setSettingsOpen(false))
 
   return (
     <AnimatePresence>
@@ -274,26 +296,11 @@ export function SettingsPage() {
               <Row label="Radgewicht (kg)" hint="für Fahrzeiten und W/kg am Berg">
                 <NumField k="bikeKg" placeholder="9" manual={manual} setManual={setManual} />
               </Row>
-              <Row label="Chronotyp" hint="Lerche, Mischtyp oder Eule – passt Bettzeit-Tipps an">
-                <div className="flex rounded-md border border-line p-0.5">
-                  {(['early', 'mid', 'late'] as const).map((c) => (
-                    <button key={c} type="button" aria-pressed={manual.chronotype === c} onClick={() => (tick(), setManual({ ...manual, chronotype: c }))} className={`min-h-9 rounded px-2 text-xs font-semibold ${manual.chronotype === c ? 'bg-text text-bg' : 'text-label'}`}>
-                      {c === 'early' ? 'Lerche' : c === 'mid' ? 'Mittel' : 'Eule'}
-                    </button>
-                  ))}
-                </div>
-              </Row>
-              <Row label="Schichtarbeit / Nachtdienste" hint="Schlafplan berücksichtigt Tagschlaf">
-                <Toggle on={!!manual.shiftWork} onChange={(v) => setManual({ ...manual, shiftWork: v })} label="Schichtarbeit" />
-              </Row>
             </Section>
 
             <Section title="Leistung">
-              <Row label="Max. Herzfrequenz" hint="leer = aus Intervals bzw. geschätzt">
+              <Row label="Max. Herzfrequenz" hint="leer = aus Intervals, sonst dein höchster gemessener Puls">
                 <NumField k="maxHr" placeholder="190" manual={manual} setManual={setManual} step="numeric" />
-              </Row>
-              <Row label="Laktatschwelle HF" hint="für Zonen und Intensitätsverteilung">
-                <NumField k="lthr" placeholder="170" manual={manual} setManual={setManual} step="numeric" />
               </Row>
               <Row label="FTP (W)" hint="leer = eFTP aus Intervals">
                 <NumField k="ftp" placeholder="eFTP" manual={manual} setManual={setManual} step="numeric" />
@@ -311,8 +318,8 @@ export function SettingsPage() {
               <Row label="Schlafziel (h)" hint="leer = Bedarf wird berechnet">
                 <NumField k="sleepGoalH" placeholder="8" manual={manual} setManual={setManual} />
               </Row>
-              <Row label="Kein Koffein nach" hint="Koffein-Uhr: Halbwertszeit ~5 h">
-                <input type="time" defaultValue={manual.caffeineCut ?? '14:00'} onBlur={(e) => setManual({ ...manual, caffeineCut: e.target.value || undefined })} className="num min-h-10 rounded-lg border border-line bg-bg px-2 text-sm" aria-label="Kein Koffein nach" />
+              <Row label="Kein Koffein nach" hint="für die Koffein-Uhr, leer = aus deiner Bettzeit berechnet">
+                <input type="time" defaultValue={manual.caffeineCut ?? ''} onBlur={(e) => setManual({ ...manual, caffeineCut: e.target.value || undefined })} className="num min-h-10 rounded-lg border border-line bg-bg px-2 text-sm" aria-label="Kein Koffein nach" />
               </Row>
             </Section>
 
@@ -331,12 +338,6 @@ export function SettingsPage() {
               <Row label="Schritte pro Tag">
                 <NumField k="stepGoal" placeholder="10000" manual={manual} setManual={setManual} step="numeric" />
               </Row>
-              <Row label="Trinkmenge (l/Tag)">
-                <NumField k="waterGoalL" placeholder="2,5" manual={manual} setManual={setManual} />
-              </Row>
-              <Row label="Eiweiß (g/Tag)" hint="Ausdauersport: 1,2–1,6 g/kg">
-                <NumField k="proteinGoalG" placeholder="120" manual={manual} setManual={setManual} step="numeric" />
-              </Row>
               <Row label="Rennen, Ultra, Kilometer, Zielgewicht" hint="Fitness → Stand" onClick={() => (setSettingsOpen(false), setTimeout(() => openUi('goals'), 300))} />
             </Section>
 
@@ -352,7 +353,7 @@ export function SettingsPage() {
                     e.preventDefault()
                     if (!val.trim()) return
                     setApiKey(val)
-                    queryClient.invalidateQueries()
+                    void queryClient.invalidateQueries()
                     setKeyEdit(false)
                     setVal('')
                     notify('API-Key gespeichert')
@@ -449,17 +450,16 @@ export function SettingsPage() {
               </Row>
               <Row
                 label="Daten neu laden"
-                hint="Zwischenspeicher leeren und von Intervals.icu holen"
+                hint="holt die ganze Historie noch einmal von Intervals.icu"
                 onClick={() => {
-                  queryClient.clear()
-                  localStorage.removeItem('fh-query-cache')
-                  void queryClient.refetchQueries()
                   notify('Daten werden neu geladen')
+                  void reloadAll()
                 }}
               >
-                <Trash2 size={18} className="text-label" />
+                <RefreshCw size={18} className="text-label" />
               </Row>
-              <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && void importJson(e.target.files[0])} />
+              {/* ohne accept: Android kennt die Endung .fhb der automatischen Backups nicht und würde sie ausgrauen */}
+              <input ref={file} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importJson(f) }} />
             </Section>
 
             <Section title="App">

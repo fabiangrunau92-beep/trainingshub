@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Fingerprint } from 'lucide-react'
+import { useBack } from '../../lib/back'
 import { isNative } from '../../native/native'
 import { useSecurity } from '../../store/securityStore'
 import { LumoFace } from '../lumo/LumoFace'
@@ -32,6 +33,8 @@ export function AppLock() {
   useEffect(() => {
     if (locked) void unlock()
   }, [locked])
+  // gesperrt: „Zurück“ verlässt die App, statt dahinter etwas zu schließen
+  useBack(locked, () => void import('@capacitor/app').then(({ App }) => App.minimizeApp()))
   if (!locked) return null
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-bg">

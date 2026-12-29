@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMinute } from '../lib/clock'
 import { BedDouble } from 'lucide-react'
 import { hm } from '../lib/format'
 import { tick } from '../lib/haptics'
@@ -23,10 +23,8 @@ const norm = (m: number) => (m < 12 * 60 ? m + 1440 : m)
 export function SleepTimeline({ compact = false }: { compact?: boolean }) {
   const t = useTonight()
   const last = useHealth((s) => s.lastSleep)
-  const [nowMin] = useState(() => {
-    const n = new Date()
-    return n.getHours() * 60 + n.getMinutes()
-  })
+  const n = new Date(useMinute())
+  const nowMin = n.getHours() * 60 + n.getMinutes()
   if (!t) return null
   const from = 19 * 60
   const to = 35 * 60

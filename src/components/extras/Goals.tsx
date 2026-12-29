@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Bike, Flame, Footprints, HeartPulse, Moon, Trash2, Trophy } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
 import { useBody, useDaily, useIntervals } from '../../api/queries'
+import { useToday } from '../../lib/clock'
 import { tick } from '../../lib/haptics'
 import { useExtras, type Goal, type GoalKind } from '../../store/extrasStore'
 import { useSettings } from '../../store/settingsStore'
@@ -10,24 +11,27 @@ import { useUi } from '../../store/uiStore'
 import { alpha, colors } from '../../theme/tokens'
 import { CHALLENGES, evalChallenge, type ChallengeDef } from '../../utils/challenges'
 import { GOAL_GROUPS, GOAL_LABEL, isEvent, planGoal, planVolume, planWeight } from '../../utils/goal'
+import { lastWeight } from '../../utils/fitness'
+import { parseNum, within } from '../../utils/num'
 import { SPORT_RE } from '../../utils/sport'
 import { Card } from '../Card'
 import { useCtl } from './hooks'
 
 const f1 = (v: number) => v.toFixed(1).replace('.', ',')
-const ST: Record<string, string> = { done: colors.recGreen, ok: colors.recGreen, behind: colors.recYellow, far: colors.recRed, steep: colors.recRed }
+const ST: Record<string, string> = { done: colors.recGreen, ok: colors.recGreen, behind: colors.recYellow, far: colors.recRed, steep: colors.recRed, taper: colors.strain, over: colors.label }
 
 function GoalForm({ onDone }: { onDone: () => void }) {
-  const date = useUi((s) => s.date)
   const add = useExtras((s) => s.addGoal)
   const [kind, setKind] = useState<GoalKind>('m')
   const [when, setWhen] = useState('')
   const [title, setTitle] = useState('')
   const [km, setKm] = useState('')
   const [kg, setKg] = useState('')
-  const today = isoDay(date)
+  // ein neues Ziel beginnt heute, auch wenn gerade ein anderer Tag angezeigt wird
+  const today = isoDay(useToday())
+  const kgV = parseNum(kg)
   const needKm = kind === 'ultra' || kind === 'rideUltra' || kind === 'kmRun' || kind === 'kmRide'
-  const ok = !!when && (!needKm || +km > 0) && (kind !== 'weight' || +kg.replace(',', '.') > 30)
+  const ok = when >= today && (!needKm || +km > 0) && (kind !== 'weight' || within(kgV, [30, 250]))
   return (
     <div className="space-y-2">
       <div className="space-y-1.5">
@@ -58,7 +62,7 @@ function GoalForm({ onDone }: { onDone: () => void }) {
         disabled={!ok}
         onClick={() => {
           tick()
-          add({ kind, date: when, name: title.trim() || (needKm ? `${GOAL_LABEL[kind].replace(' bis …', '')} ${km} km` : GOAL_LABEL[kind]), km: needKm ? +km : undefined, kg: kind === 'weight' ? +kg.replace(',', '.') : undefined, start: today })
+          add({ kind, date: when, name: title.trim() || (needKm ? `${GOAL_LABEL[kind].replace(' bis …', '')} ${km} km` : GOAL_LABEL[kind]), km: needKm ? +km : undefined, kg: kind === 'weight' ? (kgV ?? undefined) : undefined, start: today })
           onDone()
         }}
         className="min-h-11 w-full rounded-md bg-text text-sm font-semibold text-bg disabled:opacity-40"
@@ -94,10 +98,10 @@ function GoalItem({ g }: { g: Goal }) {
     c = ST[p.status]
     body = (
       <>
-        <Progress pct={ctl / p.target} proj={p.projected / p.target} c={c} />
+        <Progress pct={ctl / p.target} proj={p.status === 'over' ? undefined : p.projected / p.target} c={c} />
         <div className="mt-1 flex justify-between text-xs text-label">
           <span>Fitness <span className="num text-text">{Math.round(ctl)}</span></span>
-          <span>Prognose <span className="num text-text">{Math.round(p.projected)}</span> · Ziel <span className="num text-text">{p.target}</span></span>
+          <span>{p.status !== 'over' && p.status !== 'taper' && <>Prognose <span className="num text-text">{Math.round(p.projected)}</span> · </>}Ziel <span className="num text-text">{p.target}</span></span>
         </div>
         <p className="mt-1.5 text-[13px] font-semibold" style={{ color: c }}>{p.text}</p>
       </>
@@ -122,7 +126,7 @@ function GoalItem({ g }: { g: Goal }) {
       </>
     )
   } else if (g.kind === 'weight' && g.kg && b?.weight) {
-    const p = planWeight(b.weight, g.kg, g.date, today)
+    const p = planWeight(b.weight, g.kg, g.date, today, g.start && data ? lastWeight(data.wellness, g.start) : null)
     c = p.safe ? colors.recGreen : colors.recYellow
     body = (
       <>
@@ -181,6 +185,7 @@ function Challenges({ home = false }: { home?: boolean }) {
   const { data } = useIntervals()
   const rows = useDaily(date, 45)
   const active = useExtras((s) => s.challenges)
+  const realToday = isoDay(useToday())
   const start = useExtras((s) => s.startChallenge)
   const stop = useExtras((s) => s.stopChallenge)
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
@@ -228,7 +233,7 @@ function Challenges({ home = false }: { home?: boolean }) {
             {free.map((c) => {
               const I = ICON[c.icon]
               return (
-                <button key={c.id} type="button" onClick={() => (tick(), start(c.id, today))} className="flex min-h-16 flex-col items-start gap-1 rounded-md border border-dashed border-line p-2.5 text-left active:bg-line/60">
+                <button key={c.id} type="button" onClick={() => (tick(), start(c.id, realToday))} className="flex min-h-16 flex-col items-start gap-1 rounded-md border border-dashed border-line p-2.5 text-left active:bg-line/60">
                   <span className="flex items-center gap-1.5 text-[13px] font-semibold">
                     <I size={14} aria-hidden /> {c.title}
                   </span>

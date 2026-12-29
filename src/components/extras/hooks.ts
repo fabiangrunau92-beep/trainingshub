@@ -1,6 +1,6 @@
 import { useClockNow } from '../../lib/clock'
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { isoDay } from '../../api/intervals'
 import { useBody, useDaily, useDayMetrics, useIntervals, useReadiness } from '../../api/queries'
 import { dataStatus, type DataStatus } from '../../utils/dataStatus'
@@ -155,10 +155,8 @@ export function useForecast() {
 export function useNowWeather(): { temp: number; rain: number; wind: number; sky: Sky; place: string } | null {
   const place = useExtras((s) => s.place)
   const q = useForecast()
-  const [hourIso] = useState(() => {
-    const n = new Date()
-    return `${isoDay(n)}T${String(n.getHours()).padStart(2, '0')}:00`
-  })
+  const now = useClockNow()
+  const hourIso = `${isoDay(now)}T${String(now.getHours()).padStart(2, '0')}:00`
   return useMemo(() => {
     const h = q.data?.find((x) => x.t === hourIso)
     return h && place ? { temp: h.temp, rain: h.rain, wind: h.wind, sky: sky(h.code, h.rain), place: place.name } : null

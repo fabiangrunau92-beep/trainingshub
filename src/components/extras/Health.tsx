@@ -7,6 +7,7 @@ import { useSmart } from '../../store/smartStore'
 import { useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
 import { CHECK_VACCINES, LAB_DEFS, VACCINES, labFlag, parseDate, parseLabs } from '../../utils/labs'
+import { parseNum } from '../../utils/num'
 import { Card } from '../Card'
 import { Sheet } from '../Sheet'
 import { isNative } from '../../native/native'
@@ -31,16 +32,17 @@ export function LabsCard() {
   const add = useSmart((s) => s.addLabs)
   const remove = useSmart((s) => s.removeLab)
   const notify = useUi((s) => s.notify)
-  const [draft, setDraft] = useState<{ date: string; rows: { name: string; value: number; unit: string; on: boolean }[] } | null>(null)
+  const [draft, setDraft] = useState<{ date: string; rows: { name: string; value: string; unit: string; on: boolean }[] } | null>(null)
   const [busy, setBusy] = useState(false)
   const [nat] = useState(isNative)
+  const today = isoDay(useToday())
   const scan = async (src: 'camera' | 'gallery') => {
     setBusy(true)
     try {
       const text = await ocr(src)
       const rows = parseLabs(text)
       if (!rows.length) notify('Keine bekannten Laborwerte erkannt – manuell ergänzen')
-      setDraft({ date: parseDate(text) ?? isoDay(new Date()), rows: rows.map((r) => ({ ...r, on: true })) })
+      setDraft({ date: parseDate(text, isoDay(new Date())) ?? isoDay(new Date()), rows: rows.map((r) => ({ ...r, value: de(r.value), on: true })) })
     } catch {
       notify('Foto konnte nicht gelesen werden')
     } finally {
@@ -99,14 +101,14 @@ export function LabsCard() {
           <div className="space-y-3">
             <label className="flex items-center justify-between gap-2 text-sm">
               Datum des Befunds
-              <input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} className="rounded-md border border-line bg-transparent px-2 py-1.5" />
+              <input type="date" max={today} value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} className="rounded-md border border-line bg-transparent px-2 py-1.5" />
             </label>
             <ul className="space-y-1.5">
               {draft.rows.map((r, i) => (
                 <li key={r.name} className="grid grid-cols-[24px_1fr_90px_auto] items-center gap-2 text-sm">
                   <input type="checkbox" checked={r.on} onChange={(e) => setDraft({ ...draft, rows: draft.rows.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)) })} aria-label={`${r.name} übernehmen`} />
                   <span className="truncate">{r.name}</span>
-                  <input inputMode="decimal" value={de(r.value)} onChange={(e) => setDraft({ ...draft, rows: draft.rows.map((x, j) => (j === i ? { ...x, value: Number(e.target.value.replace(',', '.')) || 0 } : x)) })} className="num rounded-md border border-line bg-transparent px-2 py-1 text-right" />
+                  <input inputMode="decimal" value={r.value} aria-label={`${r.name}, Wert`} onChange={(e) => setDraft({ ...draft, rows: draft.rows.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })} className="num rounded-md border border-line bg-transparent px-2 py-1 text-right" />
                   <span className="text-[12px] text-label">{r.unit}</span>
                 </li>
               ))}
@@ -116,7 +118,7 @@ export function LabsCard() {
               value=""
               onChange={(e) => {
                 const d = LAB_DEFS.find((x) => x.key === e.target.value)
-                if (d && !draft.rows.some((r) => r.name === d.name)) setDraft({ ...draft, rows: [...draft.rows, { name: d.name, value: 0, unit: d.unit, on: true }] })
+                if (d && !draft.rows.some((r) => r.name === d.name)) setDraft({ ...draft, rows: [...draft.rows, { name: d.name, value: '', unit: d.unit, on: true }] })
               }}
             >
               <option value="">+ Wert hinzufügen …</option>
@@ -126,11 +128,15 @@ export function LabsCard() {
             </select>
             <button
               type="button"
+              disabled={!draft.date || draft.date > today || !draft.rows.some((r) => r.on && (parseNum(r.value) ?? 0) > 0)}
               onClick={() => {
-                add(draft.rows.filter((r) => r.on && r.value > 0).map((r) => ({ date: draft.date, name: r.name, value: r.value, unit: r.unit })))
+                add(draft.rows.flatMap((r) => {
+                  const value = parseNum(r.value)
+                  return r.on && value != null && value > 0 ? [{ date: draft.date, name: r.name, value, unit: r.unit }] : []
+                }))
                 setDraft(null)
               }}
-              className="min-h-11 w-full rounded-md text-sm font-semibold text-bg"
+              className="min-h-11 w-full rounded-md text-sm font-semibold text-bg disabled:opacity-40"
               style={{ background: colors.recGreen }}
             >
               Speichern
@@ -197,15 +203,16 @@ export function VaccineCard() {
           </select>
           <label className="flex items-center justify-between gap-2 text-sm">
             Datum
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-md border border-line bg-transparent px-2 py-1.5" />
+            <input type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} className="rounded-md border border-line bg-transparent px-2 py-1.5" />
           </label>
           <button
             type="button"
+            disabled={!date || date > today}
             onClick={() => {
               add({ name, date, every: VACCINES.find((v) => v.name === name)?.every ?? undefined })
               setOpen(false)
             }}
-            className="min-h-11 w-full rounded-md text-sm font-semibold text-bg"
+            className="min-h-11 w-full rounded-md text-sm font-semibold text-bg disabled:opacity-40"
             style={{ background: colors.recGreen }}
           >
             Speichern

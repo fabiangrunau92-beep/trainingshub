@@ -76,7 +76,7 @@ export const useUi = create<UiState>((set) => ({
   setTab: (tab) => set((s) => ({ tab, tabDir: Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(s.tab)) })),
   notify: (msg) => {
     set({ notice: msg })
-    setTimeout(() => set((s) => (s.notice === msg ? { notice: null } : s)), 2200)
+    setTimeout(() => set((s) => (s.notice === msg ? { notice: null } : s)), Math.max(2200, msg.length * 70))
   },
   // nie in die Zukunft blättern
   shiftDate: (days) =>

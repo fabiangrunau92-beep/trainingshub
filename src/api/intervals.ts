@@ -256,6 +256,8 @@ export { isoDay }
 /** Profil für Fitness-Alter/VO2max (Geburtsjahr, Geschlecht, Größe, Gewicht, FTP, HFmax) */
 export interface Profile {
   birthYear: number | null
+  /** YYYY-MM-DD; fehlt in älterem Zwischenspeicher */
+  birthDate?: string | null
   sex: 'M' | 'F'
   heightCm: number | null
   weight: number | null
@@ -296,6 +298,7 @@ export async function fetchProfile(key: string, athleteId: string, signal?: Abor
   const h = n(a.height)
   return {
     birthYear: s(a.icu_date_of_birth) ? Number(s(a.icu_date_of_birth).slice(0, 4)) || null : null,
+    birthDate: /^\d{4}-\d{2}-\d{2}/.test(s(a.icu_date_of_birth)) ? s(a.icu_date_of_birth).slice(0, 10) : null,
     sex: s(a.sex).toUpperCase() === 'F' ? 'F' : 'M',
     heightCm: h == null ? null : h < 3 ? Math.round(h * 100) : h,
     weight: n(a.icu_weight) ?? n(a.weight),

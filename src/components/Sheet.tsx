@@ -1,16 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { useBack } from '../lib/back'
 import { easeOutExpo } from '../theme/tokens'
 
-/** Bottom-Sheet mit Overlay; schließt per Tap außen, X oder Escape */
+/** Bottom-Sheet mit Overlay; schließt per Tap außen, X, Zurück-Taste oder Escape */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  useEffect(() => {
-    if (!open) return
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [open, onClose])
+  useBack(open, onClose)
   return (
     <AnimatePresence>
       {open && (

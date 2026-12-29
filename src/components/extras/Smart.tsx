@@ -1,5 +1,5 @@
 // oxlint-disable react/only-export-components -- Komponenten + zugehörige Helfer
-import { useClockNow } from '../../lib/clock'
+import { useMinute } from '../../lib/clock'
 import { useHasFloors } from './HcCard'
 import { useMemo, useState } from 'react'
 import { Coffee, Footprints, Undo2 } from 'lucide-react'
@@ -67,7 +67,9 @@ export function CaffeineTile() {
   const add = useSmart((s) => s.addCoffee)
   const undo = useSmart((s) => s.undoCoffee)
   const t = useTonight()
-  const now = useClockNow().getTime()
+  const cut = useSettings((s) => s.manual.caffeineCut)
+  // ein eben eingetragener Kaffee zählt sofort
+  const now = Math.max(useMinute(), doses.at(-1)?.t ?? 0)
   const r = useMemo(() => {
     const d = new Date(now)
     d.setHours(0, 0, 0, 0)
@@ -75,8 +77,11 @@ export function CaffeineTile() {
     let bed = d.getTime() + bedMin * 60000
     if (bed < now - 3 * 3600000) bed += 86400000
     if (t?.bedAt) bed = t.bedAt
-    return { level: caffeineAt(doses, now), atBed: caffeineAt(doses, bed), last: lastCoffeeBefore(bed, 80, doses), bed }
-  }, [doses, now, t])
+    // eigene Grenze aus den Einstellungen; vor einem Nachtdienst passt sie nicht
+    const [h, min] = (cut ?? '').split(':').map(Number)
+    const cutAt = cut && !t?.bedAt ? new Date(d).setHours(h, min) : Infinity
+    return { level: caffeineAt(doses, now), atBed: caffeineAt(doses, bed), last: Math.min(lastCoffeeBefore(bed, 80, doses), cutAt), bed }
+  }, [doses, now, t, cut])
   const ok = r.atBed < CAF_SLEEP_MG
   const lastClock = new Date(r.last)
   const lastTxt = r.last < now ? 'heute keinen mehr' : `bis ${String(lastClock.getHours()).padStart(2, '0')}:${String(lastClock.getMinutes()).padStart(2, '0')}`

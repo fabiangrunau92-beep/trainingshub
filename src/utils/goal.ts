@@ -40,7 +40,7 @@ export interface VolumePlan {
   weeks: number
   needWeek: number
   recentWeek: number
-  status: 'done' | 'ok' | 'behind' | 'far'
+  status: 'done' | 'ok' | 'behind' | 'far' | 'over'
   text: string
 }
 
@@ -51,18 +51,25 @@ export function planVolume(target: number, date: string, today: string, done: nu
   const recentWeek = last28 / 4
   const f0 = (v: number) => Math.round(v).toLocaleString('de-DE')
   if (done >= target) return { done, target, weeks, needWeek: 0, recentWeek, status: 'done', text: 'Geschafft!' }
+  if (date < today) return { done, target, weeks, needWeek: 0, recentWeek, status: 'over', text: `Termin vorbei, ${f0(done)} von ${f0(target)} km geschafft.` }
   const status = recentWeek >= needWeek * 0.95 ? 'ok' : recentWeek >= needWeek * 0.7 ? 'behind' : 'far'
   const text = status === 'ok' ? `Im Plan: ${f0(recentWeek)} km/Woche, nötig ${f0(needWeek)}.` : `Nötig ${f0(needWeek)} km/Woche, zuletzt ${f0(recentWeek)}.`
   return { done, target, weeks, needWeek, recentWeek, status, text }
 }
 
-/** Zielgewicht: nötige Rate je Woche; sicher ≤ 0,7 % Körpergewicht/Woche (ACSM ~0,5–1 %) */
-export function planWeight(now: number, target: number, date: string, today: string): { weeks: number; rate: number; safe: boolean; text: string } {
+/**
+ * Zielgewicht: nötige Rate je Woche; sicher ≤ 0,7 % Körpergewicht/Woche (ACSM ~0,5–1 %).
+ * `start` = Gewicht beim Anlegen des Ziels: Wer abnehmen wollte und darunter liegt, ist fertig und muss nicht wieder zunehmen.
+ */
+export function planWeight(now: number, target: number, date: string, today: string, start?: number | null): { weeks: number; rate: number; safe: boolean; text: string } {
   const weeks = Math.max(0.14, (Date.parse(date) - Date.parse(today)) / DAY / 7)
   const rate = (target - now) / weeks
   const safe = Math.abs(rate) <= now * 0.007
   const f1 = (v: number) => Math.abs(v).toFixed(2).replace('.', ',')
-  const text = Math.abs(target - now) < 0.3 ? 'Zielgewicht erreicht.' : `${rate < 0 ? '−' : '+'}${f1(rate)} kg pro Woche nötig${safe ? ' – gut machbar.' : ' – zu schnell, Termin strecken.'}`
+  const passed = start != null && Math.abs(start - target) >= 0.3 && Math.sign(start - target) !== Math.sign(now - target)
+  if (passed || Math.abs(target - now) < 0.3) return { weeks, rate: 0, safe: true, text: 'Zielgewicht erreicht.' }
+  if (date < today) return { weeks, rate, safe: false, text: `Termin vorbei, es fehlen noch ${Math.abs(target - now).toFixed(1).replace('.', ',')} kg.` }
+  const text = `${rate < 0 ? '−' : '+'}${f1(rate)} kg pro Woche nötig${safe ? ' – gut machbar.' : ' – zu schnell, Termin strecken.'}`
   return { weeks, rate, safe, text }
 }
 
@@ -72,7 +79,7 @@ export interface GoalPlan {
   need: number
   recent: number
   projected: number
-  status: 'done' | 'ok' | 'behind' | 'far' | 'steep'
+  status: 'done' | 'ok' | 'behind' | 'far' | 'steep' | 'taper' | 'over'
   text: string
 }
 
@@ -85,11 +92,18 @@ export function planGoal(kind: EventKind, date: string, today: string, ctl: numb
   const build = Math.max(0.5, weeks - 1)
   const need = Math.max(0, (target - ctl) / build)
   const recent = ctl14 != null ? (ctl - ctl14) / 2 : 0
-  const projected = ctl + recent * build
+  const projected = weeks < 1 && kind !== 'fitness' ? ctl : ctl + recent * build
   const f1 = (v: number) => v.toFixed(1).replace('.', ',')
   let status: GoalPlan['status']
   let text: string
-  if (ctl >= target) {
+  if (date < today) {
+    status = 'over'
+    text = 'Der Termin ist vorbei.'
+  } else if (weeks < 1 && kind !== 'fitness') {
+    // in der letzten Woche bringt mehr Training nichts mehr für den Tag
+    status = 'taper'
+    text = date === today ? 'Heute ist es so weit.' : 'Letzte Woche vor dem Termin: jetzt zählt Erholung, nicht mehr Umfang.'
+  } else if (ctl >= target) {
     status = 'done'
     text = 'Ziel-Fitness erreicht – jetzt halten und frisch ankommen.'
   } else if (need > 7) {

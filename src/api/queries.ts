@@ -6,6 +6,7 @@ import { defaultShouldDehydrateQuery, QueryClient, useQuery, type Query } from '
 import { isToday } from 'date-fns'
 import { useMemo } from 'react'
 import { useSettings } from '../store/settingsStore'
+import { ageOn } from '../utils/age'
 import { dayOf } from './dayCache'
 import { cleanWeights } from '../utils/weightQuality'
 import { eraOf, eraStarts } from '../utils/eras'
@@ -191,15 +192,17 @@ export interface BodyMetrics {
 }
 
 type Prof = ReturnType<typeof useProfile>['data']
-const maxHrOf = (data: IntervalsData, prof: Prof) => prof?.maxHr ?? (Math.max(0, ...data.activities.map((a) => a.maxHr ?? 0)) || null)
+type Manual = ReturnType<typeof useSettings.getState>['manual']
+const maxHrOf = (data: IntervalsData, prof: Prof, manual: Manual) => manual.maxHr ?? prof?.maxHr ?? (Math.max(0, ...data.activities.map((a) => a.maxHr ?? 0)) || null)
 
 /** VO2max an einem Tag: Uhr, sonst aus eFTP und Gewicht sowie Puls (Ruhepuls = Ø 7 Tage, stabiler als Einzelwert) */
-function vo2At(data: IntervalsData, prof: Prof, sex: 'M' | 'F', weight: number | null, maxHr: number | null, day: string) {
+function vo2At(data: IntervalsData, prof: Prof, manual: Manual, sex: 'M' | 'F', weight: number | null, maxHr: number | null, day: string) {
   const from = addDaysIso(day, -7)
   const rhrs = data.wellness.filter((w) => w.date <= day && w.date > from && w.restingHR != null).map((w) => w.restingHR as number)
-  const measured = data.wellness.findLast((w) => w.date <= day && w.vo2max != null)?.vo2max ?? null
-  const eftp = data.wellness.findLast((w) => w.date <= day && w.eftp != null)?.eftp ?? null
-  const vo2 = vo2Estimates({ sex, weight, ftp: eftp ?? prof?.ftp ?? null, ftpLabel: eftp != null ? 'eFTP' : 'FTP', maxHr, restingHR: rhrs.length ? rhrs.reduce((a, b) => a + b, 0) / rhrs.length : null, measured })
+  const measured = manual.vo2maxLab ?? data.wellness.findLast((w) => w.date <= day && w.vo2max != null)?.vo2max ?? null
+  // eigene Angabe vor der Schätzung von Intervals
+  const eftp = manual.ftp ?? data.wellness.findLast((w) => w.date <= day && w.eftp != null)?.eftp ?? null
+  const vo2 = vo2Estimates({ sex, weight, ftp: eftp ?? prof?.ftp ?? null, ftpLabel: eftp != null && !manual.ftp ? 'eFTP' : 'FTP', lab: manual.vo2maxLab != null, maxHr, restingHR: rhrs.length ? rhrs.reduce((a, b) => a + b, 0) / rhrs.length : null, measured })
   return { eftp, vo2 }
 }
 
@@ -211,8 +214,8 @@ export function useVo2Series(date: Date, days: number): DayPoint[] {
   const end = isoDay(date)
   return useMemo(() => {
     if (!data) return []
-    const maxHr = maxHrOf(data, prof)
-    const at = (d: string) => vo2At(data, prof, manual.sex ?? prof?.sex ?? 'M', manual.weight ?? lastWeight(data.wellness, d) ?? prof?.weight ?? null, maxHr, d).vo2
+    const maxHr = maxHrOf(data, prof, manual)
+    const at = (d: string) => vo2At(data, prof, manual, manual.sex ?? prof?.sex ?? 'M', lastWeight(data.wellness, d) ?? prof?.weight ?? manual.weight ?? null, maxHr, d).vo2
     const way = (v: ReturnType<typeof at>) => v.list.map((e) => e.key).join()
     const now = way(at(end))
     return Array.from({ length: days }, (_, i) => {
@@ -237,11 +240,10 @@ export function useBody(date: Date): BodyMetrics | null {
   const now = useClockNow()
   return useMemo(() => {
     if (!data || !m) return null
-    const weight = manual.weight ?? lastWeight(data.wellness, day) ?? prof?.weight ?? null
-    const birth = manual.birthYear ?? prof?.birthYear ?? null
-    const age = birth ? Number(day.slice(0, 4)) - birth : null
+    const weight = lastWeight(data.wellness, day) ?? prof?.weight ?? manual.weight ?? null
+    const age = ageOn(day, manual.birthYear, prof)
     const sex = manual.sex ?? prof?.sex ?? 'M'
-    const { eftp, vo2 } = vo2At(data, prof, sex, weight, maxHrOf(data, prof), day)
+    const { eftp, vo2 } = vo2At(data, prof, manual, sex, weight, maxHrOf(data, prof, manual), day)
     const missing = [!age && 'Geburtsjahr', vo2.best == null && 'VO2max-Grundlage (FTP + Gewicht oder HFmax)'].filter(Boolean) as string[]
     const awake = isToday(date) ? hoursSinceWake(wakeMin, now) : 16
     const w = data.wellness.find((x) => x.date === day)
@@ -263,7 +265,7 @@ export function useBody(date: Date): BodyMetrics | null {
       sleepQuality: w?.sleepQuality ?? null,
       missing,
     }
-  }, [data, prof, manual, m, day, date, wakeMin])
+  }, [data, prof, manual, m, day, date, wakeMin, now])
 }
 
 const STRENGTH = /^(WeightTraining|Workout|Crossfit|Pilates)$/i
@@ -479,6 +481,15 @@ export function useStreams(id: string | null) {
   })
 }
 
+/**
+ * Alles noch einmal von Intervals.icu holen, auch die ganze Historie. Die alten Werte bleiben stehen, bis die neuen da sind,
+ * damit ohne Netz nichts verloren geht.
+ */
+export function reloadAll(): Promise<void> {
+  queryClient.setQueriesData<IntervalsData>({ queryKey: ['intervals'] }, (d) => d && { ...d, fullAt: undefined })
+  return queryClient.invalidateQueries()
+}
+
 /** Gewicht für heute in Intervals.icu speichern, danach neu laden */
 export async function saveWeight(kg: number): Promise<void> {
   const { apiKey, athleteId } = useSettings.getState()
@@ -495,13 +506,12 @@ export function useLeague(date: Date): { now: League | null; before: League | nu
   return useMemo(() => {
     if (!data) return { now: null, before: null, measuredVo2: null }
     const sex = manual.sex ?? prof?.sex ?? 'M'
-    const birth = manual.birthYear ?? prof?.birthYear ?? null
     const at = (d: string) => {
       const last = <K extends keyof WellnessDay>(k: K) => [...data.wellness].reverse().find((w) => w.date <= d && w[k] != null)?.[k] ?? null
-      const weight = manual.weight ?? lastWeight(data.wellness, d) ?? prof?.weight ?? null
-      const eftp = (last('eftp') as number | null) ?? prof?.ftp ?? null
-      const vo2 = last('vo2max') as number | null
-      return { l: league({ wkg: eftp && weight ? eftp / weight : null, ctl: last('ctl') as number | null, vo2, sex, age: birth ? +d.slice(0, 4) - birth : null }), vo2 }
+      const weight = lastWeight(data.wellness, d) ?? prof?.weight ?? manual.weight ?? null
+      const eftp = manual.ftp ?? (last('eftp') as number | null) ?? prof?.ftp ?? null
+      const vo2 = manual.vo2maxLab ?? (last('vo2max') as number | null)
+      return { l: league({ wkg: eftp && weight ? eftp / weight : null, ctl: last('ctl') as number | null, vo2, sex, age: ageOn(d, manual.birthYear, prof) }), vo2 }
     }
     const now = at(day)
     return { now: now.l, before: at(addDaysIso(day, -28)).l, measuredVo2: now.vo2 }
@@ -528,14 +538,13 @@ export function useStandings(date: Date): Record<Domain, DomainStanding> | null 
   const day = isoDay(date)
   return useMemo(() => {
     if (!data || !rowsAll.length) return null
-    const ck = `${day}|${JSON.stringify(manual)}|${prof?.birthYear}|${prof?.sex}|${prof?.weight}|${prof?.ftp}`
+    const ck = `${day}|${JSON.stringify(manual)}|${prof?.birthDate ?? prof?.birthYear}|${prof?.sex}|${prof?.weight}|${prof?.ftp}`
     let byKey = standingsCache.get(data)
     if (!byKey) standingsCache.set(data, (byKey = new Map()))
     const hit = byKey.get(ck)
     if (hit) return hit
     const rows: LRow[] = rowsAll.map((r) => ({ date: r.date, hrv: r.hrv, rhr: r.rhr, sleepH: r.sleepH, recovery: r.recovery, load: r.load, ctl: r.ctl }))
-    const birth = manual.birthYear ?? prof?.birthYear ?? null
-    const age = birth ? +day.slice(0, 4) - birth : null
+    const age = ageOn(day, manual.birthYear, prof)
     const female = (manual.sex ?? prof?.sex) === 'F'
     const goal = manual.sleepGoalH ?? 8
     const lastW = <K extends keyof WellnessDay>(d: string, k: K) => {
@@ -551,8 +560,8 @@ export function useStandings(date: Date): Record<Domain, DomainStanding> | null 
       training: (d) => standing(trainingParts(rows, data.activities, d), 'training'),
       run: (d) => standing(runParts(data.activities, d), 'run'),
       ride: (d) => {
-        const w = manual.weight ?? lastWeight(data.wellness, d) ?? prof?.weight ?? null
-        return standing(rideParts(data.activities, d, (lastW(d, 'eftp') as number | null) ?? prof?.ftp ?? null, w, lastW(d, 'ctl') as number | null, female), 'ride')
+        const w = lastWeight(data.wellness, d) ?? prof?.weight ?? manual.weight ?? null
+        return standing(rideParts(data.activities, d, manual.ftp ?? (lastW(d, 'eftp') as number | null) ?? prof?.ftp ?? null, w, lastW(d, 'ctl') as number | null, female), 'ride')
       },
     }
     const memo = new Map<string, Standing | null>()
