@@ -14,7 +14,12 @@ export const hoursDe = (h: number) => {
 const TYPES: Record<string, string> = {
   Ride: 'Rad',
   VirtualRide: 'Rad (indoor)',
+  GravelRide: 'Gravel',
+  MountainBikeRide: 'Mountainbike',
+  EBikeRide: 'E-Bike',
+  TrackRide: 'Bahnrad',
   Run: 'Laufen',
+  TrailRun: 'Trailrun',
   VirtualRun: 'Laufen (indoor)',
   Walk: 'Gehen',
   Hike: 'Wandern',
@@ -22,5 +27,14 @@ const TYPES: Record<string, string> = {
   WeightTraining: 'Kraft',
   Workout: 'Workout',
   Yoga: 'Yoga',
+  Pilates: 'Pilates',
+  Crossfit: 'Crossfit',
+  Rowing: 'Rudern',
+  VirtualRow: 'Rudern (indoor)',
+  Elliptical: 'Crosstrainer',
+  StairStepper: 'Treppensteiger',
+  InlineSkate: 'Inlineskaten',
+  AlpineSki: 'Ski alpin',
+  NordicSki: 'Langlauf',
 }
 export const typeDe = (t: string) => TYPES[t] ?? (t || 'Aktivität')

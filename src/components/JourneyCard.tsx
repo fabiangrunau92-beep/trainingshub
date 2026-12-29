@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bike, Footprints, Timer, type LucideIcon } from 'lucide-react'
 import { isoDay } from '../api/intervals'
 import { useIntervals } from '../api/queries'
-import { hoursDe } from '../lib/format'
+import { hm, hoursDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import type { Sight } from '../lib/geo/sights'
 import { useWide } from '../lib/useWide'
@@ -150,7 +150,7 @@ export function JourneyCard() {
                 <span className="num block text-lg leading-tight whitespace-nowrap">
                   {num(kmOf(y, w))} <span className="text-[13px]">km</span>
                 </span>
-                <span className="block text-[12px] text-label">{w === 'steps' ? 'geschätzt' : `${num(secOf(y, w) / 3600)} Stunden`}</span>
+                <span className="block text-[12px] text-label">{w === 'steps' ? 'geschätzt' : secOf(y, w) < 36000 ? `${hm(secOf(y, w))} h` : `${num(secOf(y, w) / 3600)} Stunden`}</span>
               </button>
             )
           })}

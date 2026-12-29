@@ -22,6 +22,11 @@ describe('Energie im Tagesverlauf', () => {
     expect(t[0]).toBeGreaterThanOrEqual(1440 + 60)
     expect(t[0]).toBeLessThanOrEqual(1440 + 120)
   })
+  it('kurzes Tief am frühen Morgen verdeckt die müde Nacht nicht', () => {
+    const p = (l: [number, boolean][]) => l.map(([t, tired]) => ({ t, v: 50, tired }))
+    expect(tiredSpan(p([[240, true], [255, true], [270, false], [1400, true], [1430, true], [1490, true]]))).toEqual([1400, 1490])
+    expect(tiredSpan(p([[240, true], [270, false], [300, false]]))).toBeNull()
+  })
   it('Vorschlaf schiebt die Müdigkeit hinaus', () => {
     const night = { ...base, end: 1440 + 7 * 60 }
     const a = tiredSpan(energyCourse(night))![0]

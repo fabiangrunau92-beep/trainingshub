@@ -62,11 +62,15 @@ export function energyCourse(i: EnergyInput): EnergyPoint[] {
   return ts.map((t) => ({ t, v: energyAt(i, t), tired: i.sleepH != null && alertness(t, i.wake, i.sleepH, i.naps) < SLEEPY }))
 }
 
-/** erste zusammenhängende müde Zeit ab einer Stunde Länge */
+/** längste zusammenhängende müde Zeit, mindestens eine Stunde; ein kurzes Tief nach frühem Aufstehen verdeckt sie nicht */
 export function tiredSpan(p: EnergyPoint[]): [number, number] | null {
-  const a = p.findIndex((x) => x.tired)
-  if (a < 0) return null
-  const n = p.slice(a).findIndex((x) => !x.tired)
-  const b = n < 0 ? p.length - 1 : a + n
-  return p[b].t - p[a].t >= 60 ? [p[a].t, p[b].t] : null
+  let best: [number, number] | null = null
+  for (let a = 0; a < p.length; a++) {
+    if (!p[a].tired) continue
+    let b = a
+    while (b < p.length - 1 && p[b].tired) b++
+    if (p[b].t - p[a].t >= 60 && (!best || p[b].t - p[a].t > best[1] - best[0])) best = [p[a].t, p[b].t]
+    a = b
+  }
+  return best
 }

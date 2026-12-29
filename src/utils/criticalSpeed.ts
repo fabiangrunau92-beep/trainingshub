@@ -72,10 +72,12 @@ export function fromCurve(c: Curve, acts: Activity[], lthr: number | null): Crit
 }
 
 /** jetzt = letzte 90 Tage, sonst der beste ältere Wert (1 Jahr, dann alles) */
-export function criticalSpeed(curves: Curve[], acts: Activity[], lthr: number | null): { now: CriticalSpeed | null; best: CriticalSpeed | null } {
+export function criticalSpeed(curves: Curve[], acts: Activity[], lthr: number | null): { now: CriticalSpeed | null; best: CriticalSpeed | null; year: boolean } {
   const of = (id: string) => {
     const c = curves.find((x) => x.id === id)
     return c ? fromCurve(c, acts, lthr) : null
   }
-  return { now: of('90d'), best: of('1y') ?? of('all') }
+  const y = of('1y')
+  // year = `best` stammt aus den letzten 12 Monaten
+  return { now: of('90d'), best: y ?? of('all'), year: y != null }
 }

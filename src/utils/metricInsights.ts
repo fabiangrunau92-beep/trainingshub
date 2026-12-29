@@ -47,7 +47,7 @@ export function reasonsFor(id: string, rows: DailyRow[], acts: Activity[]): Poin
     else out.push({ id: 'load', title: 'Training am Vortag', value: `Last ${d0(y.load)}`, tone: 'ok', text: 'Eine übliche oder leichtere Belastung, sie sollte kaum nachwirken.' })
   } else if (y.load === 0) out.push({ id: 'load', title: 'Training am Vortag', value: 'keins', tone: 'good', text: 'Der Körper hatte Zeit, sich zu erholen.' })
   const late = acts.filter((a) => a.date === y.date && a.start.length >= 16).map((a) => ({ a, end: +a.start.slice(11, 13) * 60 + +a.start.slice(14, 16) + (a.durationSec ?? 0) / 60 })).find((x) => x.end >= 20 * 60 && (x.a.load ?? 0) >= 15)
-  if (late) out.push({ id: 'late', title: 'Spätes Training', value: `bis ${Math.floor(late.end / 60) % 24}:${String(Math.round(late.end % 60) % 60).padStart(2, '0')} Uhr`, tone: 'warn', text: 'Endet eine Einheit am Abend, bleiben Puls und Körpertemperatur in der ersten Nachthälfte oft erhöht.' })
+  if (late) out.push({ id: 'late', title: 'Spätes Training', value: `bis ${Math.floor(Math.round(late.end) / 60) % 24}:${String(Math.round(late.end) % 60).padStart(2, '0')} Uhr`, tone: 'warn', text: 'Endet eine Einheit am Abend, bleiben Puls und Körpertemperatur in der ersten Nachthälfte oft erhöht.' })
   if (!SLEEP.includes(id)) {
     const m = mean(nn(base.map((r) => r.sleepH)))
     if (t.sleepH != null && m) {
@@ -263,7 +263,7 @@ export function monthRecovery(rows: DailyRow[]): Point[] {
   if (rec.length >= 7) {
     const g = rec.filter((x) => x >= 67).length
     const b = rec.filter((x) => x < 34).length
-    out.push({ id: 'days', title: 'Grüne Tage', value: `${g} von ${rec.length}`, tone: g >= rec.length / 2 ? 'good' : b > rec.length / 4 ? 'warn' : 'ok', text: `Dazu kommen ${rec.length - g - b} gelbe und ${b} rote Tage, im Schnitt lag die Erholung bei ${d0(mean(rec)!)} %. ${g >= rec.length / 2 ? 'Du erholst dich gut von deinem Alltag und Training.' : b > rec.length / 4 ? 'Viele rote Tage sind ein Zeichen, Schlaf und Belastung zu prüfen.' : 'Das ist eine durchschnittliche Phase.'}` })
+    out.push({ id: 'days', title: 'Grüne Tage', value: `${g} von ${rec.length}`, tone: g >= rec.length / 2 ? 'good' : b > rec.length / 4 ? 'warn' : 'ok', text: `Dazu kommen ${rec.length - g - b} gelbe und ${b} ${b === 1 ? 'roter Tag' : 'rote Tage'}, im Schnitt lag die Erholung bei ${d0(mean(rec)!)} %. ${g >= rec.length / 2 ? 'Du erholst dich gut von deinem Alltag und Training.' : b > rec.length / 4 ? 'Viele rote Tage sind ein Zeichen, Schlaf und Belastung zu prüfen.' : 'Das ist eine durchschnittliche Phase.'}` })
   }
   const cmp = (k: 'hrv' | 'rhr', title: string, unit: string, up: boolean) => {
     const x = nn(rows.slice(-7).map((r) => r[k]))
@@ -288,7 +288,7 @@ export function monthRecovery(rows: DailyRow[]): Point[] {
     const b = mean(rest)!
     const p = ((a - b) / b) * 100
     const sure = clear(after, rest)
-    out.push({ id: 'react', title: 'Reaktion auf Training', value: `${d0(b)} → ${d0(a)} ms`, tone: !sure ? 'ok' : p <= -10 ? 'warn' : p >= -3 ? 'good' : 'ok', text: `Am Morgen nach Trainingstagen liegt deine HRV im Schnitt bei ${d0(a)} ms, nach ruhigen Tagen bei ${d0(b)} ms (${after.length} und ${rest.length} Tage). ${Math.min(after.length, rest.length) < MIN_DAYS ? 'Für eine klare Aussage braucht es noch mehr Tage.' : !sure ? 'Der Unterschied liegt im Bereich der normalen Schwankung.' : p <= -10 ? 'Training wirkt bei dir deutlich nach, ein ruhiger Tag dazwischen lohnt sich.' : p >= -3 ? 'Du steckst dein Training derzeit gut weg.' : 'Ein kleiner Rückgang ist normal.'}` })
+    out.push({ id: 'react', title: 'Reaktion auf Training', value: `${d0(b)} → ${d0(a)} ms`, tone: !sure ? 'ok' : p <= -10 ? 'warn' : p >= -3 ? 'good' : 'ok', text: `Am Morgen nach Trainingstagen liegt deine HRV im Schnitt bei ${d0(a)} ms, nach ruhigen Tagen bei ${d0(b)} ms (${after.length} und ${rest.length} Tage aus den letzten 90). ${Math.min(after.length, rest.length) < MIN_DAYS ? 'Für eine klare Aussage braucht es noch mehr Tage.' : !sure ? 'Der Unterschied liegt im Bereich der normalen Schwankung.' : p <= -10 ? 'Training wirkt bei dir deutlich nach, ein ruhiger Tag dazwischen lohnt sich.' : p >= -3 ? 'Du steckst dein Training derzeit gut weg.' : 'Ein kleiner Rückgang ist normal.'}` })
   }
   return out
 }

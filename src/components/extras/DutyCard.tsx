@@ -48,7 +48,7 @@ export function DutyCard() {
         </div>
         <div className={tile}>
           <p className="num text-xl">{streak}</p>
-          <p className="text-[12px] text-label">Dienste in Folge</p>
+          <p className="text-[12px] text-label">{streak === 1 ? 'Dienst' : 'Dienste'} in Folge</p>
         </div>
       </div>
       <p className="mt-1.5 text-[12px] text-label">Letzte 7 Tage, {wk.n} {wk.n === 1 ? 'Dienst' : 'Dienste'}</p>

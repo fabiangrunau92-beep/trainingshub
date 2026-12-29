@@ -17,11 +17,13 @@ function text(d: EnergyDay): string {
   const first = d.points[0]
   const last = d.points[d.points.length - 1]
   const out: string[] = []
-  if (d.now != null && d.now < last.t - 30) out.push(`Seit ${at(first.t)} Uhr ist der Akku von ${first.v} auf ${d.value} % gesunken, bis zur Bettzeit um ${at(last.t)} Uhr sind es ohne weiteres Training noch etwa ${last.v} %.`)
+  if (d.now != null && d.now < last.t - 30 && d.value === first.v) out.push(`Dein Tag beginnt mit ${first.v} %, bis zur Bettzeit um ${at(last.t)} Uhr sind es ohne weiteres Training noch etwa ${last.v} %.`)
+  else if (d.now != null && d.now < last.t - 30) out.push(`Seit ${at(first.t)} Uhr ist der Akku von ${first.v} auf ${d.value} % gesunken, bis zur Bettzeit um ${at(last.t)} Uhr sind es ohne weiteres Training noch etwa ${last.v} %.`)
   else out.push(`Zwischen ${at(first.t)} und ${at(last.t)} Uhr ist der Akku von ${first.v} auf ${last.v} % gesunken.`)
   if (d.tired) {
     const past = d.now == null || d.now > d.tired[0]
-    out.push(`Nach dem Schlafmodell ${past ? 'warst' : 'wirst'} du ab etwa ${at(d.tired[0])} Uhr deutlich müde${past ? '' : ', plane dort eher Pausen als schwere Aufgaben'}.`)
+    const span = d.tired[1] < last.t ? `zwischen etwa ${at(d.tired[0])} und ${at(d.tired[1])} Uhr` : `ab etwa ${at(d.tired[0])} Uhr`
+    out.push(`Nach dem Schlafmodell ${past ? 'warst' : 'wirst'} du ${span} deutlich müde${past ? '' : ', plane dort eher Pausen als schwere Aufgaben'}.`)
   }
   return out.join(' ')
 }

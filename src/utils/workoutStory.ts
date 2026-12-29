@@ -43,7 +43,9 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
   // 1. Art der Einheit aus den Zonen (Leistung bevorzugt, sonst Puls)
   const zs = (a.powerZoneSecs?.some((s) => s > 0) ? a.powerZoneSecs : a.hrIssue ? null : a.hrZoneSecs) ?? null
   const tot = zs ? zs.reduce((s, x) => s + x, 0) : 0
-  if (zs && tot > 300) {
+  // Krafttraining: Pulszonen sagen dort nichts über Grundlage oder Reiz
+  if (sp === 'strength') kind = 'Krafttraining'
+  else if (zs && tot > 300) {
     const low = (zs[0] + (zs[1] ?? 0)) / tot
     const high = zs.slice(3).reduce((s, x) => s + x, 0) / tot
     // Rad: hat Intervals mit einer unpassenden FTP gerechnet, zählt die geschätzte Schwelle des Tages
@@ -76,7 +78,7 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
       const r = (a.durationSec - dur) / dur
       if (Math.abs(r) >= 0.2) comp.push(`${pct(r)} ${r > 0 ? 'länger' : 'kürzer'} als üblich`)
     }
-    const ef = m((x) => (x.hrIssue ? null : x.ef))
+    const ef = sp === 'strength' ? null : m((x) => (x.hrIssue ? null : x.ef))
     if (ef && a.ef && !a.hrIssue) {
       const r = (a.ef - ef) / ef
       if (Math.abs(r) >= 0.03) {
@@ -104,7 +106,7 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
       if (h && Math.abs(a.avgHr - h) >= 4) comp.push(`Puls im Schnitt ${Math.round(Math.abs(a.avgHr - h))} Schläge ${a.avgHr > h ? 'höher' : 'niedriger'}`)
     }
     if (comp.length) lines.push(`Im Vergleich zu deinen letzten ${prev.length} ${many}: ${comp.join(', ')}.`)
-    else lines.push(`Sehr ähnlich wie deine letzten ${prev.length} ${many}: Dauer, Tempo und Puls im gewohnten Rahmen.`)
+    else lines.push(`Sehr ähnlich wie deine letzten ${prev.length} ${many}: Dauer${sp === 'strength' ? '' : ', Tempo'} und Puls im gewohnten Rahmen.`)
   } else {
     lines.push(`Erst ${prev.length === 0 ? 'keine' : prev.length} frühere ${prev.length === 1 ? one : many} zum Vergleich. Ab drei vergleicht der Datentrainer mit deinem Schnitt.`)
   }
@@ -127,7 +129,7 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
   }
 
   // 4. Ausdauer: Puls-Entkopplung bei langen Einheiten
-  if (a.decoupling != null && !a.hrIssue && (a.durationSec ?? 0) >= 2700) {
+  if (sp !== 'strength' && a.decoupling != null && !a.hrIssue && (a.durationSec ?? 0) >= 2700) {
     const d = a.decoupling
     if (d < 5) {
       lines.push(`Der Puls blieb über ${hm(a.durationSec!)} stabil (Entkopplung ${d.toFixed(1).replace('.', ',')} %): ein Zeichen für gute Ausdauer.`)

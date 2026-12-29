@@ -10,6 +10,7 @@ import { activityLoad, type Activity, type DayMetrics } from './biometricsEngine
 import type { More } from './details'
 import { curveOf } from './perfProfile'
 import { carbsPerHour, heatHrBpm, heatPenaltyPct } from './science'
+import { hm } from '../lib/format'
 import { SPORT_RE } from './sport'
 import type { StreamInfo } from './streamAnalysis'
 
@@ -100,6 +101,8 @@ export function workoutInsights(i: InsightInput): Finding[] {
   const run = isRun(a.type)
   const ride = isRide(a.type)
   const foot = isFoot(a.type)
+  // beim Krafttraining sagt der Puls nichts über Ausdauer oder Grundlage
+  const strength = SPORT_RE.strength.test(a.type)
   const load = activityLoad(a)
   const prev = peers(a, all, 10)
   const avgOf = (f: (x: Activity) => number | null | undefined, min = 3) => {
@@ -233,9 +236,9 @@ export function workoutInsights(i: InsightInput): Finding[] {
   }
   if (hrAvg && d?.lthr) {
     const x = (hrAvg / d.lthr) * 100
-    add('hravg', 'Puls', 'Durchschnittspuls', `${d0(hrAvg)} bpm`, 'ok', `Das sind ${d0(x)} % deines Schwellenpulses von ${d0(d.lthr)}. ${x < 80 ? 'Ein lockerer Bereich, gut für Erholung und Grundlage.' : x < 90 ? 'Der klassische Bereich für Grundlagenausdauer.' : x < 96 ? 'Zügig, auf Dauer anstrengend.' : 'Sehr hart, das hält man nur begrenzt durch.'}`)
+    add('hravg', 'Puls', 'Durchschnittspuls', `${d0(hrAvg)} bpm`, 'ok', `Das sind ${d0(x)} % deines Schwellenpulses von ${d0(d.lthr)}. ${strength ? 'Beim Krafttraining bestimmt die Kraft den Reiz, der Puls sagt darüber wenig.' : x < 80 ? 'Ein lockerer Bereich, gut für Erholung und Grundlage.' : x < 90 ? 'Der klassische Bereich für Grundlagenausdauer.' : x < 96 ? 'Zügig, auf Dauer anstrengend.' : 'Sehr hart, das hält man nur begrenzt durch.'}`)
   }
-  if (!a.hrIssue && dur >= 1800) {
+  if (!strength && !a.hrIssue && dur >= 1800) {
     const own = broken || a.decoupling == null
     const val = own ? (s && s.hrShare >= 0.75 && !broken ? s.drift : null) : a.decoupling!
     const uneven = s?.cv != null && s.cv > 0.3
@@ -247,7 +250,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
     const x = d.hrr
     add('hrr', 'Puls', 'Puls-Erholung', `−${d0(x)} in 1 min`, x >= 25 ? 'good' : x > 12 ? 'ok' : 'warn', `${d.hrrFrom ? `Nach der härtesten Stelle fiel der Puls von ${d0(d.hrrFrom)} auf ${d0(d.hrrFrom - x)}. ` : ''}${x >= 25 ? 'Das ist ein schneller Abfall und spricht für gute Ausdauer.' : x > 12 ? 'Ein normaler Abfall. Mit mehr Ausdauer sinkt der Puls schneller.' : 'Ein langsamer Abfall, oft bei Müdigkeit, oder weil du nach der harten Stelle weiter Druck gemacht hast.'}`)
   }
-  if (!a.hrIssue && !broken && a.ef) {
+  if (!strength && !a.hrIssue && !broken && a.ef) {
     const e = avgOf((x) => (x.hrIssue ? null : x.ef))
     if (e) {
       const r = ((a.ef - e) / e) * 100
@@ -279,13 +282,13 @@ export function workoutInsights(i: InsightInput): Finding[] {
     const c = carbsPerHour(min)
     const used = d?.carbsUsed ? ` Davon stammen nach Schätzung von Intervals etwa ${d0(d.carbsUsed)} g aus Kohlenhydraten.` : ''
     const inn = d?.carbsIn ? ` Aufgenommen hast du ${d0(d.carbsIn)} g.` : ''
-    add('kcal', 'Energie', 'Verbrauch', `${d0(a.kcal)} kcal`, 'info', `Pro Stunde sind das ${d0(a.kcal / (dur / 3600 || 1))} kcal.${used}${inn} ${min >= 60 ? `Bei dieser Dauer helfen ${c.g[0] === c.g[1] ? c.g[0] : c.g.join(' bis ')} g Kohlenhydrate pro Stunde unterwegs.` : 'Bei dieser Dauer reicht Wasser, eine normale Mahlzeit danach füllt die Speicher wieder auf.'}`)
+    add('kcal', 'Energie', 'Verbrauch', `${d0(a.kcal)} kcal`, 'info', `Pro Stunde sind das ${d0(a.kcal / (dur / 3600 || 1))} kcal.${used}${inn} ${strength ? 'Eine normale Mahlzeit mit Eiweiß danach reicht aus.' : min >= 60 ? `Bei dieser Dauer helfen ${c.g[0] === c.g[1] ? c.g[0] : c.g.join(' bis ')} g Kohlenhydrate pro Stunde unterwegs.` : 'Bei dieser Dauer reicht Wasser, eine normale Mahlzeit danach füllt die Speicher wieder auf.'}`)
   }
 
   /* ---- Bedingungen ---- */
   if (day && (day.recovery != null || day.sleepSecs != null)) {
     const p: string[] = []
-    if (day.sleepSecs != null) p.push(`${Math.floor(day.sleepSecs / 3600)}:${String(Math.round((day.sleepSecs % 3600) / 60) % 60).padStart(2, '0')} Stunden Schlaf`)
+    if (day.sleepSecs != null) p.push(`${hm(day.sleepSecs)} Stunden Schlaf`)
     if (i.tsbBefore != null) p.push(`Form ${sgn(i.tsbBefore)}`)
     const r = day.recovery
     add('state', 'Bedingungen', 'Ausgangslage', r != null ? `Erholung ${d0(r)} %` : p[0], r == null ? 'info' : r >= 67 ? 'good' : r >= 34 ? 'ok' : 'warn',

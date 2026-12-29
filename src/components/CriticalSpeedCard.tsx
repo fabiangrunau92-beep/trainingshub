@@ -15,11 +15,11 @@ export function CriticalSpeedCard() {
   const { data: curves } = usePaceCurves()
   const lthr = useSportZones('Run')?.lthr ?? null
   if (!data || !curves?.length || !lthr) return null
-  const { now, best } = criticalSpeed(curves, data.activities, lthr)
+  const { now, best, year } = criticalSpeed(curves, data.activities, lthr)
   const c = now ?? best
   const need = Math.ceil(HARD_HR * lthr)
   const slower = now ? against(now, best) : 0
-  const rank = slower >= 3 ? ` Zu deinem besten Wert der letzten 12 Monate fehlen ${slower} Sekunden pro Kilometer.` : now?.date === best?.date ? ' Das ist dein bester Wert der letzten 12 Monate.' : ''
+  const rank = !year ? '' : slower >= 3 ? ` Zu deinem besten Wert der letzten 12 Monate fehlen ${slower} Sekunden pro Kilometer.` : now?.date === best?.date ? ' Das ist dein bester Wert der letzten 12 Monate.' : ''
   return (
     <Card title="Dein Dauertempo">
       {c && (

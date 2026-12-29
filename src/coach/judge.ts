@@ -52,7 +52,9 @@ export function judge(def: MetricDef, value: number | null | undefined, hist: (n
   const tr = p21.length >= 10 ? ((mean(r7) - mean(p21)) / Math.abs(mean(p21) || 1)) * 100 : 0
   const trend = Math.abs(tr) >= 5 ? (tr > 0 ? ', zuletzt mit steigender Tendenz' : ', zuletzt mit fallender Tendenz') : ''
   const avg = days ? '30-Tage-Schnitt' : 'Schnitt'
-  const vs = Math.abs(rel) < 2 ? `wie dein ${avg}` : `${rel > 0 ? '+' : '−'}${fmt(Math.abs(diff), def.dec)}${def.unit ? ' ' + def.unit : ''} zum ${avg}`
+  // Abstand zweier Prozentwerte sind Punkte, keine Prozent
+  const unit = def.unit === '%' ? (fmt(Math.abs(diff), def.dec) === '1' ? 'Punkt' : 'Punkte') : def.unit
+  const vs = Math.abs(rel) < 2 ? `wie dein ${avg}` : `${rel > 0 ? '+' : '−'}${fmt(Math.abs(diff), def.dec)}${unit ? ' ' + unit : ''} zum ${avg}`
   const prep = days ? 'an ' : 'in '
   let level: Level
   let first: string

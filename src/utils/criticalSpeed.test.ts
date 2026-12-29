@@ -34,6 +34,6 @@ describe('Dauertempo', () => {
     const r = criticalSpeed([curve('90d', [100, 220, 900], 'x', [400, 800, 3000]), curve('1y', [106, 241, 934, 1581], 'y')], acts, 169)
     expect(r.now?.distM).toBe(3000)
     expect(r.best?.date).toBe('2026-03-29')
-    expect(criticalSpeed([curve('90d', [0, 0, 0, 0])], acts, 169)).toEqual({ now: null, best: null })
+    expect(criticalSpeed([curve('90d', [0, 0, 0, 0])], acts, 169)).toEqual({ now: null, best: null, year: false })
   })
 })

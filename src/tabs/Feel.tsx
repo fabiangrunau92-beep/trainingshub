@@ -11,6 +11,7 @@ import { useFeelNow, useProfileFacts, type FeelNow } from '../components/feel/us
 import { Fold, Rows } from '../components/Findings'
 import { Sections } from '../components/Sections'
 import { SubTabs } from '../components/SubTabs'
+import { useToday } from '../lib/clock'
 import { success, tick } from '../lib/haptics'
 import { useFeelLog } from '../store/feelStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
@@ -93,7 +94,7 @@ function Now({ n }: { n: FeelNow }) {
 function TopicCard({ group }: { group: 'Körper' | 'Kopf' }) {
   const answers = useFeelLog((s) => s.answers)
   const [open, setOpen] = useState<TopicId | null>(null)
-  const [today] = useState(() => localDay(Date.now()))
+  const today = localDay(useToday().getTime())
   return (
     <Card title={group}>
       <ul className="-my-1 divide-y divide-line">
