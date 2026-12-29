@@ -102,7 +102,7 @@ export const ENERGY_DRAIN_PER_AWAKE_H = 1.2
  */
 export function energy(recovery: number | null, strain: number, awakeH: number): number | null {
   if (!isNum(recovery)) return null
-  const v = recovery - ENERGY_DRAIN_PER_STRAIN * strain - ENERGY_DRAIN_PER_AWAKE_H * clamp(awakeH, 0, 18)
+  const v = recovery - ENERGY_DRAIN_PER_STRAIN * strain - ENERGY_DRAIN_PER_AWAKE_H * clamp(awakeH, 0, 24)
   return Math.round(clamp(v, 5, 100))
 }
 
@@ -117,7 +117,7 @@ export interface EnergyParts {
 export function energyParts(recovery: number | null, strain: number, awakeH: number): EnergyParts | null {
   const value = energy(recovery, strain, awakeH)
   if (value == null || !isNum(recovery)) return null
-  return { start: recovery, strain: -ENERGY_DRAIN_PER_STRAIN * strain, awake: -ENERGY_DRAIN_PER_AWAKE_H * clamp(awakeH, 0, 18), value }
+  return { start: recovery, strain: -ENERGY_DRAIN_PER_STRAIN * strain, awake: -ENERGY_DRAIN_PER_AWAKE_H * clamp(awakeH, 0, 24), value }
 }
 
 /* ---------------------------- Fitnesspunkte ---------------------------- */

@@ -1,3 +1,4 @@
+import type { WindTrack } from '../utils/wind'
 import type { Activity, WellnessDay } from '../utils/biometricsEngine'
 import { mergeRemoved, uniqueActivities, uniqueDays, type Removed } from '../utils/unique'
 
@@ -331,11 +332,25 @@ type RawStream = { type: string; data?: unknown[]; data2?: unknown[] }
 
 /** Positionen aus dem latlng-Stream: je nach Aufnahme als Paare oder als zwei Listen */
 function latlngOf(raw: RawStream[]): [number, number][] {
+  return posOf(raw).filter((p): p is [number, number] => p != null)
+}
+
+/** wie latlngOf, aber mit Lücken: gleiche Stelle wie Zeit und Strecke */
+function posOf(raw: RawStream[]): ([number, number] | null)[] {
   const ll = raw.find((x) => x.type === 'latlng')
   if (!ll?.data?.length) return []
   const lng = (ll.data2 ?? []) as (number | null)[]
   const all = Array.isArray(ll.data.find((x) => x != null)) ? (ll.data as ([number, number] | null)[]) : (ll.data as (number | null)[]).map((a, i) => [a, lng[i]] as [number | null, number | null])
-  return all.filter((p): p is [number, number] => p != null && n(p[0]) != null && n(p[1]) != null)
+  return all.map((p) => (p != null && n(p[0]) != null && n(p[1]) != null ? (p as [number, number]) : null))
+}
+
+/** Position, Strecke, Höhe und Zeit einer Radfahrt für die Windrechnung (utils/wind); null ohne GPS */
+export async function fetchWindTrack(key: string, id: string, signal?: AbortSignal): Promise<WindTrack | null> {
+  const raw = await get<RawStream[]>(key, `activity/${id}/streams.json?types=time,distance,altitude,latlng`, signal)
+  if (!Array.isArray(raw)) return null
+  const of = (t: string) => (raw.find((x) => x.type === t)?.data ?? []).map(n)
+  const pos = posOf(raw)
+  return pos.length > 1 ? { time: of('time'), dist: of('distance'), alt: of('altitude'), pos } : null
 }
 
 /** nur die Positionen einer Einheit, ungekürzt (Landkarte); leer = ohne GPS */
@@ -405,6 +420,8 @@ export interface ActivityDetail {
   weatherTemp: number | null
   feelsLike: number | null
   windMps: number | null
+  /** Himmelsrichtung, aus der der Wind kommt, in Grad */
+  windDeg: number | null
   headwindPct: number | null
   rainMm: number | null
   deviceTemp: number | null
@@ -458,6 +475,7 @@ export function toDetail(r: Raw): ActivityDetail {
     weatherTemp: n(r.average_weather_temp),
     feelsLike: n(r.average_feels_like),
     windMps: n(r.average_wind_speed),
+    windDeg: n(r.prevailing_wind_deg),
     headwindPct: n(r.headwind_percent),
     rainMm: n(r.max_rain),
     deviceTemp: n(r.average_temp),

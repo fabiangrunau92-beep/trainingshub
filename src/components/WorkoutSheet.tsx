@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { dayOf } from '../api/dayCache'
-import { useActivityDetail, useIntervals, usePaceCurves, usePowerCurves, useSportZones, useStreams } from '../api/queries'
+import { useActivityDetail, useIntervals, usePaceCurves, usePowerCurves, useSportZones, useStreams, useWindEffect } from '../api/queries'
 import { hm, de1, typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
@@ -50,6 +50,7 @@ function Body({ a }: { a: Activity }) {
   const { data: pace } = usePaceCurves()
   const detail = dq.data ?? null
   const stream = sq.data ?? null
+  const wind = useWindEffect(a.id, isRide(a.type), detail)
   const all = useMemo(() => data?.activities ?? [], [data])
   const story = useMemo(() => workoutStory(a, all), [a, all])
   const findings = useMemo(() => {
@@ -58,9 +59,9 @@ function Body({ a }: { a: Activity }) {
     const next = data?.wellness.some((w) => w.date === nd && (w.hrv != null || w.restingHR != null)) ? dayOf(data, nd) : null
     const w = data?.wellness.find((x) => x.date === a.date)
     const eve = data?.wellness.find((x) => x.date === addDaysIso(a.date, -1))
-    const input = { a, all, detail, stream, power, pace, day, next, ctl: w?.ctl ?? null, tsbBefore: eve?.ctl != null && eve.atl != null ? Math.round(eve.ctl) - Math.round(eve.atl) : null }
+    const input = { a, all, detail, stream, wind, power, pace, day, next, ctl: w?.ctl ?? null, tsbBefore: eve?.ctl != null && eve.atl != null ? Math.round(eve.ctl) - Math.round(eve.atl) : null }
     return workoutInsights(input).map((f) => ({ ...f, more: workoutMore(f, input) }))
-  }, [a, all, data, detail, stream, power, pace])
+  }, [a, all, data, detail, stream, wind, power, pace])
   const loading = dq.isLoading || sq.isLoading
   const load = activityLoad(a)
   const foot = isFoot(a.type)

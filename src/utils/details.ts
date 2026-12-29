@@ -148,6 +148,15 @@ export function workoutMore(f: Finding, i: InsightInput): More | undefined {
       return pack({ rows: morning(day), note: 'Werte vom Morgen der Einheit. Die Form ist Fitness minus Ermüdung vom Vorabend.' })
     case 'weather':
       return pack({ rows: [...row('Gefühlt', d?.feelsLike, (v) => `${d0(v)} °C`), ...(d?.windMps != null ? row('Wind', d.windMps * 3.6, (v) => `${d0(v)} km/h`) : []), ...row('Gegenwind', d?.headwindPct, (v) => `${d0(v)} % der Strecke`), ...(d?.rainMm ? row('Regen', d.rainMm, (v) => `${d1(v)} mm`) : [])], note: 'Am leichtesten fällt Ausdauer bei etwa 5 bis 15 °C.' })
+    case 'wind': {
+      const w = i.wind
+      if (!w) return undefined
+      const t = (x: number) => { const r = Math.round(Math.abs(x) / 10) * 10; return `${r === 0 ? '' : x > 0 ? '+' : '−'}${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')} min` }
+      return pack({
+        rows: [['Spanne', `${t(w.lo)} bis ${t(w.hi)}`], ...row('Gegenwind', w.head, (v) => `${d0(v)} % der Strecke`)],
+        note: 'Das ist eine Schätzung. Der Wetterdienst nennt den Wind in 10 m Höhe, zwischen Häusern und Bäumen kommt davon bei dir nur ein Teil an. Die App rechnet mit einem Viertel, die Spanne reicht von einem Zehntel bis zu zwei Fünfteln. Auf freiem Feld kann der Wind mehr ausmachen.',
+      })
+    }
     case 'after': {
       const x = morning(day)
       const y = new Map(morning(next))

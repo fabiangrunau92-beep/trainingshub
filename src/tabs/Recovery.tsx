@@ -2,6 +2,7 @@ import { FactCard } from '../components/FactCard'
 import type { FactTopic } from '../lib/facts'
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
+import { EnergyDayCard } from '../components/EnergyCourse'
 import { DutyCompareCard } from '../components/extras/DutyCompareCard'
 import { FeelHistoryCard } from '../components/extras/FeelDataCard'
 import { HcCard } from '../components/extras/HcCard'
@@ -141,6 +142,7 @@ function RecoveryDay() {
             </div>
           ) },
           { id: 'hc', ch: 'why', title: 'Vom Handy', hint: 'Atmung, Sauerstoff, Puls', more: true, node: <HcCard /> },
+          { id: 'energy', ch: 'do', title: 'Energie im Tagesverlauf', node: <EnergyDayCard /> },
           { id: 'advice', ch: 'do', title: 'Verbessern', node: <PageAdvice id="recovery" /> },
           { id: 'insights', ch: 'do', title: 'Hinweise', node: <InsightsCard /> },
           { id: 'readiness', ch: 'do', title: 'Trainingsbereitschaft', hint: 'Erholung und Form zusammen', more: true, node: <ReadinessCard /> },

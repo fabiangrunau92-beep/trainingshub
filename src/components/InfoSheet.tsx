@@ -1,3 +1,4 @@
+import { EnergyCourse } from './EnergyCourse'
 import { useShallow } from 'zustand/react/shallow'
 import { useEffect, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
@@ -324,6 +325,11 @@ export function InfoSheet() {
             {SOURCE_LABEL[i.source]}
             {i.quality && i.quality.level !== 'high' ? ` · Daten ${QUALITY_LABEL[i.quality.level].toLowerCase()}` : ''}
           </p>
+          {info === 'energy' && (
+            <div className="mb-4">
+              <EnergyCourse date={date} />
+            </div>
+          )}
           {i.facts.length > 0 && (
             <dl className="mb-4 divide-y divide-line rounded-lg border border-line">
               {i.facts.map(([k, v]) => {

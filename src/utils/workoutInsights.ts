@@ -4,6 +4,7 @@
  * Quellen: Coggan/Allen (IF, VI, EF), Friel (Entkopplung < 5 %, Pulszonen nach Schwellenpuls),
  * Cole 1999 (Puls-Erholung ≤ 12 Schläge auffällig), Ely 2007 (Hitze), Jeukendrup 2014 (Kohlenhydrate).
  */
+import type { WindEffect } from './wind'
 import type { ActivityDetail, PaceCurve, PowerCurve } from '../api/intervals'
 import { activityLoad, type Activity, type DayMetrics } from './biometricsEngine'
 import type { More } from './details'
@@ -39,6 +40,8 @@ export interface InsightInput {
   /** Form (CTL − ATL) am Vorabend */
   tsbBefore?: number | null
   ctl?: number | null
+  /** Radfahrt draußen: Wirkung des Windes */
+  wind?: WindEffect | null
 }
 
 const d0 = (v: number) => Math.round(v).toLocaleString('de-DE')
@@ -48,6 +51,21 @@ const mmss = (sec: number) => { const s = Math.round(sec); return `${Math.floor(
 export const paceOf = (mps: number) => mmss(1000 / mps)
 const mins = (sec: number) => { const m = Math.round(sec / 60); return m === 1 ? '1 Minute' : `${m} Minuten` }
 const mean = (l: number[]) => (l.length ? l.reduce((x, y) => x + y, 0) / l.length : null)
+
+/** Wert, Ton und Text zur Windrechnung */
+export function windText(w: WindEffect, mps: number): [string, Tone, string] {
+  // genauer als 10 Sekunden ist die Schätzung nicht
+  const s = Math.round(Math.abs(w.sec) / 10) * 10
+  const kmh = mps * 3.6
+  const calm = kmh * w.ratio
+  if (s < 30) return ['kaum Wirkung', 'info', 'Gegenwind und Rückenwind haben sich fast ausgeglichen oder der Wind war schwach. Dein Tempo zeigt also deine eigene Leistung.']
+  const lost = w.sec > 0
+  return [
+    `${lost ? '+' : '−'}${mmss(s)} min`,
+    'info',
+    `Der Wind hat dir auf dieser Fahrt etwa ${s < 90 ? `${s} Sekunden` : mins(s)} ${lost ? 'gekostet' : 'geschenkt'}. Mit derselben Leistung wärst du ohne Wind ${d1(calm)} statt ${d1(kmh)} km/h gefahren.`,
+  ]
+}
 
 export const isRun = (t: string) => SPORT_RE.run.test(t)
 export const isRide = (t: string) => SPORT_RE.ride.test(t)
@@ -279,9 +297,11 @@ export function workoutInsights(i: InsightInput): Finding[] {
     const wind = d?.windMps != null ? d.windMps * 3.6 : null
     const feels = d?.feelsLike != null && Math.abs(d.feelsLike - temp) >= 2 ? `, gefühlt ${d0(d.feelsLike)} °C` : ''
     const heat = pen >= 1 && run && a.avgSpeed ? ` Das kostet etwa ${d1(pen)} % Tempo${heatHrBpm(temp) ? ` und treibt den Puls um rund ${heatHrBpm(temp)} Schläge` : ''}. Bei kühlem Wetter entspräche das ${paceOf(a.avgSpeed * (1 + pen / 100))} /km.` : temp > 24 ? ' Bei Wärme steigt der Puls schneller, ohne dass du schlechter in Form bist.' : temp >= 5 && temp <= 16 ? ' Das sind sehr gute Bedingungen für Ausdauersport.' : ''
-    const wd = wind == null ? '' : wind >= 15 ? ` Der Wind wehte mit ${d0(wind)} km/h${d?.headwindPct ? `, ${d0(d.headwindPct)} % der Strecke gegen dich` : ''}.` : ' Der Wind spielte keine Rolle.'
+    const wd = wind == null ? '' : wind >= 15 ? ` Der Wind wehte mit ${d0(wind)} km/h${d?.headwindPct ? `, ${d0(d.headwindPct)} % der Strecke gegen dich` : ''}.` : (isRide(a.type) ? '' : ' Der Wind spielte keine Rolle.')
     add('weather', 'Bedingungen', 'Wetter', `${d0(temp)} °C`, pen >= 3 ? 'warn' : 'info', `Außentemperatur ${d0(temp)} °C${feels}.${heat}${wd}`)
   }
+
+  if (i.wind && a.avgSpeed) add('wind', 'Bedingungen', 'Wind herausgerechnet', ...windText(i.wind, a.avgSpeed))
 
   /* ---- Wirkung danach ---- */
   if (day && next) {

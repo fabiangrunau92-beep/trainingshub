@@ -12,7 +12,7 @@ const G = 9.81
 const RHO = 1.2
 
 /** Tempo x im Bereich lo…hi, bei dem die steigende Funktion f den Zielwert erreicht */
-function solve(f: (x: number) => number, goal: number, lo: number, hi: number): number {
+export function solve(f: (x: number) => number, goal: number, lo: number, hi: number): number {
   for (let i = 0; i < 50; i++) {
     const mid = (lo + hi) / 2
     if (f(mid) < goal) lo = mid

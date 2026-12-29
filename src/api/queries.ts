@@ -1,3 +1,4 @@
+import { windEffect, type WindEffect } from '../utils/wind'
 import { useClockNow } from '../lib/clock'
 import type { DayPoint } from '../utils/dayChart'
 import { markHrIssues, withRunEf } from '../utils/hrQuality'
@@ -24,7 +25,7 @@ import { readiness, type Readiness } from '../utils/readiness'
 import { analyseStreams } from '../utils/streamAnalysis'
 import { insights, type Insight } from '../utils/insights'
 import { computeHealthspan, consistencyProxy, MAX_WINDOW, type HealthDay, type HealthspanResult } from '../utils/healthspan'
-import { fetchActivityDetail, fetchGear, fetchIntervals, fetchPaceCurves, fetchPowerCurves, fetchProfile, fetchRoute, fetchStreams, IntervalsError, isoDay, putWellness, type IntervalsData, type SportZones } from './intervals'
+import { fetchActivityDetail, fetchGear, fetchIntervals, fetchPaceCurves, fetchPowerCurves, fetchProfile, fetchRoute, fetchStreams, fetchWindTrack, IntervalsError, isoDay, putWellness, type ActivityDetail, type IntervalsData, type SportZones } from './intervals'
 
 const WEEK = 7 * 86400000
 
@@ -46,7 +47,7 @@ export const persister = createSyncStoragePersister({
 })
 export const persistMaxAge = WEEK
 /** Aufzeichnungen sind groß (Sekundenwerte): nur im Arbeitsspeicher, nicht im Gerätespeicher */
-export const dehydrateOptions = { shouldDehydrateQuery: (q: Query) => defaultShouldDehydrateQuery(q) && q.queryKey[0] !== 'streams' && q.queryKey[0] !== 'actdetail' }
+export const dehydrateOptions = { shouldDehydrateQuery: (q: Query) => defaultShouldDehydrateQuery(q) && q.queryKey[0] !== 'streams' && q.queryKey[0] !== 'actdetail' && q.queryKey[0] !== 'windtrack' }
 
 /** Rohdaten – Auto-Sync beim Start, da persistierter Cache als stale gilt */
 export function useIntervals() {
@@ -463,6 +464,28 @@ export function useActivityDetail(id: string | null) {
     gcTime: 3600000,
     retry: 1,
   })
+}
+
+/** Was der Wind auf einer Radfahrt draußen gekostet hat (utils/wind); null ohne GPS oder Winddaten */
+export function useWindEffect(id: string | null, ride: boolean, d: ActivityDetail | null): WindEffect | null {
+  const key = useSettings((s) => s.apiKey)
+  const bikeKg = useSettings((s) => s.manual.bikeKg) ?? 9
+  const mps = d?.windMps ?? null
+  const deg = d?.windDeg ?? null
+  const { data } = useQuery({
+    queryKey: ['windtrack', id],
+    queryFn: ({ signal }) => fetchWindTrack(key, id as string, signal),
+    enabled: !!key && !!id && ride && !d?.indoor && mps != null && deg != null,
+    staleTime: 3600000,
+    gcTime: 15 * 60000,
+    retry: 1,
+  })
+  return useMemo(() => {
+    if (!data || mps == null || deg == null) return null
+    const w = windEffect(data, mps, deg, (d?.weight ?? 80) + bikeKg)
+    // Gegenprobe: Intervals zählt den Gegenwind selbst. Passt das nicht zusammen, lieber keine Zahl.
+    return w && (d?.headwindPct == null || Math.abs(w.head - d.headwindPct) <= 35) ? w : null
+  }, [data, mps, deg, d, bikeKg])
 }
 
 /** Sekundenwerte einer Einheit, erst beim Öffnen geladen und ausgewertet */

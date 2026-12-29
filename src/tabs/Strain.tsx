@@ -16,6 +16,7 @@ import { useState } from 'react'
 import { PeriodView } from '../components/Period'
 import { LeagueCard } from '../components/League'
 import { SayLine } from '../components/lumo/SayLine'
+import { CriticalSpeedCard } from '../components/CriticalSpeedCard'
 import { RideAnalysis, RunEconomy, RunTimes } from '../components/SportPredict'
 import { SubTabs } from '../components/SubTabs'
 import { useIntervals } from '../api/queries'
@@ -138,6 +139,7 @@ function SportPage({ sport }: { sport: Exclude<Sub, 'all'> }) {
         endurance && { id: 'lumo', ch: 'level', title: 'Einordnung', node: <Card><SayLine ctx={sport} /></Card> },
         endurance && { id: 'league', ch: 'level', title: `Rang ${LABEL[sport]}`, node: <LeagueCard d={sport} big /> },
         endurance && { id: 'form', ch: 'level', title: 'Ausdauerwerte', node: <SportForm d={d} /> },
+        run && { id: 'tempo', ch: 'level', title: 'Dein Dauertempo', node: <CriticalSpeedCard /> },
         endurance && { id: 'predict', ch: 'goal', title: run ? 'Zielzeiten' : 'Fahrzeiten', node: run ? <RunTimes /> : <RideAnalysis /> },
         sport === 'ride' && { id: 'power', ch: 'goal', title: 'Leistungskurve und Bestwerte', node: <SportPower d={d} /> },
         endurance && { id: 'indoor', ch: 'goal', title: run ? 'Laufband-Umrechner' : 'Rollentrainer-Umrechner', hint: run ? 'Tempo und Steigung in draußen umrechnen' : 'Watt in Tempo draußen umrechnen', more: true, node: run ? <TreadmillCard /> : <TrainerCard /> },
