@@ -1,7 +1,12 @@
 import { motion } from 'framer-motion'
-import type { ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { useUi, type InfoKey } from '../store/uiStore'
+import { InfoButton, InfoPanel } from './Info'
 
-export function Card({ title, children, className = '', onClick, action }: { title?: string; children: ReactNode; className?: string; onClick?: () => void; action?: ReactNode }) {
+/** `info` = Erklärung, wie der Wert entsteht; öffnet sich nur über das i neben dem Titel. `help` = das i öffnet stattdessen das Erklärblatt dieses Werts */
+export function Card({ title, children, className = '', onClick, action, info, help }: { title?: string; children: ReactNode; className?: string; onClick?: () => void; action?: ReactNode; info?: ReactNode; help?: InfoKey }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
   return (
     <motion.section
       initial={{ opacity: 0, y: 10 }}
@@ -11,14 +16,15 @@ export function Card({ title, children, className = '', onClick, action }: { tit
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
-      onKeyDown={onClick ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()) : undefined}
+      onKeyDown={onClick ? (e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()) : undefined}
     >
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-2">
-          {title && <h2 className="label">{title}</h2>}
+          {title && (info || help ? <div className="flex min-w-0 items-center"><h2 className="label">{title}</h2><InfoButton of={title} open={help ? undefined : open} id={id} onClick={() => (help ? useUi.getState().openInfoDirect(help) : setOpen(!open))} className="-mr-3" /></div> : <h2 className="label">{title}</h2>)}
           {action}
         </div>
       )}
+      {info && open && <InfoPanel id={id} className="mb-3">{info}</InfoPanel>}
       {children}
     </motion.section>
   )
@@ -26,5 +32,5 @@ export function Card({ title, children, className = '', onClick, action }: { tit
 
 /** Platzhalter-Block, bis das jeweilige Paket den Inhalt liefert */
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-xl bg-line/60 ${className}`} />
+  return <div className={`skeleton rounded-xl bg-line/60 ${className}`} />
 }

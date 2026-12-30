@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { METRICS as ANALYSABLE, type MetricId } from '../lib/metricDefs'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
+import { nb } from '../utils/nb'
 import { colors } from '../theme/tokens'
 import { LEVEL_TONE, type Judgement } from './judge'
 import { useJudge } from './useCoach'
@@ -17,7 +18,7 @@ export function CoachView({ j }: { j: Judgement | null; compact?: boolean }) {
   return (
     <div className="mt-1">
       <p className="text-[13px] font-semibold" style={{ color: c }}>{j.chip}</p>
-      <p className="min-w-0 text-[13.5px] leading-snug">{j.text}</p>
+      <p className="min-w-0 text-[13.5px] leading-snug">{nb(j.text)}</p>
     </div>
   )
 }

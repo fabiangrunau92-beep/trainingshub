@@ -21,7 +21,7 @@ export function CriticalSpeedCard() {
   const slower = now ? against(now, best) : 0
   const rank = !year ? '' : slower >= 3 ? ` Zu deinem besten Wert der letzten 12 Monate fehlen ${slower} Sekunden pro Kilometer.` : now?.date === best?.date ? ' Das ist dein bester Wert der letzten 12 Monate.' : ''
   return (
-    <Card title="Dein Dauertempo">
+    <Card title="Dein Dauertempo" info={c && <p>Geschätzt aus {c.distM / 1000} km in {clockS(c.sec)}, Spanne {pace(c.hi)} bis {pace(c.lo)} /km. Warst du dabei nicht am Limit, liegt dein echtes Dauertempo höher.</p>}>
       {c && (
         <div className="flex items-baseline justify-between gap-2">
           <p className={`num text-3xl ${now ? '' : 'text-label'}`}>
@@ -33,13 +33,8 @@ export function CriticalSpeedCard() {
       <p data-tempo className={`text-[13.5px] leading-snug ${c ? 'mt-2' : ''}`}>
         {now
           ? `Bis zu diesem Tempo bleibt die Belastung im Gleichgewicht, darüber wirst du schnell müde.${rank}`
-          : `In den letzten 90 Tagen war kein Lauf über 3 oder 5 km hart genug, deshalb gibt es gerade keinen aktuellen Wert. Dafür braucht es einen zügigen Lauf ab 3 km mit einem Puls von im Schnitt mindestens ${need}.`}
+          : `In den letzten 90 Tagen war kein Lauf über 3 oder 5\u00a0km hart genug, deshalb gibt es gerade keinen aktuellen Wert. Dafür braucht es einen zügigen Lauf ab 3\u00a0km mit einem Puls von im Schnitt mindestens ${need}.`}
       </p>
-      {c && (
-        <p className="mt-2 text-[12px] leading-snug text-label">
-          Geschätzt aus {c.distM / 1000} km in {clockS(c.sec)}, Spanne {pace(c.hi)} bis {pace(c.lo)} /km. Warst du dabei nicht am Limit, liegt dein echtes Dauertempo höher.
-        </p>
-      )}
     </Card>
   )
 }

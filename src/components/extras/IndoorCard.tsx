@@ -68,7 +68,7 @@ export function TreadmillCard() {
   const kg = b?.weight ?? 75
   const r = treadmill(v, grade, kg)
   return (
-    <Card title="Laufband in draußen umrechnen">
+    <Card title="Laufband in draußen umrechnen" info={<p>Gerechnet mit {de1(kg)} kg, ohne Wind{b?.weight == null ? ' (Gewicht fehlt, Annahme)' : ''}. Bei steilem Band ist das flache Tempo ein Vergleich des Aufwands, kein Tempo, das du sofort laufen kannst. Quellen: Minetti 2002, da Silva 2022.</p>}>
       <Dial label="Tempo" value={v} unit="km/h" min={7} max={20} step={0.1} show={de1(v)} onChange={(x) => setOwn(Math.round(x * 10) / 10)} />
       <Dial label="Steigung" value={grade} unit="%" min={0} max={15} step={0.5} show={de1(grade)} onChange={setGrade} />
       {own == null && ref && (
@@ -89,9 +89,6 @@ export function TreadmillCard() {
       </div>
       <p className="mt-2 text-sm leading-snug">
         Bei {de1(v)} km/h ersetzt eine Steigung von etwa <b className="num whitespace-nowrap">{de1(r.matchGrade)} %</b> den fehlenden Luftwiderstand. Die bekannte 1-%-Regel passt erst bei schnellem Tempo.
-      </p>
-      <p className="mt-2 text-[13px] leading-snug text-label">
-        Gerechnet mit {de1(kg)} kg, ohne Wind{b?.weight == null ? ' (Gewicht fehlt, Annahme)' : ''}. Bei steilem Band ist das flache Tempo ein Vergleich des Aufwands, kein Tempo, das du sofort laufen kannst. Quellen: Minetti 2002, da Silva 2022.
       </p>
     </Card>
   )
@@ -117,7 +114,7 @@ export function TrainerCard() {
   const mine = ownRides(acts, w, end)
   const row = (kmh: number) => `${de1(kmh)} km/h`
   return (
-    <Card title="Rolle in draußen umrechnen">
+    <Card title="Rolle in draußen umrechnen" info={<p>Gerechnet mit {de1(rider + bike)} kg für dich und das Rad, Asphalt{b?.weight == null ? ' (Gewicht fehlt, Annahme 75 kg)' : ''}. Das Tempo aus Trainings-Apps kann abweichen. Quelle: Martin 1998.</p>}>
       <Dial label="Leistung" value={w} unit="W" min={50} max={400} step={5} show={String(w)} onChange={setOwn} />
       {own == null && (last || eftp) && <p className="mb-2 text-[13px] text-label">{last ? `Durchschnitt deiner letzten Fahrt auf der Rolle am ${dm(last.date)}` : 'Lockeres Tempo, 65 % deiner Schwellenleistung'}</p>}
       <Segmented label="Sitzposition" value={pos} options={POSITIONS.map(({ v, t }) => ({ v, t }))} onChange={setPos} />
@@ -139,9 +136,6 @@ export function TrainerCard() {
             ? `Auf echten Strecken bist du ${de1(flat - mine.kmh)} km/h langsamer als gerechnet. Kurven, Ampeln, Wind und Höhenmeter kosten Tempo.`
             : 'Die Rechnung passt gut zu deinen echten Fahrten.'
           : 'Der Wert gilt für gleichmäßiges Fahren. Kurven, Ampeln, Wind und Höhenmeter drücken den Schnitt draußen.'}
-      </p>
-      <p className="mt-2 text-[13px] leading-snug text-label">
-        Gerechnet mit {de1(rider + bike)} kg für dich und das Rad, Asphalt{b?.weight == null ? ' (Gewicht fehlt, Annahme 75 kg)' : ''}. Das Tempo aus Trainings-Apps kann abweichen. Quelle: Martin 1998.
       </p>
     </Card>
   )

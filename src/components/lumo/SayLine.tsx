@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { LumoContext, LumoMood } from '../../lib/lumo'
 import { useSettings } from '../../store/settingsStore'
+import { nb } from '../../utils/nb'
 import { LumoFace } from './LumoFace'
 import { useLumo } from './useLumo'
 import { useLumoLook } from './useLook'
@@ -19,7 +20,7 @@ export function SayLine({ ctx, mood, children, className = '' }: { ctx: LumoCont
           <LumoFace mood={mood ?? l?.mood ?? 'happy'} size={64} outfit={look.outfit} extra={look.extra} />
         </div>
       )}
-      <div className="say min-w-0 flex-1 text-[14px] leading-snug">{text}</div>
+      <div className="say min-w-0 flex-1 text-[14px] leading-snug">{typeof text === 'string' ? nb(text) : text}</div>
     </div>
   )
 }

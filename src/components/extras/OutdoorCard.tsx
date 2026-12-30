@@ -6,7 +6,7 @@ import { useExtras } from '../../store/extrasStore'
 import { useSettings } from '../../store/settingsStore'
 import { useShifts } from '../../store/shiftStore'
 import { isTodaySelected, useUi } from '../../store/uiStore'
-import { alpha } from '../../theme/tokens'
+import { alpha, fadeY } from '../../theme/tokens'
 import { addDaysIso } from '../../utils/biometricsEngine'
 import { bestOutdoor, dutyBlock, freeSlots, sunTimes, type OutWindow, type Slot } from '../../utils/outdoor'
 import { KIND_LABEL, minOfDay, shiftOn, wakeOn, type Shift } from '../../utils/shifts'
@@ -95,14 +95,14 @@ function Strip({ p }: { p: Plan }) {
       <div className="min-w-0 flex-1">
         <div className="relative space-y-1.5">
           {rows.map((r) => (
-            <div key={r} className="relative h-5 overflow-hidden rounded-sm bg-line/50">
-              {r === 'Dienst' && <span className="absolute inset-y-0 bg-label/60" style={bar({ from: minOfDay(p.shift!.start), to: p.shift!.kind === 'nacht' ? dutyBlock(p.shift!).to : minOfDay(p.shift!.end) })} />}
-              {r === 'Hell' && <span className="absolute inset-y-0" style={{ ...bar(p.sun!), background: alpha('var(--g-yellow)', 75) }} />}
-              {r === 'Regen' && p.hours.map((h) => { const m = +h.t.slice(11, 13) * 60; return m >= FROM && m < TO && <span key={h.t} className="absolute bottom-0" style={{ ...bar({ from: m, to: m + 60 }), height: `${h.rain}%`, background: 'var(--g-strain)' }} /> })}
+            <div key={r} className="relative h-5 overflow-hidden rounded-[5px] bg-line/50">
+              {r === 'Dienst' && <span className="absolute inset-y-0 rounded-[4px]" style={{ ...bar({ from: minOfDay(p.shift!.start), to: p.shift!.kind === 'nacht' ? dutyBlock(p.shift!).to : minOfDay(p.shift!.end) }), background: `repeating-linear-gradient(115deg, ${alpha('var(--color-label)', 62)} 0 5px, ${alpha('var(--color-label)', 44)} 5px 10px)` }} />}
+              {r === 'Hell' && <span className="absolute inset-y-0 rounded-[4px]" style={{ ...bar(p.sun!), background: `linear-gradient(90deg, ${alpha('var(--g-yellow)', 30)}, ${alpha('var(--g-yellow)', 90)} 35% 65%, ${alpha('var(--g-yellow)', 30)})` }} />}
+              {r === 'Regen' && p.hours.map((h) => { const m = +h.t.slice(11, 13) * 60; return m >= FROM && m < TO && <span key={h.t} className="absolute bottom-0" style={{ ...bar({ from: m, to: m + 60 }), height: `${h.rain}%`, background: fadeY('var(--g-strain)') }} /> })}
             </div>
           ))}
           {p.nowMin != null && p.nowMin > FROM && p.nowMin < TO && <span className="absolute inset-y-0 w-px bg-text/70" style={{ left: `${x(p.nowMin)}%` }} />}
-          {p.win && <span className="absolute -inset-y-1 rounded-sm border-2" style={{ ...bar(p.win), borderColor: 'var(--g-green)', background: alpha('var(--g-green)', 14) }} />}
+          {p.win && <span className="absolute -inset-y-1 rounded-[6px] border-2" style={{ ...bar(p.win), borderColor: 'var(--g-green)', background: alpha('var(--g-green)', 14) }} />}
         </div>
         <div className="relative mt-1.5 h-4 text-[12px] text-label">
           {[6, 10, 14, 18, 22].map((h) => (

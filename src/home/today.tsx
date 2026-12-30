@@ -6,6 +6,7 @@ import { LEVEL_TONE } from '../coach/judge'
 import { TONE_COLOR } from '../coach/RowTile'
 import { useJudge } from '../coach/useCoach'
 import { Card } from '../components/Card'
+import { Chip } from '../components/Chip'
 import { useDataStatus, useStop, useSuggestion, useTrainWindow } from '../components/extras/hooks'
 import { LimitsWithAmpel } from '../components/extras/LimitCard'
 import { useAcwr } from '../components/extras/smartHooks'
@@ -93,9 +94,7 @@ function ValueRow({ id, info, name, value, unit, chip, tone = colors.label, righ
         </span>
         <span className="min-w-0 flex-1 text-right">
           {chip && (
-            <span className="inline-block rounded-sm px-1.5 py-0.5 text-[12px] leading-tight font-bold" style={{ background: `color-mix(in srgb, ${tone} 22%, transparent)`, color: tone }}>
-              {chip}
-            </span>
+            <Chip c={tone}>{chip}</Chip>
           )}
         </span>
         {right}
@@ -131,7 +130,7 @@ export function ValuesCard() {
         {b?.vo2.best != null && <ValueRow info="vo2" name="VO₂max" value={n(b.vo2.best)} unit="ml/kg/min" chip={b.vo2.list.some((x) => x.key === 'watch') ? 'von der Uhr' : 'geschätzt'} chart={<DayChart points={vs} color={colors.strain2} minSpan={6} />} onClick={() => openInfo('vo2')} />}
         <ValueRow info="energy" name="Energie" value={n(e)} unit="%" chip={e == null ? undefined : e >= 60 ? 'Gut' : e >= 30 ? 'Mittel' : 'Niedrig'} tone={e == null ? undefined : e >= 60 ? colors.recGreen : e >= 30 ? colors.recYellow : colors.recRed} right={<BatteryScene level={e} size={44} />} onClick={() => openInfo('energy')} />
       </div>
-      <p className="mt-1 border-t border-line pt-2 text-[12px] text-label">Jeder Punkt ist ein Tag, die helle Fläche zeigt deinen Normalbereich.</p>
+      <p className="mt-1 border-t border-line pt-2 text-[12px] text-label">Jeder Punkt ist ein Tag, die helle Fläche zeigt deinen Normalbereich. Größere Punkte liegen außerhalb.</p>
     </Card>
   )
 }

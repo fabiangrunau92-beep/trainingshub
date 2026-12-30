@@ -130,7 +130,7 @@ export function JourneyCard() {
   const sec = cur ? secOf(y, cur) : 0
   const how = cur ? note(y, cur) : ''
   return (
-    <Card title={`Dein Jahr ${year}`}>
+    <Card title={`Dein Jahr ${year}`} info={cur && leg && <p>Entfernungen zwischen den Städten: Luftlinie plus 20 %, geschätzt.</p>}>
       {years.length > 1 && (
         <div className="mb-3">
           <Segmented label="Jahr" value={year} onChange={setPick} options={years.map((v) => ({ v, t: v }))} />
@@ -166,7 +166,6 @@ export function JourneyCard() {
             {leg.next ? `, ${year === now ? 'noch' : 'es fehlten'} ${num(Math.max(1, leg.next.km - leg.km))} km bis ${leg.next.n}` : ', Ziel erreicht'}.
           </p>
           <WayMap key={`${cur}${year}`} leg={leg} stops={stops} kind={WHAT[cur].kind} base={base} />
-          <p className="mt-1.5 text-[12px] leading-snug text-label">Entfernungen zwischen den Städten: Luftlinie plus 20 %, geschätzt.</p>
           {how && <p className="mt-1.5 text-[12px] leading-snug text-label">{how}</p>}
         </div>
       ) : (

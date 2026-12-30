@@ -1,12 +1,16 @@
+import { useId } from 'react'
+import { areaUnder, curve } from '../utils/curve'
+import { EndDot } from './Sparkline'
 import { dayTicks, dayWindow, type DayPoint } from '../utils/dayChart'
 
 const dm = (d: string) => `${+d.slice(8, 10)}.${+d.slice(5, 7)}.`
 
 /**
  * Genaue Tageskurve: jeder Messtag ein Punkt an seiner echten Stelle, Achse mit Werten, Normalbereich als Fläche.
- * Fehlt ein Tag, reißt die Linie ab. Werte einer früheren Uhr sind grau.
+ * Fehlt ein Tag, reißt die Linie ab. Werte einer früheren Uhr sind grau, Tage außerhalb des Normalbereichs größer.
  */
 export function DayChart({ points, color, band, minSpan, height = 64 }: { points: DayPoint[]; color: string; band?: [number, number] | null; minSpan: number; height?: number }) {
+  const id = useId()
   const p = dayWindow(points)
   if (p.filter((x) => x.v != null).length < 2) return null
   const { lo, hi, ticks } = dayTicks([...p.flatMap((x) => (x.v == null ? [] : [x.v])), ...(band ?? [])], minSpan)
@@ -15,31 +19,46 @@ export function DayChart({ points, color, band, minSpan, height = 64 }: { points
   const mid = Math.floor((p.length - 1) / 2)
   const many = p.length > 31
   const last = p.findLastIndex((q) => q.v != null)
-  const lines = p.slice(1).flatMap((q, k) => {
-    const o = p[k]
-    return q.v != null && o.v != null && !!q.old === !!o.old ? [{ k, x1: x(k), y1: y(o.v), x2: x(k + 1), y2: y(q.v), old: q.old }] : []
+  // zusammenhängende Messtage derselben Uhr bilden je ein Stück
+  const runs: { old: boolean; pts: [number, number][] }[] = []
+  p.forEach((q, i) => {
+    if (q.v == null) return
+    const o = i ? p[i - 1] : null
+    if (o?.v != null && !!o.old === !!q.old) runs[runs.length - 1].pts.push([x(i), y(q.v)])
+    else runs.push({ old: !!q.old, pts: [[x(i), y(q.v)]] })
   })
+  const out = (v: number) => !!band && (v < band[0] || v > band[1])
   return (
     <div className="grid w-full grid-cols-[1fr_1.75rem] gap-x-1.5" aria-hidden>
       <div className="relative" style={{ height }}>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
-          {band && <rect x={0} width={100} y={y(band[1])} height={y(band[0]) - y(band[1])} fill={color} opacity={0.13} />}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="draw absolute inset-0 h-full w-full overflow-visible">
+          <defs>
+            <linearGradient id={id} x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor={color} stopOpacity={0.26} />
+              <stop offset="1" stopColor={color} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          {band && <rect x={0} width={100} y={y(band[1])} height={y(band[0]) - y(band[1])} fill={color} opacity={0.12} />}
           {ticks.map((t) => (
-            <line key={t} x1={0} x2={100} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+            <line key={t} x1={0} x2={100} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeWidth={1} strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
           ))}
-          {lines.map((l) => (
-            <line key={l.k} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={l.old ? 'var(--color-label)' : color} strokeWidth={1.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          {runs.map((r) => r.pts.length > 1 && (
+            <g key={r.pts[0][0]}>
+              {!r.old && <path d={areaUnder(r.pts, 100)} fill={`url(#${id})`} />}
+              <path d={curve(r.pts)} fill="none" stroke={r.old ? 'var(--color-label)' : color} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            </g>
           ))}
         </svg>
         {p.map((q, i) =>
-          q.v == null || (many && i !== last) ? null : (
+          q.v == null || i === last || many ? null : (
             <span
               key={q.date}
-              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
-              style={{ left: `${x(i)}%`, top: `${y(q.v)}%`, width: i === last ? 8 : 4, height: i === last ? 8 : 4, background: q.old ? 'var(--color-label)' : color, boxShadow: i === last ? '0 0 0 2px var(--color-card)' : undefined }}
+              className="tone absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{ left: `${x(i)}%`, top: `${y(q.v)}%`, width: out(q.v) ? 6 : 4, height: out(q.v) ? 6 : 4, background: q.old ? 'var(--color-label)' : color, boxShadow: out(q.v) ? '0 0 0 1.5px var(--color-card)' : undefined }}
             />
           ),
         )}
+        {last >= 0 && <EndDot x={x(last)} y={y(p[last].v!)} color={p[last].old ? 'var(--color-label)' : color} />}
       </div>
       <div className="relative" style={{ height }}>
         {ticks.map((t) => (

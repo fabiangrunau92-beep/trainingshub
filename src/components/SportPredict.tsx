@@ -46,7 +46,7 @@ export function RunTimes() {
   const tandaRaw = r.km8 >= 30 && r.pace8 ? tanda(r.km8, r.pace8) : null
   const tandaM = tandaRaw != null && tandaRaw >= 9000 && tandaRaw <= 14400 ? tandaRaw : null
   return (
-    <Card title="Zielzeiten">
+    <Card title="Zielzeiten" info={<p>Die App nimmt deine beste Laufleistung aus Intervals und rechnet mit der Formel von Daniels und Gilbert aus, welche Zeit derselben Leistung auf anderen Strecken entspricht.</p>}>
       <div className="mb-2 flex items-baseline justify-between">
         <p className="text-xs text-label">
           VDOT <span className="num text-lg text-text">{f1(r.best.v)}</span>
@@ -73,7 +73,6 @@ export function RunTimes() {
           {r.longest < 25 && ` Längster Lauf zuletzt ${f1(r.longest)} km – für den Marathon zählt vor allem der lange Lauf.`}
         </p>
       )}
-      <p className="mt-1 text-[12px] text-label">Daniels/Gilbert-Äquivalenz · Quelle: Intervals</p>
     </Card>
   )
 }
@@ -142,7 +141,7 @@ export function RideAnalysis() {
   const lighter = rideTime(100000, 1000, { ftp, riderKg: kg - 1, bikeKg: bike })
   const stronger = rideTime(100000, 1000, { ftp: ftp + 10, riderKg: kg, bikeKg: bike })
   return (
-    <Card title="Fahrzeiten">
+    <Card title="Fahrzeiten" info={<p>Radgewicht {f1(bike)} kg (Einstellungen → Profil). Energiebilanz aus Roll-, Luftwiderstand und Höhe; Leistung je Dauer 0,95 − 0,13·ln(h) × eFTP; ohne Wind und Pausen.</p>}>
       <div className="mb-3 grid grid-cols-3 gap-2 text-center">
         {[
           ['eFTP', `${Math.round(ftp)}`, 'W'],
@@ -187,9 +186,6 @@ export function RideAnalysis() {
           −1 kg Körpergewicht: <b className="num">{Math.round(base.sec - lighter.sec)} s</b> schneller · +10 W FTP: <b className="num">{Math.round(base.sec - stronger.sec)} s</b> schneller
         </p>
       </div>
-      <p className="mt-2 text-[12px] leading-snug text-label">
-        Radgewicht {f1(bike)} kg (Einstellungen → Profil). Energiebilanz aus Roll-, Luftwiderstand und Höhe; Leistung je Dauer 0,95 − 0,13·ln(h) × eFTP; ohne Wind und Pausen.
-      </p>
     </Card>
   )
 }

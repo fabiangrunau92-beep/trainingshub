@@ -4,6 +4,7 @@ import { useDaily, useIntervals } from '../api/queries'
 import { de1, hm, typeDe } from '../lib/format'
 import { useUi } from '../store/uiStore'
 import { addDaysIso } from '../utils/biometricsEngine'
+import { nb } from '../utils/nb'
 import { monday } from '../utils/sport'
 
 const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
@@ -53,7 +54,7 @@ export function WeekStory() {
     <div className="card p-3.5">
       <p className="label mb-1.5">Wochenrückblick</p>
       <p className="min-w-0 text-[13.5px] leading-snug">
-        {story.out.join(' ')} <span className="font-semibold">{story.fazit}</span>
+        {nb(story.out.join(' '))} <span className="font-semibold">{story.fazit}</span>
       </p>
     </div>
   )

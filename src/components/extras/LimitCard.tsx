@@ -1,7 +1,8 @@
 import { Bike, Check, Footprints } from 'lucide-react'
 import { isTodaySelected, useUi } from '../../store/uiStore'
-import { colors } from '../../theme/tokens'
+import { colors, fadeX } from '../../theme/tokens'
 import { fmtLimit, limitWarning, type Limit, type LimitState } from '../../utils/limits'
+import { nb } from '../../utils/nb'
 import { useLimits } from './hooks'
 import { Ampel } from './Smart'
 import { useAcwr } from './smartHooks'
@@ -33,12 +34,12 @@ function Row({ l, short }: { l: Limit; short?: boolean }) {
         </span>
       </div>
       {l.max > 0 && (
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-          <div className="h-full rounded-full" style={{ width: `${Math.min(100, l.state === 'done' ? 100 : (l.done / l.max) * 100)}%`, background: c }} />
+        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+          <div className="tone h-full rounded-full" style={{ width: `${Math.min(100, l.state === 'done' ? 100 : (l.done / l.max) * 100)}%`, background: fadeX(c) }} />
         </div>
       )}
       {l.done > 0 && <p className="mt-1 text-[13px]">{l.state === 'done' ? `Heute ${fmtLimit(l.done, l.unit)} von höchstens ${fmtLimit(l.max, l.unit)}.` : `Heute schon ${fmtLimit(l.done, l.unit)}`}</p>}
-      {l.state !== 'done' && (!short || l.state !== 'ok') && <p className={`mt-1 text-[13px] leading-snug ${l.state === 'over' || l.state === 'near' ? '' : 'text-label'}`}>{limitWarning(l) ?? l.why}</p>}
+      {l.state !== 'done' && (!short || l.state !== 'ok') && <p className={`mt-1 text-[13px] leading-snug ${l.state === 'over' || l.state === 'near' ? '' : 'text-label'}`}>{nb(limitWarning(l) ?? l.why)}</p>}
     </li>
   )
 }

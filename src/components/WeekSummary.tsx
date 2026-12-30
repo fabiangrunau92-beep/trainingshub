@@ -4,7 +4,7 @@ import { useIntervals } from '../api/queries'
 import { de1, hm } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { alpha, colors } from '../theme/tokens'
+import { alpha, colors, fadeY } from '../theme/tokens'
 import { addDaysIso, type Activity } from '../utils/biometricsEngine'
 import { monday, SPORT_RE } from '../utils/sport'
 import { Card } from './Card'
@@ -52,6 +52,7 @@ export function WeekSummary() {
     ...(cur.hm > 0 ? [{ k: 'Höhenmeter', v: `${Math.round(cur.hm)} m`, d: delta(cur.hm, prev.hm) }] : []),
   ]
   const opts = (['all', 'run', 'ride', 'other'] as Sp[]).filter((s) => s === 'all' || r.has(s))
+  const MON = ['Jan', 'Feb', 'März', 'Apr', 'Mai', 'Juni', 'Juli', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']
   const WD = ['M', 'D', 'M', 'D', 'F', 'S', 'S']
   return (
     <Card>
@@ -59,7 +60,7 @@ export function WeekSummary() {
         <h2 className="label">Diese Woche <span className="font-normal normal-case tracking-normal">· gegen dieselben Tage letzte Woche</span></h2>
         <div className="flex gap-1" role="tablist" aria-label="Sportart">
           {opts.map((s) => (
-            <button key={s} type="button" role="tab" aria-selected={sp === s} onClick={() => (tick(), setSp(s))} className={`min-h-7 rounded px-2 text-xs font-semibold ${sp === s ? 'bg-text text-bg' : 'text-label'}`}>
+            <button key={s} type="button" role="tab" aria-selected={sp === s} onClick={() => (tick(), setSp(s))} className={`min-h-7 rounded px-2 text-xs font-semibold ${sp === s ? 'seg-on bg-text text-bg' : 'text-label transition-colors'}`}>
               {SP_LABEL[s]}
             </button>
           ))}
@@ -80,10 +81,11 @@ export function WeekSummary() {
           </div>
         ))}
       </div>
-      <div className="mt-3 flex h-10 items-end gap-1" aria-label="Trainingszeit je Wochentag">
+      <div className="mt-3 flex h-[3.75rem] items-end gap-1.5" aria-label="Trainingszeit je Wochentag">
         {r.days.map((d, i) => (
           <div key={d.d} className="flex flex-1 flex-col items-center gap-0.5">
-            <div className="w-full rounded-t-sm" style={{ height: `${d.h ? Math.max(4, (d.h / maxD) * 28) : 2}px`, background: d.h ? colors.strain : 'var(--color-line)' }} />
+            {d.h > 0 && <span className="num text-[12px] leading-none font-semibold whitespace-nowrap">{hm(d.h * 3600)}</span>}
+            <div className="tone w-full rounded-t-[4px]" style={{ height: `${d.h ? Math.max(4, (d.h / maxD) * 26) : 2}px`, background: d.h ? fadeY(colors.strain) : 'var(--color-line)' }} />
             <span className={`text-[12px] ${d.d === end ? 'font-bold text-text' : 'text-label'}`}>{WD[i]}</span>
           </div>
         ))}
@@ -100,9 +102,19 @@ export function WeekSummary() {
             )}
           </span>
         </div>
-        <div className="mt-1.5 flex h-12 items-end gap-[3px]">
+        <div className="relative mt-1.5 flex h-12 items-end gap-[3px]" role="img" aria-label="Trainingszeit der letzten 12 Wochen">
+          {/* Schnitt der letzten vier vollen Wochen, genau über diesen Wochen */}
+          {a4('h') > 0 && <span className="pointer-events-none absolute z-[1] border-t border-dashed border-text/70" style={{ left: `${(7 / 12) * 100}%`, right: `${100 / 12}%`, bottom: `${(a4('h') / maxH) * 48}px` }} />}
           {r.weeks.map((w, i) => (
-            <div key={w.start} className="flex-1 rounded-t-sm" title={`${w.start}: ${hm(w.h * 3600)} h`} style={{ height: `${w.h ? Math.max(3, (w.h / maxH) * 48) : 2}px`, background: i === 11 ? colors.strain : alpha(colors.strain, 40) }} />
+            <div key={w.start} className="tone flex-1 rounded-t-[3px]" title={`${w.start}: ${hm(w.h * 3600)} h`} style={{ height: `${w.h ? Math.max(3, (w.h / maxH) * 48) : 2}px`, background: i === 11 ? fadeY(colors.strain) : alpha(colors.strain, i > 6 ? 52 : 34) }} />
+          ))}
+        </div>
+        {/* Monatsname unter der ersten Woche, die in ihm beginnt */}
+        <div className="mt-1 flex h-4 gap-[3px] text-[12px] leading-4 text-label" aria-hidden>
+          {r.weeks.map((w, i) => (
+            <span key={w.start} className="relative flex-1">
+              {i > 0 && i < 11 && w.start.slice(5, 7) !== r.weeks[i - 1].start.slice(5, 7) && <span className="absolute left-0 whitespace-nowrap">{MON[+w.start.slice(5, 7) - 1]}</span>}
+            </span>
           ))}
         </div>
       </div>

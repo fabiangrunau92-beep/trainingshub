@@ -11,7 +11,6 @@ import { toClock } from '../utils/sleepPlan'
 import { perfVerdict, sleepPerf, type SleepPerfRow } from '../utils/sleepPerf'
 import { blocksOf, freeShift, groupOn, MIN_PAIRS, regularity, RHYTHM_LABEL, rhythmRows, type RhythmGroup, SRI_MEDIAN } from '../utils/sleepRhythm'
 import { Card } from './Card'
-import { Fold } from './Findings'
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const SHORT: Record<RhythmGroup, string> = { frueh: 'Früh', tag: 'Tag', spaet: 'Spät', nacht: 'Nacht', nach: 'Nacht', frei: 'frei' }
@@ -49,7 +48,7 @@ export function SleepRhythmCard() {
     )
   const jump = freeShift(rows)
   return (
-    <Card title="Schlafrhythmus">
+    <Card title="Schlafrhythmus" info={<p>Die App prüft für jede Minute, ob du 24 Stunden später wieder im selben Zustand warst, also schlafend oder wach. 100 heißt jeden Tag genau gleich, 0 rein zufällig. {reg ? `Grundlage sind ${reg.pairs} Tagespaare der letzten vier Wochen. ` : ''}Bei rund 61.000 Menschen in einer britischen Studie lag die Mitte bei {SRI_MEDIAN}. Mit wechselnden Diensten ist ein niedrigerer Wert normal. Die Zeiten je Dienst sind mittlere Werte aus mindestens drei Nächten.</p>}>
       {reg ? (
         <>
           <p className="num text-4xl leading-none" style={{ color: TONE[reg.tone] }}>
@@ -70,11 +69,11 @@ export function SleepRhythmCard() {
         {grid.map(({ d, s, g }) => (
           <div key={d} className="grid grid-cols-[3.25rem_1fr_2.75rem] items-center gap-2 text-[12px] text-label">
             <span className="whitespace-nowrap">{WD[new Date(d + 'T12:00:00Z').getUTCDay()]} {+d.slice(8, 10)}.</span>
-            <span className="relative block h-3 overflow-hidden rounded-sm bg-line/50">
+            <span className="relative block h-3 overflow-hidden rounded-full bg-line/50">
               {AXIS.slice(1).map((t) => (
                 <span key={t} className="absolute inset-y-0 w-px bg-line" style={{ left: `${(t / 1440) * 100}%` }} />
               ))}
-              {s && blocksOf(s).map(([a, b], i) => <span key={i} className="absolute inset-y-0 rounded-sm" style={{ left: `${(a / 1440) * 100}%`, width: `${((b - a) / 1440) * 100}%`, background: i ? alpha(colors.sleep, 55) : colors.sleep }} />)}
+              {s && blocksOf(s).map(([a, b], i) => <span key={i} className="absolute inset-y-0 rounded-full" style={{ left: `${(a / 1440) * 100}%`, width: `${((b - a) / 1440) * 100}%`, background: i ? alpha(colors.sleep, 55) : `linear-gradient(90deg, ${colors.indigo}, ${colors.sleep} 45%)` }} />)}
             </span>
             <span className="text-right">{g ? SHORT[g] : ''}</span>
           </div>
@@ -111,13 +110,6 @@ export function SleepRhythmCard() {
           </tbody>
         </table>
       )}
-      <div className="mt-3">
-        <Fold id="sri" title="So wird gerechnet">
-          <p className="text-label">
-            Die App prüft für jede Minute, ob du 24 Stunden später wieder im selben Zustand warst, also schlafend oder wach. 100 heißt jeden Tag genau gleich, 0 rein zufällig. {reg ? `Grundlage sind ${reg.pairs} Tagespaare der letzten vier Wochen. ` : ''}Bei rund 61.000 Menschen in einer britischen Studie lag die Mitte bei {SRI_MEDIAN}. Mit wechselnden Diensten ist ein niedrigerer Wert normal. Die Zeiten je Dienst sind mittlere Werte aus mindestens drei Nächten.
-          </p>
-        </Fold>
-      </div>
     </Card>
   )
 }
@@ -133,7 +125,7 @@ export function SleepPerfCard() {
   if (!rows.some((r) => r.short.n + r.rest.n > 0)) return null
   const known = rows.filter((r) => r.diff != null)
   return (
-    <Card title="Schlaf und Leistung">
+    <Card title="Schlaf und Leistung" info={<p>Verglichen wird, wie viel Watt oder Tempo du je Herzschlag schaffst, immer gegen deinen eigenen Wert der 42 Tage davor. Laufen, Rad drinnen und Rad draußen sind getrennt. Kurz heißt mindestens 30 Minuten weniger Schlaf als bei dir üblich. Es zählen Einheiten ab 20 Minuten aus einem Jahr{known[0] ? `: ${known[0].short.n} nach kurzen und ${known[0].rest.n} nach anderen Nächten` : ''}.</p>}>
       {known.length > 0 && (
         <table className="mb-2.5 w-full text-[13px]">
           <thead>
@@ -155,13 +147,6 @@ export function SleepPerfCard() {
         </table>
       )}
       <p className="border-l-2 pl-2.5 text-[13px] leading-snug" style={{ borderColor: colors.sleep }}>{perfVerdict(rows)}</p>
-      <div className="mt-3">
-        <Fold id="sleepperf" title="So wird gerechnet">
-          <p className="text-label">
-            Verglichen wird, wie viel Watt oder Tempo du je Herzschlag schaffst, immer gegen deinen eigenen Wert der 42 Tage davor. Laufen, Rad drinnen und Rad draußen sind getrennt. Kurz heißt mindestens 30 Minuten weniger Schlaf als bei dir üblich. Es zählen Einheiten ab 20 Minuten aus einem Jahr{known[0] ? `: ${known[0].short.n} nach kurzen und ${known[0].rest.n} nach anderen Nächten` : ''}.
-          </p>
-        </Fold>
-      </div>
     </Card>
   )
 }

@@ -2,7 +2,6 @@ import { ChartBox } from '../components/ChartBox'
 import { TIP } from '../components/chartTip'
 import { useState } from 'react'
 import { CartesianGrid, ComposedChart, Bar, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from 'recharts'
-import { Info } from 'lucide-react'
 import { Area, AreaChart } from 'recharts'
 import { useBody, useIntervals, useSeries } from '../api/queries'
 import { SummitScene } from '../components/Illustrations'
@@ -43,7 +42,7 @@ export function Trends() {
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }, { v: 90, t: '90 T' }]} />
       </div>
 
-      <Card title="Fitnesspunkte" onClick={() => openInfo('points')} action={<Info size={13} className="text-label" aria-hidden />}>
+      <Card title="Fitnesspunkte" onClick={() => openInfo('points')} help="points">
         <div className="mb-2 flex items-center gap-3">
           <SummitScene size={84} progress={body?.points ? body.points.points / Math.max(1, body.points.peak) : 0.5} />
           <div>
@@ -88,7 +87,7 @@ export function Trends() {
         </ChartBox>
       </Card>
 
-      <Card title="Fitness · Ermüdung · Form">
+      <Card title="Fitness · Ermüdung · Form" info={<p>Die Werte kommen direkt aus Intervals.icu. CTL ist die Fitness, ATL die Ermüdung und TSB die Form, also CTL minus ATL.</p>}>
         {last && (
           <div className="mb-2 grid grid-cols-3 text-center">
             {[['CTL', last.ctl, colors.strain], ['ATL', last.atl, colors.recRed], ['TSB', last.tsb, colors.recYellow]].map(([k, v, c]) => (
@@ -112,10 +111,9 @@ export function Trends() {
             </ComposedChart>
           </ResponsiveContainer>
         </ChartBox>
-        <p className="mt-1 text-xs text-label">Werte direkt aus Intervals.icu. TSB = CTL − ATL.</p>
       </Card>
 
-      <Card title="Journal-Analyse (90 Tage)">
+      <Card title="Journal-Analyse (90 Tage)" info={<p>Ø Erholung am Morgen danach, mit und ohne im Vergleich. Zusammenhang, keine Ursache.</p>}>
         <ul className="space-y-2 text-sm">
           {impact.map((h) => (
             <li key={h.key} className="flex items-center justify-between gap-2">
@@ -130,7 +128,6 @@ export function Trends() {
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-label">Ø Erholung am Morgen danach, mit und ohne im Vergleich. Zusammenhang, keine Ursache.</p>
       </Card>
 
     </div>

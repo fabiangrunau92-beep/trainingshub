@@ -80,7 +80,7 @@ export function WhatIfCard() {
         : 'Damit verlierst du nach und nach Punkte, denn du trainierst weniger, als dein Stand braucht.'
   return (
     <div data-whatif>
-      <Card title="Was wäre, wenn …">
+      <Card title="Was wäre, wenn …" info={<p>Gerechnet mit deiner üblichen Belastung von {Math.round(b.perHour)} Punkten je Stunde, ohne Krafttraining. Die Punkte zeigen, wie viel du trainierst, nicht wie schnell du wirst.</p>}>
         <label className="block">
           <span className="flex items-baseline justify-between gap-3">
             <span className="text-[15px] leading-snug">… du jede Woche so lange trainierst?</span>
@@ -106,7 +106,6 @@ export function WhatIfCard() {
         <Curve b={b} usual={usual} then={then} />
         <p className="mt-3 text-[15px] leading-relaxed">{text}</p>
         {more != null && <p className="mt-1 text-[15px] leading-relaxed">Das sind aber {more} % mehr Stunden als zuletzt, steigere dich deshalb lieber über mehrere Wochen dorthin.</p>}
-        <p className="mt-3 text-[12px] leading-snug text-label">Gerechnet mit deiner üblichen Belastung von {Math.round(b.perHour)} Punkten je Stunde, ohne Krafttraining. Die Punkte zeigen, wie viel du trainierst, nicht wie schnell du wirst.</p>
       </Card>
     </div>
   )

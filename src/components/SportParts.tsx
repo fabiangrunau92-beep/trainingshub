@@ -1,14 +1,14 @@
 // oxlint-disable react/only-export-components -- Hook und die Teile, die ihn zeigen, gehören zusammen
 import { strideLength } from '../utils/predict'
 import { useMemo } from 'react'
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { isoDay } from '../api/intervals'
 import { useBody, useIntervals } from '../api/queries'
 import { CoachView } from '../coach/CoachNote'
 import { judge } from '../coach/judge'
 import { WEEKLY } from '../coach/metrics'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { alpha, colors } from '../theme/tokens'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { sportAdvice, sportStats, SPORT_RE, type SportId } from '../utils/sport'
 import { Card } from './Card'
@@ -22,7 +22,7 @@ const d1 = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('de
 export function Kpi({ k, v, prev, unit = '' }: { k: string; v: number | null; prev?: number | null; unit?: string }) {
   const delta = v != null && prev != null && prev > 0 ? (v - prev) / prev : null
   return (
-    <div className="rounded-xl border border-line px-2 py-2">
+    <div className="rounded-xl border border-line bg-line/20 px-2.5 py-2">
       <p className="text-[12px] leading-tight break-words hyphens-auto text-label">{k}</p>
       <p className="num text-base">
         {v != null ? d1(v) : '–'}
@@ -103,9 +103,15 @@ export function SportVolume({ d: { sport, s } }: D) {
           <ResponsiveContainer>
             <BarChart data={weeks} margin={{ top: 4, right: 0, bottom: 0, left: -28 }}>
               <XAxis dataKey="l" tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} interval={2} />
-              <YAxis tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} />
+              <CartesianGrid stroke={colors.line} vertical={false} strokeDasharray="2 4" />
+              <YAxis tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={(v: number) => String(v).replace('.', ',')} />
               <Tooltip {...BAR_TIP} formatter={(v) => [`${d1(Number(v))} h`, 'Woche']} />
-              <Bar dataKey="h" fill={colors.strain} radius={[3, 3, 0, 0]} />
+              {/* laufende Woche kräftig, frühere heller */}
+              <Bar dataKey="h" radius={[4, 4, 0, 0]}>
+                {weeks.map((w, i) => (
+                  <Cell key={w.l} fill={i === weeks.length - 1 ? colors.strain : alpha(colors.strain, 48)} />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </ChartBox>
@@ -142,13 +148,18 @@ export function SportIntensity({ d: { s } }: D) {
   if (s.dist.model === 'zu wenig Daten') return null
   return (
     <Card title={`Intensität der letzten 4 Wochen: ${s.dist.model}`}>
-      <div className="flex h-2.5 overflow-hidden rounded-full">
+      <div className="flex h-2.5 gap-[2px] overflow-hidden rounded-full" aria-hidden>
         <div style={{ width: `${s.dist.low * 100}%`, background: colors.recGreen }} />
         <div style={{ width: `${s.dist.mid * 100}%`, background: colors.recYellow }} />
         <div style={{ width: `${s.dist.high * 100}%`, background: colors.recRed }} />
       </div>
-      <p className="mt-1.5 text-[13px] text-label">
-        {Math.round(s.dist.low * 100)} % locker, {Math.round(s.dist.mid * 100)} % mittel, {Math.round(s.dist.high * 100)} % hart
+      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-label">
+        {([['locker', s.dist.low, colors.recGreen], ['mittel', s.dist.mid, colors.recYellow], ['hart', s.dist.high, colors.recRed]] as const).map(([t, v, c]) => (
+          <span key={t} className="flex items-center gap-1.5 whitespace-nowrap">
+            <span className="h-2 w-2 rounded-full" style={{ background: c }} aria-hidden />
+            {t} <span className="num text-text">{Math.round(v * 100)} %</span>
+          </span>
+        ))}
       </p>
     </Card>
   )

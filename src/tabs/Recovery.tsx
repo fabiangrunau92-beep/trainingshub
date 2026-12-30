@@ -16,7 +16,6 @@ import { PeriodView } from '../components/Period'
 import { BodyAnalysis } from '../components/BodyAnalysis'
 import { useState } from 'react'
 import { useDayMetrics, useSeries } from '../api/queries'
-import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
 import { PatternsCard } from '../components/extras/PatternsCard'
 import { InsightsCard, ReadinessCard, RecoveryFactors } from '../components/Readiness'
@@ -114,7 +113,7 @@ function RecoveryDay() {
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }]} />
       </div>
 
-      <Card title="HRV mit Normalbereich" onClick={() => openInfo('hrv')} action={<Info size={13} className="text-label" aria-hidden />}>
+      <Card title="HRV mit Normalbereich" onClick={() => openInfo('hrv')} help="hrv">
         {m?.hrvTrend && (
           <p className="mb-2 text-xs text-label">
             7-Tage-Schnitt <span className="num text-text">{Math.round(m.hrvTrend.avg7)} ms</span> ·{' '}
@@ -126,15 +125,15 @@ function RecoveryDay() {
         )}
         <TrendChart data={pts((d) => d.hrv, (d) => d.hrvBase)} color={colors.recGreen} unit="ms" />
       </Card>
-      <Card title="Ruhepuls mit Normalbereich" onClick={() => openInfo('rhr')} action={<Info size={13} className="text-label" aria-hidden />}>
+      <Card title="Ruhepuls mit Normalbereich" onClick={() => openInfo('rhr')} help="rhr">
         <TrendChart data={pts((d) => d.restingHR, (d) => d.rhrBase)} color={colors.recRed} unit="bpm" />
       </Card>
       <div className={`grid grid-cols-2 gap-3 ${hasResp || hasSpo2 ? '' : 'hidden'}`}>
-        <Card title="Atemfrequenz" onClick={() => openInfo('resp')} action={<Info size={13} className="text-label" aria-hidden />}>
+        <Card title="Atemfrequenz" onClick={() => openInfo('resp')} help="resp">
           <p className="num text-2xl">{m?.respiration != null ? m.respiration.toFixed(1).replace('.', ',') : '–'}<span className="ml-1 text-xs font-normal text-label">/min</span></p>
           <TrendChart data={pts((d) => d.respiration, () => null)} color={colors.strain2} unit="/min" height={90} />
         </Card>
-        <Card title="SpO2" onClick={() => openInfo('spo2')} action={<Info size={13} className="text-label" aria-hidden />}>
+        <Card title="SpO2" onClick={() => openInfo('spo2')} help="spo2">
           <p className="num text-2xl">{m?.spO2 != null ? Math.round(m.spO2) : '–'}<span className="ml-1 text-xs font-normal text-label">%</span></p>
           <TrendChart data={pts((d) => d.spO2, () => null)} color={colors.sleep} unit="%" height={90} />
         </Card>

@@ -377,7 +377,7 @@ export function DurabilityCard() {
   const col = r.rating === 'gut' ? colors.recGreen : r.rating === 'mittel' ? colors.recYellow : colors.danger
   const max = Math.max(10, ...r.list.map((x) => Math.abs(x.dec)))
   return (
-    <Card title="Durchhaltevermögen">
+    <Card title="Durchhaltevermögen" info={<p>Entkopplung aus Intervals · &lt; 5 % gut (Friel), Maunder 2021</p>}>
       <div className="flex items-baseline gap-2">
         <p className="num text-2xl" style={{ color: col }}>{de1(r.median)} %</p>
         <p className="text-[12.5px] text-label">Puls-Entkopplung, Median der letzten {r.n} Einheiten ≥ 90 min</p>
@@ -397,7 +397,6 @@ export function DurabilityCard() {
         {r.rating === 'gut' ? 'Dein Puls bleibt auch spät stabil – starke aerobe Basis.' : r.rating === 'mittel' ? 'In der zweiten Hälfte driftet der Puls. Mehr lange, lockere Einheiten (Zone 2) helfen.' : 'Deutliche Drift: lange Einheiten ruhiger beginnen, verpflegen und regelmäßiger lang trainieren.'}
         {r.prevMedian != null && ` Vorher: ${de1(r.prevMedian)} % ${r.median < r.prevMedian ? '▲ besser' : '▼ schlechter'}.`}
       </p>
-      <p className="mt-1 text-[12px] text-label">Entkopplung aus Intervals · &lt; 5 % gut (Friel), Maunder 2021</p>
     </Card>
   )
 }

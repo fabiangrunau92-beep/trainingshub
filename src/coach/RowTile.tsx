@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
+import { Chip } from '../components/Chip'
 import { CountUp } from '../components/CountUp'
 import { Sparkline } from '../components/Sparkline'
 import { tick } from '../lib/haptics'
@@ -40,9 +41,7 @@ export function RowTile({ title, value, unit, fmt, k, series, color, analysis, i
           {value != null && unit && <span className="text-xs text-label">{unit}</span>}
         </p>
         {j ? (
-          <span className="self-start truncate rounded-sm px-1.5 py-px text-[12px] font-bold" style={{ background: `color-mix(in srgb, ${tone} 22%, transparent)`, color: tone }}>
-            {j.chip}
-          </span>
+          <Chip c={tone} className="self-start">{j.chip}</Chip>
         ) : (
           extra ?? <span className="text-[12px] text-label">&nbsp;</span>
         )}

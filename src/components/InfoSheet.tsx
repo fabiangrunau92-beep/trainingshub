@@ -1,4 +1,4 @@
-import { EnergyCourse } from './EnergyCourse'
+import { ENERGY_INFO, EnergyCourse } from './EnergyCourse'
 import { useShallow } from 'zustand/react/shallow'
 import { useEffect, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
@@ -13,6 +13,7 @@ import { colors, recoveryColor } from '../theme/tokens'
 import { addDaysIso, type DayMetrics } from '../utils/biometricsEngine'
 import type { BodyMetrics } from '../api/queries'
 import { AgeBadge, BatteryScene, FlameScene, HeartScene, MoonScene, SummitScene } from './Illustrations'
+import { InfoLine } from './Info'
 import { Sheet } from './Sheet'
 
 interface Info {
@@ -186,10 +187,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         unit: '%',
         color: colors.recGreen,
         facts: [],
-        text: [
-          'Eigene Schätzung, keine Messung: Der Akku startet morgens mit deiner Erholung. Wache Zeit, Training, Schritte und ein Puls, der höher liegt, als deine Bewegung erklärt, ziehen genau in ihrer Stunde ab. Ein Nickerchen lädt etwas auf.',
-          'Stress selbst gibt deine Uhr nicht an die App weiter. Ein erhöhter Puls ohne Bewegung spricht für Anspannung, kann aber auch von Kaffee, Essen, Wärme oder einem Infekt kommen. Tippst du unter Gefühl „Gestresst“ ein, zählt diese Stunde sicher mit.',
-        ],
+        text: ENERGY_INFO,
       }
     case 'weight':
       return {
@@ -307,6 +305,7 @@ export function InfoSheet() {
     if (info && ANALYSIS[info] && !direct) openAnalysis(ANALYSIS[info]!)
   }, [info, direct, openAnalysis])
   const i = info && !(ANALYSIS[info] && !direct) ? build(info, m, b, r, hs, dupes) : null
+  const src = i && `${SOURCE_LABEL[i.source]}${i.quality && i.quality.level !== 'high' ? ` · Daten ${QUALITY_LABEL[i.quality.level].toLowerCase()}` : ''}`
   return (
     <Sheet open={!!i} onClose={() => openInfo(null)} title={i?.title ?? ''}>
       {i && (
@@ -318,10 +317,7 @@ export function InfoSheet() {
               {i.unit && <span className="ml-1.5 text-base font-medium text-label">{i.unit}</span>}
             </p>
           </div>
-          <p className="mb-3 text-center text-xs text-label">
-            {SOURCE_LABEL[i.source]}
-            {i.quality && i.quality.level !== 'high' ? ` · Daten ${QUALITY_LABEL[i.quality.level].toLowerCase()}` : ''}
-          </p>
+          {direct ? <p className="mb-3 text-center text-xs text-label">{src}</p> : <InfoLine key={info} of={i.title} line={src} className="mb-4">{i.text.map((t) => <p key={t}>{t}</p>)}</InfoLine>}
           {info === 'energy' && (
             <div className="mb-4">
               <EnergyCourse date={date} full />
@@ -357,12 +353,16 @@ export function InfoSheet() {
               })}
             </dl>
           )}
-          <h3 className="label mb-2">Was bedeutet das?</h3>
-          <div className="space-y-1.5 border-l-2 pl-3 text-[13px] leading-snug text-text/85" style={{ borderColor: i.color }}>
-            {i.text.map((t) => (
-              <p key={t}>{t}</p>
-            ))}
-          </div>
+          {direct && (
+            <>
+              <h3 className="label mb-2">Was bedeutet das?</h3>
+              <div className="space-y-1.5 border-l-2 pl-3 text-[13px] leading-snug text-text/85" style={{ borderColor: i.color }}>
+                {i.text.map((t) => (
+                  <p key={t}>{t}</p>
+                ))}
+              </div>
+            </>
+          )}
           {ANALYSIS[info!] && (
             <button type="button" className="mt-5 min-h-12 w-full rounded-lg font-semibold text-bg active:opacity-80" style={{ background: i.color }} onClick={() => openAnalysis(ANALYSIS[info!]!)}>
               Zurück zur Analyse

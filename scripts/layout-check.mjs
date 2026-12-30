@@ -14,6 +14,9 @@
  * Daten werden gemockt, Ergebnis landet in /tmp/layout-report.json; Exit-Code 1 bei Fehlern.
  */
 import { createRequire } from 'module'
+
+// Früh am Morgen fehlen Karten zu Recht (Energiekurve beginnt mit dem Aufstehen): dann in einer Zeitzone prüfen, in der es mindestens 9 Uhr ist
+if (new Date().getUTCHours() < 9) process.env.TZ = 'Etc/GMT-9'
 import { perf } from './perf.mjs'
 const req = createRequire(import.meta.url)
 let pw
@@ -155,7 +158,16 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     continue
   }
   console.log("▶", w, z, theme, nokey ? "ohne Key" : ""); await p.goto(URL0); await p.waitForTimeout(2000)
+  // alle kleinen i der sichtbaren Seite bzw. des offenen Blatts umschalten
+  const toggleInfo = (on) => p.evaluate((on) => { const root = document.querySelector('[role="dialog"]:not([aria-hidden="true"])') || document; const l = [...root.querySelectorAll(`[data-i][aria-expanded="${!on}"]`)].filter((e) => e.checkVisibility({ visibilityProperty: true })); l.forEach((e) => e.click()); return l.length }, on)
   const check = async (where) => {
+    await pass(where)
+    const n = await toggleInfo(true)
+    if (!n) return
+    await pass(`${where} › i offen`)
+    if ((await toggleInfo(false)) !== n) report.push({ w, z, theme, where, kind: 'Erklärung öffnet sich nicht', el: `${n} i` })
+  }
+  const pass = async (where) => {
     await p.waitForTimeout(700)
     // ganze Seite durchlaufen, damit verzögert gerenderte Abschnitte geprüft werden
     for (let y = 0; y < 8; y++) {

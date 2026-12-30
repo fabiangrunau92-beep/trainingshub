@@ -11,6 +11,7 @@ import { useTonight } from '../../lib/useTonight'
 import { useSettings } from '../../store/settingsStore'
 import { useSmart } from '../../store/smartStore'
 import { isTodaySelected, useUi } from '../../store/uiStore'
+import { nb } from '../../utils/nb'
 import { colors } from '../../theme/tokens'
 import { monotony } from '../../utils/load'
 import { CAF_SLEEP_MG, caffeineAt, closedDays, durability, heatPenaltyPct, heatHrBpm, isTrainDay } from '../../utils/science'
@@ -56,7 +57,7 @@ export function AdviceCard({ list, title = 'Verbessern', max = 3 }: { list: Advi
           return (
             <li key={a.t} className="grid grid-cols-[18px_1fr] gap-x-2 text-[13.5px] leading-snug">
               <m.I size={16} className="mt-[2px]" style={{ color: m.c }} aria-label={m.l} />
-              <span>{a.t}</span>
+              <span>{nb(a.t)}</span>
             </li>
           )
         })}

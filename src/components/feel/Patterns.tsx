@@ -38,7 +38,7 @@ export function CausesCard({ b }: { b: FeelBrain }) {
   const list = b.causes.filter((c) => said[`f-${c.key}`] !== -1)
   const clear = list.filter((c) => c.clear), rest = list.filter((c) => !c.clear)
   return (
-    <Card title="Was dein Gefühl beeinflusst">
+    <Card title="Was dein Gefühl beeinflusst" info={list.length > 0 && <p>Verglichen wird dein mittleres Gefühl in zwei Gruppen von Tagen. Ein Zusammenhang ist noch keine Ursache.</p>}>
       {!list.length && <Empty t={`Für erste Muster brauche ich etwa ${FEEL_DAYS} Tage mit Eingaben, bisher sind es ${b.model.days}. Je Vergleich müssen auf beiden Seiten mindestens ${MIN_SIDE} Tage stehen.`} />}
       {list.length > 0 && !clear.length && <Empty t="Bisher könnte jeder Unterschied noch Zufall sein. Mit mehr Eingaben wird das Bild klarer." />}
       <div className="space-y-4">
@@ -56,7 +56,7 @@ export function CausesCard({ b }: { b: FeelBrain }) {
           </Fold>
         </div>
       )}
-      {list.length > 0 && <p className="mt-3 text-[12px] leading-snug text-label">Mittel deiner Eingaben von 1 (erschöpft) bis 5 (voller Power). Ein Zusammenhang ist noch keine Ursache.</p>}
+      {list.length > 0 && <p className="mt-3 text-[12px] leading-snug text-label">Mittel deiner Eingaben von 1 (erschöpft) bis 5 (voller Power).</p>}
     </Card>
   )
 }
@@ -151,7 +151,7 @@ export function ScoreCard() {
   const s = score(log)
   const pc = (a: number, n: number) => Math.round((a / n) * 100)
   return (
-    <Card title="Trefferquote">
+    <Card title="Trefferquote" info={<p>Am Anfang nutze ich allgemeine Regeln, etwa dass kurzer Schlaf müde macht. Jede Eingabe wird mit deinen Werten zu diesem Zeitpunkt verglichen: Schlaf, Schlafkonto, HRV, Ruhepuls, Stunden wach, Training, Dienst, Schritte und deine Antworten. So verschiebt sich, was bei dir wie stark zählt. Viele Eingaben an einem Tag zählen zusammen höchstens doppelt, damit ein einzelner Tag das Bild nicht verzerrt. Neue Eingaben zählen mehr als alte, nach 180 Tagen noch halb. Deine Tageslimits und der Erholungswert ändern sich dadurch nicht.</p>}>
       {s.n < MIN_SCORE_N ? (
         <>
           <Empty t={`Die Trefferquote zeige ich ab ${MIN_SCORE_N} Eingaben, vorher wäre sie Zufall. Bisher zählen ${s.n}.`} />
@@ -178,13 +178,6 @@ export function ScoreCard() {
           <p className="mt-1.5 text-[12px] leading-snug text-label">Oben dein Gefühl, unten meine Schätzung davor, rechts die jüngste Eingabe. Gewertet wird je 3 Stunden nur die erste von {s.n}.{s.blindN >= 5 && ` Am Morgen, ohne dass du die Schätzung siehst: ${s.blindHit} von ${s.blindN} richtig.`}</p>
         </>
       )}
-      <div className="mt-3">
-        <Fold id="feel-how" title="So lerne ich">
-          <p className="text-label">
-            Am Anfang nutze ich allgemeine Regeln, etwa dass kurzer Schlaf müde macht. Jede Eingabe wird mit deinen Werten zu diesem Zeitpunkt verglichen: Schlaf, Schlafkonto, HRV, Ruhepuls, Stunden wach, Training, Dienst, Schritte und deine Antworten. So verschiebt sich, was bei dir wie stark zählt. Viele Eingaben an einem Tag zählen zusammen höchstens doppelt, damit ein einzelner Tag das Bild nicht verzerrt. Neue Eingaben zählen mehr als alte, nach 180 Tagen noch halb. Deine Tageslimits und der Erholungswert ändern sich dadurch nicht.
-          </p>
-        </Fold>
-      </div>
     </Card>
   )
 }

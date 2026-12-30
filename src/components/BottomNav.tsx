@@ -2,7 +2,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { motion } from 'framer-motion'
 import { tick } from '../lib/haptics'
 import { useUi, type TabId } from '../store/uiStore'
-import { colors, easeOutExpo } from '../theme/tokens'
+import { alpha, colors, easeOutExpo } from '../theme/tokens'
 
 /** eigene Glyphen (24er Raster), auch ohne Namen eindeutig */
 const G: Record<TabId, React.ReactNode> = {
@@ -50,7 +50,7 @@ const TABS: { id: TabId; label: string; color: string }[] = [
 export function BottomNav() {
   const { tab, setTab } = useUi(useShallow((s) => ({ tab: s.tab, setTab: s.setTab })))
   return (
-    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-bg/90 backdrop-blur-xl" aria-label="Hauptnavigation">
+    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-bg/90 backdrop-blur-xl" data-bar aria-label="Hauptnavigation">
       <div role="tablist" className="mx-auto flex h-[3.75rem] max-w-xl md:max-w-3xl">
         {TABS.map(({ id, label, color }) => {
           const active = tab === id
@@ -70,9 +70,9 @@ export function BottomNav() {
               className={`relative flex flex-col items-center justify-center gap-0.5 ${active ? 'min-w-14 flex-none px-1' : 'min-w-0 flex-1'}`}
             >
               {active && (
-                <motion.span layoutId="tab-pill" className="absolute top-1.5 h-8 w-12 rounded-lg" style={{ background: color, opacity: 0.14 }} transition={{ duration: 0.35, ease: easeOutExpo }} />
+                <motion.span layoutId="tab-pill" className="absolute top-1.5 h-8 w-12 rounded-xl" style={{ background: `linear-gradient(180deg, ${alpha(color, 20)}, ${alpha(color, 7)})`, boxShadow: `inset 0 0 0 1px ${alpha(color, 18)}` }} transition={{ duration: 0.35, ease: easeOutExpo }} />
               )}
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke={active ? color : colors.label} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={`relative ${active ? 'mt-1' : ''}`} aria-hidden>
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke={active ? color : colors.label} strokeWidth={active ? 1.8 : 1.6} strokeLinecap="round" strokeLinejoin="round" className={`relative ${active ? 'nav-on mt-1' : ''}`} aria-hidden>
                 {G[id]}
               </svg>
               {active && <span className="relative text-[12px] font-semibold tracking-tight whitespace-nowrap text-text">{label}</span>}

@@ -14,8 +14,11 @@ import { LumoFace } from './lumo/LumoFace'
 import { AdviceCard, usePageAdvice } from './extras/Advice'
 import { WeightClassCard } from './extras/WeightClassCard'
 import type { HeroKey } from './lumo/HeroScene'
-import { alpha, colors } from '../theme/tokens'
+import { alpha, colors, fadeY } from '../theme/tokens'
+import { nb } from '../utils/nb'
+import { InfoButton } from './Info'
 import { Card } from './Card'
+import { Chip } from './Chip'
 import { BAR_TIP } from './chartTip'
 import { Segmented } from './Segmented'
 import { Sheet } from './Sheet'
@@ -51,7 +54,7 @@ function Bars({ values, color, rel }: { values: (number | null)[]; color: string
   return (
     <div className="mt-2 flex h-7 items-end gap-[2px]" aria-hidden>
       {values.map((v, i) => (
-        <div key={i} className="flex-1 rounded-sm" style={{ height: `${v == null ? 6 : Math.max(8, (Math.abs(v - lo) / max) * 100)}%`, background: v == null ? colors.line : color, opacity: v == null ? 1 : 0.85 }} />
+        <div key={i} className="tone flex-1 rounded-t-[3px]" style={{ height: `${v == null ? 6 : Math.max(8, (Math.abs(v - lo) / max) * 100)}%`, background: v == null ? colors.line : fadeY(color) }} />
       ))}
     </div>
   )
@@ -226,7 +229,7 @@ function LinkCard({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
   const max = Math.max(...shown.map((l) => Math.abs(l.diff)), 1e-9)
   const strength = (l: Link) => (!worth(l) ? 'noch nicht eindeutig' : Math.abs(l.r) >= 0.5 ? 'stark' : Math.abs(l.r) >= 0.3 ? 'mittel' : 'schwach, aber gesichert')
   return (
-    <Card title={`Was beeinflusst ${def.label}?`}>
+    <Card title={`Was beeinflusst ${def.label}?`} info={<p>{list.length === 1 ? 'Ein möglicher Einfluss' : `${list.length} mögliche Einflüsse`} geprüft, gesichert {list.filter(worth).length === 1 ? 'ist einer' : `sind ${list.filter(worth).length}`}. Ein Zusammenhang ist noch keine Ursache.</p>}>
       <ul className="space-y-1">
         {shown.map((l) => {
           const c = !worth(l) ? colors.label : (def.better === 'down' ? l.diff < 0 : l.diff > 0) ? colors.recGreen : PINK
@@ -255,7 +258,6 @@ function LinkCard({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
           )
         })}
       </ul>
-      <p className="mt-2 text-[12px] text-label">{list.length === 1 ? 'Ein möglicher Einfluss' : `${list.length} mögliche Einflüsse`} geprüft, gesichert {list.filter(worth).length === 1 ? 'ist einer' : `sind ${list.filter(worth).length}`}. Zusammenhang, keine Ursache.</p>
     </Card>
   )
 }
@@ -269,7 +271,7 @@ function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
   const max = Math.max(...shown.map((d) => Math.abs(d.diff)), 1e-9)
   const good = (d: number) => (def.better === 'down' ? d < 0 : d > 0)
   return (
-    <Card title={`Was beeinflusst ${def.label}?`}>
+    <Card title={`Was beeinflusst ${def.label}?`} info={<p>Verglichen wird jeweils das obere mit dem unteren Drittel deiner Tage. Ein Zusammenhang ist noch keine Ursache.</p>}>
       <ul className="space-y-2.5">
         {shown.map((d) => {
           const c = def.better == null ? colors.strain : good(d.diff) ? colors.recGreen : PINK
@@ -295,7 +297,6 @@ function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
           )
         })}
       </ul>
-      <p className="mt-2 text-[12px] text-label">Oberes gegen unteres Drittel · Zusammenhang, keine Ursache</p>
     </Card>
   )
 }
@@ -362,19 +363,18 @@ function CoachTop({ id }: { id: MetricId }) {
           <div className="shrink-0">
             <LumoFace size={48} mood={MOOD_OF[tone]} />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-baseline gap-2">
               <span className="num text-3xl">{v != null ? def.fmt(v) : '–'}</span>
               {v != null && def.unit && <span className="text-sm text-label">{def.unit}</span>}
               {j && (
-                <span className="rounded-sm px-1.5 py-px text-[12px] font-bold" style={{ background: `color-mix(in srgb, ${c} 22%, transparent)`, color: c }}>
-                  {j.chip}
-                </span>
+                <Chip c={c}>{j.chip}</Chip>
               )}
             </p>
             {late && <p className="mt-0.5 text-xs text-label">Wert vom {short(late)} Für den gewählten Tag liegt noch keiner vor.</p>}
-            <p className="mt-1 text-[13.5px] leading-snug">{j?.text ?? (v != null ? 'Für eine Einordnung fehlen noch frühere Werte.' : 'Für diesen Tag gibt es keinen Wert.')}</p>
+            <p className="mt-1 text-[13.5px] leading-snug">{j ? nb(j.text) : (v != null ? 'Für eine Einordnung fehlen noch frühere Werte.' : 'Für diesen Tag gibt es keinen Wert.')}</p>
           </div>
+          {INFO_OF[id] && <InfoButton of={def.label} onClick={() => openInfoDirect(INFO_OF[id]!)} className="-mr-3.5" />}
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-2.5 text-center">
           {([['Ø 7 Tage', x.a7], ['Ø 30 Tage', x.a30], ['Ø 90 Tage', x.a90]] as const).map(([k, q]) => (
@@ -390,11 +390,6 @@ function CoachTop({ id }: { id: MetricId }) {
               <li key={q}>• {q}</li>
             ))}
           </ul>
-        )}
-        {INFO_OF[id] && (
-          <button type="button" onClick={() => openInfoDirect(INFO_OF[id]!)} className="mt-2.5 text-[13px] font-semibold text-strain underline-offset-2 active:underline">
-            Was bedeutet der Wert?
-          </button>
         )}
       </Card>
     </div>

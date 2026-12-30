@@ -3,13 +3,14 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useBody, useHealthspan } from '../api/queries'
 import { healthspanUncertainty } from '../utils/healthspan'
+import { InfoLine } from '../components/Info'
 import { Card } from '../components/Card'
 import { CountUp } from '../components/CountUp'
 import { AgeBadge, Aurora } from '../components/Illustrations'
 import { de1 } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { colors, ui } from '../theme/tokens'
+import { alpha, colors, fadeX, ui } from '../theme/tokens'
 import { neutral, type HealthspanInputs, type MetricKey, type Sex } from '../utils/healthspan'
 
 type Tone = 'bad' | 'warn' | 'good' | 'max'
@@ -68,7 +69,7 @@ function PositionBar({ meta, value, value30 }: { meta: Meta; value: number | nul
   return (
     <div>
       <div className="relative h-2.5">
-        <div className="absolute inset-0 flex overflow-hidden rounded-full">
+        <div className="absolute inset-0 flex gap-[2px] overflow-hidden rounded-full">
           {meta.zones.map((z, i) => (
             <span key={z.label} style={{ width: `${Math.max(0, widths[i])}%`, background: TONE[z.tone], opacity: zone === z ? 0.95 : 0.35 }} />
           ))}
@@ -124,8 +125,8 @@ function MetricRow({ meta, value, value30, contribution }: { meta: Meta; value: 
 /** Halbkreis-Tacho −1,0x … 3,0x */
 function PaceGauge({ pace }: { pace: number }) {
   const reduce = useReducedMotion()
-  const f = (pace + 1) / 4 // 0..1
-  const angle = -90 + f * 180
+  const deg = (v: number) => (Math.max(0, Math.min(4, v + 1)) / 4) * 180
+  const angle = -90 + deg(pace)
   const col = pace <= 0.9 ? colors.recGreen : pace <= 1.3 ? colors.recYellow : colors.recRed
   const arc = (a0: number, a1: number) => {
     const p = (a: number) => [60 + 48 * Math.cos(((a - 180) * Math.PI) / 180), 60 + 48 * Math.sin(((a - 180) * Math.PI) / 180)]
@@ -134,16 +135,19 @@ function PaceGauge({ pace }: { pace: number }) {
     return `M${x0} ${y0} A48 48 0 0 1 ${x1} ${y1}`
   }
   return (
-    <svg viewBox="0 0 120 70" className="w-40" role="img" aria-label={`Alterungsgeschwindigkeit ${de1(pace)}-fach`}>
-      <path d={arc(0, 45)} stroke={colors.recGreen} strokeWidth="8" fill="none" strokeLinecap="round" opacity=".8" />
-      <path d={arc(45, 90)} stroke={colors.recYellow} strokeWidth="8" fill="none" opacity=".8" />
-      <path d={arc(90, 180)} stroke={colors.recRed} strokeWidth="8" fill="none" strokeLinecap="round" opacity=".8" />
-      <motion.g initial={{ rotate: -90 }} animate={{ rotate: angle }} transition={{ duration: reduce ? 0 : 1.4, ease: [0.22, 1, 0.36, 1] }} style={{ originX: '60px', originY: '60px' }}>
+    <svg viewBox="0 0 120 80" className="w-40" role="img" aria-label={`Alterungsgeschwindigkeit ${de1(pace)}-fach`}>
+      {/* Farben wechseln dort, wo auch das Urteil wechselt: 0,9 und 1,3 */}
+      <path d={arc(0, deg(0.9) - 2)} stroke={colors.recGreen} strokeWidth="8" fill="none" strokeLinecap="round" opacity=".8" />
+      <path d={arc(deg(0.9), deg(1.3))} stroke={colors.recYellow} strokeWidth="8" fill="none" opacity=".8" />
+      <path d={arc(deg(1.3) + 2, 180)} stroke={colors.recRed} strokeWidth="8" fill="none" strokeLinecap="round" opacity=".8" />
+      <motion.g initial={{ rotate: -90 }} animate={{ rotate: angle }} transition={{ duration: reduce ? 0 : 1.4, ease: [0.22, 1, 0.36, 1] }} style={{ originX: 0.5, originY: 0.5 }}>
+        {/* unsichtbarer Kreis: hält die Mitte der Gruppe auf der Achse des Zeigers */}
+        <circle cx="60" cy="60" r="48" fill="none" />
         <line x1="60" y1="60" x2="60" y2="18" stroke={colors.text} strokeWidth="3" strokeLinecap="round" />
       </motion.g>
-      <circle cx="60" cy="60" r="5" fill={col} />
-      <text x="8" y="69" fill={colors.label} fontSize="8">−1x</text>
-      <text x="100" y="69" fill={colors.label} fontSize="8">3x</text>
+      <circle cx="60" cy="60" r="6" fill={col} stroke="var(--color-card)" strokeWidth="2" />
+      <text x="12" y="78" textAnchor="middle" fill={colors.label} fontSize="8">−1x</text>
+      <text x="108" y="78" textAnchor="middle" fill={colors.label} fontSize="8">3x</text>
     </svg>
   )
 }
@@ -188,10 +192,7 @@ export function FitnessAge() {
           <p className="mt-2 text-sm">
             {de1(Math.abs(h.ageDelta))} Jahre {younger ? 'jünger' : 'älter'} als dein Alter ({h.age})
           </p>
-          <p className="mt-1 text-xs text-label">
-            ± {de1(unc.spread)} Jahre · Schätzung{vo2Measured ? '' : ', VO2max geschätzt'}
-          </p>
-          <p className="mx-auto mt-1 max-w-72 text-[12px] leading-snug text-label">Eigene Schätzung aus großen Bevölkerungsstudien (Schlaf, Bewegung, VO2max, Ruhepuls), kein medizinisches oder biologisches Alter.</p>
+          <InfoLine of="Fitness-Alter" line={<>± {de1(unc.spread)} Jahre · Schätzung{vo2Measured ? '' : ', VO2max geschätzt'}</>} className="mt-2"><p>Eigene Schätzung aus großen Bevölkerungsstudien (Schlaf, Bewegung, VO2max, Ruhepuls), kein medizinisches oder biologisches Alter.</p></InfoLine>
           <div className="mt-4 flex items-center justify-center gap-3">
             <PaceGauge pace={h.paceOfAging} />
             <div className="text-left">
@@ -216,8 +217,8 @@ export function FitnessAge() {
                 <span className="relative h-3">
                   <span className="absolute top-0 bottom-0 left-1/2 w-px bg-line" />
                   <motion.span
-                    className="absolute top-0 h-3 rounded-full"
-                    style={{ background: c < 0 ? colors.recGreen : colors.recRed, [c < 0 ? 'right' : 'left']: '50%' }}
+                    className="tone absolute top-0 h-3 rounded-full"
+                    style={{ background: c < 0 ? `linear-gradient(270deg, ${alpha(colors.recGreen, 62)}, ${colors.recGreen})` : fadeX(colors.recRed), [c < 0 ? 'right' : 'left']: '50%' }}
                     initial={{ width: 0 }}
                     animate={{ width: `${(Math.abs(c) / maxAbs) * 50}%` }}
                     transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}

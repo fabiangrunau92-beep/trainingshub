@@ -2,6 +2,7 @@ import { useMemo, useState, type PointerEvent } from 'react'
 import { Activity, ChevronDown, ChevronRight, Flame, Footprints, Heart, HeartPulse, Moon, Scale, TrendingUp, type LucideIcon } from 'lucide-react'
 import { isoDay } from '../api/intervals'
 import { useDaily, useIntervals } from '../api/queries'
+import { Chip } from '../components/Chip'
 import { DayChart } from '../components/DayChart'
 import { Rows } from '../components/Findings'
 import { JourneyCard } from '../components/JourneyCard'
@@ -15,7 +16,7 @@ import { tick } from '../lib/haptics'
 import { useExtras, type PhaseKind } from '../store/extrasStore'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
-import { alpha, colors } from '../theme/tokens'
+import { alpha, colors, fadeY } from '../theme/tokens'
 import { coach, note } from '../utils/reportCoach'
 import { d0, dm, fmtOf, report, REPORT_ROWS, type Metric, type MetricKey, type Verdict } from '../utils/report'
 
@@ -52,7 +53,7 @@ function Mini({ m, color }: { m: Metric; color: string }) {
   return (
     <span className="flex h-6 items-end gap-px" aria-hidden>
       {m.points.map((p) => (
-        <span key={p.date} className="min-w-0 flex-1 rounded-[1px]" style={{ height: `${p.v ? Math.max(8, (p.v / max) * 100) : 4}%`, background: p.v ? color : colors.line }} />
+        <span key={p.date} className="tone min-w-0 flex-1 rounded-t-[1.5px]" style={{ height: `${p.v ? Math.max(8, (p.v / max) * 100) : 4}%`, background: p.v ? fadeY(color) : colors.line }} />
       ))}
     </span>
   )
@@ -127,7 +128,7 @@ function Row({ m, open, toggle }: { m: Metric; open: boolean; toggle: () => void
   return (
     <li>
       <button type="button" data-value={m.id} aria-expanded={open} onClick={() => (tick(), toggle())} className="flex w-full items-center gap-3 pt-3 pb-2 text-left active:bg-line/40">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md" style={{ background: alpha(color, 18), color }}>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px]" style={{ background: `linear-gradient(150deg, ${alpha(color, 30)}, ${alpha(color, 11)})`, boxShadow: `inset 0 0 0 1px ${alpha(color, 22)}`, color }}>
           <Icon size={18} aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
@@ -145,13 +146,11 @@ function Row({ m, open, toggle }: { m: Metric; open: boolean; toggle: () => void
           <span className="mt-1 flex items-center justify-between gap-2 text-[12px] leading-tight">
             <span className="whitespace-nowrap text-label">{m.before != null ? `davor ${m.before}` : 'ohne Vergleich'}</span>
             {m.chip && (
-              <span className="shrink-0 rounded-sm px-1.5 py-0.5 font-bold whitespace-nowrap" style={{ background: alpha(TONE[m.verdict], 20), color: TONE[m.verdict] }}>
-                {m.chip}
-              </span>
+              <Chip c={TONE[m.verdict]} className="shrink-0">{m.chip}</Chip>
             )}
           </span>
         </span>
-        <ChevronDown size={16} className={`shrink-0 text-label ${open ? 'rotate-180' : ''}`} aria-hidden />
+        <ChevronDown size={16} className={`shrink-0 text-label transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       <p className="pb-3 text-[13.5px] leading-snug">{note(m)}</p>
       {open && (

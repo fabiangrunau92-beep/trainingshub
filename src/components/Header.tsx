@@ -26,7 +26,7 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
   const today = isTodaySelected(date)
 
   return (
-    <header className="pt-safe fixed inset-x-0 top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md">
+    <header className="pt-safe fixed inset-x-0 top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md" data-bar>
       <div className="mx-auto grid h-14 max-w-xl md:max-w-6xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-1.5">
         {/* Links: Status-Badge */}
         <button

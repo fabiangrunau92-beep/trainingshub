@@ -41,9 +41,8 @@ export function ProfileCard({ sport }: { sport: 'ride' | 'run' }) {
   const p = sport === 'ride' ? powerProfile(pow) : runProfile(pace)
   if (!p.rows.length) return null
   return (
-    <Card title={sport === 'ride' ? 'Watt je Dauer' : 'Zeit je Strecke'}>
+    <Card title={sport === 'ride' ? 'Watt je Dauer' : 'Zeit je Strecke'} info={<p>Verglichen wird nur mit deinen eigenen Bestwerten aus Intervals.</p>}>
       <Table p={p} fmt={sport === 'ride' ? (w) => String(Math.round(w)) : clock} color={sport === 'ride' ? colors.strain : colors.recGreen} />
-      <p className="mt-2 text-[12px] text-label">Verglichen wird nur mit deinen eigenen Bestwerten aus Intervals.</p>
     </Card>
   )
 }

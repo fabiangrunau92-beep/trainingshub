@@ -70,8 +70,8 @@ export function useKcal(days: number): Kcal | null | undefined {
 function Split({ train, daily, passive }: { train: number; daily: number; passive: number }) {
   const sum = train + daily + passive || 1
   return (
-    <div className="flex h-2.5 gap-px overflow-hidden rounded-full" aria-hidden>
-      {([[train, C.train], [daily, C.daily], [passive, C.passive]] as const).map(([v, c], i) => v > 0 && <span key={i} style={{ width: `${(v / sum) * 100}%`, background: c }} />)}
+    <div className="flex h-2.5 gap-[2px] overflow-hidden rounded-full" aria-hidden>
+      {([[train, C.train], [daily, C.daily], [passive, C.passive]] as const).map(([v, c], i) => v > 0 && <span key={i} className="tone" style={{ width: `${(v / sum) * 100}%`, background: c }} />)}
     </div>
   )
 }
@@ -215,7 +215,7 @@ export function KcalView() {
   const diff = change(v.now, v.prev, len)
   return (
     <div className="space-y-3">
-      <Card title={k.today ? 'Heute bis jetzt' : dm(d.date)}>
+      <Card title={k.today ? 'Heute bis jetzt' : dm(d.date)} info={<p>Geschätzt. Passiv ist dein Grundumsatz aus Gewicht, Größe und Alter. Aktiv kommt aus Training und Schritten{v.watch ? ' oder von der Uhr, wenn sie mehr misst' : ''}.</p>}>
         <p className="mb-2.5"><span className="num text-3xl">{int(d.total ?? d.train + d.passive)}</span> <span className="text-sm text-label">kcal gesamt</span></p>
         <Split train={d.train} daily={d.daily ?? 0} passive={d.passive} />
         <div className="mt-3 grid grid-cols-3 gap-2">
@@ -230,7 +230,7 @@ export function KcalView() {
       <KcalGrant />
       {v.cols.length > 0 ? (
         <>
-          <Card title="Durchschnitt pro Tag in kcal">
+          <Card title="Durchschnitt pro Tag in kcal" info={<p>{k.today ? 'Der heutige Tag zählt noch nicht mit. ' : ''}Gezählt werden Tage, an denen Schritte{v.watch ? ' oder aktive Kalorien der Uhr' : ''} vorliegen.</p>}>
             <table className="w-full text-[12.5px]">
               <thead>
                 <tr className="text-[12px] text-label">
@@ -247,7 +247,6 @@ export function KcalView() {
                 <Row t="Tage" sub vals={v.cols.map((x) => x.a.n)} />
               </tbody>
             </table>
-            <p className="mt-2 text-[12px] text-label">{k.today ? 'Ohne den heutigen Tag. ' : ''}Gezählt werden Tage, an denen Schritte{v.watch ? ' oder aktive Kalorien der Uhr' : ''} vorliegen.</p>
           </Card>
           <Card title="Verlauf">
             {ranges.length > 1 && <div className="mb-3"><Segmented label="Zeitraum" value={len} onChange={setPick} options={ranges.map((r) => ({ v: r, t: SHORT(r) }))} /></div>}
@@ -295,7 +294,7 @@ export function KcalView() {
         <Card><p className="text-sm text-label">Für Durchschnitte fehlen noch Tage mit Schritten.</p></Card>
       )}
       {sums[3].size > 0 && (
-        <Card title="Kalorien im Training">
+        <Card title="Kalorien im Training" info={<p>Wie von Uhr oder Zwift gemeldet, samt Ruheanteil.</p>}>
           <Segmented label="Zeitraum Training" value={span} onChange={setSpan} options={SPANS.map((r) => ({ v: r, t: SHORT(r) }))} />
           <p className="mt-3"><span className="num text-2xl">{int(all)}</span> <span className="text-sm text-label">kcal, pro Woche {int((all / span) * 7)}</span></p>
           <ul className="mt-2.5 space-y-2 text-[13px]">
@@ -306,10 +305,8 @@ export function KcalView() {
               </li>
             ))}
           </ul>
-          <p className="mt-2.5 text-[12px] text-label">Wie von Uhr oder Zwift gemeldet, samt Ruheanteil.</p>
         </Card>
       )}
-      <p className="px-1 text-[12px] text-label">Geschätzt. Passiv ist dein Grundumsatz aus Gewicht, Größe und Alter. Aktiv kommt aus Training und Schritten{v.watch ? ' oder von der Uhr, wenn sie mehr misst' : ''}.</p>
     </div>
   )
 }

@@ -44,7 +44,7 @@ import { Report } from './tabs/Report'
 import { Strain } from './tabs/Strain'
 import { Feel } from './tabs/Feel'
 import { PageHero, type HeroId } from './components/PageHero'
-import { easeOutExpo } from './theme/tokens'
+import { colors, easeOutExpo } from './theme/tokens'
 
 // memo: beim Reiterwechsel werden versteckte Seiten nicht neu gerendert
 const SCREENS: Record<TabId, React.MemoExoticComponent<() => React.JSX.Element>> = {
@@ -67,6 +67,9 @@ const INTRO: Partial<Record<TabId, [string, string]>> = {
   feel: ['Gefühl', 'Wie es dir geht, was deine Daten dazu sagen und was die App über dich weiß.'],
 }
 
+/** Licht hinter dem Seitenkopf in der Farbe des offenen Reiters */
+const TAB_LIGHT: Record<TabId, string> = { overview: colors.strain, sleep: colors.indigo, recovery: colors.recGreen, strain: colors.strain, age: colors.strain2, report: colors.violet, feel: colors.recYellow }
+
 /** Geräuschwort im Comic-Design */
 const BANG: Partial<Record<TabId, string>> = { sleep: 'Zzzz!', recovery: 'Ahhh!', strain: 'Wumm!', age: 'Zack!', report: 'Tadaa!', feel: 'Hmm!' }
 
@@ -86,6 +89,9 @@ export default function App() {
   const tabDir = useUi((s) => s.tabDir)
   const showWeek = useHome((s) => s.prefs.weekStrip)
   const reduceMotion = useSettings((s) => s.reduceMotion)
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-calm', reduceMotion)
+  }, [reduceMotion])
   const heroes = useSettings((s) => s.heroes)
   const textScale = useSettings((s) => s.textScale)
   useEffect(() => {
@@ -154,6 +160,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
     <div className="h-full">
+      <div className="tab-light" style={{ '--tab': TAB_LIGHT[tab] } as React.CSSProperties} aria-hidden />
       <Header syncing={syncing} lastSync={lastSync} onRefresh={refresh} />
       <main className="h-full pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(env(safe-area-inset-bottom)+4rem)]">
         <PullToRefresh onRefresh={refresh}>

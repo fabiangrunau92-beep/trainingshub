@@ -12,7 +12,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { KcalTile } from '../components/extras/Kcal'
 import { HcCard, useHc } from '../components/extras/HcCard'
 import { motion } from 'framer-motion'
-import { Info, NotebookPen } from 'lucide-react'
+import { NotebookPen } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
 import { useDaily, useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, useSeries, useStandings, useWellnessDay } from '../api/queries'
@@ -63,7 +63,6 @@ const avg = (v: (number | null)[]) => {
   const n = v.filter((x): x is number => x != null)
   return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null
 }
-const infoIcon = <Info size={13} className="text-label" aria-hidden />
 
 function useAccent(): string {
   const accent = useHome((s) => s.prefs.accent)
@@ -260,7 +259,7 @@ function Energy() {
   const openInfo = useUi((s) => s.openInfo)
   const b = useBody(date)
   return (
-    <Card title="Energie-Akku · geschätzt" onClick={() => (tick(), openInfo('energy'))} action={infoIcon} className="h-full">
+    <Card title="Energie-Akku · geschätzt" onClick={() => (tick(), openInfo('energy'))} help="energy" className="h-full">
       <div className="flex items-center justify-between">
         <span className="num text-2xl">{b?.energy != null ? <CountUp value={b.energy} format={pct} /> : '–'}</span>
         <BatteryScene level={b?.energy ?? null} size={56} />
@@ -284,7 +283,7 @@ function FitAge() {
   const h = useHealthspan(date)
   const younger = (h?.ageDelta ?? 0) <= 0
   return (
-    <Card title="Fitness-Alter · geschätzt" onClick={() => (tick(), setTab('age'))} action={infoIcon} className="h-full">
+    <Card title="Fitness-Alter · geschätzt" onClick={() => (tick(), setTab('age'))} help="fitAge" className="h-full">
       <div className="flex items-center justify-between">
         <span className="num text-2xl">{h ? <CountUp value={h.fitnessAge} format={de1} /> : '–'}</span>
         <AgeBadge size={48} />

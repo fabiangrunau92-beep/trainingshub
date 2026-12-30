@@ -1,4 +1,4 @@
-import { colors, ui } from '../theme/tokens'
+import { colors, fadeX, ui } from '../theme/tokens'
 import { motion } from 'framer-motion'
 import { hm } from '../lib/format'
 
@@ -69,8 +69,8 @@ export function ZoneBars({ secs, bounds, names, unit = 'bpm', ftp }: Props) {
                 {hm(s)} <span className="font-normal text-label">· {Math.round(p)} %</span>
               </span>
             </div>
-            <span className="block h-2 overflow-hidden rounded-sm bg-line">
-              <motion.span className="block h-full rounded-sm" style={{ background: zoneColor(i, n) }} initial={{ width: 0 }} animate={{ width: `${p}%` }} transition={{ duration: 0.8, delay: i * 0.04 }} />
+            <span className="block h-2 overflow-hidden rounded-full bg-line">
+              <motion.span className="tone block h-full rounded-full" style={{ background: fadeX(zoneColor(i, n)) }} initial={{ width: 0 }} animate={{ width: `${p}%` }} transition={{ duration: 0.8, delay: i * 0.04 }} />
             </span>
           </li>
         )

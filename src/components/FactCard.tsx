@@ -12,6 +12,7 @@ import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { SPORT_RE, type SportId } from '../utils/sport'
+import { nb } from '../utils/nb'
 import { Card } from './Card'
 import { useNowWeather } from './extras/hooks'
 import { useLumoFacts } from './lumo/useLumo'
@@ -77,17 +78,17 @@ export function FactCard({ slot, topics = null }: { slot: string; topics?: FactT
   return (
     <div ref={box} data-fact={slot}>
       <Card title={`Wissen · ${TOPIC_LABEL[x.tp[0]]}`} action={<ChevronRight size={16} className="text-label" aria-hidden />} onClick={() => (tick(), setOpen(true))}>
-        <p className="text-[14px] leading-snug">{x.t}</p>
-        {own && <p className="mt-1.5 text-[13px] leading-snug text-label">{own}</p>}
+        <p className="text-[14px] leading-snug">{nb(x.t)}</p>
+        {own && <p className="mt-1.5 text-[13px] leading-snug text-label">{nb(own)}</p>}
         <p className="mt-2 text-[12px] leading-snug text-label">{s ? `${s.by} ${s.y}, ${s.j}` : 'Grundwissen'}</p>
       </Card>
       <Sheet open={open} onClose={() => setOpen(false)} title="Wissen">
         <p className="label">{x.tp.map((t) => TOPIC_LABEL[t]).join(' · ')}</p>
-        <p className="mt-2 text-[16px] leading-relaxed">{x.t}</p>
+        <p className="mt-2 text-[16px] leading-relaxed">{nb(x.t)}</p>
         {own && (
           <div className="mt-3 border-l-2 border-text/40 pl-3">
             <p className="label">Bei dir</p>
-            <p className="mt-0.5 text-sm leading-snug">{own}</p>
+            <p className="mt-0.5 text-sm leading-snug">{nb(own)}</p>
           </div>
         )}
         {s ? (

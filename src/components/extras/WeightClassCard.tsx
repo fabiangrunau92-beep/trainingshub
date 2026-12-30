@@ -21,7 +21,7 @@ function Scale({ bmi }: { bmi: number }) {
   return (
     <div className="mt-3" role="img" aria-label={`BMI ${f1(bmi)}, Normalbereich 18,5 bis unter 25`}>
       <div className="relative">
-        <div className="flex h-2.5 gap-px overflow-hidden rounded-full">
+        <div className="flex h-2.5 gap-[2px] overflow-hidden rounded-full">
           {BANDS.map(([a, b, c]) => (
             <span key={a} style={{ width: `${(at(b) - at(a)) * 100}%`, background: c, opacity: bmi >= a && (bmi < b || b === HI) ? 1 : 0.35 }} />
           ))}
@@ -65,7 +65,7 @@ export function WeightClassCard() {
   const over = w.off > 0
   const waistOk = waist != null && waist < w.waistMax
   return (
-    <Card title="Gewicht zur Größe">
+    <Card title="Gewicht zur Größe" info={<p>Der BMI ist dein Gewicht geteilt durch die Körpergröße in Metern zum Quadrat. Quellen: WHO, S3-Leitlinie Adipositas 2024{w.off >= 0 && w.bmi < 35 ? ', NICE 2025' : ''}{over ? ', Garthe 2011' : ''}</p>}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="text-xl font-bold">{w.off === 0 ? 'Im Normalbereich' : `${f1(Math.abs(w.off))} kg ${over ? 'zu viel' : 'zu wenig'}`}</p>
         <p className="text-[13px] font-semibold whitespace-nowrap" style={{ color: c }}>
@@ -96,7 +96,6 @@ export function WeightClassCard() {
               : `Der BMI unterscheidet nicht zwischen Muskeln und Fett. Miss deshalb auch deinen Bauchumfang, er sollte unter ${n0(w.waistMax)} cm liegen, also unter der Hälfte deiner Größe. Eintragen kannst du ihn auf der Startseite über das Plus.`}
           </p>
         )}
-        <p className="text-[12px] text-label">Quellen: WHO, S3-Leitlinie Adipositas 2024{w.off >= 0 && w.bmi < 35 ? ', NICE 2025' : ''}{over ? ', Garthe 2011' : ''}</p>
       </div>
     </Card>
   )

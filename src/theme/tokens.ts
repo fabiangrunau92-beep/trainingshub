@@ -23,6 +23,10 @@ export const alpha = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}
 /** feste Farbe (z. B. Rangfarben) auf hellen Designs abdunkeln, damit sie lesbar bleibt */
 export const ui = (hex: string) => `color-mix(in oklab, ${hex} var(--keep), black)`
 
+/** Farbe, die zum Anfang hin weicher wird: für liegende und stehende Balken */
+export const fadeX = (c: string) => `linear-gradient(90deg, ${alpha(c, 62)}, ${c})`
+export const fadeY = (c: string) => `linear-gradient(180deg, ${c}, ${alpha(c, 58)})`
+
 export const easeOutExpo = [0.22, 1, 0.36, 1] as const
 
 /** Erholungsfarbe nach Zone: 67–100 grün, 34–66 gelb, 0–33 rot */

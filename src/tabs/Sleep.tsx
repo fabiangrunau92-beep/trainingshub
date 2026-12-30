@@ -22,7 +22,6 @@ import { SleepPerfCard, SleepRhythmCard } from '../components/SleepRhythm'
 import { SleepPlanCard } from '../components/SleepPlan'
 import { Sleep24Card } from '../components/Sleep24Card'
 import { PINK, useTonight } from '../lib/useTonight'
-import { Info } from 'lucide-react'
 import { Card } from '../components/Card'
 import { Aurora } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
@@ -204,7 +203,7 @@ function SleepDay() {
       </Card>
           ) },
           { id: 'need', ch: 'night', title: 'So entsteht dein Bedarf', hint: 'Grundbedarf und Belastung', more: true, node: (
-      <Card title="Bedarf letzte Nacht" onClick={() => openInfo('sleep')} action={<Info size={13} className="text-label" aria-hidden />}>
+      <Card title="Bedarf letzte Nacht" onClick={() => openInfo('sleep')} help="sleep">
         {m ? (
           <>
             <ul className="space-y-1.5 text-sm">

@@ -16,7 +16,7 @@ export function Sleep24Card() {
     [s.napCount === 1 ? 'Nickerchen' : `${s.napCount} Nickerchen`, `${hm(s.napMin * 60)} h`],
   ]
   return (
-    <Card title="Schlaf in 24 Stunden">
+    <Card title="Schlaf in 24 Stunden" info={<p>Aus Health Connect. Nickerchen helfen nach Nacht- und Frühdiensten. Das Schlafkonto rechnet weiter mit dem Schlaf aus Intervals.</p>}>
       <ul className="space-y-1.5 text-sm">
         {rows.map(([k, v]) => (
           <li key={k} className="flex justify-between gap-2">
@@ -29,7 +29,6 @@ export function Sleep24Card() {
         <span>Gesamt</span>
         <span className="num">{hm((s.min + s.napMin) * 60)} h</span>
       </div>
-      <p className="mt-2 text-[12px] leading-snug text-label">Aus Health Connect. Nickerchen helfen nach Nacht- und Frühdiensten. Das Schlafkonto rechnet weiter mit dem Schlaf aus Intervals.</p>
     </Card>
   )
 }

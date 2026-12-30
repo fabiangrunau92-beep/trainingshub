@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { useId } from 'react'
 import { CountUp } from './CountUp'
-import { colors, easeOutExpo } from '../theme/tokens'
+import { alpha, colors, easeOutExpo } from '../theme/tokens'
 
 interface Props {
   /** 0..1, null = keine Daten */
@@ -38,9 +38,14 @@ export function Ring({ progress, color, value, label, sub, size = 104, stroke = 
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
+            {/* Lichtkante oben links, volle Farbe unten rechts (die Grafik ist um 90 Grad gedreht) */}
+            <linearGradient id={`c${id}`} x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={`color-mix(in oklab, ${color} 76%, white)`} />
+              <stop offset="0.55" stopColor={color} />
+            </linearGradient>
           </defs>
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--ring-ink)" strokeWidth={stroke + 4} />
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={colors.line} strokeWidth={stroke} />
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={progress == null ? alpha(colors.label, 60) : colors.line} strokeWidth={progress == null ? 2.5 : stroke} strokeDasharray={progress == null ? '0.1 7.5' : undefined} strokeLinecap="round" />
           {band && (
             <circle
               cx={size / 2}
@@ -59,7 +64,7 @@ export function Ring({ progress, color, value, label, sub, size = 104, stroke = 
               cy={size / 2}
               r={r}
               fill="none"
-              stroke={color}
+              stroke={`url(#c${id})`}
               strokeWidth={stroke}
               strokeLinecap="round"
               strokeDasharray={c}
@@ -67,6 +72,18 @@ export function Ring({ progress, color, value, label, sub, size = 104, stroke = 
               initial={{ strokeDashoffset: c }}
               animate={{ strokeDashoffset: c * (1 - p) }}
               transition={{ duration: 1.1, ease: easeOutExpo }}
+            />
+          )}
+          {/* heller Kern in der Spitze: zeigt genau, wo der Wert steht */}
+          {p > 0.03 && (
+            <motion.circle
+              cx={size / 2 + r * Math.cos(2 * Math.PI * p)}
+              cy={size / 2 + r * Math.sin(2 * Math.PI * p)}
+              r={stroke * 0.2}
+              fill="#fff"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 0.9 }}
+              transition={{ delay: 0.9, duration: 0.3 }}
             />
           )}
         </svg>
