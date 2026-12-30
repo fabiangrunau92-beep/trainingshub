@@ -5,7 +5,7 @@ import { useHealth, type SleepSession } from '../store/healthStore'
 import { useSettings } from '../store/settingsStore'
 import { useShifts } from '../store/shiftStore'
 import { activityLoad, addDaysIso, footSteps, type Activity, type DayMetrics } from '../utils/biometricsEngine'
-import { actSpan, fitHr, type HoursByDay, type HrModel, type Span } from '../utils/dayHours'
+import { actSpan, fitHr, fitHrv, type HoursByDay, type HrModel, type HrvModel, type Span } from '../utils/dayHours'
 import type { EnergyInput } from '../utils/energyDay'
 import { localDay } from '../utils/shifts'
 import { useClockNow } from './clock'
@@ -18,15 +18,18 @@ export function busySpans(day: string, acts: Activity[], sleeps: Map<string, Sle
 }
 
 const DEF_WAKE = 7 * 60
-let memo: { k: unknown[]; v: { model: HrModel | null; n: number } } | null = null
+interface Learned { model: HrModel | null; n: number; hrv: HrvModel | null }
+let memo: { k: unknown[]; v: Learned } | null = null
 /** eigener Zusammenhang von Bewegung und Puls, einmal je Datenstand gerechnet */
-export function hrModelFor(day: string, hours: HoursByDay, acts: Activity[], sleeps: SleepSession[]): { model: HrModel | null; n: number } {
+export function hrModelFor(day: string, hours: HoursByDay, acts: Activity[], sleeps: SleepSession[]): Learned {
   const k = [day, hours, acts, sleeps]
   if (memo?.k.every((x, i) => x === k[i])) return memo.v
   const by = new Map(sleeps.map((s) => [s.date, s]))
   const byDay = new Map<string, Activity[]>()
   for (const a of acts) if (hours[a.date]) byDay.set(a.date, [...(byDay.get(a.date) ?? []), a])
-  const v = fitHr(hours, (d) => by.get(d)?.endMin ?? DEF_WAKE, (d) => busySpans(d, byDay.get(d) ?? [], by), day)
+  const wake = (d: string) => by.get(d)?.endMin ?? DEF_WAKE
+  const busy = (d: string) => busySpans(d, byDay.get(d) ?? [], by)
+  const v = { ...fitHr(hours, wake, busy, day), hrv: fitHrv(hours, wake, busy, day) }
   memo = { k, v }
   return v
 }
@@ -39,7 +42,7 @@ export function useEnergyNow(): Date {
 }
 
 /** alles, was in den Energie-Akku eines Tages einfließt; `end` null = Stand am Abend nach 16 Stunden */
-export function useEnergyInput(day: string, m: DayMetrics | null, live: boolean, end: number | null): { input: EnergyInput; learned: number } | null {
+export function useEnergyInput(day: string, m: DayMetrics | null, live: boolean, end: number | null): { input: EnergyInput; learned: number; hrv: HrvModel | null } | null {
   const { data } = useIntervals()
   const now = useEnergyNow()
   const shifts = useShifts((s) => s.shifts)
@@ -55,7 +58,7 @@ export function useEnergyInput(day: string, m: DayMetrics | null, live: boolean,
     const slept = sleeps.find((s) => s.date === day)
     const wake = slept && slept.endMin < 18 * 60 ? slept.endMin : wakeMinToday(day, lastSleep, shifts, wakeTimes)
     const t = live ? min(now.getTime()) : null
-    const { model, n } = hrModelFor(day, hours, data.activities, sleeps)
+    const { model, n, hrv } = hrModelFor(day, hours, data.activities, sleeps)
     const input: EnergyInput = {
       day,
       recovery: m.recovery,
@@ -75,6 +78,6 @@ export function useEnergyInput(day: string, m: DayMetrics | null, live: boolean,
       model,
       stressed: log.filter((x) => x.k === 'stressed' && x.t >= zero && x.t < zero + 2 * 864e5).map((x) => min(x.t)),
     }
-    return { input, learned: n }
+    return { input, learned: n, hrv }
   }, [data, m, day, live, end, now, shifts, sleeps, lastSleep, hours, wakeTimes, log])
 }

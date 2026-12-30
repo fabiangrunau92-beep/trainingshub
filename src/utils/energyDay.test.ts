@@ -69,7 +69,7 @@ describe('Energie im Tagesverlauf', () => {
     expect(v(r, 840)).toBeCloseTo(v(calm, 840), 1)
     expect(v(r, 840) - v(r, 900)).toBeGreaterThan(5)
     expect(hardestHour(r.hours)?.t).toBe(840)
-    const d = { ...r, now: null, tired: null, data: { steps: true, hr: true, learned: 100, ready: true } }
+    const d = { ...r, now: null, tired: null, data: { steps: true, hr: true, learned: 100, ready: true, hrv: false } }
     expect(energyText(d)[1]).toContain('von 14 bis 15 Uhr')
     expect(dataGap(d)).toBeNull()
   })

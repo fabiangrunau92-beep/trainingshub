@@ -7,6 +7,8 @@ import { DutyCompareCard } from '../components/extras/DutyCompareCard'
 import { FeelHistoryCard } from '../components/extras/FeelDataCard'
 import { HcCard } from '../components/extras/HcCard'
 import { LearnCard } from '../components/extras/LearnCard'
+import { RecoverySleepCard } from '../components/PairCharts'
+import { StressDayCard } from '../components/StressDay'
 import { MonthCard } from '../components/Findings'
 import { Sections } from '../components/Sections'
 import { LeagueCard } from '../components/League'
@@ -107,6 +109,7 @@ function RecoveryDay() {
           ) },
           { id: 'factors', ch: 'why', title: 'Was heute zählt', node: <RecoveryFactors /> },
           { id: 'mini', ch: 'why', title: '7 Tage', node: <WeekCurves series={series7} /> },
+          { id: 'pair', ch: 'why', title: 'Erholung und Schlaf', node: <RecoverySleepCard /> },
           { id: 'trends', ch: 'why', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 und 30 Tage', more: true, node: (
             <div className="space-y-3">
       <div className="flex justify-end">
@@ -142,6 +145,7 @@ function RecoveryDay() {
           ) },
           { id: 'hc', ch: 'why', title: 'Vom Handy', hint: 'Atmung, Sauerstoff, Puls', more: true, node: <HcCard /> },
           { id: 'energy', ch: 'do', title: 'Energie im Tagesverlauf', node: <EnergyDayCard /> },
+          { id: 'stress', ch: 'do', title: 'Stress im Tagesverlauf', node: <StressDayCard /> },
           { id: 'advice', ch: 'do', title: 'Verbessern', node: <PageAdvice id="recovery" /> },
           { id: 'insights', ch: 'do', title: 'Hinweise', node: <InsightsCard /> },
           { id: 'readiness', ch: 'do', title: 'Trainingsbereitschaft', hint: 'Erholung und Form zusammen', more: true, node: <ReadinessCard /> },

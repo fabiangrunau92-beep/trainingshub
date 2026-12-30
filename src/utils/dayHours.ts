@@ -13,10 +13,24 @@ export interface DayHours {
   hr: (number | null)[]
   /** Schritte je Stunde; null = kein Wert */
   steps: (number | null)[]
+  /** Ø-HRV je Stunde, falls die Uhr sie auch tagsüber misst */
+  hrv?: (number | null)[]
 }
 export type HoursByDay = Record<string, DayHours>
 
 export const emptyHours = (): DayHours => ({ hr: Array(24).fill(null), steps: Array(24).fill(null) })
+
+/** Neuer Abruf über dem alten: Fehlt ein Wert diesmal (z. B. Lesefehler), bleibt der alte stehen */
+export function mergeHours(old: HoursByDay, neu: HoursByDay): HoursByDay {
+  const out = { ...old }
+  for (const [d, n] of Object.entries(neu)) {
+    const o = out[d]
+    const join = (a?: (number | null)[], b?: (number | null)[]) => (a && b ? a.map((v, i) => v ?? b[i] ?? null) : (a ?? b))
+    const hrv = join(n.hrv, o?.hrv)
+    out[d] = o ? { hr: join(n.hr, o.hr)!, steps: join(n.steps, o.steps)!, ...(hrv ? { hrv } : {}) } : n
+  }
+  return out
+}
 
 /** Minuten [Beginn, Ende] seit 0 Uhr */
 export type Span = [number, number]
@@ -123,4 +137,33 @@ export function usualSteps(hours: HoursByDay, except: string): number[] | null {
 export function tenseShare(m: HrModel, d: DayHours, wake: number, busy: Span[]): number | null {
   const z = d.hr.flatMap((_, h) => { const t = quietHour(h, wake, busy) ? tensionAt(m, d, h) : null; return t ? [t.z] : [] })
   return z.length >= 6 ? z.filter((x) => x >= 1).length / z.length : null
+}
+
+export interface HrvModel {
+  /** übliche HRV am Tag (Median des Logarithmus) und ihre Streuung */
+  mid: number
+  sd: number
+  n: number
+}
+/** eigene HRV in wachen, ruhigen Stunden; null, solange die Uhr am Tag kaum HRV misst */
+export function fitHrv(hours: HoursByDay, wakeOf: (day: string) => number, busyOf: (day: string) => Span[], except?: string): HrvModel | null {
+  const l: number[] = []
+  for (const [day, d] of Object.entries(hours)) {
+    if (day === except || !d.hrv) continue
+    const wake = wakeOf(day)
+    const busy = busyOf(day)
+    d.hrv.forEach((v, h) => v && quietHour(h, wake, busy) && l.push(Math.log(v)))
+  }
+  if (l.length < MIN_HOURS) return null
+  const mid = median(l)
+  return { mid, sd: Math.max(0.08, 1.4826 * median(l.map((x) => Math.abs(x - mid)))), n: l.length }
+}
+
+/** Beginn der letzten Stunde mit Wert, z. B. „30.12., 14 Uhr“; null = nie */
+export function lastHour(hours: HoursByDay, k: 'hr' | 'steps' | 'hrv'): string | null {
+  for (const d of Object.keys(hours).sort().reverse()) {
+    const h = hours[d][k]?.findLastIndex((v) => (k === 'steps' ? !!v : v != null)) ?? -1
+    if (h >= 0) return `${d.slice(8)}.${d.slice(5, 7)}., ${h} Uhr`
+  }
+  return null
 }

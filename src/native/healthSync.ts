@@ -10,7 +10,8 @@ import { probeHealth, readDaily, readHours, readSleeps } from './health'
 export async function syncHours(days: number) {
   const at = Date.now()
   const l = await readHours(days)
-  if (Object.keys(l).length) useHealth.getState().setHours(l, at)
+  useHealth.getState().setHrError(l.hrError)
+  if (Object.keys(l.hours).length) useHealth.getState().setHours(l.hours, at)
 }
 
 export async function syncHealth(): Promise<number> {

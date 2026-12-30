@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-import type { HoursByDay } from '../utils/dayHours'
+import { mergeHours, type HoursByDay } from '../utils/dayHours'
 import type { HcDay } from '../native/health'
 
 /** Daten aus Health Connect (nur lokal gespeichert) */
@@ -64,6 +64,9 @@ interface HealthState {
   /** Zeitpunkt des letzten Abrufs der Stundenwerte */
   hoursAt: number
   setHours: (h: HoursByDay, at: number) => void
+  /** Fehler beim letzten Lesen des Pulses je Stunde */
+  hrError: string | null
+  setHrError: (e: string | null) => void
 }
 
 export const useHealth = create<HealthState>()(
@@ -86,7 +89,9 @@ export const useHealth = create<HealthState>()(
       setDaily: (d) => set((s) => ({ daily: mergeDaily(s.daily, d) })),
       hours: {},
       hoursAt: 0,
-      setHours: (h, hoursAt) => set((s) => ({ hours: Object.fromEntries(Object.entries({ ...s.hours, ...h }).sort(([a], [b]) => a.localeCompare(b)).slice(-60)), hoursAt })),
+      setHours: (h, hoursAt) => set((s) => ({ hours: Object.fromEntries(Object.entries(mergeHours(s.hours, h)).sort(([a], [b]) => a.localeCompare(b)).slice(-60)), hoursAt })),
+      hrError: null,
+      setHrError: (hrError) => set({ hrError }),
     }),
     { name: 'fh-health', version: 1 },
   ),

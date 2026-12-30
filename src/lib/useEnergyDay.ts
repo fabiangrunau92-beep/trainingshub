@@ -9,6 +9,7 @@ import { energyRun, tiredSpan, type EnergyHour, type EnergyParts, type EnergyPoi
 import { HOME_MIN, KIND_LABEL, localDay, shiftOn, wakeOn } from '../utils/shifts'
 import { usualWake } from '../utils/sleepPlan'
 import { useEnergyInput, useEnergyNow } from './energyInput'
+import { stressDay, type StressHour } from '../utils/stressDay'
 import { useTonight } from './useTonight'
 
 export interface EnergyDay {
@@ -18,11 +19,13 @@ export interface EnergyDay {
   value: number
   parts: EnergyParts
   hours: EnergyHour[]
+  /** Stress je Stunde, selbst errechnet */
+  stress: StressHour[]
   shift: { from: number; to: number; label: string } | null
   acts: { from: number; to: number }[]
   tired: [number, number] | null
   /** was an Stundenwerten da ist */
-  data: { steps: boolean; hr: boolean; learned: number; ready: boolean }
+  data: { steps: boolean; hr: boolean; learned: number; ready: boolean; hrv: boolean }
 }
 
 /** Energie-Akku über den gewählten Tag, bei einem Nachtdienst bis zur Bettzeit am nächsten Morgen */
@@ -56,11 +59,12 @@ export function useEnergyDay(date: Date): EnergyDay | null {
     const h = hours[day]
     return {
       ...r,
+      stress: stressDay(r.hours, hours, day, q.hrv),
       now: i.now,
       shift: s && to > i.wake ? { from: Math.max(i.wake, from), to: Math.min(i.end, to), label: KIND_LABEL[s.kind] } : null,
       acts: i.acts.filter((a) => a.end > i.wake && a.start < i.end).map((a) => ({ from: Math.max(i.wake, a.start), to: Math.min(i.end, a.end) })),
       tired: tiredSpan(r.points),
-      data: { steps: !!h?.steps.some((x) => x != null), hr: !!h?.hr.some((x) => x != null), learned: q.learned, ready: !!i.model },
+      data: { steps: !!h?.steps.some((x) => x != null), hr: !!h?.hr.some((x) => x != null), learned: q.learned, ready: !!i.model, hrv: !!q.hrv },
     }
   }, [q, day, today, hours, s, from, to])
 }

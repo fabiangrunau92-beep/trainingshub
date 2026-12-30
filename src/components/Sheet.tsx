@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useBack } from '../lib/back'
 import { easeOutExpo } from '../theme/tokens'
 
-/** Bottom-Sheet mit Overlay; schließt per Tap außen, X, Zurück-Taste oder Escape */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+/** Bottom-Sheet mit Overlay; schließt per Tap außen, X, Zurück-Taste oder Escape. `tint` = weicher Schein in der Farbe des Werts */
+export function Sheet({ open, onClose, title, tint, children }: { open: boolean; onClose: () => void; title: string; tint?: string; children: ReactNode }) {
   useBack(open, onClose)
   return (
     <AnimatePresence>
@@ -29,7 +29,10 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
                 <X size={20} />
               </button>
             </div>
-            <div className="p-4">{children}</div>
+            <div className="relative isolate p-4">
+              {tint && <div className="sheet-light" style={{ '--tint': tint } as CSSProperties} aria-hidden />}
+              {children}
+            </div>
           </motion.div>
         </motion.div>
       )}

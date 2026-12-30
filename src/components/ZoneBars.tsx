@@ -78,3 +78,14 @@ export function ZoneBars({ secs, bounds, names, unit = 'bpm', ftp }: Props) {
     </ul>
   )
 }
+
+/** Alle Zonen in einem Streifen: zeigt auf einen Blick, wo die Zeit lag */
+export function ZoneStrip({ secs }: { secs: number[] | null }) {
+  const total = secs?.reduce((a, b) => a + b, 0) ?? 0
+  if (!secs || !total) return null
+  return (
+    <div className="mb-3 flex h-3.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+      {secs.map((s, i) => s / total >= 0.01 && <span key={i} className="tone h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(s / total) * 100}%`, background: zoneColor(i, secs.length) }} />)}
+    </div>
+  )
+}

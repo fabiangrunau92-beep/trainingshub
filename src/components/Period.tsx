@@ -1,6 +1,4 @@
-import { ChartBox } from './ChartBox'
-import { useMemo, useState, type ReactNode } from 'react'
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useDaily, useIntervals, type DailyRow } from '../api/queries'
 import { drivers, percentileOfLast, periodCompare } from '../utils/drivers'
 import type { Link, Target } from '../utils/brain'
@@ -14,12 +12,11 @@ import { LumoFace } from './lumo/LumoFace'
 import { AdviceCard, usePageAdvice } from './extras/Advice'
 import { WeightClassCard } from './extras/WeightClassCard'
 import type { HeroKey } from './lumo/HeroScene'
-import { alpha, colors, fadeY } from '../theme/tokens'
+import { alpha, colors, fadeY, recoveryColor } from '../theme/tokens'
 import { nb } from '../utils/nb'
 import { InfoButton } from './Info'
 import { Card } from './Card'
 import { Chip } from './Chip'
-import { BAR_TIP } from './chartTip'
 import { Segmented } from './Segmented'
 import { Sheet } from './Sheet'
 import { SubTabs } from './SubTabs'
@@ -29,11 +26,11 @@ import { metricPoints, reasonsFor } from '../utils/metricInsights'
 import { alignEras, isDevice, mixed } from '../utils/eras'
 import { firstValue } from '../coach/useCoach'
 import { tick } from '../lib/haptics'
-import { TrendChart } from './TrendChart'
+import { MetricHistory, WeekdayCard } from './MetricHistory'
+import { EndDot } from './Sparkline'
 
 const LEN: Record<Exclude<Period, 'day'>, number> = { week: 7, month: 30 }
 const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
-const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
 /** Umschalter Tag / Woche / Monat (gilt für alle Reiter) */
 export function PeriodSwitch() {
@@ -110,7 +107,7 @@ export function AnalysisSheet() {
   const id = useUi((s) => s.analysis)
   const open = useUi((s) => s.openAnalysis)
   return (
-    <Sheet open={!!id} onClose={() => open(null)} title={id ? METRICS[id].label : ''}>
+    <Sheet open={!!id} onClose={() => open(null)} title={id ? METRICS[id].label : ''} tint={id ? METRICS[id].color : undefined}>
       {id && <AnalysisBody key={id} id={id} />}
     </Sheet>
   )
@@ -118,36 +115,22 @@ export function AnalysisSheet() {
 
 const PINK = colors.recRed
 
-/** Min–Max-Spanne mit Ø und letztem Wert, dazu Streuung, Trend, Anzahl */
-function RangeBar({ a, f, color }: { a: NonNullable<ReturnType<typeof analyse>>; f: (v: number) => string; color: string }) {
-  const span = a.max - a.min || 1
-  const pos = (v: number) => `${((v - a.min) / span) * 100}%`
+/** Kleinster bis größter Wert mit üblichem Bereich und dem letzten Wert, dazu Schwankung, Entwicklung, Anzahl */
+function RangeBar({ a, f, color, cur, title, src }: { a: NonNullable<ReturnType<typeof analyse>>; f: (v: number) => string; color: string; cur: number | null; title: string; src: string }) {
+  const lo = Math.max(a.min, a.mean - a.sd)
+  const hi = Math.min(a.max, a.mean + a.sd)
+  const flat = f(Math.abs(a.slopeWeek)) === f(0)
   return (
-    <Card>
-      <div className="flex items-baseline justify-between">
-        <span className="label">Spanne</span>
-        <span className="num text-sm">Ø {f(a.mean)}</span>
-      </div>
-      <div className="relative mt-3 mb-1 h-2 rounded bg-line">
-        <div className="absolute inset-y-0 rounded" style={{ left: pos(Math.max(a.min, a.mean - a.sd)), right: `calc(100% - ${pos(Math.min(a.max, a.mean + a.sd))})`, background: color, opacity: 0.45 }} />
-        <div className="absolute -top-1 h-4 w-0.5 bg-text" style={{ left: pos(a.mean) }} />
-      </div>
-      <div className="flex justify-between text-[12px] text-label">
-        <span className="num">{f(a.min)}</span>
-        <span>Normalbereich ± 1 SD</span>
-        <span className="num">{f(a.max)}</span>
-      </div>
-      <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line pt-2 text-center">
+    <Card title={title} info={<p>Der helle Bereich reicht vom Schnitt aus eine übliche Schwankung (Standardabweichung) nach unten und oben. Bei einer gleichmäßigen Verteilung liegen dort etwa zwei von drei Tagen. Quelle der Werte: {src}.</p>}>
+      <Scale min={a.min} max={a.max} lo={lo} hi={hi} mean={a.mean} cur={cur} color={color} f={f} />
+      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-2.5 text-center">
         <div>
-          <p className="num text-sm">±{f(a.sd)}</p>
-          <p className="text-[12px] text-label">Streuung</p>
+          <p className="num text-sm">±{nb(f(a.sd))}</p>
+          <p className="text-[12px] text-label">Schwankung</p>
         </div>
         <div>
-          <p className="num text-sm">
-            {a.slopeWeek >= 0 ? '+' : '−'}
-            {f(Math.abs(a.slopeWeek))}
-          </p>
-          <p className="text-[12px] text-label">Trend / Woche</p>
+          <p className="num text-sm">{flat ? '±' : a.slopeWeek > 0 ? '+' : '−'}{nb(f(Math.abs(a.slopeWeek)))}</p>
+          <p className="text-[12px] text-label">pro Woche</p>
         </div>
         <div>
           <p className="num text-sm">{a.n}</p>
@@ -155,6 +138,25 @@ function RangeBar({ a, f, color }: { a: NonNullable<ReturnType<typeof analyse>>;
         </div>
       </div>
     </Card>
+  )
+}
+
+/** Skala vom kleinsten zum größten Wert: üblicher Bereich getönt, Strich = Schnitt, Punkt = aktueller Wert */
+function Scale({ min, max, lo, hi, mean, cur, color, f }: { min: number; max: number; lo: number; hi: number; mean: number; cur: number | null; color: string; f: (v: number) => string }) {
+  const p = (v: number) => Math.min(100, Math.max(0, ((v - min) / (max - min || 1)) * 100))
+  return (
+    <div>
+      <div className="relative mx-1.5 my-2 h-2.5 rounded-full bg-line" role="img" aria-label={`Von ${f(min)} bis ${f(max)}, üblich ${f(lo)} bis ${f(hi)}${cur != null ? `, aktuell ${f(cur)}` : ''}`}>
+        <span className="tone absolute inset-y-0 rounded-full" style={{ left: `${p(lo)}%`, right: `${100 - p(hi)}%`, background: alpha(color, 42) }} />
+        <span className="absolute -inset-y-0.5 w-0.5 -translate-x-1/2 rounded bg-label" style={{ left: `${p(mean)}%` }} />
+        {cur != null && <EndDot x={p(cur)} y={50} color={color} size={12} />}
+      </div>
+      <div className="flex items-baseline justify-between gap-2 text-[12px] text-label">
+        <span className="num whitespace-nowrap">{f(min)}</span>
+        <span className="text-center">üblich <span className="num text-text">{f(lo)}</span> bis <span className="num text-text">{f(hi)}</span></span>
+        <span className="num whitespace-nowrap">{f(max)}</span>
+      </div>
+    </div>
   )
 }
 
@@ -346,7 +348,11 @@ function CoachTop({ id }: { id: MetricId }) {
       }
     const yl = vals.map((r) => r.v).filter((q): q is number => q != null)
     const rank = v != null && def.better && yl.length >= 30 ? 1 + yl.filter((q) => (up ? q > v : q < v)).length : null
-    return { a7: avgOf(7), a30: avgOf(30), a90: avgOf(90), best, streak, rank, n: yl.length, one: vals.length < year.length }
+    const m = last30.length >= 7 ? last30.reduce((p, q) => p + q.v, 0) / last30.length : null
+    const sd = m == null ? 0 : Math.sqrt(last30.reduce((p, q) => p + (q.v - m) ** 2, 0) / (last30.length - 1))
+    const [min, max] = [Math.min(...last30.map((q) => q.v)), Math.max(...last30.map((q) => q.v))]
+    const scale = m != null && max > min ? { min, max, mean: m, lo: Math.max(min, m - sd), hi: Math.min(max, m + sd) } : null
+    return { scale, a7: avgOf(7), a30: avgOf(30), a90: avgOf(90), best, streak, rank, n: yl.length, one: vals.length < year.length }
   }, [year, def, v, id])
   const tone = j ? LEVEL_TONE[j.level] : 'info'
   const c = TONE_C[tone]
@@ -376,6 +382,12 @@ function CoachTop({ id }: { id: MetricId }) {
           </div>
           {INFO_OF[id] && <InfoButton of={def.label} onClick={() => openInfoDirect(INFO_OF[id]!)} className="-mr-3.5" />}
         </div>
+        {x.scale && v != null && (
+          <div className="mt-3 border-t border-line pt-2.5">
+            <p className="text-[12px] text-label">Letzte 30 Tage</p>
+            <Scale {...x.scale} cur={v} color={def.id === 'recovery' ? recoveryColor(v) : def.color} f={f} />
+          </div>
+        )}
         <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-2.5 text-center">
           {([['Ø 7 Tage', x.a7], ['Ø 30 Tage', x.a30], ['Ø 90 Tage', x.a90]] as const).map(([k, q]) => (
             <div key={k}>
@@ -387,7 +399,7 @@ function CoachTop({ id }: { id: MetricId }) {
         {facts.length > 0 && (
           <ul className="mt-2.5 space-y-1 text-[13px] leading-snug text-label">
             {facts.map((q) => (
-              <li key={q}>• {q}</li>
+              <li key={q} className="flex gap-2"><span className="mt-[7px] size-1.5 shrink-0 rounded-full" style={{ background: c }} aria-hidden /><span>{q}</span></li>
             ))}
           </ul>
         )}
@@ -409,16 +421,17 @@ function SameDay({ id, year }: { id: MetricId; year: DailyRow[] }) {
     const m = l.length >= 5 ? l.reduce((a, b) => a + b, 0) / l.length : null
     const d = m == null ? null : v - m
     const c = d == null || def.better == null || def.fmt(v) === def.fmt(m!) ? undefined : d > 0 === (def.better === 'up') ? colors.recGreen : colors.recYellow
-    return [{ k, def, v, m, c }]
+    const dir = d == null || def.fmt(v) === def.fmt(m!) ? 0 : d > 0 ? 1 : -1
+    return [{ k, def, v, m, c, dir }]
   })
   if (items.length < 2) return null
   return (
     <Card title="Deine anderen Werte an diesem Tag">
-      <div className="grid grid-cols-3 gap-1.5">
-        {items.slice(0, 6).map((x) => (
-          <button key={x.k} type="button" onClick={() => (tick(), open(x.k))} className="min-w-0 rounded-md bg-line/50 px-1 py-2 text-center active:bg-line">
+      <div className="grid grid-cols-6 gap-1.5">
+        {items.slice(0, 6).map((x, i, all) => (
+          <button key={x.k} type="button" onClick={() => (tick(), open(x.k))} className={`min-w-0 rounded-lg bg-line/50 px-1 py-2 text-center active:bg-line ${all.length % 3 === 1 || all.length === 2 || (all.length === 5 && i < 2) ? 'col-span-3' : 'col-span-2'}`} style={{ boxShadow: `inset 0 2px 0 ${alpha(x.def.color, 55)}` }}>
             <span className="block text-[12px] leading-tight text-label">{x.def.label.replace(/ \(.*\)/, '')}</span>
-            <span className="num block text-base whitespace-nowrap" style={{ color: x.c }}>{x.def.fmt(x.v)}</span>
+            <span className="num block text-base whitespace-nowrap" style={{ color: x.c }}>{x.def.fmt(x.v)}{x.dir !== 0 && <span className="ml-0.5 text-[12px]" aria-label={x.dir > 0 ? 'über dem Schnitt' : 'unter dem Schnitt'}>{x.dir > 0 ? '↑' : '↓'}</span>}</span>
             <span className="block text-[12px] text-label">{x.m != null ? `Ø ${x.def.fmt(x.m)}` : '\u00a0'}</span>
           </button>
         ))}
@@ -494,7 +507,7 @@ function PatternBars({ bars, color, from }: { bars: { label: string; v: number; 
       <div className="flex h-24 items-end gap-1">
         {bars.map((b, i) => (
           <button key={i} type="button" aria-label={`${b.label}: ${b.show}`} onClick={() => (tick(), setPick(i))} className="flex h-full min-w-0 flex-1 items-end">
-            <span className="block w-full rounded-t-sm" style={{ height: `${Math.max(2, ((b.v - lo) / (max - lo || 1)) * 100)}%`, background: color, opacity: b === cur ? 1 : 0.45 }} />
+            <span className="tone mx-auto block w-full max-w-5 rounded-t-[4px]" style={{ height: `${Math.max(2, ((b.v - lo) / (max - lo || 1)) * 100)}%`, background: fadeY(color), opacity: b === cur ? 1 : 0.5 }} />
           </button>
         ))}
       </div>
@@ -508,51 +521,45 @@ function PatternBars({ bars, color, from }: { bars: { label: string; v: number; 
 
 function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
   const date = useUi((s) => s.date)
-  const [pick, setRange] = useState(30)
+  const [pick, setRange] = useState(SLOW.includes(id) || id === 'weight' ? 90 : 7)
   // Muster brauchen viele Tage, der Verlauf richtet sich nach der Auswahl
   const range = view === 'pattern' ? 365 : pick
   const { data } = useIntervals()
   const first = data?.wellness[0]?.date
   const allDays = first ? Math.max(30, Math.ceil((date.getTime() - Date.parse(first)) / 86400000) + 1) : 365
-  const rows = useDaily(date, range < 0 ? allDays : range)
+  // Spanne und Vergleich brauchen auch bei 7 Tagen mindestens einen Monat
+  const rows = useDaily(date, range < 0 ? allDays : Math.max(30, range))
+  const shown = useMemo(() => (range > 0 && range < rows.length ? rows.slice(-range) : rows), [rows, range])
   const def = METRICS[id]
   const a = analyse(def, rows)
   const patterns = useMemo(() => (view === 'pattern' ? metricPatterns(def, rows) : []), [view, def, rows])
   const openWorkout = useUi((s) => s.openWorkout)
   const openAnalysis = useUi((s) => s.openAnalysis)
-  const notify = useUi((s) => s.notify)
-  // Kurve antippen = Training des Tages (das längste, wenn mehrere)
-  const pickDay = (i: number) => {
-    const d = rows[i]?.date
-    if (!d) return
+  // Training des gewählten Tages (das längste, wenn mehrere)
+  const onDay = (d: string) => {
     const acts = (data?.activities ?? []).filter((x) => x.date === d).sort((x, y) => (y.durationSec ?? 0) - (x.durationSec ?? 0))
-    if (!acts.length) return notify(`${short(d)}: kein Training an diesem Tag`)
-    openAnalysis(null)
-    openWorkout(acts[0].id)
+    return acts.length ? () => (openAnalysis(null), openWorkout(acts[0].id)) : null
   }
   // längere Zeiträume nur anbieten, wenn sie ältere Werte zeigen (auch die früherer Uhren)
   const { year } = useYearTo(id)
   const oldest = (data && firstValue(data, id)) || year.find((r) => def.get(r) != null)?.date
   const depth = oldest ? Math.ceil((date.getTime() - Date.parse(oldest)) / 86400000) + 1 : 0
-  const ranges = [{ v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }].filter((o, i) => i === 0 || o.v === pick || depth > [0, 30, 90, 365][i])
+  const ranges = [{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }].filter((o, i) => i < 2 || o.v === pick || depth > [0, 0, 30, 90, 365][i])
   // frühere Uhr grau, Normalbereich nur aus der jetzigen
   const era = rows.at(-1)?.era
   const older = isDevice(id) && rows.some((r) => r.era !== era && def.get(r) != null)
   const now = older ? analyse(def, rows.filter((r) => r.era === era)) : a
   const f = (v: number) => `${def.fmt(v)}${def.unit ? ' ' + def.unit : ''}`
-  const wd = a?.weekday.map((v, i) => ({ d: WD[i], v })) ?? []
+  const isOld = useCallback((r: DailyRow) => older && r.era !== era, [older, era])
   return (
     <div className="space-y-3">
       {view === 'curve' && (
         <>
-      <div className="flex items-center justify-between">
-        <span className="rounded border border-line px-2 py-0.5 text-xs text-label">{def.src}</span>
+      <div className="flex justify-center">
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={ranges} />
       </div>
-      <TrendChart data={rows.map((r) => ({ label: short(r.date), value: def.get(r), old: older && r.era !== era, band: now && !(older && r.era !== era) ? ([now.mean - now.sd, now.mean + now.sd] as [number, number]) : null }))} color={def.color} unit={def.unit} height={170} onPick={pickDay} />
-      {older && <p className="-mt-1 text-[12px] text-label">Grau: mit einer früheren Uhr gemessen. Jede Uhr misst etwas anders.</p>}
-      <p className="-mt-1 text-[12px] text-label">Tippe auf einen Tag in der Kurve, um das Training dieses Tages zu öffnen.</p>
-          {a && <RangeBar a={a} f={f} color={def.color} />}
+      <MetricHistory id={id} rows={shown} range={range} older={isOld} band={now ? [now.mean - now.sd, now.mean + now.sd] : null} onDay={onDay} />
+          {now && <RangeBar a={now} f={f} color={def.color} src={def.src} title={range < 0 ? 'Spanne im ganzen Zeitraum' : `Spanne der letzten ${range === 365 ? '12 Monate' : `${Math.max(30, range)} Tage`}`} cur={rows.map(def.get).findLast((v) => v != null) ?? null} />}
           {a && <Compare id={id} rows={rows} />}
         </>
       )}
@@ -566,22 +573,7 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
               {p.rows && <Rows rows={p.rows} />}
             </Fold>
           ))}
-          {!SLOW.includes(id) && <Card title="Nach Wochentag">
-            <ChartBox h={96} label="Nach Wochentag">
-              <ResponsiveContainer>
-                <BarChart data={wd} margin={{ top: 4, right: 0, bottom: 0, left: -28 }}>
-                  <XAxis dataKey="d" tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} />
-                  <YAxis tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} domain={['auto', 'auto']} tickFormatter={(v) => def.fmt(Number(v))} />
-                  <Tooltip {...BAR_TIP} formatter={(v) => [f(Number(v)), 'Ø']} />
-                  <Bar dataKey="v" radius={[3, 3, 0, 0]}>
-                    {wd.map((x) => (
-                      <Cell key={x.d} fill={def.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartBox>
-          </Card>}
+          {!SLOW.includes(id) && a && <WeekdayCard id={id} weekday={a.weekday} sd={a.sd} date={date} />}
         </>
       ) : (
         <p className="text-sm text-label">Zu wenig Werte.</p>

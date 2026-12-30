@@ -11,6 +11,7 @@ import { useSecurity } from '../../store/securityStore'
 import { useShifts } from '../../store/shiftStore'
 import { CAL_NATIVE, syncShifts, type SyncResult } from '../../native/shiftSync'
 import { APK_URL } from '../../lib/links'
+import { lastHour } from '../../utils/dayHours'
 import { KIND_LABEL, localDay } from '../../utils/shifts'
 import { useUi } from '../../store/uiStore'
 
@@ -116,6 +117,8 @@ export function HealthConnectRow() {
   const ago = h.lastSync ? Math.round((Date.now() - h.lastSync) / 60000) : null
   const agoTxt = ago == null ? 'noch nie' : ago < 2 ? 'gerade eben' : ago < 120 ? `vor ${ago} Minuten` : ago < 2880 ? `vor ${Math.round(ago / 60)} Stunden` : `vor ${Math.round(ago / 1440)} Tagen`
   const probed = Object.keys(h.probe).length > 0
+  // Tagstunden von 8 bis 22 Uhr der letzten 7 Tage
+  const perHour = (k: 'hr' | 'steps' | 'hrv') => Object.entries(h.hours).filter(([d]) => d > localDay(Date.now() - 7 * 864e5)).reduce((n, [, x]) => n + (x[k]?.slice(8, 22).filter((v) => (k === 'steps' ? !!v : v != null)).length ?? 0), 0)
   const none = probed && PROBE_TYPES.every(([k]) => (h.probe[k] ?? 0) <= 0)
   // der Datencheck einer älteren Version kennt manche Zeilen noch nicht
   const types = PROBE_TYPES.filter(([k]) => h.probe[k] != null)
@@ -154,15 +157,29 @@ export function HealthConnectRow() {
               return (
                 <div key={k} className="flex items-center justify-between gap-3 py-1.5">
                   <span className="min-w-0 truncate text-label">{label}</span>
-                  <span className={`shrink-0 whitespace-nowrap ${v > 0 ? 'text-rec-green' : 'text-label'}`}>{v > 0 ? (k === 'heartRate' ? 'kommt an' : k === 'stages' ? `${v} Nächte` : `${v >= 200 ? '200+' : v} Werte`) : v < 0 ? 'nicht freigegeben' : 'keine'}</span>
+                  <span className={`shrink-0 whitespace-nowrap ${v > 0 ? 'text-rec-green' : 'text-label'}`}>{v > 0 ? (k === 'heartRate' ? 'kommt an' : k === 'stages' ? (v === 1 ? '1 Nacht' : `${v} Nächte`) : v === 1 ? '1 Wert' : `${v >= 200 ? '200+' : v} Werte`) : v < 0 ? 'nicht freigegeben' : 'keine'}</span>
+                </div>
+              )
+            })}
+            {([['Puls je Stunde', 'hr'], ['Schritte je Stunde', 'steps'], ['HRV am Tag', 'hrv']] as const).map(([t, k]) => {
+              const n = perHour(k)
+              const last = lastHour(h.hours, k)
+              return (
+                <div key={t} className="flex items-center justify-between gap-3 py-1.5">
+                  <span className="min-w-0 text-label">
+                    <span className="block">{t}</span>
+                    {last && <span className="block text-[12px]">zuletzt {last}</span>}
+                  </span>
+                  <span className={`shrink-0 whitespace-nowrap ${n ? 'text-rec-green' : 'text-label'}`}>{n ? (n === 1 ? '1 Stunde' : `${n} Stunden`) : 'keine'}</span>
                 </div>
               )
             })}
           </div>
+          {h.hrError && <p className="mt-2 text-sm text-rec-red [overflow-wrap:anywhere]">Puls je Stunde nicht lesbar: {h.hrError}</p>}
           <p className="mt-2 text-sm text-label">
             {none
               ? 'Noch nichts angekommen. In der Zepp-App unter Profil „Health Connect“ öffnen (je nach Version bei Einstellungen oder Drittanbieter), alles freigeben, dann hier abgleichen.'
-              : 'Genutzt werden Einschlaf- und Aufwachzeiten für den Schlafplan. Puls, HRV und Gewicht kommen weiter aus Intervals.'}
+              : 'Genutzt werden die Schlafzeiten, Puls und Schritte je Stunde für Energie und Stress sowie Atemfrequenz und Kalorien. Ruhepuls, HRV der Nacht und Gewicht kommen aus Intervals.'}
           </p>
         </div>
       )}

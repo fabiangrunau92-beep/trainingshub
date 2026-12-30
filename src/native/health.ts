@@ -165,24 +165,79 @@ export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
   return out
 }
 
-/** Puls und Schritte je Stunde, von Health Connect zusammengefasst; Beginn 0 Uhr vor `days` Tagen */
-export async function readHours(days: number): Promise<HoursByDay> {
+/** Was beim letzten Abruf der Stundenwerte schiefging (für den Datencheck) */
+export interface HoursRead {
+  hours: HoursByDay
+  /** Meldung, falls der Puls nicht gelesen werden konnte */
+  hrError: string | null
+}
+const why = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 120)
+
+/**
+ * Puls, Schritte und HRV je Stunde ab 0 Uhr vor `days` Tagen. In Stücken von höchstens 7 Tagen, die neuesten zuerst:
+ * Scheitert ein großes Stück, sind heute und gestern trotzdem da. Liefert Health Connect keinen zusammengefassten Puls,
+ * werden heute und gestern aus den Einzelwerten gelesen (in 3-Stunden-Stücken, sonst reicht der Speicher nicht).
+ */
+export async function readHours(days: number): Promise<HoursRead> {
   const { Health } = await import('@capgo/capacitor-health')
   const end = new Date()
-  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - days)
+  const midnight = (back: number) => new Date(end.getFullYear(), end.getMonth(), end.getDate() - back)
   const out: HoursByDay = {}
-  const get = async (t: 'heartRate' | 'steps', how: 'average' | 'sum', put: (d: HoursByDay[string], h: number, v: number) => void) => {
+  let hrError: string | null = null
+  const put = (iso: string, f: (d: HoursByDay[string], h: number) => void) => f((out[dayOf(iso)] ??= emptyHours()), new Date(iso).getHours())
+  const parts: [Date, Date][] = [[midnight(Math.min(1, days)), end]]
+  for (let b = 1; b < days; b += 7) parts.push([midnight(Math.min(days, b + 7)), midnight(b)])
+  for (const [a, z] of parts) {
+    const span = { startDate: a.toISOString(), endDate: z.toISOString() }
     try {
-      const { samples } = await Health.queryAggregated({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'hour', aggregation: how })
+      const { samples } = await Health.queryAggregated({ dataType: 'heartRate', ...span, bucket: 'hour', aggregation: 'average' })
       for (const s of samples) {
-        const v = s.values?.[how] ?? s.value
-        if (Number.isFinite(v) && v >= 0) put((out[dayOf(s.startDate)] ??= emptyHours()), new Date(s.startDate).getHours(), Math.round(v))
+        const v = s.values?.average ?? s.value
+        if (Number.isFinite(v) && v > 0) put(s.startDate, (d, h) => (d.hr[h] = Math.round(v)))
+      }
+    } catch (e) {
+      hrError ??= why(e)
+    }
+    try {
+      const { samples } = await Health.queryAggregated({ dataType: 'steps', ...span, bucket: 'hour', aggregation: 'sum' })
+      for (const s of samples) {
+        const v = s.values?.sum ?? s.value
+        if (Number.isFinite(v) && v >= 0) put(s.startDate, (d, h) => (d.steps[h] = Math.round(v)))
       }
     } catch {
       /* Typ nicht freigegeben */
     }
+    try {
+      const { samples } = await Health.readSamples({ dataType: 'heartRateVariability', ...span, limit: 2000, ascending: true })
+      for (const [k, v] of hourMeans(samples)) put(k, (d, h) => ((d.hrv ??= Array(24).fill(null))[h] = v))
+    } catch {
+      /* Typ nicht freigegeben */
+    }
   }
-  await get('heartRate', 'average', (d, h, v) => v > 0 && (d.hr[h] = v))
-  await get('steps', 'sum', (d, h, v) => (d.steps[h] = v))
-  return out
+  if (!Object.values(out).some((d) => d.hr.some((v) => v != null))) {
+    try {
+      for (let t = midnight(1).getTime(); t < end.getTime(); t += 3 * 3600000) {
+        const { samples } = await Health.readSamples({ dataType: 'heartRate', startDate: new Date(t).toISOString(), endDate: new Date(Math.min(end.getTime(), t + 3 * 3600000)).toISOString(), limit: 400, ascending: true })
+        for (const [k, v] of hourMeans(samples)) put(k, (d, h) => (d.hr[h] = v))
+      }
+      hrError = null
+    } catch (e) {
+      hrError ??= why(e)
+    }
+  }
+  return { hours: out, hrError }
+}
+
+/** Mittel je Stunde aus Einzelwerten; Schlüssel = ein Zeitpunkt in dieser Stunde */
+export function hourMeans(l: { startDate: string; value: number }[]): [string, number][] {
+  const by = new Map<string, { at: string; s: number; n: number }>()
+  for (const x of l) {
+    if (!(x.value > 0)) continue
+    const k = `${dayOf(x.startDate)} ${new Date(x.startDate).getHours()}`
+    const o = by.get(k) ?? { at: x.startDate, s: 0, n: 0 }
+    o.s += x.value
+    o.n++
+    by.set(k, o)
+  }
+  return [...by.values()].map((o) => [o.at, Math.round(o.s / o.n)])
 }

@@ -23,11 +23,11 @@ let pw
 try { pw = req('playwright') } catch { pw = (() => { for (const d of ['/usr/local/lib/node_modules/', '/opt/node22/lib/node_modules/']) try { return createRequire(d)('playwright') } catch { /* nächster Ort */ } throw new Error('playwright fehlt') })() }
 const URL0 = process.argv[2] || 'http://localhost:4173/?shifts=plan'
 const iso = (i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)
-const W = Array.from({ length: 60 }, (_, k) => { const i = 59 - k; return { id: iso(i), hrv: 48 + 6 * Math.sin(i), restingHR: 52 + 2 * Math.cos(i), sleepSecs: i === 0 ? null : 26000 + 3000 * Math.sin(i), sleepScore: 80, steps: 9000 + 3000 * Math.sin(i / 3), ctl: 40 + k * 0.3, atl: 45, weight: k % 4 ? null : 84.4, rampRate: 1.2, sportInfo: [{ type: 'Ride', eftp: 213 }], sleepQuality: 2 } })
-const A = Array.from({ length: 40 }, (_, k) => { const run = k % 3 === 0, str = k % 3 === 2; return { id: 'a' + k, start_date_local: iso(k * 2) + 'T17:00:00', type: str ? 'WeightTraining' : run ? 'Run' : 'Ride', name: str ? 'Kraft' : run ? 'Lauf am Abend mit langem Namen' : 'Grundlage', moving_time: run ? 1900 + 20 * (k % 5) : 3600, elapsed_time: 3700, distance: str ? 0 : run ? 6000 + 200 * (k % 4) : 30000, average_speed: run ? 6000 / 1900 : 8.3, average_cadence: 85, icu_training_load: 50 + k, calories: k % 5 ? 480 + 9 * k : null, icu_hr_zone_times: [600, 1500, 900, 300, 120, 60, 20], icu_hr_zones: [130, 145, 155, 165, 172, 178, 190], icu_ftp: 250, trainer: k === 4, average_watts: run ? null : 190, average_heartrate: k === 3 ? 156 : 145, max_heartrate: 180 } })
+const W = Array.from({ length: 760 }, (_, k) => { const i = 759 - k; return { id: iso(i), hrv: 48 + 6 * Math.sin(i), restingHR: 52 + 2 * Math.cos(i), sleepSecs: i === 0 ? null : 26000 + 3000 * Math.sin(i), sleepScore: 80, steps: 9000 + 3000 * Math.sin(i / 3), ctl: 44 + 14 * Math.sin(k / 60), atl: 45, weight: k % 4 ? null : 84.4, rampRate: 1.2, sportInfo: [{ type: 'Ride', eftp: 213 }], sleepQuality: 2 } })
+const A = Array.from({ length: 130 }, (_, k) => { const run = k % 3 === 0, str = k % 3 === 2; return { id: 'a' + k, start_date_local: iso(k < 40 ? k * 2 : 80 + (k - 40) * (k % 2 ? 5 : 9)) + 'T17:00:00', type: str ? 'WeightTraining' : run ? 'Run' : 'Ride', name: str ? 'Kraft' : run ? 'Lauf am Abend mit langem Namen' : 'Grundlage', moving_time: run ? 1900 + 20 * (k % 5) : 3600, elapsed_time: 3700, distance: str ? 0 : run ? 6000 + 200 * (k % 4) : 30000, average_speed: run ? 6000 / 1900 : 8.3, average_cadence: 85, icu_training_load: 50 + (k % 40), calories: k % 5 ? 480 + 9 * (k % 40) : null, icu_hr_zone_times: [600, 1500, 900, 300, 120, 60, 20], icu_hr_zones: [130, 145, 155, 165, 172, 178, 190], icu_ftp: 250, trainer: k === 4, average_watts: run ? null : 190, average_heartrate: k === 3 ? 156 : 145, max_heartrate: 180 } })
 // Heute vor einem Jahr und derselbe Tag in früheren Jahren (erfunden); älteste zuerst
 const YEARS = [4, 3, 1].map((n) => { const d = new Date(); return `${d.getFullYear() - n}${d.toLocaleDateString('sv').slice(4)}` })
-W.unshift({ ...W[0], id: YEARS[2], hrv: null, restingHR: null, ctl: 61.4, weight: null, sportInfo: [{ type: 'Ride', eftp: 238 }] })
+Object.assign(W.find((x) => x.id === YEARS[2]), { hrv: null, restingHR: null, ctl: 61.4, weight: null, sportInfo: [{ type: 'Ride', eftp: 238 }] })
 A.push(...[...YEARS].reverse().map((d, k) => ({ ...A[k], id: 'y' + k, start_date_local: d + 'T10:00:00', name: k ? 'Winterrunde' : 'Weihnachtsrunde durch den verschneiten Stadtwald mit langem Namen' })))
 // Vorhersage für heute und morgen: vormittags nass, ab Mittag trocken
 const WX = { hourly: { time: [0, 1].flatMap((o) => Array.from({ length: 24 }, (_, h) => `${new Date(Date.now() + o * 864e5).toLocaleDateString('sv')}T${String(h).padStart(2, '0')}:00`)), temperature_2m: Array.from({ length: 48 }, (_, i) => 2 + 6 * Math.sin((((i % 24) - 6) / 24) * Math.PI)), precipitation_probability: Array.from({ length: 48 }, (_, i) => (i % 24 < 11 ? 75 : 10)), wind_speed_10m: Array(48).fill(34), weather_code: Array(48).fill(2) } }
@@ -201,6 +201,9 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     for (const v of views) {
       await dlg.getByRole('tab', { name: v, exact: true }).click({ timeout: 3000 }).catch(() => report.push({ w, z, theme, where, kind: 'Unterreiter fehlt', el: v }))
       await check(`${where} › ${v}`)
+      // jeder Zeitraum im Verlauf: Zahlen, Achse und Hinweis dürfen sich nirgends überlagern
+      const spans = v === 'Verlauf' ? await dlg.getByRole('radiogroup', { name: 'Zeitraum' }).getByRole('radio').all() : []
+      for (const r of spans) { await r.click(); await p.waitForTimeout(120); for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${where} › ${v} › ${await r.textContent()}`, ...x }) }
       const rows = dlg.locator('[data-value]')
       for (let i = 0, n = await rows.count(); i < n; i++) {
         await rows.nth(i).click()

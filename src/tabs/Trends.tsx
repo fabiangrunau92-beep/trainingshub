@@ -1,11 +1,12 @@
 import { ChartBox } from '../components/ChartBox'
 import { TIP } from '../components/chartTip'
 import { useState } from 'react'
-import { CartesianGrid, ComposedChart, Bar, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from 'recharts'
+import { CartesianGrid, ComposedChart, Bar, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Area, AreaChart } from 'recharts'
 import { useBody, useIntervals, useSeries } from '../api/queries'
 import { SummitScene } from '../components/Illustrations'
 import { CountUp } from '../components/CountUp'
+import { StrainRecoveryCard } from '../components/PairCharts'
 import { Card } from '../components/Card'
 import { Segmented } from '../components/Segmented'
 import { useJournal } from '../store/journalStore'
@@ -29,7 +30,6 @@ export function Trends() {
   const pts = (data?.wellness ?? []).filter((w) => w.date <= (series.at(-1)?.date ?? '') && w.ctl != null).slice(-90).map((w) => ({ label: short(w.date), ctl: Math.round(w.ctl!) }))
   const impact = habitImpact(useSeries(date, 90), entries)
 
-  const sr = series.map((d) => ({ label: short(d.date), strain: d.strain, recovery: d.recovery }))
   const from = series[0]?.date ?? ''
   const fit = (data?.wellness ?? [])
     .filter((w) => w.date >= from && w.date <= (series.at(-1)?.date ?? ''))
@@ -70,22 +70,7 @@ export function Trends() {
         </ChartBox>
       </Card>
 
-      <Card title="Belastung und Erholung">
-        <ChartBox h={190} label="Tageslast als Balken, Erholung als Linie">
-          <ResponsiveContainer>
-            <ComposedChart data={sr} margin={{ top: 6, right: 0, bottom: 0, left: -24 }}>
-              <CartesianGrid stroke={colors.line} vertical={false} />
-              <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={18} />
-              <YAxis yAxisId="s" {...axis} domain={[0, 21]} ticks={[0, 7, 14, 21]} />
-              <YAxis yAxisId="r" orientation="right" {...axis} domain={[0, 100]} ticks={[0, 33, 67, 100]} width={30} />
-              <Tooltip {...tip} />
-              <Legend wrapperStyle={{ fontSize: 11, color: colors.label }} />
-              <Bar yAxisId="s" dataKey="strain" name="Tageslast" fill={colors.strain} radius={[3, 3, 0, 0]} />
-              <Line yAxisId="r" dataKey="recovery" name="Erholung %" stroke={colors.recGreen} strokeWidth={2} dot={{ r: 1.5, fill: colors.recGreen }} />
-            </ComposedChart>
-          </ResponsiveContainer>
-        </ChartBox>
-      </Card>
+      <StrainRecoveryCard ranges />
 
       <Card title="Fitness · Ermüdung · Form" info={<p>Die Werte kommen direkt aus Intervals.icu. CTL ist die Fitness, ATL die Ermüdung und TSB die Form, also CTL minus ATL.</p>}>
         {last && (
