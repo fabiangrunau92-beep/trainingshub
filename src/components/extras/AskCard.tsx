@@ -65,7 +65,7 @@ function Columns({ bars }: { bars: AskAnswer['bars'] }) {
       <div className="mt-1 flex h-24 border-b border-line">
         {bars.map((b, i) => (
           <button key={i} type="button" aria-label={b.show} aria-pressed={i === sel} onClick={() => (tick(), setSel(i))} className="flex min-w-0 flex-1 items-end px-px">
-            <span className="block w-full rounded-t-sm" style={{ height: `${b.v ? Math.max(3, (b.v / max) * 100) : 0}%`, background: b.hi ? colors.strain2 : i === sel ? colors.text : colors.label, opacity: b.hi || i === sel ? 1 : 0.55 }} />
+            <span className="block w-full rounded-t-[1.5px]" style={{ height: `${b.v ? Math.max(3, (b.v / max) * 100) : 0}%`, background: b.hi ? colors.strain2 : i === sel ? colors.text : colors.label, opacity: b.hi || i === sel ? 1 : 0.55 }} />
           </button>
         ))}
       </div>

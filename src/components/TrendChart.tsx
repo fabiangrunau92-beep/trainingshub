@@ -87,10 +87,10 @@ export function TrendChart({ data, color, unit, height = 160, onPick }: { data: 
           <Area dataKey="band" stroke="none" fill={color} fillOpacity={0.12} connectNulls isAnimationActive={false} />
           {wide && <ReferenceLine y={d.mean} stroke={colors.label} strokeDasharray="4 4" label={{ value: `Ø ${r1(d.mean)}`, position: 'right', fill: colors.label, fontSize: 11 }} />}
           {wide && <Line dataKey="ma" stroke={color} strokeOpacity={0.45} strokeWidth={3} dot={false} connectNulls isAnimationActive={false} />}
-          <Line type="monotone" dataKey="lineWas" stroke={colors.label} strokeWidth={2} dot={false} tooltipType="none" isAnimationActive={false} />
+          <Line type="linear" dataKey="lineWas" stroke={colors.label} strokeWidth={2} dot={false} tooltipType="none" isAnimationActive={false} />
           <Line dataKey="was" stroke="none" dot={{ r: wide ? 2.5 : 2, fill: colors.label, stroke: colors.label }} activeDot={{ r: 4 }} isAnimationActive={false} />
-          <Area type="monotone" dataKey="lineNow" stroke="none" fill={`url(#${id})`} baseValue="dataMin" tooltipType="none" activeDot={false} isAnimationActive={false} />
-          <Line type="monotone" dataKey="lineNow" stroke={color} strokeWidth={2} dot={false} tooltipType="none" isAnimationActive={false} />
+          <Area type="linear" dataKey="lineNow" stroke="none" fill={`url(#${id})`} baseValue="dataMin" tooltipType="none" activeDot={false} isAnimationActive={false} />
+          <Line type="linear" dataKey="lineNow" stroke={color} strokeWidth={2} dot={false} tooltipType="none" isAnimationActive={false} />
           <Line dataKey="now" stroke="none" dot={{ r: wide ? 2.5 : 2, fill: color, stroke: color }} activeDot={{ r: 4 }} isAnimationActive={false} />
           {wide && d.max.value != null && <ReferenceDot x={d.max.label} y={d.max.value} r={4} fill={color} stroke={colors.card} label={{ value: `Hoch ${r1(d.max.value)}`, position: d.pMax, fill: colors.text, fontSize: 11 }} />}
           {wide && d.min.value != null && d.min !== d.max && <ReferenceDot x={d.min.label} y={d.min.value} r={4} fill={color} stroke={colors.card} label={{ value: `Tief ${r1(d.min.value)}`, position: d.pMin, fill: colors.text, fontSize: 11 }} />}

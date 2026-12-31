@@ -178,7 +178,7 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
                 </g>
               )
             })}
-            <motion.path d={path} fill="none" stroke={c} strokeWidth="2" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
+            <motion.path d={path} fill="none" stroke={c} strokeWidth="2" strokeLinejoin="miter" strokeMiterlimit={6} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
             {hist.map((h, i) => (
               <circle key={h.date} cx={x(i)} cy={y(h.score)} r={i === hist.length - 1 ? 3.5 : 2} fill={c} />
             ))}

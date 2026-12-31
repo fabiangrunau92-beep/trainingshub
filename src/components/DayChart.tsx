@@ -45,7 +45,7 @@ export function DayChart({ points, color, band, minSpan, height = 64 }: { points
           {runs.map((r) => r.pts.length > 1 && (
             <g key={r.pts[0][0]}>
               {!r.old && <path d={areaUnder(r.pts, 100)} fill={`url(#${id})`} />}
-              <path d={curve(r.pts)} fill="none" stroke={r.old ? 'var(--color-label)' : color} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              <path d={curve(r.pts)} fill="none" stroke={r.old ? 'var(--color-label)' : color} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="miter" strokeMiterlimit={6} vectorEffect="non-scaling-stroke" />
             </g>
           ))}
         </svg>

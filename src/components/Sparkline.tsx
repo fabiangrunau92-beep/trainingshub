@@ -28,7 +28,7 @@ export function Sparkline({ values, color, height = 28, band }: { values: (numbe
         </defs>
         {band && !flat && <rect x={0} width={w} y={y(band[1])} height={Math.max(1, y(band[0]) - y(band[1]))} fill={color} opacity={0.1} />}
         {!flat && <path d={areaUnder(line, height)} fill={`url(#${id})`} />}
-        <path d={curve(line)} fill="none" stroke={color} strokeWidth={1.8} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={curve(line)} fill="none" stroke={color} strokeWidth={1.8} vectorEffect="non-scaling-stroke" strokeLinejoin="miter" strokeMiterlimit={6} strokeLinecap="round" />
       </svg>
       <EndDot x={lx} y={(ly / height) * 100} color={color} />
     </div>

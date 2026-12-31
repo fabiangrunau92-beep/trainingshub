@@ -42,6 +42,7 @@ export function StressDayCard() {
 
   const a = d.points[0].t
   const b = d.now ?? d.points[d.points.length - 1].t
+  const acts = d.acts.filter((q) => q.from < b)
   const H = big ? 170 : 124
   const [L, R, T] = [24, 6, 8]
   const x = (t: number) => L + ((Math.min(b, Math.max(a, t)) - a) / Math.max(1, b - a)) * (w - L - R)
@@ -58,7 +59,7 @@ export function StressDayCard() {
   const span = b - a
   const step = span > 14 * 60 ? 240 : span > 6 * 60 ? 180 : 60
   const ticks: number[] = []
-  for (let t = Math.ceil(a / step) * step; t <= b; t += step) if (x(t) > L + 8 && x(t) < w - (d.now != null ? 44 : 12)) ticks.push(t)
+  for (let t = Math.ceil(a / step) * step; t <= b; t += step) if (x(t) > L + 8 && x(t) < w - (d.now != null ? 58 : 12)) ticks.push(t)
   return (
     <Card title="Stress im Tagesverlauf" info={info} action={<span className="flex items-center gap-2"><Chip c={TONE[lv]}>{lv}</Chip><span className="num text-lg">{last.v!.toFixed(1).replace('.', ',')}</span></span>}>
       <div ref={ref} data-stress role="img" aria-label={stressText(l).join(' ')}>
@@ -71,7 +72,7 @@ export function StressDayCard() {
             </linearGradient>
           </defs>
           {d.shift && x(d.shift.to) > x(d.shift.from) && <><rect x={x(d.shift.from)} width={x(d.shift.to) - x(d.shift.from)} y={T} height={H - T} fill={colors.strain} opacity={0.12} /><rect x={x(d.shift.from)} width={x(d.shift.to) - x(d.shift.from)} y={T - 1} height={2} fill={colors.strain} /></>}
-          {d.acts.filter((q) => q.from < b).map((q) => <rect key={q.from} x={x(q.from)} width={Math.max(3, x(q.to) - x(q.from))} y={T} height={H - T} fill={colors.recYellow} opacity={0.22} />)}
+          {acts.map((q) => <rect key={q.from} x={x(q.from)} width={Math.max(3, x(q.to) - x(q.from))} y={T} height={H - T} fill={colors.recYellow} opacity={0.22} />)}
           {[0, 1, 2, 3].map((v) => (
             <g key={v}>
               <line x1={L} x2={w - R} y1={y(v)} y2={y(v)} stroke={colors.line} strokeDasharray={v ? '2 4' : undefined} />
@@ -80,7 +81,7 @@ export function StressDayCard() {
           ))}
           {runs.map((r) => (
             <g key={r[0][0]}>
-              {r.length > 1 && <path d={curve(r)} fill="none" stroke={`url(#${id})`} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />}
+              {r.length > 1 && <path d={curve(r)} fill="none" stroke={`url(#${id})`} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="miter" strokeMiterlimit={6} />}
               {r.length === 1 && <circle cx={r[0][0]} cy={r[0][1]} r={3} fill={`url(#${id})`} />}
             </g>
           ))}
@@ -91,10 +92,10 @@ export function StressDayCard() {
           {d.now != null && <text x={w - 1} y={H + 16} textAnchor="end" fontSize={12} fontWeight={700} fill={colors.text}>{toClock(b)}</text>}
         </svg>
       </div>
-      {(d.shift || d.acts.length > 0) && (
+      {(d.shift || acts.length > 0) && (
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-label">
           {d.shift && <span className="flex items-center gap-1.5"><span className="h-2.5 w-3.5 rounded-sm" style={{ background: `color-mix(in srgb, ${colors.strain} 45%, transparent)` }} aria-hidden />{d.shift.label}</span>}
-          {d.acts.length > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-3.5 rounded-sm" style={{ background: `color-mix(in srgb, ${colors.recYellow} 45%, transparent)` }} aria-hidden />Training</span>}
+          {acts.length > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-3.5 rounded-sm" style={{ background: `color-mix(in srgb, ${colors.recYellow} 45%, transparent)` }} aria-hidden />Training</span>}
         </div>
       )}
       <p className="mt-2 text-[13.5px] leading-snug">{nb(stressText(l).join(' '))}</p>

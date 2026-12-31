@@ -45,7 +45,7 @@ function DayCard({ n }: { n: FeelNow }) {
           <div className="relative h-32 border-b border-line" role="img" aria-label={`Schätzung über den Tag, jetzt ${FEEL_T[n.e.id]}. ${n.today.length} eigene Eingaben.`}>
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
               {[1, 3, 5].map((v) => <line key={v} x1="0" x2="100" y1={y(v)} y2={y(v)} stroke={colors.line} strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />)}
-              <polyline points={line.join(' ')} fill="none" stroke={colors.label} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <polyline points={line.join(' ')} fill="none" stroke={colors.label} strokeWidth="2" strokeLinejoin="miter" strokeMiterlimit={6} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </svg>
             {n.today.map((p) => (
               <span key={p.t} className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2" style={{ left: `${x(p.t)}%`, top: `${y(FEEL_V[p.k] ?? 2)}%`, background: FEEL_FILL[p.k], borderColor: colors.card }} />

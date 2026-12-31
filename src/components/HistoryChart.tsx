@@ -141,7 +141,7 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
         {series.filter((s) => s.kind === 'bar').map((s) => s.values.map((v, i) => {
           if (v == null) return null
           const top = Math.min(H - 2, y(s, v))
-          const r = Math.min(4, bw / 2, H - top)
+          const r = Math.min(1.5, H - top)
           return <path key={i} className="tone" opacity={slots[i].open ? 0.7 : 1} fill={`url(#${id}b${tones.indexOf(col(s, i))})`} d={`M${x(i) - bw / 2},${H}V${top + r}Q${x(i) - bw / 2},${top} ${x(i) - bw / 2 + r},${top}H${x(i) + bw / 2 - r}Q${x(i) + bw / 2},${top} ${x(i) + bw / 2},${top + r}V${H}Z`} />
         }))}
         {lines.map((s) => (
@@ -149,7 +149,7 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
             {runs(s).map((r) => r.p.length > 1 && (
               <g key={r.p[0][0]}>
                 {!r.old && <path d={areaUnder(r.p, H)} fill={`url(#${id}l${series.indexOf(s)})`} />}
-                <path d={curve(r.p)} fill="none" stroke={r.old ? colors.label : s.color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                <path d={curve(r.p)} fill="none" stroke={r.old ? colors.label : s.color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="miter" strokeMiterlimit={6} />
               </g>
             ))}
             {s.values.map((v, i) => v != null && <circle key={i} className="tone" cx={x(i)} cy={y(s, v)} r={step < 14 ? 2.6 : 4} fill={i === cur ? col(s, i) : colors.card} stroke={col(s, i)} strokeWidth={step < 14 ? 1.5 : 2} />)}

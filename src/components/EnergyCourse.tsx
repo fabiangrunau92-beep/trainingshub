@@ -71,7 +71,7 @@ export function EnergyCourse({ date, full }: { date: Date; full?: boolean }) {
               ))}
               {past.length > 1 && <path d={`${path(past)}L${x(here.t)} 100L${x(past[0].t)} 100Z`} fill={`url(#${id})`} />}
               {next.length > 1 && <line x1={x(here.t)} x2={x(here.t)} y1={y(here.v)} y2={100} stroke={colors.recGreen} strokeOpacity={0.55} strokeWidth={1} vectorEffect="non-scaling-stroke" />}
-              <path d={path(past)} fill="none" stroke={colors.recGreen} strokeWidth={2.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              <path d={path(past)} fill="none" stroke={colors.recGreen} strokeWidth={2.5} strokeLinejoin="miter" strokeMiterlimit={6} vectorEffect="non-scaling-stroke" />
               {next.length > 1 && <path d={path(next)} fill="none" stroke={colors.recGreen} strokeWidth={2} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
             </svg>
             <EndDot x={x(here.t)} y={y(here.v)} color={colors.recGreen} size={10} />
@@ -130,7 +130,7 @@ function Costs({ d, a, b }: { d: EnergyDay; a: number; b: number }) {
           <h3 className="label mb-1.5">Schritte je Stunde</h3>
           <div className="relative mr-[2.125rem] h-10 border-b border-line" role="img" aria-label="Schritte je Stunde">
             {d.hours.map((h) => (
-              <span key={h.t} className="absolute bottom-0 rounded-t-[3px] tone" style={{ left: `${Math.max(0, ((h.t - a) / 60) * w)}%`, width: `${w * 0.8}%`, height: `${((h.steps ?? 0) / max) * 100}%`, background: fadeY(colors.strain) }} />
+              <span key={h.t} className="absolute bottom-0 rounded-t-[1.5px] tone" style={{ left: `${Math.max(0, ((h.t - a) / 60) * w)}%`, width: `${w * 0.8}%`, height: `${((h.steps ?? 0) / max) * 100}%`, background: fadeY(colors.strain) }} />
             ))}
           </div>
         </div>

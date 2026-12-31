@@ -244,7 +244,7 @@ function SleepDay() {
                 formatter={(v) => [`${hm(Number(v) * 3600)} h`, 'Schlaf']}
               />
               <ReferenceLine y={8} stroke={colors.label} strokeDasharray="3 3" />
-              <Bar dataKey="h" radius={[4, 4, 0, 0]}>
+              <Bar dataKey="h" radius={[1.5, 1.5, 0, 0]}>
                 {bars.map((b) => (
                   <Cell key={b.label} fill={b.pct != null && b.pct >= 85 ? colors.sleep : alpha(colors.sleep, 47)} />
                 ))}

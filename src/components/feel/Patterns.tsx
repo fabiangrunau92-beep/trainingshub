@@ -78,7 +78,7 @@ export function CourseCard({ b }: { b: FeelBrain }) {
             {c.rows.map((r, i) => (
               <div key={TIMES[i].t} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
                 <span className="num text-[13px]">{r.v != null ? f1(r.v) : '–'}</span>
-                <span className="mt-1 w-full rounded-t-[3px]" style={{ height: r.v != null ? `${((r.v - 1) / 4) * 72 + 4}%` : 2, background: r.v != null ? levelFill(r.v) : colors.line }} aria-hidden />
+                <span className="mt-1 w-full rounded-t-[1.5px]" style={{ height: r.v != null ? `${((r.v - 1) / 4) * 72 + 4}%` : 2, background: r.v != null ? levelFill(r.v) : colors.line }} aria-hidden />
               </div>
             ))}
           </div>

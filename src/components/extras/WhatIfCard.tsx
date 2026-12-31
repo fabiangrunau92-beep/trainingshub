@@ -27,7 +27,7 @@ function Curve({ b, usual, then }: { b: WhatIfBase; usual: number[]; then: numbe
     let pen = false
     return vals.map((v, i) => (v == null ? ((pen = false), '') : `${pen ? 'L' : ((pen = true), 'M')}${x(from + i)} ${y(v)}`)).join('')
   }
-  const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round', vectorEffect: 'non-scaling-stroke' } as const
+  const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'miter', strokeMiterlimit: 6, vectorEffect: 'non-scaling-stroke' } as const
   return (
     <div className="mt-4">
       <ChartBox h={112} label={`Fitnesspunkte: heute ${Math.round(b.ctl)}, in ${WEEKS} Wochen ${Math.round(then[WEEKS])}, weiter wie bisher ${Math.round(usual[WEEKS])}`}>

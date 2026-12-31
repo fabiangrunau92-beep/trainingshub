@@ -107,7 +107,7 @@ export function SportVolume({ d: { sport, s } }: D) {
               <YAxis tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={(v: number) => String(v).replace('.', ',')} />
               <Tooltip {...BAR_TIP} formatter={(v) => [`${d1(Number(v))} h`, 'Woche']} />
               {/* laufende Woche kräftig, frühere heller */}
-              <Bar dataKey="h" radius={[4, 4, 0, 0]}>
+              <Bar dataKey="h" radius={[1.5, 1.5, 0, 0]}>
                 {weeks.map((w, i) => (
                   <Cell key={w.l} fill={i === weeks.length - 1 ? colors.strain : alpha(colors.strain, 48)} />
                 ))}

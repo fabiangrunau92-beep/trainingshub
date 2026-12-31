@@ -85,7 +85,7 @@ export function WeekSummary() {
         {r.days.map((d, i) => (
           <div key={d.d} className="flex flex-1 flex-col items-center gap-0.5">
             {d.h > 0 && <span className="num text-[12px] leading-none font-semibold whitespace-nowrap">{hm(d.h * 3600)}</span>}
-            <div className="tone w-full rounded-t-[4px]" style={{ height: `${d.h ? Math.max(4, (d.h / maxD) * 26) : 2}px`, background: d.h ? fadeY(colors.strain) : 'var(--color-line)' }} />
+            <div className="tone w-full rounded-t-[1.5px]" style={{ height: `${d.h ? Math.max(4, (d.h / maxD) * 26) : 2}px`, background: d.h ? fadeY(colors.strain) : 'var(--color-line)' }} />
             <span className={`text-[12px] ${d.d === end ? 'font-bold text-text' : 'text-label'}`}>{WD[i]}</span>
           </div>
         ))}
@@ -106,7 +106,7 @@ export function WeekSummary() {
           {/* Schnitt der letzten vier vollen Wochen, genau über diesen Wochen */}
           {a4('h') > 0 && <span className="pointer-events-none absolute z-[1] border-t border-dashed border-text/70" style={{ left: `${(7 / 12) * 100}%`, right: `${100 / 12}%`, bottom: `${(a4('h') / maxH) * 48}px` }} />}
           {r.weeks.map((w, i) => (
-            <div key={w.start} className="tone flex-1 rounded-t-[3px]" title={`${w.start}: ${hm(w.h * 3600)} h`} style={{ height: `${w.h ? Math.max(3, (w.h / maxH) * 48) : 2}px`, background: i === 11 ? fadeY(colors.strain) : alpha(colors.strain, i > 6 ? 52 : 34) }} />
+            <div key={w.start} className="tone flex-1 rounded-t-[1.5px]" title={`${w.start}: ${hm(w.h * 3600)} h`} style={{ height: `${w.h ? Math.max(3, (w.h / maxH) * 48) : 2}px`, background: i === 11 ? fadeY(colors.strain) : alpha(colors.strain, i > 6 ? 52 : 34) }} />
           ))}
         </div>
         {/* Monatsname unter der ersten Woche, die in ihm beginnt */}

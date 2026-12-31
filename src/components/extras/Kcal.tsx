@@ -258,7 +258,7 @@ export function KcalView() {
                   <Tooltip {...BAR_TIP} formatter={(x, n) => [`${int(Number(x))} kcal`, n]} />
                   <Bar dataKey="Passiv" stackId="k" fill={C.passive} isAnimationActive={false} />
                   <Bar dataKey="Alltag" stackId="k" fill={C.daily} isAnimationActive={false} />
-                  <Bar dataKey="Training" stackId="k" fill={C.train} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="Training" stackId="k" fill={C.train} radius={[1.5, 1.5, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartBox>

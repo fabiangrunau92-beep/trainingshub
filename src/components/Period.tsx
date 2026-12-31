@@ -51,7 +51,7 @@ function Bars({ values, color, rel }: { values: (number | null)[]; color: string
   return (
     <div className="mt-2 flex h-7 items-end gap-[2px]" aria-hidden>
       {values.map((v, i) => (
-        <div key={i} className="tone flex-1 rounded-t-[3px]" style={{ height: `${v == null ? 6 : Math.max(8, (Math.abs(v - lo) / max) * 100)}%`, background: v == null ? colors.line : fadeY(color) }} />
+        <div key={i} className="tone flex-1 rounded-t-[1.5px]" style={{ height: `${v == null ? 6 : Math.max(8, (Math.abs(v - lo) / max) * 100)}%`, background: v == null ? colors.line : fadeY(color) }} />
       ))}
     </div>
   )
@@ -507,7 +507,7 @@ function PatternBars({ bars, color, from }: { bars: { label: string; v: number; 
       <div className="flex h-24 items-end gap-1">
         {bars.map((b, i) => (
           <button key={i} type="button" aria-label={`${b.label}: ${b.show}`} onClick={() => (tick(), setPick(i))} className="flex h-full min-w-0 flex-1 items-end">
-            <span className="tone mx-auto block w-full max-w-5 rounded-t-[4px]" style={{ height: `${Math.max(2, ((b.v - lo) / (max - lo || 1)) * 100)}%`, background: fadeY(color), opacity: b === cur ? 1 : 0.5 }} />
+            <span className="tone mx-auto block w-full max-w-5 rounded-t-[1.5px]" style={{ height: `${Math.max(2, ((b.v - lo) / (max - lo || 1)) * 100)}%`, background: fadeY(color), opacity: b === cur ? 1 : 0.5 }} />
           </button>
         ))}
       </div>
