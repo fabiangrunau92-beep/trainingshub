@@ -270,15 +270,18 @@ export function analyseStreams(raw: RawStreams): StreamInfo | null {
   }
 }
 
-/** höchstens so viel der Zeit darf der Puls fehlen */
-const MAX_BAD = 0.4
+/** ab 60 s und 3 % Ausfall gilt der Puls einer Einheit als unzuverlässig */
+export const hrFaulty = (badSec: number, sec: number) => badSec >= 60 && badSec / sec >= 0.03
 
-/** Ø-Puls ohne Aussetzer mit der Leistung (wie Normalized Power) bzw. dem Tempo derselben Sekunden; null = Puls unbrauchbar */
+/**
+ * Ø-Puls ohne einzelne Aussetzer mit der Leistung (wie Normalized Power) bzw. dem Tempo derselben Sekunden.
+ * null = Puls unbrauchbar: Setzt der Sensor länger aus, ist auch dem Rest der Aufzeichnung nicht zu trauen.
+ */
 export function checkStream(raw: RawStreams, way: 'ride' | 'run'): { hr: number; x: number } | null {
   const s = toSeconds(raw)
   const c = cleanHr(s)
   const src = way === 'ride' ? s.w : s.v
-  if (!c || !src || c.badSec > MAX_BAD * s.t.length) return null
+  if (!c || !src || hrFaulty(c.badSec, s.t.length)) return null
   let hr = 0, sum = 0, k = 0, roll = 0
   for (let i = 0; i < src.length; i++) {
     roll += (src[i] ?? 0) - (i >= 30 ? (src[i - 30] ?? 0) : 0)

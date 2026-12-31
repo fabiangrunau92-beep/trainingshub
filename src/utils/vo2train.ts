@@ -5,8 +5,8 @@
  *   VO2max = (VO2 − 3,5) / HFR + 3,5
  * Submaximale Formeln liegen bei einer Person oft gleichbleibend zu hoch oder zu tief. Gibt es VO2max-Werte einer Uhr,
  * wird deshalb je Sportart mit dem mittleren Verhältnis Uhr/Formel an denselben Tagen geeicht.
- * Rückblick 2026 (61 Tage mit Garmin-Wert, Eichung jeweils nur aus Werten, die mindestens 28 Tage alt waren):
- * im Schnitt 3 Punkte daneben, bei 9 von 10 Tagen höchstens 5. Ohne Eichung wären es knapp 8 gewesen.
+ * Rückblick 2026 (51 Tage mit Garmin-Wert, Eichung jeweils nur aus Werten, die mindestens 28 Tage alt waren):
+ * im Schnitt 2,6 Punkte daneben, bei 9 von 10 Tagen höchstens 5. Ohne Eichung wären es knapp 8 gewesen.
  */
 import { addDaysIso, type Activity, type WellnessDay } from './biometricsEngine'
 import { phi } from './leagues'
@@ -15,8 +15,10 @@ import { phi } from './leagues'
 export const WATCH_FRESH = 30
 /** Einheiten der letzten 6 Wochen, höchstens die 8 jüngsten, mindestens 3 */
 export const WIN = 42
+/** so weit zurück werden Sekundenwerte geprüft, ältere Einheiten zählen mit den Durchschnittswerten aus Intervals */
+export const CHECK_DAYS = 60
 const MAX_N = 8
-const MIN_N = 3
+export const MIN_N = 3
 /** Eichung: Uhrwerte aus dem halben Jahr vor dem letzten Uhrwert */
 const CAL_DAYS = 180
 const MIN_PAIRS = 5
@@ -32,7 +34,7 @@ export interface Vo2Train {
   value: number
   half: number
   n: number
-  /** Zahl der Tage mit Uhrwert, an denen geeicht wurde; 0 = nicht geeicht */
+  /** Vergleiche mit Uhrwerten, an denen geeicht wurde; 0 = nicht geeicht */
   cal: number
   way: Way
   last: string
@@ -72,9 +74,11 @@ export interface Ctx {
   maxHr: number | null
   weight: (day: string) => number | null
   checked: Record<string, Checked>
+  /** ab diesem Tag zählen nur Einheiten, deren Sekundenwerte geprüft sind (native/vo2Sync) */
+  strictFrom?: string
 }
 
-export function points({ acts, wellness, maxHr, weight, checked }: Ctx): Point[] {
+export function points({ acts, wellness, maxHr, weight, checked, strictFrom }: Ctx): Point[] {
   if (!maxHr) return []
   const rest = wellness.filter((w) => w.restingHR != null)
   const out: Point[] = []
@@ -82,7 +86,7 @@ export function points({ acts, wellness, maxHr, weight, checked }: Ctx): Point[]
     const way = usable(a)
     if (!way) continue
     const c = checked[a.id]
-    if (c === null) continue
+    if (c === null || (c === undefined && strictFrom && a.date >= strictFrom)) continue
     const from = addDaysIso(a.date, -30)
     const r = rest.filter((w) => w.date > from && w.date <= a.date).map((w) => w.restingHR as number)
     const kg = weight(a.date)
@@ -93,30 +97,41 @@ export function points({ acts, wellness, maxHr, weight, checked }: Ctx): Point[]
   return out.sort((a, b) => (a.date < b.date ? -1 : 1))
 }
 
-export interface Cal { k: Record<Way, number>; n: number }
+/** k = 1 und n = 0: für diese Sportart zu wenige Tage mit Uhrwert, also nicht geeicht */
+export interface Cal { k: Record<Way, number>; n: Record<Way, number> }
 
 export function calibrateVo2(pts: Point[], wellness: WellnessDay[]): Cal {
   const watch = new Map(wellness.filter((w) => (w.vo2max ?? 0) > 10).map((w) => [w.date, w.vo2max as number]))
   const last = [...watch.keys()].sort().at(-1)
   const from = last && addDaysIso(last, -CAL_DAYS)
   const pairs = from ? pts.filter((p) => p.date >= from && watch.has(p.date)).map((p) => ({ way: p.way, date: p.date, f: watch.get(p.date)! / p.raw })) : []
-  if (pairs.length < MIN_PAIRS) return { k: { ride: 1, run: 1 }, n: 0 }
-  const of = (w: Way) => {
+  const cal: Cal = { k: { ride: 1, run: 1 }, n: { ride: 0, run: 0 } }
+  for (const w of ['ride', 'run'] as const) {
     const own = pairs.filter((p) => p.way === w)
-    return med((own.length >= MIN_PAIRS ? own : pairs).map((p) => p.f))
+    if (own.length < MIN_PAIRS) continue
+    cal.k[w] = med(own.map((p) => p.f))
+    cal.n[w] = new Set(own.map((p) => p.date)).size
   }
-  return { k: { ride: of('ride'), run: of('run') }, n: new Set(pairs.map((p) => p.date)).size }
+  return cal
+}
+
+/** Einheiten, die für einen Tag zählen */
+export const inWindow = (pts: Point[], day: string) => {
+  const from = addDaysIso(day, -WIN)
+  return pts.filter((p) => p.date > from && p.date <= day).slice(-MAX_N)
 }
 
 export function vo2Train(pts: Point[], cal: Cal, day: string): Vo2Train | null {
-  const from = addDaysIso(day, -WIN)
-  const l = pts.filter((p) => p.date > from && p.date <= day).slice(-MAX_N)
+  const l = inWindow(pts, day)
   if (l.length < MIN_N) return null
   const v = l.map((p) => p.raw * cal.k[p.way])
   const value = med(v)
   const spread = 1.4826 * med(v.map((x) => Math.abs(x - value)))
+  // die enge Spanne gilt nur, wenn jede beteiligte Sportart geeicht ist
+  const ways = [...new Set(l.map((p) => p.way))]
+  const n = ways.every((w) => cal.n[w]) ? ways.reduce((t, w) => t + cal.n[w], 0) : 0
   const rides = l.filter((p) => p.way === 'ride').length
-  return { value, half: Math.max((cal.n ? HALF_CAL : HALF_RAW) * Math.sqrt(MAX_N / l.length), spread), n: l.length, cal: cal.n, way: rides * 2 >= l.length ? 'ride' : 'run', last: l.at(-1)!.date }
+  return { value, half: Math.max((n ? HALF_CAL : HALF_RAW) * Math.sqrt(MAX_N / l.length), spread), n: l.length, cal: n, way: rides * 2 >= l.length ? 'ride' : 'run', last: l.at(-1)!.date }
 }
 
 /* --------------------------- Vergleich mit Sportlern --------------------------- */

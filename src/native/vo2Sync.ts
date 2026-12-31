@@ -6,10 +6,8 @@ import { useSettings } from '../store/settingsStore'
 import { useVo2Store } from '../store/vo2Store'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { checkStream } from '../utils/streamAnalysis'
-import { usable, type Checked } from '../utils/vo2train'
+import { CHECK_DAYS, usable, type Checked } from '../utils/vo2train'
 
-/** ältere Einheiten zählen mit den Durchschnittswerten aus Intervals */
-const DAYS = 60
 const MAX = 25
 
 export function useVo2Sync() {
@@ -19,7 +17,7 @@ export function useVo2Sync() {
     if (!data || !key) return
     const c = new AbortController()
     const t = setTimeout(async () => {
-      const from = addDaysIso(isoDay(new Date()), -DAYS)
+      const from = addDaysIso(isoDay(new Date()), -CHECK_DAYS)
       const have = useVo2Store.getState().m
       const todo = data.activities.filter((a) => a.date >= from && !(a.id in have) && usable(a)).slice(0, MAX)
       const got: Record<string, Checked> = {}

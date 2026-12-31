@@ -22,7 +22,7 @@ import { usualWake } from '../utils/sleepPlan'
 import { activityLoad, addDaysIso, SLEEP_BASE_H, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 import { league, type League } from '../utils/rank'
 import { fitnessParts, matches, pointsOf, recoveryParts, rideParts, runParts, sleepParts, standing, trainingParts, type Domain, type Match, type Row as LRow, type Standing } from '../utils/leagues'
-import { calibrateVo2, points, vo2Train, WATCH_FRESH, type Cal, type Point, type Vo2Train } from '../utils/vo2train'
+import { calibrateVo2, CHECK_DAYS, inWindow, points, vo2Train, WATCH_FRESH, type Cal, type Point, type Vo2Train } from '../utils/vo2train'
 import { useVo2Store } from '../store/vo2Store'
 import { fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type FitnessAge, type FitnessPoints } from '../utils/fitness'
 import { readiness, type Readiness } from '../utils/readiness'
@@ -182,6 +182,8 @@ export interface BodyMetrics {
   vo2: ReturnType<typeof vo2Estimates>
   /** Schätzung aus Einheiten mit Spanne, auch wenn ein Uhrwert gilt */
   vo2Train: Vo2Train | null
+  /** Einheiten mit sauberem Puls in den letzten 6 Wochen */
+  vo2Clean: number
   /** letzter Uhrwert, auch wenn er veraltet ist */
   vo2Watch: { value: number; date: string; fresh: boolean } | null
   fitAge: FitnessAge | null
@@ -206,9 +208,10 @@ const maxHrOf = (data: IntervalsData, prof: Prof, manual: Manual) => manual.maxH
 let vo2Memo: { k: unknown[]; v: { pts: Point[]; cal: Cal } } | null = null
 function vo2Base(data: IntervalsData, prof: Prof, manual: Manual, maxHr: number | null) {
   const checked = useVo2Store.getState().m
-  const k = [data, prof, manual, maxHr, checked]
+  const strictFrom = addDaysIso(isoDay(new Date()), -CHECK_DAYS)
+  const k = [data, prof, manual, maxHr, checked, strictFrom]
   if (vo2Memo && k.every((x, i) => x === vo2Memo!.k[i])) return vo2Memo.v
-  const pts = points({ acts: data.activities, wellness: data.wellness, maxHr, checked, weight: (d) => lastWeight(data.wellness, d) ?? prof?.weight ?? manual.weight ?? null })
+  const pts = points({ acts: data.activities, wellness: data.wellness, maxHr, checked, strictFrom, weight: (d) => lastWeight(data.wellness, d) ?? prof?.weight ?? manual.weight ?? null })
   const v = { pts, cal: calibrateVo2(pts, data.wellness) }
   vo2Memo = { k, v }
   return v
@@ -231,7 +234,7 @@ function vo2At(data: IntervalsData, prof: Prof, manual: Manual, sex: 'M' | 'F', 
   // eigene Angabe vor der Schätzung von Intervals
   const eftp = manual.ftp ?? data.wellness.findLast((w) => w.date <= day && w.eftp != null)?.eftp ?? null
   const vo2 = vo2Estimates({ sex, weight, ftp: eftp ?? prof?.ftp ?? null, ftpLabel: eftp != null && !manual.ftp ? 'eFTP' : 'FTP', lab: manual.vo2maxLab != null, maxHr, restingHR: rhrs.length ? rhrs.reduce((a, b) => a + b, 0) / rhrs.length : null, measured, train: train?.value })
-  return { eftp, vo2, train, watch }
+  return { eftp, vo2, train, watch, clean: inWindow(base.pts, day).length }
 }
 
 /** Verlauf der VO2max; nur Tage, an denen sie auf demselben Weg entsteht wie heute (sonst sähe ein Wechsel wie ein Sprung aus) */
@@ -250,7 +253,7 @@ export function useVo2Series(date: Date, days: number): DayPoint[] {
     return Array.from({ length: days }, (_, i) => {
       const d = addDaysIso(end, i - days + 1)
       const v = at(d)
-      return { date: d, v: now === 'train' ? (v.train?.value ?? null) : way(v) === now ? v.vo2.best : null }
+      return { date: d, v: now !== 'watch' ? (v.train?.value ?? null) : way(v) === now ? v.vo2.best : null }
     })
   }, [data, prof, manual, end, days, checked]) // eslint-disable-line react-hooks/exhaustive-deps
 }
@@ -269,7 +272,7 @@ export function useBody(date: Date): BodyMetrics | null {
     const weight = lastWeight(data.wellness, day) ?? prof?.weight ?? manual.weight ?? null
     const age = ageOn(day, manual.birthYear, prof)
     const sex = manual.sex ?? prof?.sex ?? 'M'
-    const { eftp, vo2, train, watch } = vo2At(data, prof, manual, sex, weight, maxHrOf(data, prof, manual), day)
+    const { eftp, vo2, train, watch, clean } = vo2At(data, prof, manual, sex, weight, maxHrOf(data, prof, manual), day)
     const missing = [!age && 'Geburtsjahr', vo2.best == null && 'VO2max-Grundlage (FTP + Gewicht oder HFmax)'].filter(Boolean) as string[]
     const w = data.wellness.find((x) => x.date === day)
     return {
@@ -278,6 +281,7 @@ export function useBody(date: Date): BodyMetrics | null {
       sex,
       vo2,
       vo2Train: train,
+      vo2Clean: clean,
       vo2Watch: watch,
       fitAge: fitnessAge(vo2.best, age, sex),
       energy: q && energyRun(q.input).value,

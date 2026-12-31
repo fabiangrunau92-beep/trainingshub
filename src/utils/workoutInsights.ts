@@ -13,6 +13,7 @@ import { carbsPerHour, heatHrBpm, heatPenaltyPct } from './science'
 import { hm } from '../lib/format'
 import { SPORT_RE } from './sport'
 import type { StreamInfo } from './streamAnalysis'
+import { hrFaulty } from './streamAnalysis'
 
 export type Tone = 'good' | 'ok' | 'warn' | 'info'
 export type Group = 'Belastung' | 'Leistung und Einteilung' | 'Puls' | 'Technik' | 'Energie' | 'Bedingungen' | 'Wirkung danach'
@@ -91,7 +92,7 @@ export function ftpGap(a: Activity, eftp = a.eftp): { ftp: number; eftp: number;
 const ifWord = (x: number) => (x >= 1.05 ? 'über der Schwelle, also sehr hart' : x >= 0.88 ? 'nahe der Schwelle, also hart' : x >= 0.75 ? 'zügige Ausdauer' : x >= 0.55 ? 'ruhige Ausdauer' : 'aktive Erholung')
 
 /** Aussetzer gelten als bedeutsam ab 1 Minute und 3 % der Zeit */
-export const hrBroken = (s?: StreamInfo | null) => !!s && s.hrBadSec != null && s.hrBadSec >= 60 && s.hrBadSec / s.sec >= 0.03
+export const hrBroken = (s?: StreamInfo | null) => !!s && s.hrBadSec != null && hrFaulty(s.hrBadSec, s.sec)
 
 export function workoutInsights(i: InsightInput): Finding[] {
   const { a, all, detail: d, stream: s, day, next } = i

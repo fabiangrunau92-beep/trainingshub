@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useEffect, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
 import { useBody, useDayMetrics, useHealthspan, useIntervals, useReadiness } from '../api/queries'
-import { athleteRank, peers } from '../utils/vo2train'
+import { athleteRank, MIN_N, peers } from '../utils/vo2train'
 import { LEVEL_LABEL, type Readiness } from '../utils/readiness'
 import { QUALITY_LABEL, SOURCE_LABEL, type QualityInfo, type Source } from '../utils/quality'
 import { de1, hm, hoursDe } from '../lib/format'
@@ -245,17 +245,18 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
       const way = v?.list[0]?.key
       const t = b?.vo2Train
       const old = b?.vo2Watch
-      const all = peers(v?.best ?? null, b?.age ?? null, b?.sex ?? 'M')
-      const rank = b && athleteRank(v?.best ?? null, b.age, b.sex, t?.way ?? 'ride')
+      const sure = way === 'watch' || way === 'train' ? v!.best : null
+      const all = peers(sure, b?.age ?? null, b?.sex ?? 'M')
+      const rank = b && athleteRank(sure, b.age, b.sex, t?.way ?? 'ride')
       return {
         source: way === 'watch' ? 'I' : 'S',
         title: 'VO₂max',
         art: <HeartScene color={colors.strain2} />,
-        value: f0(v?.best),
+        value: f0(sure),
         unit: 'ml/kg/min',
         color: colors.strain2,
         facts: [
-          ...(way === 'train' && t ? [['Wahrscheinlich zwischen', `${f0(t.value - t.half)} und ${f0(t.value + t.half)}`], ['Letzte 6 Wochen', `${t.n} Einheiten`]] as [string, string][] : (v?.list ?? []).map((e): [string, string] => [e.name, de1(e.value)])),
+          ...(way === 'train' && t ? [['Wahrscheinlich zwischen', `${f0(t.value - t.half)} und ${f0(t.value + t.half)}`], ['Letzte 6 Wochen', `${t.n} Einheiten`]] as [string, string][] : way === 'watch' ? v!.list.map((e): [string, string] => [e.name, de1(e.value)]) : [['Einheiten mit sauberem Puls', `${b?.vo2Clean ?? 0} von ${MIN_N}`]] as [string, string][]),
           ...(old && way !== 'watch' ? [[`Letzter Uhrwert (${dmy(old.date)})`, f0(old.value)] as [string, string]] : []),
         ],
         text: [
@@ -264,13 +265,13 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
             ? [v!.list[0].name === 'Aus dem Labor' ? 'Das ist dein Laborwert aus den Einstellungen.' : `Der Wert kommt von deiner Uhr, zuletzt am ${dmy(old!.date)}. Nach 30 Tagen ohne neuen Uhrwert rechnet die App selbst.`]
             : way === 'train' && t
               ? [
-                  'Die App rechnet aus Watt und Gewicht oder aus dem Lauftempo aus, wie viel Sauerstoff eine Einheit gebraucht hat, und teilt das durch die Auslastung deines Herzens. Es zählt die Mitte aus den letzten Einheiten. Aussetzer beim Puls werden herausgerechnet.',
+                  'Die App rechnet aus Watt und Gewicht oder aus dem Lauftempo aus, wie viel Sauerstoff eine Einheit gebraucht hat, und teilt das durch die Auslastung deines Herzens. Es zählt die Mitte aus den letzten Einheiten. Einheiten, in denen der Pulsmesser länger ausfiel, zählen nicht.',
                   t.cal
-                    ? `Das Ergebnis ist an ${t.cal} Tagen mit den Werten deiner früheren Uhr abgeglichen. Im Rückblick auf 2026 lag die Rechnung im Schnitt 3 Punkte neben der Uhr, meist höchstens 5.`
+                    ? `Das Ergebnis ist an ${t.cal} Einheiten mit den Werten deiner früheren Uhr abgeglichen. Im Rückblick auf 2026 lag die Rechnung im Schnitt 3 Punkte neben der Uhr, meist höchstens 5.`
                     : 'Ohne Werte einer Uhr zum Abgleichen kann eine solche Schätzung um rund 10 Punkte danebenliegen.',
                   'Genau misst nur ein Labor. Ein neuer Pulsgurt, ein anderer Wattmesser oder ein Infekt verschieben den Wert ebenfalls.',
                 ]
-              : ['Für eine Schätzung aus Einheiten braucht es drei Läufe oder Radfahrten mit Puls in 6 Wochen. Bis dahin ist der Wert nur eine grobe Einordnung.', ...(v?.list ?? []).map((e) => `${e.name}: ${e.formula}.`)]),
+              : ['Für eine Schätzung braucht es in 6 Wochen drei Läufe oder Radfahrten mit sauberem Puls. Einheiten, in denen der Pulsmesser länger ausfiel, zählen nicht, denn ein falscher Puls ergibt eine falsche VO₂max.']),
           ...(rank ? [`Verglichen wird mit ${rank.n.toLocaleString('de-DE')} ${rank.way === 'ride' ? 'Radsportlern' : 'Läufern'}${b!.sex === 'F' ? ' (Frauen)' : ''}, deren VO₂max im Labor gemessen wurde (Wiecha 2023). ${b!.sex === 'M' ? 'Sie waren im Schnitt 36 bis 37 Jahre alt. ' : ''}Nach einzelnen Jahrgängen getrennt gibt die Studie die Werte nicht an.`] : []),
           ...(all ? [`Die Werte für alle ${b!.sex === 'M' ? 'Männer' : 'Frauen'} zwischen ${all.from} und ${all.from + 9} stammen von gesunden Menschen in den USA, gemessen auf dem Laufband (FRIEND 2015). Auf dem Rad fallen Werte meist etwas niedriger aus.`] : []),
         ],
@@ -323,8 +324,9 @@ export function InfoSheet() {
     if (info && ANALYSIS[info] && !direct) openAnalysis(ANALYSIS[info]!)
   }, [info, direct, openAnalysis])
   const i = info && !(ANALYSIS[info] && !direct) ? build(info, m, b, r, hs, dupes) : null
-  const rank = b && athleteRank(b.vo2.best, b.age, b.sex, b.vo2Train?.way ?? 'ride')
-  const all = b && peers(b.vo2.best, b.age, b.sex)
+  const sure = b?.vo2.list.some((e) => e.key === 'watch' || e.key === 'train') ? b.vo2.best : null
+  const rank = b && athleteRank(sure, b.age, b.sex, b.vo2Train?.way ?? 'ride')
+  const all = b && peers(sure, b.age, b.sex)
   const src = i && `${SOURCE_LABEL[i.source]}${i.quality && i.quality.level !== 'high' ? ` · Daten ${QUALITY_LABEL[i.quality.level].toLowerCase()}` : ''}`
   return (
     <Sheet open={!!i} onClose={() => openInfo(null)} title={i?.title ?? ''}>
@@ -343,7 +345,7 @@ export function InfoSheet() {
               <EnergyCourse date={date} full />
             </div>
           )}
-          {info === 'vo2' && b?.vo2.best != null && (rank || all) && <Vo2Compare value={b.vo2.best} half={b.vo2.list[0].key === 'train' ? (b.vo2Train?.half ?? null) : null} rank={rank} all={all} sex={b.sex} />}
+          {info === 'vo2' && b && sure != null && (rank || all) && <Vo2Compare value={sure} half={b.vo2.list[0].key === 'train' ? (b.vo2Train?.half ?? null) : null} rank={rank} all={all} sex={b.sex} />}
           {i.facts.length > 0 && (
             <dl className="mb-4 divide-y divide-line rounded-lg border border-line">
               {i.facts.map(([k, v]) => {

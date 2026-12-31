@@ -71,7 +71,7 @@ type D = { d: ReturnType<typeof useSport> }
 export function SportForm({ d: { sport, s, b } }: D) {
   return (
     <div className="grid grid-cols-3 gap-2">
-      <Kpi k="VO₂max" v={b?.vo2.best ?? null} unit="ml/kg" />
+      <Kpi k="VO₂max" v={b?.vo2.list.some((e) => e.key === 'watch' || e.key === 'train') ? b.vo2.best : null} unit="ml/kg" />
       {sport === 'ride' && <Kpi k="eFTP" v={b?.eftp ?? null} unit="W" />}
       {sport === 'ride' && <Kpi k="W/kg" v={b?.eftp && b.weight ? b.eftp / b.weight : null} />}
       <Kpi k={sport === 'ride' ? 'Effizienz (NP/HF)' : 'Effizienz'} v={s.ef} prev={s.efPrev} />

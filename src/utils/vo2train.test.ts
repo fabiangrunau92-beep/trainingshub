@@ -29,20 +29,28 @@ describe('VO2max aus Einheiten', () => {
     const w = days(60, (i) => (i < 20 && i % 2 === 0 ? 50 : null))
     const p = points(ctx(acts, w))
     const cal = calibrateVo2(p, w)
-    expect(cal.n).toBe(10)
+    expect(cal.n).toEqual({ ride: 10, run: 0 })
+    expect(cal.k.run).toBe(1)
+    // kommt eine nicht geeichte Sportart dazu, gilt die weite Spanne
+    const mix = [...p, { id: 'r', date: addDaysIso(D0, 19), way: 'run' as const, raw: 50 }]
+    expect(vo2Train(mix, cal, addDaysIso(D0, 20))).toMatchObject({ half: 10, cal: 0 })
     expect(vo2Train(p, cal, addDaysIso(D0, 20))).toMatchObject({ n: 8, half: 5, way: 'ride' })
     // nur noch 3 Einheiten im Zeitraum: größere Spanne
     expect(vo2Train(p, cal, addDaysIso(D0, 55))).toMatchObject({ n: 3, half: 5 * Math.sqrt(8 / 3) })
     expect(vo2Train(p, cal, addDaysIso(D0, 20))!.value).toBeCloseTo(50)
     expect(vo2Train(p, cal, addDaysIso(D0, 58))).toBeNull()
-    expect(calibrateVo2(p, days(60))).toEqual({ k: { ride: 1, run: 1 }, n: 0 })
+    expect(calibrateVo2(p, days(60))).toEqual({ k: { ride: 1, run: 1 }, n: { ride: 0, run: 0 } })
   })
-  it('Puls-Aussetzer zählen nicht, zu viele machen die Einheit unbrauchbar', () => {
+  it('einzelne Puls-Aussetzer zählen nicht, ab 60 s und 3 % ist die Einheit unbrauchbar', () => {
     const s = (bad: number) => ({ time: Array.from({ length: 1800 }, (_, i) => i), watts: Array(1800).fill(200), heartrate: Array.from({ length: 1800 }, (_, i) => (i >= 600 && i < 600 + bad ? 50 : 160)) })
-    expect(checkStream(s(300), 'ride')!.hr).toBeCloseTo(160)
-    expect(checkStream(s(300), 'ride')!.x).toBeCloseTo(200)
-    expect(checkStream(s(500), 'ride')).not.toBeNull()
-    expect(checkStream(s(760), 'ride')).toBeNull()
+    expect(checkStream(s(20), 'ride')!.hr).toBeCloseTo(160)
+    expect(checkStream(s(20), 'ride')!.x).toBeCloseTo(200)
+    expect(checkStream(s(300), 'ride')).toBeNull()
+  })
+  it('neue Einheiten zählen erst nach der Prüfung', () => {
+    const c = { ...ctx([ride(D0, 180, 140)], days(1)), strictFrom: D0 }
+    expect(points(c)).toHaveLength(0)
+    expect(points({ ...c, checked: { [D0]: { hr: 140, x: 180 } } })).toHaveLength(1)
   })
 })
 

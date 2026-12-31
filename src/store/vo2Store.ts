@@ -8,5 +8,5 @@ interface Vo2State {
   add: (m: Record<string, Checked>) => void
 }
 export const useVo2Store = create<Vo2State>()(
-  persist((set) => ({ m: {}, add: (m) => set((s) => ({ m: { ...s.m, ...m } })) }), { name: 'fh-vo2', version: 1, partialize: (s) => ({ m: s.m }) }),
+  persist((set) => ({ m: {}, add: (m) => set((s) => ({ m: { ...s.m, ...m } })) }), { name: 'fh-vo2', version: 2, migrate: () => ({ m: {} }), partialize: (s) => ({ m: s.m }) }),
 )
