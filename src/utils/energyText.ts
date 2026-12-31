@@ -44,7 +44,7 @@ export function energyText(d: D): string[] {
 /** was der Kurve an diesem Tag fehlt; null = alles da */
 export function dataGap(d: D): string | null {
   if (!d.data.steps && !d.data.hr) return 'Für diesen Tag gibt es keine Werte je Stunde aus Health Connect. Die Schritte sind deshalb gleichmäßig über den Tag verteilt.'
-  if (!d.data.hr) return 'Der Puls je Stunde kommt für diesen Tag nicht aus Health Connect an, deshalb kann die App Anspannung hier nicht erkennen.'
+  if (!d.data.hr) return 'Der Puls je Stunde fehlt für diesen Tag, deshalb kann die App Anspannung hier nicht erkennen.'
   if (!d.data.ready) return `Die App lernt noch, welcher Puls bei dir zu wie viel Bewegung gehört (${d.data.learned} von 60 Stunden). Danach zählt auch ein erhöhter Puls ohne Bewegung mit.`
   return null
 }

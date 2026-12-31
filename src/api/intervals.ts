@@ -1,5 +1,6 @@
 import type { WindTrack } from '../utils/wind'
 import type { Activity, WellnessDay } from '../utils/biometricsEngine'
+import { decodePulse, PULSE_FIELD } from '../utils/pulseCode'
 import { mergeRemoved, uniqueActivities, uniqueDays, type Removed } from '../utils/unique'
 
 const API = 'https://intervals.icu/api/v1/'
@@ -121,6 +122,7 @@ export function toWellness(r: Raw): WellnessDay | null {
     baevskySI: n(r.baevskySI),
     abdomen: n(r.abdomen),
     comments: typeof r.comments === 'string' ? r.comments : null,
+    ...(decodePulse(r[PULSE_FIELD]) ? { pulse: s(r[PULSE_FIELD]) } : {}),
   }
 }
 
@@ -320,6 +322,45 @@ export async function putWellness(key: string, athleteId: string, date: string, 
   }))
   if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
   if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
+}
+
+/** Schreiben mit JSON-Körper; gleiche Fehler wie beim Lesen */
+async function send(key: string, method: 'PUT' | 'POST', path: string, body: unknown): Promise<void> {
+  if (!key) throw new IntervalsError('nokey')
+  const r = await timed(TIMEOUT_MS, undefined, (signal) => fetch(API + path, {
+    method,
+    headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  }))
+  if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
+  if (r.status === 429) throw new IntervalsError('rate')
+  if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
+}
+
+/** Eigenes, privates Textfeld für den Puls je Stunde anlegen, falls es fehlt */
+export async function ensurePulseField(key: string, athleteId: string): Promise<void> {
+  const path = `athlete/${athleteId || '0'}/custom-item`
+  const l = await get<Raw[]>(key, path)
+  if (!Array.isArray(l)) throw new IntervalsError('http', 'unerwartete Antwort')
+  if (l.some((x) => x.type === 'INPUT_FIELD' && (x.content as Raw | undefined)?.code === PULSE_FIELD)) return
+  await send(key, 'POST', path, {
+    type: 'INPUT_FIELD',
+    visibility: 'PRIVATE',
+    name: 'Puls je Stunde (Fitness Hub)',
+    description: 'Von Fitness Hub angelegt: überträgt den Puls je Stunde auf dein anderes Handy. Bitte nicht von Hand ändern.',
+    content: { code: PULSE_FIELD, type: 'text' },
+  })
+}
+
+/** Puls je Tag schreiben; Intervals ändert dabei nur dieses Feld */
+export const putPulse = (key: string, athleteId: string, days: Record<string, string>) =>
+  send(key, 'PUT', `athlete/${athleteId || '0'}/wellness-bulk`, Object.entries(days).map(([id, v]) => ({ id, [PULSE_FIELD]: v })))
+
+export async function readPulse(key: string, athleteId: string, oldest: string, newest: string): Promise<Record<string, string>> {
+  const l = await get<Raw[]>(key, `athlete/${athleteId || '0'}/wellness?oldest=${oldest}&newest=${newest}`)
+  if (!Array.isArray(l)) throw new IntervalsError('http', 'unerwartete Antwort')
+  return Object.fromEntries(l.map((r) => [s(r.id).slice(0, 10), s(r[PULSE_FIELD])]))
 }
 
 export interface Route {

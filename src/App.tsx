@@ -17,6 +17,7 @@ import { MorningBrief } from './components/extras/MorningBrief'
 import { NotifyScheduler } from './components/extras/NotifyScheduler'
 import { AppLock } from './components/extras/AppLock'
 import { refreshHealth, useHealthAutoSync } from './native/healthSync'
+import { usePulseShare } from './native/pulseShare'
 import { useAutoRefresh } from './native/autoRefresh'
 import { useShiftSync } from './native/shiftSync'
 import { useCalibration } from './native/calibSync'
@@ -78,6 +79,7 @@ export default function App() {
   useWidgetSync()
   useHealthAutoSync()
   useAutoRefresh()
+  usePulseShare()
   useShiftSync()
   useCalibration()
   useLumoBodySync()

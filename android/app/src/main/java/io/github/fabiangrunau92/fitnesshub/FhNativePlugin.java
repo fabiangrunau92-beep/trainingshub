@@ -28,7 +28,7 @@ import java.util.ArrayList;
  * Natives Gerüst für Funktionen, die nicht per Live-Update nachrüstbar sind:
  * Teilen-Empfang, Schnelleinstellungs-Kachel, Akku-/Benachrichtigungs-Einstellungen, Gerätestatus.
  */
-@CapacitorPlugin(name = "FhNative", permissions = { @Permission(strings = { Manifest.permission.READ_CALENDAR }, alias = "calendar") })
+@CapacitorPlugin(name = "FhNative", permissions = { @Permission(strings = { Manifest.permission.READ_CALENDAR }, alias = "calendar"), @Permission(strings = { FhPulseWorker.BACKGROUND }, alias = "healthBg") })
 public class FhNativePlugin extends Plugin {
 
     private JSObject pendingShare = null;
@@ -155,6 +155,33 @@ public class FhNativePlugin extends Plugin {
         call.resolve();
     }
 
+    /** Puls je Stunde auch bei geschlossener App senden (FhPulseWorker); ask = fehlende Freigabe erfragen */
+    @PluginMethod
+    public void pulseWorker(PluginCall call) {
+        boolean on = call.getBoolean("on", false);
+        SharedPreferences sp = getContext().getSharedPreferences(FhWorker.PREFS, Context.MODE_PRIVATE);
+        if (on && call.getString("cfg") != null) sp.edit().putString("pulse_cfg", call.getString("cfg")).apply();
+        if (!on) sp.edit().remove("pulse_cfg").remove("pulse_sent").apply();
+        if (on && Build.VERSION.SDK_INT >= 34 && !FhPulseWorker.allowed(getContext()) && call.getBoolean("ask", false)) {
+            requestPermissionForAlias("healthBg", call, "pulsePermCb");
+            return;
+        }
+        pulseResult(call, on);
+    }
+
+    @PermissionCallback
+    private void pulsePermCb(PluginCall call) {
+        pulseResult(call, true);
+    }
+
+    private void pulseResult(PluginCall call, boolean on) {
+        boolean ok = FhPulseWorker.allowed(getContext());
+        FhPulseWorker.schedule(getContext(), on && ok);
+        JSObject r = new JSObject();
+        r.put("granted", ok);
+        call.resolve(r);
+    }
+
     /** Im Hintergrund geholte Daten (FhWorker.snapshot) an die App geben */
     @PluginMethod
     public void bgSnap(PluginCall call) {
@@ -178,7 +205,7 @@ public class FhNativePlugin extends Plugin {
         r.put("sdk", Build.VERSION.SDK_INT);
         r.put("model", Build.MODEL);
         r.put("maker", Build.MANUFACTURER);
-        r.put("nativeVersion", 3);
+        r.put("nativeVersion", 4);
         call.resolve(r);
     }
 

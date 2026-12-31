@@ -23,6 +23,8 @@ interface FhNativePlugin {
   batteryStatus(): Promise<{ ignoring: boolean }>
   openSettings(o: { what: 'battery' | 'notifications' | 'app' }): Promise<void>
   setBackground(o: { on: boolean; cfg?: string }): Promise<void>
+  /** Puls je Stunde auch bei geschlossener App senden (ab nativeVersion 4) */
+  pulseWorker(o: { on: boolean; ask?: boolean; cfg?: string }): Promise<{ granted: boolean }>
   bgSnap(): Promise<{ snap: string | null }>
   calendarEvents(o: { back?: number; ahead?: number; ask?: boolean }): Promise<{ granted: boolean; events: { title: string; begin: number; end: number; allDay?: boolean; cal?: string }[] }>
   notifyNow(o: { id?: number; channel?: string; title: string; body: string; url?: string }): Promise<void>

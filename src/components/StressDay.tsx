@@ -31,7 +31,7 @@ export function StressDayCard() {
   const l = d.stress
   const have = l.filter((x) => x.v != null)
   const gap = !d.data.hr
-    ? `Für diesen Tag ist auf diesem Handy noch kein Puls mit Uhrzeit angekommen${last0 ? `, der letzte war vom ${last0}` : ''}. Die App liest ihn aus Health Connect auf diesem Handy, dorthin muss Zepp ihn schreiben. Den Stand zeigen die Einstellungen unter System.`
+    ? `Für diesen Tag ist auf diesem Handy noch kein Puls mit Uhrzeit angekommen${last0 ? `, der letzte war vom ${last0}` : ''}. Läuft Zepp auf einem anderen Handy, schalte dort in Fitness Hub unter Einstellungen, System „Puls an anderes Handy senden“ ein.`
     : !d.data.ready
       ? `Die App lernt noch, welcher Puls bei dir zu wie viel Bewegung gehört (${d.data.learned} von 60 Stunden).`
       : have.length

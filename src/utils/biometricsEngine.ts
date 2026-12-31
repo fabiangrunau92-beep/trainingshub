@@ -54,6 +54,8 @@ export interface WellnessDay {
   baevskySI?: number | null
   abdomen?: number | null
   comments?: string | null
+  /** Puls je Stunde vom anderen Handy (utils/pulseCode) */
+  pulse?: string
 }
 
 /** Normalisierte Aktivität */

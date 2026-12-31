@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import { mergeHours, type HoursByDay } from '../utils/dayHours'
+import { overlayPulse } from '../utils/pulseCode'
 import type { HcDay } from '../native/health'
 
 /** Daten aus Health Connect (nur lokal gespeichert) */
@@ -66,6 +67,18 @@ interface HealthState {
   setHours: (h: HoursByDay, at: number) => void
   /** Fehler beim letzten Lesen des Pulses je Stunde */
   hrError: string | null
+  /** dieses Handy sendet den Puls je Stunde an Intervals (native/pulseShare) */
+  pulseOut: boolean
+  setPulseOut: (v: boolean) => void
+  /** je Tag, was Intervals nachweislich hat */
+  pulseSent: Record<string, string>
+  /** Zeitpunkt des letzten erfolgreichen Sendens */
+  pulseAt: number
+  pulseError: string | null
+  setPulseSent: (sent: Record<string, string>, at: number, error: string | null) => void
+  /** Puls vom anderen Handy je Tag (aus Intervals) */
+  pulseIn: Record<string, string>
+  setPulseIn: (l: Record<string, string>) => void
   setHrError: (e: string | null) => void
 }
 
@@ -89,9 +102,21 @@ export const useHealth = create<HealthState>()(
       setDaily: (d) => set((s) => ({ daily: mergeDaily(s.daily, d) })),
       hours: {},
       hoursAt: 0,
-      setHours: (h, hoursAt) => set((s) => ({ hours: Object.fromEntries(Object.entries(mergeHours(s.hours, h)).sort(([a], [b]) => a.localeCompare(b)).slice(-60)), hoursAt })),
+      setHours: (h, hoursAt) => set((s) => ({ hours: Object.fromEntries(Object.entries(overlayPulse(mergeHours(s.hours, h), s.pulseIn)).sort(([a], [b]) => a.localeCompare(b)).slice(-60)), hoursAt })),
       hrError: null,
       setHrError: (hrError) => set({ hrError }),
+      pulseOut: false,
+      setPulseOut: (pulseOut) => set({ pulseOut, pulseSent: {}, pulseError: null, ...(pulseOut ? { pulseIn: {} } : {}) }),
+      pulseSent: {},
+      pulseAt: 0,
+      pulseError: null,
+      setPulseSent: (pulseSent, pulseAt, pulseError) => set({ pulseSent, pulseAt, pulseError }),
+      pulseIn: {},
+      setPulseIn: (l) =>
+        set((s) => {
+          if (s.pulseOut || JSON.stringify(l) === JSON.stringify(s.pulseIn)) return s
+          return { pulseIn: l, hours: Object.fromEntries(Object.entries(overlayPulse(s.hours, l)).sort(([a], [b]) => a.localeCompare(b)).slice(-60)) }
+        }),
     }),
     { name: 'fh-health', version: 1 },
   ),

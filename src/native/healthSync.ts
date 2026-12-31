@@ -4,6 +4,7 @@ import { useHealth } from '../store/healthStore'
 import { useClockNow } from '../lib/clock'
 import { localDay } from '../utils/shifts'
 import { isNative } from './native'
+import { sendPulse } from './pulseShare'
 import { probeHealth, readDaily, readHours, readSleeps } from './health'
 
 /** Puls und Schritte je Stunde für die Energiekurve; ohne neue Werte bleibt der alte Stand */
@@ -12,6 +13,7 @@ export async function syncHours(days: number) {
   const l = await readHours(days)
   useHealth.getState().setHrError(l.hrError)
   if (Object.keys(l.hours).length) useHealth.getState().setHours(l.hours, at)
+  void sendPulse()
 }
 
 export async function syncHealth(): Promise<number> {

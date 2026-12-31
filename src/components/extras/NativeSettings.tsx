@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { BatteryCharging, Bell, BellRing, HeartPulse, Lock } from 'lucide-react'
 import { tick } from '../../lib/haptics'
 import { connectHealth, healthAvailable, PROBE_TYPES } from '../../native/health'
-import { syncHealth } from '../../native/healthSync'
+import { sendPulse, setPulseWorker } from '../../native/pulseShare'
+import { InfoButton, InfoPanel } from '../Info'
+import { syncHealth, syncHours } from '../../native/healthSync'
 import { FhNative, isNative, nativeVersion } from '../../native/native'
 import { permission, testNotification } from '../../native/notify'
 import { useHealth } from '../../store/healthStore'
@@ -12,6 +14,7 @@ import { useShifts } from '../../store/shiftStore'
 import { CAL_NATIVE, syncShifts, type SyncResult } from '../../native/shiftSync'
 import { APK_URL } from '../../lib/links'
 import { lastHour } from '../../utils/dayHours'
+import { overlayPulse } from '../../utils/pulseCode'
 import { KIND_LABEL, localDay } from '../../utils/shifts'
 import { useUi } from '../../store/uiStore'
 
@@ -181,6 +184,69 @@ export function HealthConnectRow() {
               ? 'Noch nichts angekommen. In der Zepp-App unter Profil „Health Connect“ öffnen (je nach Version bei Einstellungen oder Drittanbieter), alles freigeben, dann hier abgleichen.'
               : 'Genutzt werden die Schlafzeiten, Puls und Schritte je Stunde für Energie und Stress sowie Atemfrequenz und Kalorien. Ruhepuls, HRV der Nacht und Gewicht kommen aus Intervals.'}
           </p>
+        </div>
+      )}
+      {h.enabled && <PulseShareRow />}
+    </div>
+  )
+}
+
+/** Puls je Stunde an das andere Handy: Schalter auf dem Handy mit Zepp, dort auch der Stand */
+function PulseShareRow() {
+  const h = useHealth()
+  const notify = useUi((s) => s.notify)
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [bg, setBg] = useState<'on' | 'off' | 'old' | 'denied' | null>(null)
+  useEffect(() => {
+    if (h.pulseOut) void setPulseWorker(true).then(setBg)
+  }, [h.pulseOut])
+  const got = lastHour(overlayPulse({}, h.pulseIn), 'hr')
+  const at = h.pulseAt ? new Date(h.pulseAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null
+  const d = !h.pulseOut ? (got ? `aus · Puls kommt vom anderen Handy, zuletzt ${got}` : 'aus') : busy ? 'sendet …' : at ? `zuletzt gesendet ${at}` : h.pulseError ? 'noch nicht gesendet' : 'wartet auf Puls aus Health Connect'
+  const toggle = async (v: boolean) => {
+    h.setPulseOut(v)
+    if (!v) return void setPulseWorker(false)
+    setBusy(true)
+    try {
+      await syncHours(30)
+    } catch {
+      /* Lesefehler steht im Datencheck */
+    }
+    await sendPulse()
+    setBg(await setPulseWorker(true, true))
+    setBusy(false)
+    const s = useHealth.getState()
+    notify(s.pulseError ?? (Object.keys(s.pulseSent).length ? 'Puls gesendet' : 'Noch kein Puls je Stunde da'))
+  }
+  return (
+    <div className="border-t border-line">
+      <div className="flex min-h-12 items-center gap-2 px-3.5 py-2">
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center text-[13px] font-medium">
+            Puls an anderes Handy senden
+            <InfoButton of="Puls an anderes Handy senden" open={open} id={id} onClick={() => setOpen(!open)} />
+          </span>
+          <span className="block text-[12px] leading-snug text-label">{d}</span>
+        </span>
+        <Sw on={h.pulseOut} set={(v) => void toggle(v)} label="Puls an anderes Handy senden" />
+      </div>
+      {open && (
+        <div className="px-3.5 pb-3">
+          <InfoPanel id={id}>
+            <p>Nur auf dem Handy einschalten, auf dem Zepp läuft. Es legt den Puls je Stunde in einem privaten Feld in deinem Intervals-Konto ab.</p>
+            <p>Das andere Handy braucht keinen Schalter. Es holt den Puls beim Aktualisieren von dort.</p>
+          </InfoPanel>
+        </div>
+      )}
+      {h.pulseOut && h.pulseError && <p className="px-3.5 pb-3 text-[13px] leading-snug text-rec-red">{h.pulseError}</p>}
+      {h.pulseOut && bg === 'on' && <p className="px-3.5 pb-3 text-[12px] leading-snug text-label">Sendet auch bei geschlossener App, etwa alle 2 Stunden.</p>}
+      {h.pulseOut && bg === 'old' && <p className="px-3.5 pb-3 text-[12px] leading-snug text-label">Sendet nur beim Öffnen der App. Mit der neuen App-Datei geht es auch bei geschlossener App.</p>}
+      {h.pulseOut && bg === 'denied' && (
+        <div className="flex flex-wrap items-center gap-2 px-3.5 pb-3">
+          <p className="min-w-[9rem] flex-1 text-[12px] leading-snug text-label">Sendet nur beim Öffnen der App. Für das Senden im Hintergrund fehlt eine Freigabe von Android.</p>
+          <button type="button" onClick={() => (tick(), void setPulseWorker(true, true).then(setBg))} className="min-h-10 rounded-md border border-line px-3 text-xs font-semibold">Erlauben</button>
         </div>
       )}
     </div>
