@@ -83,7 +83,8 @@ export interface Situation {
   measured: boolean
   sleepH: number | null
   sleepPct: number | null
-  debtH: number
+  /** fehlender Schlaf der drei Nächte davor (h), null = nicht gemessen */
+  debtH: number | null
   hrvZ: number | null
   rhrZ: number | null
   loadToday: number
@@ -126,10 +127,10 @@ export function situation(c: FeelCtx, t: number, steps: number | null = null): S
   const sh = shiftOn(c.shifts, day)
   const after = nightEndingOn(c.shifts, day)
   const duty = sh ? sh.kind : after ? 'nach' : c.covered(day) ? 'frei' : null
-  const debtH = m?.need.debtH ?? 0
+  const debtH = m?.debt3H ?? null
   const x: Situation['x'] = {
     sleep: m?.sleepPct != null ? clamp((m.sleepPct - 85) / 10, -4, 1.5) : null,
-    debt: m ? clamp(debtH, 0, 4) : null,
+    debt: debtH != null ? clamp(debtH / 3, 0, 4) : null,
     hrv: m?.hrvZ != null ? clamp(m.hrvZ, -3, 3) : null,
     rhr: m?.rhrZ != null ? clamp(m.rhrZ, -3, 3) : null,
     awake: clamp((awakeH - 6) / 4, -1.5, 4),
@@ -239,7 +240,7 @@ function describe(k: FKey, s: Situation): string {
   const x = s.x[k] ?? 0
   switch (k) {
     case 'sleep': return `Schlaf ${s.sleepH != null ? `${hm(s.sleepH)} h, ` : ''}${Math.round(s.sleepPct ?? 0)} % deines Bedarfs`
-    case 'debt': return `Schlafschuld aus den drei Nächten davor: ${de1(s.debtH)} h`
+    case 'debt': return `Schlafschuld aus den drei Nächten davor: ${de1(s.debtH ?? 0)} h`
     case 'hrv': return x < 0 ? 'HRV niedriger als sonst' : 'HRV höher als sonst'
     case 'rhr': return x < 0 ? 'Ruhepuls höher als sonst' : 'Ruhepuls niedriger als sonst'
     case 'awake': return s.awakeH < 1 ? 'Du bist gerade erst wach' : `Seit ${s.measured ? '' : 'etwa '}${hours(s.awakeH)} wach`
@@ -424,7 +425,7 @@ export function feelTips(e: Estimate, tap: FeelId | null, lowDays: number, now =
     const base = `Deine letzte Schlafphase deckte ${Math.round(s.sleepPct)} % deines Bedarfs.`
     out.push({ key: 'sleep', tone: 'tip', t: h >= 12 && h < 17 && s.duty !== 'nacht' ? `${base} Ein Nickerchen von etwa 10 Minuten kann dich jetzt wacher machen, heute Abend früher ins Bett.` : `${base} Das kann der Grund sein. Hol den Schlaf bei der nächsten Gelegenheit nach.` })
   }
-  if (!low && v >= 4 && s.sleepPct != null && (s.sleepPct < 70 || s.debtH >= 1.5)) out.push({ key: 'fooled', tone: 'tip', t: 'Du fühlst dich gut, hast aber zu wenig geschlafen. Bei dauerhaft kurzem Schlaf spürt man das kaum noch, während Aufmerksamkeit und Reaktion weiter nachlassen. Geh trotzdem früh schlafen.' })
+  if (!low && v >= 4 && s.sleepPct != null && (s.sleepPct < 70 || (s.debtH ?? 0) >= 4.5)) out.push({ key: 'fooled', tone: 'tip', t: 'Du fühlst dich gut, hast aber zu wenig geschlafen. Bei dauerhaft kurzem Schlaf spürt man das kaum noch, während Aufmerksamkeit und Reaktion weiter nachlassen. Geh trotzdem früh schlafen.' })
   if (low && s.loadToday >= 20) out.push({ key: 'today', tone: 'tip', t: 'Nach dem Training heute ist Müdigkeit zu erwarten. Iss und trink genug und lass weitere harte Belastung weg.' })
   else if (low && ((s.tsb != null && s.tsb <= -15) || s.loadBefore >= 80)) out.push({ key: 'load', tone: 'tip', t: 'Dein Training der letzten Tage war fordernd. Mehr Training verschlechtert das Befinden oft, ein paar leichtere Tage bessern es meist wieder.' })
   if (low && s.duty === 'nach') out.push({ key: 'night', tone: 'tip', t: 'Der Nachtdienst verschiebt deinen Schlaf gegen die innere Uhr. Müdigkeit ist danach normal, auch wenn du genug Stunden geschlafen hast.' })

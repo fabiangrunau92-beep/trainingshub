@@ -3,7 +3,7 @@
  * Alle Eingaben dürfen null/undefined sein – fehlende Werte werden übersprungen.
  */
 
-import { dropOutliers, hrvMethod, hrvTrend, hrvValue, type HrvMethod, type HrvTrend } from './hrv'
+import { dropOutliers, HRV_LN_SD_MIN, hrvMethod, hrvTrend, hrvValue, type HrvMethod, type HrvTrend } from './hrv'
 import { baselineQuality, qualityInfo, type Quality, type QualityInfo } from './quality'
 
 export type Maybe<T> = T | null | undefined
@@ -143,7 +143,6 @@ export interface Baseline {
 /** HRV zählt erst ab so vielen gültigen Vortagen in die Erholung (vorher nur Ruhepuls und Schlaf) */
 export const HRV_MIN_N = 7
 /** Untergrenze der Streuung: ln-HRV 0,05 (≈ 5 %), Ruhepuls 1,5 Schläge – verhindert Überreaktion bei sehr stabilen Reihen */
-const HRV_LN_SD_MIN = 0.05
 const RHR_SD_MIN = 1.5
 
 /** μ/σ (Stichproben-σ) – null bei n < BASELINE_MIN_N */
@@ -257,16 +256,15 @@ export function stepLoad(steps: Maybe<number>, acts: Activity[], date: string): 
 export const SLEEP_BASE_H = 8
 export const SLEEP_MAX_H = 10
 const DEBT_NIGHTS = 3
-const DEBT_FACTOR = 1 / 3
 
-/** Schlafschuld (h): ⅓ der Defizite gegenüber 8 h der letzten 3 Nächte vor `date` */
-export function sleepDebtH(days: WellnessDay[], date: string): number {
-  let deficit = 0
+/** Schlafschuld (h): Summe der Defizite gegenüber 8 h in den 3 Nächten vor `date`; null = keine davon gemessen */
+export function sleepDebtH(days: WellnessDay[], date: string): number | null {
+  let deficit: number | null = null
   for (let i = 1; i <= DEBT_NIGHTS; i++) {
     const w = days.find((d) => d.date === addDaysIso(date, -i))
-    if (w && isNum(w.sleepSecs) && w.sleepSecs > 0) deficit += Math.max(0, SLEEP_BASE_H - w.sleepSecs / 3600)
+    if (w && isNum(w.sleepSecs) && w.sleepSecs > 0) deficit = (deficit ?? 0) + Math.max(0, SLEEP_BASE_H - w.sleepSecs / 3600)
   }
-  return deficit * DEBT_FACTOR
+  return deficit
 }
 
 export interface SleepNeed {
@@ -335,6 +333,8 @@ export interface DayMetrics {
   rhrZ: number | null
   sleepSecs: number | null
   need: SleepNeed
+  /** fehlender Schlaf der 3 Nächte davor (nur für den Reiter Gefühl) */
+  debt3H: number | null
   sleepPct: number | null
   recovery: number | null
   /** ok = stabil · building = Baseline im Aufbau (<14 T.) · baseline = zu wenig Historie · nodata = kein HRV/RHR heute */
@@ -436,7 +436,6 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
     ? [['insufficient', 'Keine Schlafdauer für diese Nacht']]
     : [
         ['medium', 'Ohne Bett- und Aufstehzeit: keine Schlafeffizienz, keine Schlafphasen'],
-        [days.filter((d) => d.date < date && d.date >= addDaysIso(date, -3) && isNum(d.sleepSecs)).length < 3 ? 'limited' : 'high', 'Schlafschuld: nicht alle 3 Vornächte gemessen'],
       ]
   const strainQ: [Quality, string | null][] = dayActs.length === 0
     ? [['high', null]]
@@ -452,6 +451,7 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
     rhrZ: rz,
     sleepSecs,
     need,
+    debt3H: sleepDebtH(days, date),
     sleepPct,
     recovery,
     status,

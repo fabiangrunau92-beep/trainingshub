@@ -2,7 +2,8 @@
  * HRV-Auswertung nach Plews et al. 2012/2013 und Buchheit 2014:
  * - nur EINE Messmethode (rMSSD bevorzugt, SDNN nur wenn nie rMSSD vorliegt), nie gemischt
  * - Ausreißer robust entfernen (Median ± 3 × MAD × 1,4826)
- * - Trend = 7-Tage-Mittel von ln(rMSSD); Normalbereich = 30-Tage-Mittel ± 0,5 SD (kleinste sinnvolle Änderung)
+ *   Sind mehr als die Hälfte der Werte gleich, ist MAD = 0: dann gilt 5 % des Medians als robuste SD
+ * - Trend = 7-Tage-Mittel von ln(rMSSD); Normalbereich = 30-Tage-Mittel ± 0,5 SD (kleinste sinnvolle Änderung), SD mindestens HRV_LN_SD_MIN
  */
 import type { Maybe } from './biometricsEngine'
 
@@ -19,6 +20,8 @@ const pos = (v: Maybe<number>): v is number => typeof v === 'number' && Number.i
 export const HRV_TREND_DAYS = 7
 export const HRV_TREND_MIN = 4
 export const HRV_SWC = 0.5
+/** kleinste Streuung im ln-Raum: sonst macht eine sehr gleichmäßige Messreihe aus Messrauschen einen Trend */
+export const HRV_LN_SD_MIN = 0.05
 
 /** Methode für ein Fenster: rMSSD, sobald irgendein rMSSD-Wert existiert */
 export function hrvMethod(rows: HrvLike[]): HrvMethod | null {
@@ -43,8 +46,7 @@ const median = (v: number[]) => {
 export function dropOutliers(v: number[]): number[] {
   if (v.length < 5) return v
   const med = median(v)
-  const mad = median(v.map((x) => Math.abs(x - med))) * 1.4826
-  if (mad === 0) return v
+  const mad = median(v.map((x) => Math.abs(x - med))) * 1.4826 || 0.05 * Math.abs(med)
   return v.filter((x) => Math.abs(x - med) <= 3 * mad)
 }
 
@@ -82,7 +84,7 @@ export function hrvTrend(rows: HrvLike[], date: string): HrvTrend | null {
   const lnB = base.map(Math.log)
   const m7 = ln7.reduce((a, b) => a + b, 0) / ln7.length
   const mB = lnB.reduce((a, b) => a + b, 0) / lnB.length
-  const sdB = Math.sqrt(lnB.reduce((a, b) => a + (b - mB) ** 2, 0) / (lnB.length - 1))
+  const sdB = Math.max(HRV_LN_SD_MIN, Math.sqrt(lnB.reduce((a, b) => a + (b - mB) ** 2, 0) / (lnB.length - 1)))
   const lo = mB - HRV_SWC * sdB
   const hi = mB + HRV_SWC * sdB
   return {

@@ -352,8 +352,12 @@ export function SettingsPage() {
                   onSubmit={(e) => {
                     e.preventDefault()
                     if (!val.trim()) return
+                    const changed = val.trim() !== apiKey
                     setApiKey(val)
-                    void queryClient.invalidateQueries()
+                    // neuer Key, vielleicht neues Konto: nach dem Neuzeichnen alles verwerfen und frisch laden
+                    setTimeout(() => void (changed ? queryClient.resetQueries() : queryClient.invalidateQueries()))
+                    // das Backup ist mit dem Key verschlüsselt: gleich eines schreiben, das der neue öffnet
+                    if (changed && backupOn) void import('../native/backup').then((m) => m.autoBackup(val.trim(), 0, useBackup.getState().setLast))
                     setKeyEdit(false)
                     setVal('')
                     notify('API-Key gespeichert')

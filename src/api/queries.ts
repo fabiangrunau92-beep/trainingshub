@@ -28,7 +28,7 @@ import { fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type FitnessAge, t
 import { readiness, type Readiness } from '../utils/readiness'
 import { analyseStreams } from '../utils/streamAnalysis'
 import { insights, type Insight } from '../utils/insights'
-import { computeHealthspan, consistencyProxy, MAX_WINDOW, type HealthDay, type HealthspanResult } from '../utils/healthspan'
+import { computeHealthspan, consistencyProxy, dayValues, isValidDay, MAX_WINDOW, reserveMinutes, type HealthDay, type HealthspanResult } from '../utils/healthspan'
 import { fetchActivityDetail, fetchGear, fetchIntervals, fetchPaceCurves, fetchPowerCurves, fetchProfile, fetchRoute, fetchStreams, fetchWindTrack, IntervalsError, isoDay, putWellness, type ActivityDetail, type IntervalsData, type SportZones } from './intervals'
 
 const WEEK = 7 * 86400000
@@ -300,54 +300,75 @@ export function useBody(date: Date): BodyMetrics | null {
 
 const STRENGTH = /^(WeightTraining|Workout|Crossfit|Pilates)$/i
 
+type Healthspan = HealthspanResult & { age: number; sex: 'M' | 'F' }
+/** Ergebnis je Stichtag, solange sich keine Eingabe ändert: Kachel, Reiter, Info-Blatt und Android-Widgets rechnen sonst jeder selbst */
+let hsMemo: { k: unknown[]; m: Map<string, Healthspan> } = { k: [], m: new Map() }
+
 /** Fitness-Alter nach Healthspan-Methode aus bis zu 180 Tagen */
-export function useHealthspan(date: Date): (HealthspanResult & { age: number; sex: 'M' | 'F' }) | null {
+export function useHealthspan(date: Date): Healthspan | null {
   const { data } = useIntervals()
   const body = useBody(date)
   const { data: prof } = useProfile()
   const manual = useSettings((s) => s.manual)
+  const checked = useVo2Store((s) => s.m)
+  const hcOn = useHealth((s) => s.enabled)
+  const daily = useHealth((s) => s.daily)
+  const sleeps = useHealth((s) => s.sleeps)
   const end = isoDay(date)
   return useMemo(() => {
     if (!data || !body || body.age == null) return null
-    const wByDate = new Map(data.wellness.map((w) => [w.date, w]))
-    const base = vo2Base(data, prof, manual, maxHrOf(data, prof, manual))
-    const days: HealthDay[] = []
-    for (let i = MAX_WINDOW - 1; i >= 0; i--) {
-      const d = addDaysIso(end, -i)
-      const w = wByDate.get(d)
-      const sleepH = w?.sleepSecs ? w.sleepSecs / 3600 : null
-      const prev = [1, 2, 3, 4].map((k) => {
-        const p = wByDate.get(addDaysIso(d, -k))
-        return p?.sleepSecs ? p.sleepSecs / 3600 : null
-      })
-      let z13 = 0
-      let z45 = 0
-      let str = 0
-      for (const a of data.activities) {
-        if (a.date !== d) continue
-        // HF-Zonen als Näherung für Herzfrequenzreserve: Z1–Z3 ≈ 40–80 %, ab Z4 ≈ 80–100 %
-        a.hrZoneSecs?.forEach((s, zi) => (zi < 3 ? (z13 += s / 60) : (z45 += s / 60)))
-        if (STRENGTH.test(a.type)) str += (a.durationSec ?? 0) / 60
-      }
-      days.push({
-        date: d,
-        sleepH,
-        consistency: consistencyProxy(sleepH, prev),
-        steps: w?.steps ?? null,
-        zone13Min: z13,
-        zone45Min: z45,
-        strengthMin: str,
-        // Tage ohne Uhrwert mit der Schätzung aus Einheiten (auf die Uhr geeicht), sonst zählte monatelang der alte Uhrwert
-        vo2max: w?.vo2max ?? vo2Train(base.pts, base.cal, d)?.value ?? null,
-        rhr: w?.restingHR ?? null,
-        lbm: w?.bodyFat != null ? 100 - w.bodyFat : null,
-      })
-    }
+    const { age, sex } = body
     // Ruhepuls zählt im Fitness-Alter schon direkt → keine VO2max-Schätzung aus dem Ruhepuls (Uth) dazu
-    const vo2NoRhr = body.vo2.list.find((e) => e.key !== 'uth')
-    const fallback = { vo2max: vo2NoRhr?.value ?? null, lbm: manual.bodyFat != null ? 100 - manual.bodyFat : null }
-    return { ...computeHealthspan(days, body.age, body.sex, fallback), age: body.age, sex: body.sex }
-  }, [data, body, prof, manual, end])
+    const vo2 = body.vo2.list.find((e) => e.key !== 'uth')?.value ?? null
+    const k = [data, prof, manual, checked, hcOn, daily, sleeps]
+    if (k.some((x, i) => x !== hsMemo.k[i])) hsMemo = { k, m: new Map() }
+    const id = [end, age, sex, vo2].join('|')
+    let r = hsMemo.m.get(id)
+    if (!r) hsMemo.m.set(id, (r = { ...healthspanOf(data, prof, manual, end, age, sex, vo2, hcOn ? { daily, sleeps } : null), age, sex }))
+    return r
+  }, [data, body, prof, manual, end, checked, hcOn, daily, sleeps])
+}
+
+function healthspanOf(data: IntervalsData, prof: Prof, manual: Manual, end: string, age: number, sex: 'M' | 'F', vo2: number | null, hc: Pick<ReturnType<typeof useHealth.getState>, 'daily' | 'sleeps'> | null): HealthspanResult {
+  const start = addDaysIso(end, 1 - MAX_WINDOW)
+  const wByDate = new Map(data.wellness.map((w) => [w.date, w]))
+  const sleepBy = new Map(hc?.sleeps.map((s) => [s.date, s.min]))
+  const actsBy = new Map<string, Activity[]>()
+  for (const a of data.activities) if (a.date >= start && a.date <= end) actsBy.set(a.date, [...(actsBy.get(a.date) ?? []), a])
+  const valuesOf = (d: string) => dayValues(wByDate.get(d), { ...hc?.daily[d], sleepMin: sleepBy.get(d) })
+  const maxHr = maxHrOf(data, prof, manual)
+  const base = vo2Base(data, prof, manual, maxHr)
+  const dates = Array.from({ length: MAX_WINDOW }, (_, i) => addDaysIso(start, i))
+  const rests = dates.flatMap((d) => valuesOf(d).rhr ?? [])
+  const rest = rests.length ? rests.reduce((s, x) => s + x, 0) / rests.length : null
+  const days = dates.map((d): HealthDay => {
+    const w = wByDate.get(d)
+    const v = valuesOf(d)
+    let z13 = 0
+    let z45 = 0
+    let str = 0
+    for (const a of actsBy.get(d) ?? []) {
+      const m = reserveMinutes(a, rest, maxHr)
+      z13 += m.mod
+      z45 += m.hard
+      if (STRENGTH.test(a.type)) str += (a.durationSec ?? 0) / 60
+    }
+    return {
+      date: d,
+      ...v,
+      consistency: consistencyProxy(v.sleepH, [1, 2, 3, 4].map((k) => valuesOf(addDaysIso(d, -k)).sleepH)),
+      zone13Min: z13,
+      zone45Min: z45,
+      strengthMin: str,
+      // Tage ohne Uhrwert mit der Schätzung aus Einheiten (auf die Uhr geeicht), sonst zählte monatelang der alte Uhrwert
+      vo2max: w?.vo2max ?? vo2Train(base.pts, base.cal, d)?.value ?? null,
+      lbm: w?.bodyFat != null ? 100 - w.bodyFat : null,
+    }
+  })
+  // Beginnt die Aufzeichnung erst im Fenster, zählen die Tage davor nicht als trainingsfrei
+  const older = data.activities.some((a) => a.date < start) || data.wellness.some((w) => w.date < start && w.sleepSecs)
+  const first = older ? 0 : Math.max(0, days.findIndex((d) => isValidDay(d) || actsBy.has(d.date)))
+  return computeHealthspan(days.slice(first), age, sex, { vo2max: vo2, lbm: manual.bodyFat != null ? 100 - manual.bodyFat : null })
 }
 
 /** Zonen-Einstellungen aus Intervals.icu für eine Sportart (Ride, Run, …) */
@@ -369,16 +390,12 @@ export function useReadiness(date: Date): Readiness | null {
   return useMemo(() => {
     if (!data || !m) return null
     const w = data.wellness.find((x) => x.date === day)
-    const from = addDaysIso(day, -3)
-    const load3 = data.activities.filter((a) => a.date >= from && a.date < day).reduce((s, a) => s + (a.load ?? 0), 0)
     return readiness({
       recovery: m.recovery,
       recoveryQuality: m.quality.recovery.level,
       hrvStatus: m.hrvTrend?.status ?? null,
       ctl: w?.ctl ?? null,
       atl: w?.atl ?? null,
-      load3,
-      sleepDebtH: m.need.debtH,
     })
   }, [data, m, day])
 }

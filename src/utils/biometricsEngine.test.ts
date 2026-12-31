@@ -129,9 +129,10 @@ describe('Schlaf', () => {
     expect(sleepPerformance(10 * 3600, 8)).toBe(100)
     expect(sleepPerformance(6 * 3600, 8)).toBe(75)
   })
-  it('Schuld = ⅓ der Defizite der letzten 3 Nächte', () => {
+  it('Schuld = Summe der Defizite der letzten 3 Nächte, ohne Messung null', () => {
     const days = [w('2026-12-18', { sleepSecs: 5 * 3600 }), w('2026-12-17', { sleepSecs: 9 * 3600 }), w('2026-12-16', { sleepSecs: null })]
-    expect(sleepDebtH(days, '2026-12-19')).toBeCloseTo(1)
+    expect(sleepDebtH(days, '2026-12-19')).toBeCloseTo(3)
+    expect(sleepDebtH([], '2026-12-19')).toBeNull()
   })
 })
 
