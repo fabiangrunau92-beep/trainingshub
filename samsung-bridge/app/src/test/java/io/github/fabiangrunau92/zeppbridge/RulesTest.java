@@ -27,6 +27,14 @@ public class RulesTest {
     }
 
     @Test
+    public void morgensHaeufigerSonstStuendlich() {
+        assertTrue(Rules.due(6, 15 * 60000L));
+        assertFalse(Rules.due(14, 15 * 60000L));
+        assertTrue(Rules.due(14, 60 * 60000L));
+        assertFalse(Rules.due(2, 15 * 60000L));
+    }
+
+    @Test
     public void pulsFormatWieFitnessHub() {
         Integer[] h = new Integer[24];
         h[0] = 48;

@@ -58,6 +58,11 @@ final class Rules {
         return same(there, mine) && !same(there, hc);
     }
 
+    /** von 4 bis 11 Uhr bei jedem Aufruf (etwa alle 15 min), damit die Nacht beim Aufstehen da ist; sonst stündlich */
+    static boolean due(int hour, long agoMs) {
+        return (hour >= 4 && hour < 11) || agoMs < 0 || agoMs >= 50 * 60000L;
+    }
+
     // Puls je Stunde, gleiches Format wie src/utils/pulseCode.ts in Fitness Hub
 
     static final String PULSE = "FhPuls";

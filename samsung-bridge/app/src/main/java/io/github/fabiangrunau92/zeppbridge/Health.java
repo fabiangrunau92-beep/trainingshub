@@ -156,8 +156,8 @@ final class Health {
             Night today = nights.get(LocalDate.now(zone).toString());
             sleepArrived = today == null ? null : today.written;
             for (Map.Entry<String, Night> e : nights.entrySet())
-                // erst wenn die Nacht sicher vorbei ist, sonst stünde ein halber Schlaf in Intervals
-                if (e.getValue().end.isBefore(Instant.now().minusSeconds(1800))) put(out, e.getKey(), Rules.Metric.SLEEP, e.getValue().asleep);
+                // kurz warten, ob die Nacht vorbei ist; schläft man weiter, ersetzt der nächste Durchgang den eigenen Wert
+                if (e.getValue().end.isBefore(Instant.now().minusSeconds(600))) put(out, e.getKey(), Rules.Metric.SLEEP, e.getValue().asleep);
         }
         if (has(c, RHR)) for (RestingHeartRateRecord r : read(RestingHeartRateRecord.class, start))
             put(out, r.getTime().atZone(zone).toLocalDate().toString(), Rules.Metric.RHR, (double) r.getBeatsPerMinute());
