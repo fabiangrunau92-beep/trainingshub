@@ -255,7 +255,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         unit: 'ml/kg/min',
         color: colors.strain2,
         facts: [
-          ...(way === 'train' && t ? [['Wahrscheinlich zwischen', `${f0(t.value - t.half)} und ${f0(t.value + t.half)}`], ['Grundlage', `${t.n} Einheiten in 6 Wochen`]] as [string, string][] : (v?.list ?? []).map((e): [string, string] => [e.name, de1(e.value)])),
+          ...(way === 'train' && t ? [['Wahrscheinlich zwischen', `${f0(t.value - t.half)} und ${f0(t.value + t.half)}`], ['Letzte 6 Wochen', `${t.n} Einheiten`]] as [string, string][] : (v?.list ?? []).map((e): [string, string] => [e.name, de1(e.value)])),
           ...(old && way !== 'watch' ? [[`Letzter Uhrwert (${dmy(old.date)})`, f0(old.value)] as [string, string]] : []),
         ],
         text: [
