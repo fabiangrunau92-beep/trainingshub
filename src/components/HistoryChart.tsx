@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { useWide } from '../lib/useWide'
 import { useWidth } from '../lib/useWidth'
-import { alpha, colors } from '../theme/tokens'
+import { DOT, DOT_S, LINE, alpha, colors } from '../theme/tokens'
 import { fitLabels } from '../utils/buckets'
 import { areaUnder, curve, type Pt } from '../utils/curve'
 import { tick } from '../lib/haptics'
@@ -149,10 +149,10 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
             {runs(s).map((r) => r.p.length > 1 && (
               <g key={r.p[0][0]}>
                 {!r.old && <path d={areaUnder(r.p, H)} fill={`url(#${id}l${series.indexOf(s)})`} />}
-                <path d={curve(r.p)} fill="none" stroke={r.old ? colors.label : s.color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="miter" strokeMiterlimit={6} />
+                <path d={curve(r.p)} fill="none" stroke={r.old ? colors.label : s.color} strokeWidth={LINE} strokeLinecap="round" strokeLinejoin="miter" strokeMiterlimit={6} />
               </g>
             ))}
-            {s.values.map((v, i) => v != null && <circle key={i} className="tone" cx={x(i)} cy={y(s, v)} r={step < 14 ? 2.6 : 4} fill={i === cur ? col(s, i) : colors.card} stroke={col(s, i)} strokeWidth={step < 14 ? 1.5 : 2} />)}
+            {s.values.map((v, i) => v != null && <circle key={i} className="tone" cx={x(i)} cy={y(s, v)} r={step < 14 ? DOT_S : DOT} fill={i === cur ? col(s, i) : colors.card} stroke={col(s, i)} strokeWidth={step < 14 ? 1.2 : LINE} />)}
           </g>
         ))}
         {series.map((s) => {

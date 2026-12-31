@@ -17,6 +17,12 @@ export const colors = {
   danger: 'var(--color-danger)',
 } as const
 
+/** Maße aller Diagramme (Fabian 31.12.: Linien und Punkte einen Tick feiner). LINE_S = Vergleichslinie, DOT_S = Punkt bei engen Reihen */
+export const LINE = 1.6
+export const LINE_S = 1.25
+export const DOT = 3.2
+export const DOT_S = 2.1
+
 /** Farbe mit Deckkraft in Prozent; geht mit Hex und mit Variablen */
 export const alpha = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, transparent)`
 

@@ -4,7 +4,7 @@ import { useWide } from '../lib/useWide'
 import { useWidth } from '../lib/useWidth'
 import { useHealth } from '../store/healthStore'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { DOT, LINE, colors } from '../theme/tokens'
 import { curve, type Pt } from '../utils/curve'
 import { lastHour } from '../utils/dayHours'
 import { nb } from '../utils/nb'
@@ -81,13 +81,13 @@ export function StressDayCard() {
           ))}
           {runs.map((r) => (
             <g key={r[0][0]}>
-              {r.length > 1 && <path d={curve(r)} fill="none" stroke={`url(#${id})`} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="miter" strokeMiterlimit={6} />}
-              {r.length === 1 && <circle cx={r[0][0]} cy={r[0][1]} r={3} fill={`url(#${id})`} />}
+              {r.length > 1 && <path d={curve(r)} fill="none" stroke={`url(#${id})`} strokeWidth={LINE} strokeLinecap="round" strokeLinejoin="miter" strokeMiterlimit={6} />}
+              {r.length === 1 && <circle cx={r[0][0]} cy={r[0][1]} r={2.4} fill={`url(#${id})`} />}
             </g>
           ))}
-          {l.filter((q) => q.stressed && q.v != null).map((q) => <circle key={q.t} cx={x(q.t + 30)} cy={y(q.v!)} r={4.5} fill={colors.card} stroke={colors.recRed} strokeWidth={2} />)}
+          {l.filter((q) => q.stressed && q.v != null).map((q) => <circle key={q.t} cx={x(q.t + 30)} cy={y(q.v!)} r={3.8} fill={colors.card} stroke={colors.recRed} strokeWidth={LINE} />)}
           {d.now != null && <line x1={x(b)} x2={x(b)} y1={T - 4} y2={H} stroke={colors.text} strokeWidth={1.25} strokeDasharray="3 3" />}
-          <circle cx={x(Math.min(b, last.t + 30))} cy={y(last.v!)} r={4} fill={TONE[lv]} stroke={colors.card} strokeWidth={2} />
+          <circle cx={x(Math.min(b, last.t + 30))} cy={y(last.v!)} r={DOT} fill={TONE[lv]} stroke={colors.card} strokeWidth={2} />
           {ticks.map((t) => <text key={t} x={x(t)} y={H + 16} textAnchor="middle" fontSize={12} fill={colors.label}>{(t / 60) % 24}</text>)}
           {d.now != null && <text x={w - 1} y={H + 16} textAnchor="end" fontSize={12} fontWeight={700} fill={colors.text}>{toClock(b)}</text>}
         </svg>

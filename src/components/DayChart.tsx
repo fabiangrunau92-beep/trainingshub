@@ -45,7 +45,7 @@ export function DayChart({ points, color, band, minSpan, height = 64 }: { points
           {runs.map((r) => r.pts.length > 1 && (
             <g key={r.pts[0][0]}>
               {!r.old && <path d={areaUnder(r.pts, 100)} fill={`url(#${id})`} />}
-              <path d={curve(r.pts)} fill="none" stroke={r.old ? 'var(--color-label)' : color} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="miter" strokeMiterlimit={6} vectorEffect="non-scaling-stroke" />
+              <path d={curve(r.pts)} fill="none" stroke={r.old ? 'var(--color-label)' : color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="miter" strokeMiterlimit={6} vectorEffect="non-scaling-stroke" />
             </g>
           ))}
         </svg>
@@ -54,7 +54,7 @@ export function DayChart({ points, color, band, minSpan, height = 64 }: { points
             <span
               key={q.date}
               className="tone absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
-              style={{ left: `${x(i)}%`, top: `${y(q.v)}%`, width: out(q.v) ? 6 : 4, height: out(q.v) ? 6 : 4, background: q.old ? 'var(--color-label)' : color, boxShadow: out(q.v) ? '0 0 0 1.5px var(--color-card)' : undefined }}
+              style={{ left: `${x(i)}%`, top: `${y(q.v)}%`, width: out(q.v) ? 5 : 3.5, height: out(q.v) ? 5 : 3.5, background: q.old ? 'var(--color-label)' : color, boxShadow: out(q.v) ? '0 0 0 1.5px var(--color-card)' : undefined }}
             />
           ),
         )}

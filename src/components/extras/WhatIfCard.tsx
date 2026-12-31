@@ -3,7 +3,7 @@ import { isoDay } from '../../api/intervals'
 import { useIntervals } from '../../api/queries'
 import { useExtras } from '../../store/extrasStore'
 import { useUi } from '../../store/uiStore'
-import { alpha, colors } from '../../theme/tokens'
+import { LINE, alpha, colors } from '../../theme/tokens'
 import { BACK, jump, lastAt, project, WEEKS, whatIfBase, type WhatIfBase } from '../../utils/whatIf'
 import { Card } from '../Card'
 import { ChartBox } from '../ChartBox'
@@ -36,8 +36,8 @@ function Curve({ b, usual, then }: { b: WhatIfBase; usual: number[]; then: numbe
             <line x1={x(BACK)} x2={x(BACK)} y1={0} y2={100} stroke={colors.line} strokeWidth={1} vectorEffect="non-scaling-stroke" />
             <path d={`${path(then, BACK)}L100 100L${x(BACK)} 100Z`} fill={alpha(colors.strain2, 14)} />
             <path d={path(usual, BACK)} stroke={colors.label} strokeWidth={1.5} strokeDasharray="3 4" {...line} />
-            <path d={path(b.past, 0)} stroke={colors.label} strokeWidth={2} {...line} />
-            <path d={path(then, BACK)} stroke={colors.strain2} strokeWidth={2.5} {...line} />
+            <path d={path(b.past, 0)} stroke={colors.label} strokeWidth={LINE} {...line} />
+            <path d={path(then, BACK)} stroke={colors.strain2} strokeWidth={2} {...line} />
           </svg>
           <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${x(BACK)}%`, top: `${y(b.ctl)}%`, background: colors.text, boxShadow: '0 0 0 2px var(--color-card)' }} />
         </div>

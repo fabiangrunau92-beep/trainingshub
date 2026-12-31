@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { useEnergyDay, type EnergyDay } from '../lib/useEnergyDay'
 import { useUi } from '../store/uiStore'
-import { colors, fadeY } from '../theme/tokens'
+import { LINE, colors, fadeY } from '../theme/tokens'
 import { dataGap, energyText, hourLabel } from '../utils/energyText'
 import { tick } from '../lib/haptics'
 import { Card } from './Card'
@@ -71,10 +71,10 @@ export function EnergyCourse({ date, full }: { date: Date; full?: boolean }) {
               ))}
               {past.length > 1 && <path d={`${path(past)}L${x(here.t)} 100L${x(past[0].t)} 100Z`} fill={`url(#${id})`} />}
               {next.length > 1 && <line x1={x(here.t)} x2={x(here.t)} y1={y(here.v)} y2={100} stroke={colors.recGreen} strokeOpacity={0.55} strokeWidth={1} vectorEffect="non-scaling-stroke" />}
-              <path d={path(past)} fill="none" stroke={colors.recGreen} strokeWidth={2.5} strokeLinejoin="miter" strokeMiterlimit={6} vectorEffect="non-scaling-stroke" />
-              {next.length > 1 && <path d={path(next)} fill="none" stroke={colors.recGreen} strokeWidth={2} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
+              <path d={path(past)} fill="none" stroke={colors.recGreen} strokeWidth={LINE} strokeLinejoin="miter" strokeMiterlimit={6} vectorEffect="non-scaling-stroke" />
+              {next.length > 1 && <path d={path(next)} fill="none" stroke={colors.recGreen} strokeWidth={LINE} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
             </svg>
-            <EndDot x={x(here.t)} y={y(here.v)} color={colors.recGreen} size={10} />
+            <EndDot x={x(here.t)} y={y(here.v)} color={colors.recGreen} size={8.5} />
           </div>
         </ChartBox>
         <div className="relative">
