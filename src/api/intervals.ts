@@ -139,6 +139,8 @@ function powerSecs(v: unknown): number[] | null {
   return out.length ? Array.from(out, (x) => x ?? 0) : null
 }
 
+const sweetSecs = (v: unknown): number | null => (Array.isArray(v) ? n((v as Raw[]).find((z) => z?.id === 'SS')?.secs) : null)
+
 export function toActivity(r: Raw): Activity | null {
   const start = s(r.start_date_local).slice(0, 19)
   const date = start.slice(0, 10)
@@ -159,6 +161,7 @@ export function toActivity(r: Raw): Activity | null {
     hrZones: nums(r.icu_hr_zones),
     powerZoneSecs: powerSecs(r.icu_zone_times),
     powerZones: nums(r.icu_power_zones),
+    sweetSec: sweetSecs(r.icu_zone_times),
     ftp: n(r.icu_ftp),
     eftp: n(r.icu_rolling_ftp),
     avgHr: n(r.average_heartrate),
@@ -559,23 +562,36 @@ export interface PowerCurve {
   secs: number[]
   watts: number[]
   activityId: string[]
+  /** beste Watt pro kg je Dauer mit dem Gewicht vom Tag der Fahrt, samt Einheit (kann eine andere sein als bei den Watt) */
+  wkg?: number[]
+  wkgActivityId?: string[]
+  /** Zeitraum der Kurve, YYYY-MM-DD */
+  from?: string | null
+  to?: string | null
   /** Intervals' eigenes Modell (CP, W', eFTP), falls vorhanden */
   cp: number | null
   wPrime: number | null
   ftp: number | null
 }
 
+/** s0 = diese Saison, s1 = letzte Saison (Grenzen aus Intervals); Intervals lässt leere Zeiträume weg */
 export async function fetchPowerCurves(key: string, athleteId: string, signal?: AbortSignal): Promise<PowerCurve[]> {
-  const r = await get<Raw>(key, `athlete/${athleteId}/power-curves.json?type=Ride&curves=42d,90d,1y,all`, signal)
+  const r = await get<Raw>(key, `athlete/${athleteId}/power-curves.json?type=Ride&curves=42d,90d,s0,s1,1y,all`, signal)
   const list = Array.isArray(r?.list) ? (r.list as Raw[]) : []
   return list.map((c) => {
-    const pm = (Array.isArray(c.powerModels) ? (c.powerModels as Raw[]) : [])[0] ?? {}
+    const models = Array.isArray(c.powerModels) ? (c.powerModels as Raw[]) : []
+    // FFT_CURVES ist das Modell, aus dem Intervals die eFTP anzeigt; die anderen weichen davon ab
+    const pm = models.find((m) => m.type === 'FFT_CURVES') ?? models[0] ?? {}
     return {
       id: s(c.id),
       label: s(c.label),
       secs: nums(c.secs) ?? [],
       watts: nums(c.watts) ?? nums(c.values) ?? [],
       activityId: Array.isArray(c.activity_id) ? (c.activity_id as unknown[]).map(String) : [],
+      wkg: nums(c.watts_per_kg) ?? undefined,
+      wkgActivityId: Array.isArray(c.wkg_activity_id) ? (c.wkg_activity_id as unknown[]).map(String) : undefined,
+      from: s(c.start_date_local).slice(0, 10) || null,
+      to: s(c.end_date_local).slice(0, 10) || null,
       cp: n(pm.criticalPower),
       wPrime: n(pm.wPrime),
       ftp: n(pm.ftp),

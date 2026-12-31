@@ -14,10 +14,6 @@ import { useUi } from '../store/uiStore'
 import { alpha, colors } from '../theme/tokens'
 import { workoutStory } from '../utils/workoutStory'
 import { activityLoad, addDaysIso, strainFromLoad } from '../utils/biometricsEngine'
-import { LEVEL_TONE } from './judge'
-import { TONE_COLOR } from './RowTile'
-import { useJudge } from './useCoach'
-import { CoachList } from './CoachNote'
 
 /** Training oben: animierte Kachel, der Datentrainer als roter Faden (Ampel → Form → Woche → heute) */
 export function TrainingCoach() {
@@ -51,37 +47,6 @@ export function TrainingCoach() {
         <LimitsWithAmpel hideSamePause={!!stop} />
       </div>
     </motion.div>
-  )
-}
-
-/** Fitness, Ermüdung und Form als drei Zahlen; Antippen öffnet die Analyse */
-export function LoadCard() {
-  const w = useWellnessDay(useUi((s) => s.date))
-  const open = useUi((s) => s.openAnalysis)
-  const tsb = w?.ctl != null && w?.atl != null ? w.ctl - w.atl : null
-  const jt = useJudge('tsb', tsb)
-  const n = (v: number | null | undefined) => (v == null ? '–' : String(Math.round(v)))
-  const box = 'rounded-md bg-line/50 px-1 py-2 text-center'
-  return (
-    <Card title="Belastung">
-      <div className="grid grid-cols-3 gap-2">
-        <button type="button" onClick={() => (tick(), open('ctl'))} className={`${box} active:bg-line`}>
-          <span className="num block text-xl">{n(w?.ctl)}</span>
-          <span className="block text-xs text-label">Fitness</span>
-        </button>
-        <button type="button" onClick={() => (tick(), open('atl'))} className={`${box} active:bg-line`}>
-          <span className="num block text-xl">{n(w?.atl)}</span>
-          <span className="block text-xs text-label">Ermüdung</span>
-        </button>
-        <button type="button" onClick={() => (tick(), open('tsb'))} className={`${box} active:bg-line`}>
-          <span className="num block text-xl" style={{ color: jt ? TONE_COLOR[LEVEL_TONE[jt.level]] : undefined }}>{n(tsb)}</span>
-          <span className="block text-xs text-label">Form</span>
-        </button>
-      </div>
-      <div className="mt-3 border-t border-line pt-2">
-        <CoachList items={[{ k: 'ctl', v: w?.ctl, show: n(w?.ctl) }, { k: 'atl', v: w?.atl, show: n(w?.atl) }, { k: 'tsb', v: tsb, show: n(tsb) }]} />
-      </div>
-    </Card>
   )
 }
 

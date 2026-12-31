@@ -76,6 +76,8 @@ export interface Activity {
   hrZones: number[] | null // Obergrenzen der HF-Zonen in bpm (aus Intervals zum Zeitpunkt der Aktivität)
   powerZoneSecs: number[] | null // Sekunden je Leistungszone
   powerZones: number[] | null // Obergrenzen in % FTP
+  /** Sekunden im Sweet Spot (überlappt mit Z3 und Z4); null = Einheit ohne Watt, fehlt in älterem Zwischenspeicher */
+  sweetSec?: number | null
   ftp: number | null
   /** von Intervals geschätzte Schwellenleistung an diesem Tag (eFTP) */
   eftp?: number | null

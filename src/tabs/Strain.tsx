@@ -5,7 +5,9 @@ import { EffectCard } from '../components/extras/EffectCard'
 import { GearCard } from '../components/extras/Smart'
 import { StabiCard } from '../components/extras/StabiCard'
 import { TrainerCard, TreadmillCard } from '../components/extras/IndoorCard'
-import { LoadCard, TrainingCoach, TrainingFeed } from '../coach/TrainingCoach'
+import { FitnessFormCard } from '../components/FitnessForm'
+import { ZonesCard } from '../components/ZonesCard'
+import { TrainingCoach, TrainingFeed } from '../coach/TrainingCoach'
 import { WeekStory } from '../coach/WeekStory'
 import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
@@ -185,7 +187,8 @@ export function Strain() {
           { id: 'all', ch: 'recent', title: 'Alle Trainings', hint: 'die letzten 40 mit Einordnung', more: true, node: <TrainingFeed n={40} /> },
           { id: 'map', ch: 'recent', title: 'Deine Landkarte', hint: 'alle Strecken im Freien', more: true, node: <TrackMap /> },
           { id: 'pair', ch: 'effect', title: 'Belastung und Erholung', node: <StrainRecoveryCard /> },
-          { id: 'load', ch: 'effect', title: 'Belastung', node: <LoadCard /> },
+          { id: 'load', ch: 'effect', title: 'Fitness, Ermüdung und Form', node: <FitnessFormCard /> },
+          { id: 'zones', ch: 'effect', title: 'Zeit in Zonen', node: <ZonesCard /> },
           { id: 'month', ch: 'effect', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="training" /> },
           { id: 'effect', ch: 'effect', title: 'Wirkt dein Training?', hint: '4 und 12 Wochen', more: true, node: <EffectCard /> },
           { id: 'main', ch: 'effect', title: 'Belastung und Pulszonen', hint: 'Tag, Woche, Monat', more: true, node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },

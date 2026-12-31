@@ -104,12 +104,12 @@ export function useGear() {
   })
 }
 
-/** Leistungskurven Rad (42 T., 1 J., gesamt) aus Intervals */
+/** Leistungskurven Rad (42 T., 90 T., diese und letzte Saison, 1 J., gesamt) aus Intervals */
 export function usePowerCurves() {
   const key = useSettings((s) => s.apiKey)
   const athleteId = useSettings((s) => s.athleteId)
   return useQuery({
-    queryKey: ['powercurves', athleteId, key.slice(-4)],
+    queryKey: ['powercurves2', athleteId, key.slice(-4)],
     queryFn: ({ signal }) => fetchPowerCurves(key, athleteId, signal),
     enabled: !!key,
     staleTime: 6 * 3600000,
