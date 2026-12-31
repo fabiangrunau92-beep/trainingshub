@@ -43,6 +43,7 @@ final class Sync {
             } catch (IOException e) {
                 st.put("error", "Keine Verbindung zu Intervals, nächster Versuch später.");
             } catch (Exception e) {
+                android.util.Log.w("ZeppBridge", e);
                 st.put("error", e instanceof IllegalStateException ? e.getMessage() : "Health Connect ließ sich nicht lesen (" + e.getClass().getSimpleName() + ").");
             }
             SharedPreferences.Editor ed = sp.edit().putString("status", st.toString());

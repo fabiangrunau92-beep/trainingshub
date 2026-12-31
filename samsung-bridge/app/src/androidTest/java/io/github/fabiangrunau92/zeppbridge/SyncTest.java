@@ -112,7 +112,8 @@ public class SyncTest {
         String t = now.minusSeconds(3600).atZone(z).toLocalDate().toString();
         String y = now.minusSeconds(3600 + 86400).atZone(z).toLocalDate().toString();
 
-        assertTrue(Sync.prefs(c).getString("status", ""), Sync.run(c));
+        boolean ok = Sync.run(c);
+        assertTrue(Sync.prefs(c).getString("status", "") + calls, ok);
         JSONObject d = days.get(t);
         assertEquals("Wachzeit zählt nicht", 27000, d.getInt("sleepSecs"));
         assertEquals(50, d.getInt("restingHR"));
