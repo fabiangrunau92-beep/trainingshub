@@ -99,6 +99,7 @@ jobs:
       - run: npm ci && npm run build && npx cap sync android
         env:
           GITHUB_REF_NAME: smoketest
+          FH_LOG: '1'
       - name: Release-APK für x86_64
         working-directory: android
         env:
