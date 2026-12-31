@@ -16,7 +16,7 @@ import android.health.connect.datatypes.HeartRateVariabilityRmssdRecord;
 import android.health.connect.datatypes.Record;
 import android.health.connect.datatypes.RestingHeartRateRecord;
 import android.health.connect.datatypes.SleepSessionRecord;
-import android.health.connect.datatypes.SleepSessionRecord.SleepSessionStageType;
+import android.health.connect.datatypes.SleepSessionRecord.StageType;
 import android.os.Build;
 import android.os.OutcomeReceiver;
 import java.time.Duration;
@@ -196,7 +196,7 @@ final class Health {
         for (SleepSessionRecord r : l) {
             double s = Duration.between(r.getStartTime(), r.getEndTime()).getSeconds();
             for (SleepSessionRecord.Stage g : r.getStages())
-                if (g.getType() == SleepSessionStageType.STAGE_TYPE_AWAKE || g.getType() == SleepSessionStageType.STAGE_TYPE_AWAKE_IN_BED || g.getType() == SleepSessionStageType.STAGE_TYPE_AWAKE_OUT_OF_BED)
+                if (g.getType() == StageType.STAGE_TYPE_AWAKE || g.getType() == StageType.STAGE_TYPE_AWAKE_IN_BED || g.getType() == StageType.STAGE_TYPE_AWAKE_OUT_OF_BED)
                     s -= Duration.between(g.getStartTime(), g.getEndTime()).getSeconds();
             Instant w = r.getMetadata().getLastModifiedTime();
             if (n != null && r.getStartTime().isBefore(n.end)) {

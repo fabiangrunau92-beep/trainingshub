@@ -93,8 +93,8 @@ public class SyncTest {
             // Nacht endet 1 h vor jetzt; an Vortagen zur selben Zeit
             Instant end = now.minus(Duration.ofDays(i)).minusSeconds(3600), start = end.minusSeconds(8 * 3600);
             l.add(new SleepSessionRecord.Builder(meta, start, end)
-                .setStages(List.of(new SleepSessionRecord.Stage(start, start.plusSeconds(1800), SleepSessionRecord.SleepSessionStageType.STAGE_TYPE_AWAKE),
-                    new SleepSessionRecord.Stage(start.plusSeconds(1800), end, SleepSessionRecord.SleepSessionStageType.STAGE_TYPE_SLEEPING_LIGHT))).build());
+                .setStages(List.of(new SleepSessionRecord.Stage(start, start.plusSeconds(1800), SleepSessionRecord.StageType.STAGE_TYPE_AWAKE),
+                    new SleepSessionRecord.Stage(start.plusSeconds(1800), end, SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_LIGHT))).build());
             l.add(new RestingHeartRateRecord.Builder(meta, end, 50 + i).build());
             l.add(new HeartRateVariabilityRmssdRecord.Builder(meta, end.minusSeconds(600), 40 + i).build());
             l.add(new HeartRateRecord.Builder(meta, end, end.plusSeconds(60), List.of(new HeartRateRecord.HeartRateSample(60 + i, end))).build());
