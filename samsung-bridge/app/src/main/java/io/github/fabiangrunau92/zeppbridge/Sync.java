@@ -29,9 +29,13 @@ final class Sync {
         SharedPreferences sp = prefs(c);
         String key = sp.getString("key", "");
         if (key.isEmpty()) return false;
-        JSONObject st = new JSONObject();
         boolean ok = false;
         try {
+            // Werte von heute bleiben sichtbar, wenn nur dieser Durchgang scheitert
+            JSONObject st = new JSONObject(sp.getString("status", "{}"));
+            String day = LocalDate.now().toString();
+            if (!day.equals(st.optString("day"))) st = new JSONObject().put("day", day);
+            st.remove("error");
             st.put("at", System.currentTimeMillis());
             try {
                 work(c, sp, new Intervals(key), st);

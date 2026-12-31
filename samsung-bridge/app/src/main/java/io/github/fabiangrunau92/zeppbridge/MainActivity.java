@@ -155,7 +155,7 @@ public class MainActivity extends Activity {
         LinearLayout c = step("1", "API-Schlüssel von Intervals", !key().isEmpty());
         if (!key().isEmpty()) {
             button(c, "Schlüssel ändern", v -> {
-                Sync.prefs(this).edit().clear().apply();
+                Sync.prefs(this).edit().remove("key").remove("field").remove("status").apply();
                 draw();
             });
             return;

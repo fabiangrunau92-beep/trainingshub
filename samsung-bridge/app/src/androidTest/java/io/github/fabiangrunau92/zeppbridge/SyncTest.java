@@ -140,5 +140,6 @@ public class SyncTest {
         assertFalse(Sync.run(c));
         assertTrue(Sync.prefs(c).getString("status", "").contains("API-Schlüssel"));
         assertFalse("Schlüssel nie in der Meldung", Sync.prefs(c).getString("status", "").contains("test"));
+        assertTrue("Werte bleiben sichtbar", Sync.prefs(c).getString("status", "").contains("metrics"));
     }
 }
