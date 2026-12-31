@@ -25,7 +25,7 @@ jobs:
       - name: Bauen und Regeln testen
         run: |
           chmod +x android/gradlew
-          android/gradlew -p samsung-bridge testReleaseUnitTest assembleRelease assembleDebug assembleDebugAndroidTest --no-daemon
+          android/gradlew -p samsung-bridge testDebugUnitTest assembleRelease assembleDebug assembleDebugAndroidTest --no-daemon
       - name: Rechte prüfen
         run: |
           P=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump permissions samsung-bridge/app/build/outputs/apk/release/app-release.apk)
