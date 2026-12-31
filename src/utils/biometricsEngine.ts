@@ -81,6 +81,8 @@ export interface Activity {
   ftp: number | null
   /** von Intervals geschätzte Schwellenleistung an diesem Tag (eFTP) */
   eftp?: number | null
+  /** Schwelle, die allein diese Fahrt belegt (Leistungsmodell von Intervals) */
+  pmFtp?: number | null
   avgHr: number | null
   maxHr: number | null
   kcal: number | null

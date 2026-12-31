@@ -52,6 +52,8 @@ export function markHrIssues(list: Activity[]): Activity[] {
   const base = new Map<string, number>()
   for (const [g, l] of by) if (l.length >= 8) base.set(g, median(l))
   return list.map((a) => {
+    // Puls fehlt oder ist in Intervals ausgeblendet: Effizienz und Entkopplung stammen dann noch vom ungültigen Signal
+    if (!a.avgHr) return a.ef == null && a.decoupling == null ? a : { ...a, ef: null, decoupling: null }
     const why = hrIssueOf(a, base.get(group(a.type)) ?? null)
     if (!why) return a
     return {

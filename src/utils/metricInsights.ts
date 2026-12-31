@@ -107,7 +107,7 @@ export function metricPoints(def: MetricDef, rows: DailyRow[], acts: Activity[])
     const m = mean(own28)!
     const lim = id === 'rhr' ? 0.05 : id === 'sleepH' ? 0.12 : id === 'hrv' ? 0.15 : 0.25
     const wide = s / m > lim
-    out.push({ id: 'sd', title: 'Schwankung', value: `±${def.fmt(s)}${u}`, tone: wide ? 'warn' : 'good', text: `An den meisten Tagen liegst du zwischen ${f(m - s)} und ${f(m + s)}. ${wide ? 'Das ist recht unruhig. Gleichmäßiger Schlaf und verteilte Belastung machen die Werte ruhiger.' : 'Das ist ein ruhiger Verlauf, Abweichungen fallen dadurch schnell auf.'}` })
+    out.push({ id: 'sd', title: 'Schwankung', value: `±${def.fmt(s)}${u}`, tone: wide ? 'warn' : 'good', text: `An den meisten Tagen liegst du zwischen ${f(m - s)} und ${f(m + s)}. ${wide ? 'Das ist recht unruhig. Gleichmäßiger Schlaf und verteilte Belastung machen die Werte ruhiger.' : 'Das ist eine übliche Schwankung, erst größere Abweichungen sagen etwas aus.'}` })
   }
   // 4. Was nach ähnlichen Tagen folgte
   if (['recovery', 'hrv', 'rhr', 'sleepH', 'sleepPct'].includes(id) && last != null) {
@@ -215,7 +215,9 @@ export function monthTraining(rows: DailyRow[], acts: Activity[], end: string, h
   const c0 = rows.at(-29)?.ctl
   if (c1 != null && c0 != null) {
     const d = c1 - c0
-    out.push({ id: 'ctl', title: 'Fitness', value: `${d0(c0)} → ${d0(c1)}`, tone: d >= 1 ? 'good' : d <= -3 ? 'warn' : 'ok', text: d >= 1 ? 'Dein Training der letzten vier Wochen hat die Fitness gehoben.' : d <= -3 ? `Du hast weniger trainiert, als dein Körper gewohnt war. Rund ${d0(c1 * 7)} Lastpunkte pro Woche würden den Stand halten.` : 'Du hältst deinen Stand.' })
+    // ab 10 % Unterschied hat sich der Stand verändert, mindestens 1 Punkt
+    const lim = Math.max(1, c0 * 0.1)
+    out.push({ id: 'ctl', title: 'Fitness', value: `${d0(c0)} → ${d0(c1)}`, tone: d >= lim ? 'good' : d <= -lim ? 'warn' : 'ok', text: d >= lim ? 'Dein Training der letzten vier Wochen hat die Fitness gehoben.' : d <= -lim ? `Du hast weniger trainiert, als dein Körper gewohnt war. Rund ${d0(c1 * 7)} Lastpunkte pro Woche würden den Stand halten.` : 'Du hältst deinen Stand.' })
   }
   const lastRun = acts.filter((a) => /Run$/i.test(a.type) && a.date <= end && (a.durationSec ?? 0) >= 600).map((a) => a.date).sort().at(-1)
   if (lastRun) {

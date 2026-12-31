@@ -14,7 +14,7 @@ import { isTodaySelected, useUi } from '../../store/uiStore'
 import { nb } from '../../utils/nb'
 import { colors } from '../../theme/tokens'
 import { monotony } from '../../utils/load'
-import { CAF_SLEEP_MG, caffeineAt, closedDays, durability, heatPenaltyPct, heatHrBpm, isTrainDay } from '../../utils/science'
+import { CAF_SLEEP_MG, caffeineAt, closedDays, durability, heatPenaltyPct, heatHrBpm, isTrainDay, underload } from '../../utils/science'
 import { toClock } from '../../utils/sleepPlan'
 import { LONG_STREAK, longRun, streakAt } from '../../utils/duty'
 import { useShifts } from '../../store/shiftStore'
@@ -185,7 +185,7 @@ function useDataAdvice(id: HeroKey): AdviceItem[] {
     if (id === 'strain' || id === 'age') {
       if (a?.zone === 'danger') out.push({ tone: 'warn', t: `Die letzte Woche war deutlich mehr, als dein Körper gewohnt ist (Verhältnis ${de1(a.ratio)}). Plane deshalb zwei bis drei lockere Tage ein.` })
       else if (a?.zone === 'high') out.push({ tone: 'warn', t: `Deine Last ist zuletzt schnell gestiegen (Verhältnis ${de1(a.ratio)}), steigere sie jetzt nicht weiter.` })
-      else if (a?.zone === 'low') out.push({ tone: 'tip', t: 'Du trainierst gerade weniger als gewohnt. Wenn du aufbauen willst, steigere langsam, als Faustregel um etwa 10 % pro Woche.' })
+      else if (underload(a)) out.push({ tone: 'tip', t: 'Du trainierst gerade weniger als gewohnt. Wenn du aufbauen willst, steigere langsam, als Faustregel um etwa 10 % pro Woche.' })
       else if (a?.zone === 'sweet') out.push({ tone: 'good', t: 'Du baust gleichmäßig auf, das ist gut, auch wenn es keine Garantie gegen Verletzungen ist.' })
       const mo = monotony(closedDays(rows, isoDay(new Date())).slice(-7))
       if (mo && mo.monotony > 2) out.push({ tone: 'tip', t: 'Deine Tage sind alle ähnlich hart, wechsle mehr zwischen hart und locker. Bei hoher, gleichförmiger Last wurden Sportler in einer Studie öfter krank (Foster 1998).' })

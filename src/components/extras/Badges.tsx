@@ -5,7 +5,7 @@ import { useSettings } from '../../store/settingsStore'
 import { useUi } from '../../store/uiStore'
 import { alpha, colors } from '../../theme/tokens'
 import type { HeroKey } from '../lumo/HeroScene'
-import { isTrainDay } from '../../utils/science'
+import { isTrainDay, underload } from '../../utils/science'
 import { useAcwr } from './smartHooks'
 import { useHc } from './HcCard'
 import { useDataStatus } from './hooks'
@@ -75,7 +75,7 @@ export function useBadges(id: HeroKey): B[] {
     }
     if (id === 'strain' || id === 'age') {
       // rot/gelb zeigt die Ampel im Seitenkopf schon – kein doppelter Hinweis
-      if (a?.zone === 'low') out.push({ t: 'Unterfordert', tone: 'info' })
+      if (underload(a)) out.push({ t: 'Unterfordert', tone: 'info' })
       let on = 0
       for (let i = rows.length - 1; i >= 0 && isTrainDay(rows[i].load); i--) on++
       let off = 0

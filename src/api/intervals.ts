@@ -1,7 +1,7 @@
 import type { WindTrack } from '../utils/wind'
 import type { Activity, WellnessDay } from '../utils/biometricsEngine'
 import { decodePulse, PULSE_FIELD } from '../utils/pulseCode'
-import { mergeRemoved, uniqueActivities, uniqueDays, type Removed } from '../utils/unique'
+import { mergeRemoved, hiddenStrava, uniqueActivities, uniqueDays, type Removed } from '../utils/unique'
 
 const API = 'https://intervals.icu/api/v1/'
 
@@ -164,6 +164,7 @@ export function toActivity(r: Raw): Activity | null {
     sweetSec: sweetSecs(r.icu_zone_times),
     ftp: n(r.icu_ftp),
     eftp: n(r.icu_rolling_ftp),
+    pmFtp: n(r.icu_pm_ftp),
     avgHr: n(r.average_heartrate),
     maxHr: n(r.max_heartrate),
     kcal: n(r.calories),
@@ -206,6 +207,8 @@ export interface IntervalsData {
   fullAt?: number
   /** entfernte Doppelaufnahmen (utils/unique); fehlt bei alten Caches → Komplettabruf */
   removed?: Removed[]
+  /** Strava-Einträge ohne Inhalt: Strava erlaubt die Weitergabe über Intervals nicht */
+  hidden?: string[]
 }
 
 /** HISTORY_START Tage Wellness + Aktivitäten parallel laden */
@@ -251,6 +254,7 @@ export async function fetchIntervals(key: string, athleteId: string, signal?: Ab
   return {
     wellness: uniqueDays([...keepW, ...nw]),
     activities: u.kept,
+    hidden: [...(inc ? (prev?.hidden ?? []).filter((x) => x.slice(0, 10) < oldest) : []), ...hiddenStrava(na, u.kept)].sort(),
     removed: mergeRemoved(inc ? prev?.removed?.filter((x) => x.date < oldest) : [], u.removed),
     fetchedAt: Date.now(),
     fullAt: inc && prev ? prev.fullAt : Date.now(),
@@ -478,6 +482,7 @@ export interface ActivityDetail {
 
 const kj = (v: unknown) => (n(v) == null ? null : (n(v) as number) / 1000)
 /** 0 bedeutet bei diesen Feldern „nicht berechnet“ */
+export const HRR_MAX = 70
 const pos = (v: unknown) => (n(v) != null && (n(v) as number) > 0 ? (n(v) as number) : null)
 
 export function toDetail(r: Raw): ActivityDetail {
@@ -504,7 +509,8 @@ export function toDetail(r: Raw): ActivityDetail {
     ssNeuro: n(r.ss_p_max),
     carbsUsed: pos(r.carbs_used),
     carbsIn: pos(r.carbs_ingested),
-    hrr: pos(hrr.hrr),
+    // mehr als 70 Schläge in einer Minute ist ein Pulsaussetzer, keine Erholung (eigene Grenze)
+    hrr: (pos(hrr.hrr) ?? 0) > HRR_MAX ? null : pos(hrr.hrr),
     hrrFrom: pos(hrr.start_bpm),
     powerHrZ2: pos(r.icu_power_hr_z2),
     powerHrZ2Min: pos(r.icu_power_hr_z2_mins),

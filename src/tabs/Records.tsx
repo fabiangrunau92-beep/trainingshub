@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { Medal, Mountain, Trophy } from 'lucide-react'
 import { useIntervals, usePaceCurves, usePowerCurves } from '../api/queries'
 import type { PaceCurve, PowerCurve } from '../api/intervals'
+import { InfoLine } from '../components/Info'
 import { Card } from '../components/Card'
 import { Sections } from '../components/Sections'
 import { ProfileCard } from '../components/ProfileCard'
@@ -65,6 +66,7 @@ const CHAPTERS = [
 /** Bestleistungen über die gesamte Historie (Intervals) */
 export function Records() {
   const { data } = useIntervals()
+  const hidden = data?.hidden?.length ?? 0
   const { data: pow } = usePowerCurves()
   const { data: pace } = usePaceCurves()
   const rec = useMemo(() => (data ? records(data.activities, data.wellness) : null), [data])
@@ -118,6 +120,12 @@ export function Records() {
         ))}
       </div>
       {rec.totals.since && <p className="paper -mt-1 mx-auto text-center text-[12px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
+      {!!hidden && (
+        <InfoLine of="Fehlende Einheiten aus Strava" line={hidden === 1 ? '1 Einheit aus Strava fehlt hier' : `${hidden} Einheiten aus Strava fehlen hier`}>
+          <p>Intervals darf Daten, die von Strava kommen, nicht an andere Apps weitergeben. Strecke, Dauer und Rekorde dieser Einheiten fehlen deshalb, in deinen Fitnesspunkten sind sie enthalten.</p>
+          <p>Zurück kommen sie, wenn du die Originaldateien aus deinem Strava-Export bei Intervals hochlädst.</p>
+        </InfoLine>
+      )}
         </div>
         ) },
         powRows.length > 0 && { id: 'power', ch: 'ride', title: 'Rad: beste Leistung', node: (

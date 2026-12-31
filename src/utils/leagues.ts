@@ -4,6 +4,7 @@
  * Grundlagen je Bereich stehen an der Funktion. Fehlen Daten, gibt es keine Wertung (null).
  */
 import { addDaysIso, type Activity } from './biometricsEngine'
+import { HARD_HR } from './criticalSpeed'
 import { SPORT_RE } from './sport'
 
 export const TIERS = 12
@@ -173,26 +174,30 @@ export function vdot(distM: number, sec: number): number {
   return vo2 / pct
 }
 
-/** bester VDOT aus Läufen ≥ 3 km im Zeitraum (ganze Einheit, daher eher konservativ) */
-export function bestVdot(acts: Activity[], end: string, days = 120): { v: number; act: Activity } | null {
+/** Lauf hart genug, um etwas über die Leistung zu sagen: Ø-Puls ab 88 % der Schwelle (Regel wie beim Dauertempo) */
+const isHardRun = (a: Activity, lthr: number) => !a.hrIssue && a.avgHr != null && a.avgHr >= HARD_HR * lthr
+
+/** bester VDOT aus harten Läufen ≥ 3 km im Zeitraum (ganze Einheit, daher eher konservativ); lockere Läufe zeigen nicht, was du kannst */
+export function bestVdot(acts: Activity[], end: string, lthr: number | null, days = 120): { v: number; act: Activity } | null {
+  if (!lthr) return null
   let best: { v: number; act: Activity } | null = null
   for (const a of acts) {
     if (!SPORT_RE.run.test(a.type) || a.date > end || a.date <= addDaysIso(end, -days)) continue
-    if (!a.distanceM || !a.durationSec || a.distanceM < 3000) continue
+    if (!a.distanceM || !a.durationSec || a.distanceM < 3000 || !isHardRun(a, lthr)) continue
     const v = vdot(a.distanceM, a.durationSec)
     if (v > 15 && v < 90 && (!best || v > best.v)) best = { v, act: a }
   }
   return best
 }
 
-/** Laufen: VDOT (Daniels; 30 = Einsteiger, 70 = Elite), Umfang km/Woche, Regelmäßigkeit */
-export function runParts(acts: Activity[], end: string, vdotOverride?: number | null): Part[] {
-  const bv = vdotOverride ?? bestVdot(acts, end)?.v ?? null
+/** Laufen: VDOT (Daniels; 30 = Einsteiger, 70 = Elite), Umfang km/Woche, Regelmäßigkeit; ohne harten Lauf keine Wertung */
+export function runParts(acts: Activity[], end: string, lthr: number | null): Part[] {
+  const bv = bestVdot(acts, end, lthr)?.v ?? null
+  if (bv == null) return []
   const runs = acts.filter((a) => SPORT_RE.run.test(a.type) && a.date > addDaysIso(end, -28) && a.date <= end)
-  if (bv == null && !runs.length) return []
   const km = runs.reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000 / 4
   const out: Part[] = []
-  if (bv != null) out.push({ k: 'vdot', label: 'VDOT (Daniels)', v: (bv - 28) / 45, w: 0.65, raw: f1(bv) })
+  out.push({ k: 'vdot', label: 'VDOT (Daniels)', v: (bv - 28) / 45, w: 0.65, raw: f1(bv) })
   out.push({ k: 'km', label: 'Umfang', v: km / 70, w: 0.25, raw: `${Math.round(km)} km/Wo.` })
   out.push({ k: 'n', label: 'Läufe pro Woche', v: runs.length / 4 / 5, w: 0.1, raw: f1(runs.length / 4) })
   return out

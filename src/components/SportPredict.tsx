@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
 import { addDaysIso } from '../utils/biometricsEngine'
-import { useBody, useIntervals } from '../api/queries'
+import { useBody, useIntervals, useSportZones } from '../api/queries'
 import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
+import { HARD_HR } from '../utils/criticalSpeed'
 import { bestVdot } from '../utils/leagues'
 import { clockS, paceS, rideTime, RIDES, RUNS, strideLength, tanda, timeForVdot } from '../utils/predict'
 import { SPORT_RE } from '../utils/sport'
@@ -19,10 +20,12 @@ const dm = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(
 function useRuns() {
   const date = useUi((s) => s.date)
   const { data } = useIntervals()
+  const lthr = useSportZones('Run')?.lthr ?? null
   const end = isoDay(date)
   return useMemo(() => {
     const acts = data?.activities ?? []
-    const best = bestVdot(acts, end)
+    const best = bestVdot(acts, end, lthr)
+    const old = best ? null : bestVdot(acts, end, lthr, 730)
     const runs = acts.filter((a) => SPORT_RE.run.test(a.type) && a.date <= end)
     const w8 = runs.filter((a) => a.date > addDaysIso(end, -56))
     const km8 = w8.reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000 / 8
@@ -33,20 +36,29 @@ function useRuns() {
       .filter((a) => a.cadence && a.avgSpeed && a.cadence > 50)
       .slice(-20)
       .map((a) => ({ date: a.date, ...strideLength(a.avgSpeed!, a.cadence!), pace: 1000 / a.avgSpeed! }))
-    return { best, km8, pace8, longest, strides }
-  }, [data, end])
-
+    return { best, old, lthr, km8, pace8, longest, strides }
+  }, [data, end, lthr])
 }
 
 /** Zielzeiten 5 km bis Marathon */
 export function RunTimes() {
   const r = useRuns()
-  if (!r.best) return null
+  if (!r.best) {
+    if (!r.lthr || !r.longest) return null
+    return (
+      <Card title="Zielzeiten" info={<p>Die App rechnet mit der Formel von Daniels und Gilbert. Sie gilt nur für Läufe, die du nahe am Limit gelaufen bist. Als hart zählt ein Lauf ab 3 km mit einem Durchschnittspuls ab {Math.ceil(HARD_HR * r.lthr)}, das sind 88 % deiner Pulsschwelle (eigene Faustregel).</p>}>
+        <p className="text-[13px] leading-snug">
+          In den letzten vier Monaten bist du nur locker gelaufen, daraus lässt sich keine Zielzeit ableiten.
+          {r.old && ` Dein letzter Maßstab sind ${f1((r.old.act.distanceM ?? 0) / 1000)} km in ${clockS(r.old.act.durationSec ?? 0)} vom ${dm(r.old.act.date)}.`} Ein zügiger Lauf über 3 bis 5 km bringt die Zeiten zurück, sobald du wieder regelmäßig läufst.
+        </p>
+      </Card>
+    )
+  }
   // Tanda gilt für Marathonzeiten von 2:45 bis 3:36 h (n = 46); weit außerhalb nicht anzeigen
   const tandaRaw = r.km8 >= 30 && r.pace8 ? tanda(r.km8, r.pace8) : null
   const tandaM = tandaRaw != null && tandaRaw >= 9000 && tandaRaw <= 14400 ? tandaRaw : null
   return (
-    <Card title="Zielzeiten" info={<p>Die App nimmt deine beste Laufleistung aus Intervals und rechnet mit der Formel von Daniels und Gilbert aus, welche Zeit derselben Leistung auf anderen Strecken entspricht.</p>}>
+    <Card title="Zielzeiten" info={<p>Die App nimmt deinen besten harten Lauf der letzten vier Monate (Durchschnittspuls ab 88 % deiner Schwelle) und rechnet mit der Formel von Daniels und Gilbert aus, welche Zeit derselben Leistung auf anderen Strecken entspricht.</p>}>
       <div className="mb-2 flex items-baseline justify-between">
         <p className="text-xs text-label">
           VDOT <span className="num text-lg text-text">{f1(r.best.v)}</span>
@@ -141,7 +153,7 @@ export function RideAnalysis() {
   const lighter = rideTime(100000, 1000, { ftp, riderKg: kg - 1, bikeKg: bike })
   const stronger = rideTime(100000, 1000, { ftp: ftp + 10, riderKg: kg, bikeKg: bike })
   return (
-    <Card title="Fahrzeiten" info={<p>Radgewicht {f1(bike)} kg (Einstellungen → Profil). Energiebilanz aus Roll-, Luftwiderstand und Höhe; Leistung je Dauer 0,95 − 0,13·ln(h) × eFTP; ohne Wind und Pausen.</p>}>
+    <Card title="Fahrzeiten" info={<p>Radgewicht {f1(bike)} kg (Einstellungen → Profil). Energiebilanz aus Roll-, Luftwiderstand und Höhe; Leistung je Dauer 0,95 − 0,13·ln(h) × eFTP; ohne Wind und Pausen. Die eFTP kommt von Intervals. Zeigen deine Fahrten der letzten 6 Wochen trotz harter Belastung mindestens 5 % weniger, gilt der beste Wert daraus.</p>}>
       <div className="mb-3 grid grid-cols-3 gap-2 text-center">
         {[
           ['eFTP', `${Math.round(ftp)}`, 'W'],

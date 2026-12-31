@@ -7,6 +7,7 @@ import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persist
 import { defaultShouldDehydrateQuery, QueryClient, useQuery, type Query } from '@tanstack/react-query'
 import { isToday } from 'date-fns'
 import { useMemo } from 'react'
+import { fitFtp } from '../utils/ftp'
 import { useSettings } from '../store/settingsStore'
 import { ageOn } from '../utils/age'
 import { dayOf } from './dayCache'
@@ -74,7 +75,9 @@ function cleanHr(d: IntervalsData): IntervalsData {
   if (hrMemo[0] === d) return hrMemo[1]!
   const u = uniqueActivities(d.activities)
   const removed = mergeRemoved(d.removed, u.removed)
-  const out = { ...d, removed, activities: withRunEf(markHrIssues(u.kept)), wellness: cleanRhr(cleanWeights(cleanFitness(uniqueDays(d.wellness), removed))) }
+  // Schwelle zuerst: Die Zeit über der Pulsschwelle fehlt nach dem Aussortieren der Puls-Ausreißer
+  const f = fitFtp(cleanRhr(cleanWeights(cleanFitness(uniqueDays(d.wellness), removed))), u.kept)
+  const out = { ...d, removed, activities: withRunEf(markHrIssues(f.activities)), wellness: f.wellness }
   hrMemo = [d, out]
   return out
 }
@@ -589,7 +592,7 @@ export function useStandings(date: Date): Record<Domain, DomainStanding> | null 
   const day = isoDay(date)
   return useMemo(() => {
     if (!data || !rowsAll.length) return null
-    const ck = `${day}|${JSON.stringify(manual)}|${prof?.birthDate ?? prof?.birthYear}|${prof?.sex}|${prof?.weight}|${prof?.ftp}`
+    const ck = `${day}|${JSON.stringify(manual)}|${prof?.birthDate ?? prof?.birthYear}|${prof?.sex}|${prof?.weight}|${prof?.ftp}|${prof?.sports.find((s) => s.types.includes('Run'))?.lthr}`
     let byKey = standingsCache.get(data)
     if (!byKey) standingsCache.set(data, (byKey = new Map()))
     const hit = byKey.get(ck)
@@ -598,6 +601,7 @@ export function useStandings(date: Date): Record<Domain, DomainStanding> | null 
     const age = ageOn(day, manual.birthYear, prof)
     const female = (manual.sex ?? prof?.sex) === 'F'
     const goal = manual.sleepGoalH ?? 8
+    const runLthr = prof?.sports.find((s) => s.types.includes('Run'))?.lthr ?? null
     const lastW = <K extends keyof WellnessDay>(d: string, k: K) => {
       for (let i = data.wellness.length - 1; i >= 0; i--) {
         const w = data.wellness[i]
@@ -609,7 +613,7 @@ export function useStandings(date: Date): Record<Domain, DomainStanding> | null 
       sleep: (d) => standing(sleepParts(rows, d, goal), 'sleep'),
       recovery: (d) => standing(recoveryParts(rows, d, age), 'recovery'),
       training: (d) => standing(trainingParts(rows, data.activities, d), 'training'),
-      run: (d) => standing(runParts(data.activities, d), 'run'),
+      run: (d) => standing(runParts(data.activities, d, runLthr), 'run'),
       ride: (d) => {
         const w = lastWeight(data.wellness, d) ?? prof?.weight ?? manual.weight ?? null
         return standing(rideParts(data.activities, d, manual.ftp ?? (lastW(d, 'eftp') as number | null) ?? prof?.ftp ?? null, w, lastW(d, 'ctl') as number | null, female), 'ride')

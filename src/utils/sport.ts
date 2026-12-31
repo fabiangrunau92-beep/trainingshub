@@ -95,7 +95,8 @@ export function sportAdvice(s: SportStats, sport: SportId): Advice[] {
     if (s.decoupling < 5) out.push({ tone: 'good', t: `Dein Puls bleibt in langen Einheiten stabil (Entkopplung ${s.decoupling.toFixed(1).replace('.', ',')} %), die Grundlage passt.` })
     else out.push({ tone: 'tip', t: `Dein Puls driftet in langen Einheiten (Entkopplung ${s.decoupling.toFixed(1).replace('.', ',')} %), mehr lange lockere Einheiten bauen Grundlage auf.` })
   }
-  if (s.prevWeek.h > 0 && s.perWeek.h > s.prevWeek.h * 1.3) out.push({ tone: 'warn', t: 'Dein Umfang ist um über 30 % gestiegen, steigere langsamer, als Faustregel um etwa 10 % pro Woche.' })
+  // unter 2,5 h pro Woche ist ein Sprung nur der Wiedereinstieg (Grenze wie ACWR_MIN_WEEK)
+  if (s.prevWeek.h > 0 && s.perWeek.h >= 2.5 && s.perWeek.h > s.prevWeek.h * 1.3) out.push({ tone: 'warn', t: 'Dein Umfang ist um über 30 % gestiegen, steigere langsamer, als Faustregel um etwa 10 % pro Woche.' })
   return out
 }
 

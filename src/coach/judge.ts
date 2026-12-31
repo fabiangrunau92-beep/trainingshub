@@ -50,7 +50,8 @@ export function judge(def: MetricDef, value: number | null | undefined, hist: (n
   const r7 = [...h.slice(-6), value]
   const p21 = h.slice(-27, -6)
   const tr = p21.length >= 10 ? ((mean(r7) - mean(p21)) / Math.abs(mean(p21) || 1)) * 100 : 0
-  const trend = Math.abs(tr) >= 5 ? (tr > 0 ? ', zuletzt mit steigender Tendenz' : ', zuletzt mit fallender Tendenz') : ''
+  // Nur bei Tagen: Wochen- und Einheitenwerte sind Schnitte über 4 Wochen, ihr Vergleich endet davor
+  const trend = days && Math.abs(tr) >= 5 ? (tr > 0 ? ', zuletzt mit steigender Tendenz' : ', zuletzt mit fallender Tendenz') : ''
   const avg = days ? '30-Tage-Schnitt' : 'Schnitt'
   // Abstand zweier Prozentwerte sind Punkte, keine Prozent
   const unit = def.unit === '%' ? (fmt(Math.abs(diff), def.dec) === '1' ? 'Punkt' : 'Punkte') : def.unit

@@ -14,7 +14,11 @@ export interface Acwr {
   acute: number
   chronic: number
   zone: AcwrZone
+  /** Last der letzten 7 Tage gegen den Wochenschnitt der 28 Tage davor (−0,1 = 10 % weniger); null ohne 35 Tage */
+  weekRel: number | null
 }
+/** Wirklich weniger als sonst: Quote niedrig UND Wochenlast mindestens 10 % unter dem Schnitt (sonst widersprechen sich zwei Texte) */
+export const underload = (a: Acwr | null) => a?.zone === 'low' && (a.weekRel == null || a.weekRel <= -0.1)
 export const acwrZone = (r: number): AcwrZone => (r < 0.8 ? 'low' : r <= 1.3 ? 'sweet' : r <= 1.5 ? 'high' : 'danger')
 
 /** Wochenlast, ab der eine hohe Quote warnt: rund 2,5 h lockeres Training (eigene Grenze). Darunter teilt man durch fast null. */
@@ -44,8 +48,10 @@ export function ewmaAcwr(daily: number[]): Acwr | null {
   if (c <= 0.5) return null
   const ratio = Math.round((a / c) * 100) / 100
   const zone = acwrZone(ratio)
-  const small = daily.slice(-7).reduce((s, x) => s + x, 0) < ACWR_MIN_WEEK
-  return { ratio, acute: a, chronic: c, zone: small && (zone === 'high' || zone === 'danger') ? 'restart' : zone }
+  const week = daily.slice(-7).reduce((s, x) => s + x, 0)
+  const small = week < ACWR_MIN_WEEK
+  const before = daily.length >= 35 ? mean(daily.slice(-35, -7)) * 7 : 0
+  return { weekRel: before > 0 ? week / before - 1 : null, ratio, acute: a, chronic: c, zone: small && (zone === 'high' || zone === 'danger') ? 'restart' : zone }
 }
 
 /* ---------------- Koffein – 1-Kompartiment-Modell, t½ ≈ 5 h, tmax ≈ 45 min ---------------- */

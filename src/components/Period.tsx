@@ -352,12 +352,12 @@ function CoachTop({ id }: { id: MetricId }) {
     const sd = m == null ? 0 : Math.sqrt(last30.reduce((p, q) => p + (q.v - m) ** 2, 0) / (last30.length - 1))
     const [min, max] = [Math.min(...last30.map((q) => q.v)), Math.max(...last30.map((q) => q.v))]
     const scale = m != null && max > min ? { min, max, mean: m, lo: Math.max(min, m - sd), hi: Math.min(max, m + sd) } : null
-    return { scale, a7: avgOf(7), a30: avgOf(30), a90: avgOf(90), best, streak, rank, n: yl.length, one: vals.length < year.length }
+    return { span: vals.length < 30 ? `${vals.length} Tage${vals.length < year.length ? ' mit dieser Uhr' : ''}` : '30 Tage', scale, a7: avgOf(7), a30: avgOf(30), a90: avgOf(90), best, streak, rank, n: yl.length, one: vals.length < year.length }
   }, [year, def, v, id])
   const tone = j ? LEVEL_TONE[j.level] : 'info'
   const c = TONE_C[tone]
   const facts = [
-    def.better && x.best && `Bester Wert der letzten 30 Tage: ${f(x.best.v)} am ${short(x.best.d)}`,
+    def.better && x.best && x.scale && `Bester Wert der letzten ${x.span}: ${f(x.best.v)} am ${short(x.best.d)}`,
     x.streak >= 2 && `Seit ${x.streak} Tagen ${def.better === 'down' ? 'unter' : 'über'} deinem Schnitt, eine gute Serie.`,
     x.rank != null && x.rank <= 10 && `Einer deiner ${x.rank === 1 ? 'besten' : `${x.rank} besten`} Tage ${x.one ? 'mit dieser Uhr' : 'im letzten Jahr'}.`,
     x.rank != null && x.rank > 10 && `Platz ${x.rank} von ${x.n} Tagen ${x.one ? 'mit dieser Uhr' : 'im letzten Jahr'}.`,
@@ -384,7 +384,7 @@ function CoachTop({ id }: { id: MetricId }) {
         </div>
         {x.scale && v != null && (
           <div className="mt-3 border-t border-line pt-2.5">
-            <p className="text-[12px] text-label">Letzte 30 Tage</p>
+            <p className="text-[12px] text-label">Letzte {x.span}</p>
             <Scale {...x.scale} cur={v} color={def.id === 'recovery' ? recoveryColor(v) : def.color} f={f} />
           </div>
         )}

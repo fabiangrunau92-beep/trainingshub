@@ -77,6 +77,14 @@ export function uniqueActivities(list: Activity[]): { kept: Activity[]; removed:
   return { kept: kept.sort((x, y) => x.start.localeCompare(y.start) || x.id.localeCompare(y.id)), removed }
 }
 
+/** Beginn der Strava-Einträge, die Intervals ohne Inhalt liefert und für die es keine andere Aufnahme derselben Zeit gibt */
+export function hiddenStrava(list: Activity[], kept: Activity[]): string[] {
+  return list
+    .filter((a) => a.source === 'STRAVA' && !a.type)
+    .filter((a) => !kept.some((k) => k.date === a.date && at(a) >= at(k) - 10 * 60000 && at(a) < at(k) + span(k)))
+    .map((a) => a.start)
+}
+
 /** Genau eine Zeile je Datum; bei mehreren gewinnt die spätere, Lücken füllt die frühere */
 export function uniqueDays(list: WellnessDay[]): WellnessDay[] {
   const by = new Map<string, WellnessDay>()

@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { ChevronRight } from 'lucide-react'
 import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
-import { useDaily, useIntervals, useWellnessDay } from '../api/queries'
+import { useIntervals, useWellnessDay } from '../api/queries'
 import { Card } from '../components/Card'
 import { useAcwr } from '../components/extras/smartHooks'
 import { useStop } from '../components/extras/hooks'
@@ -20,15 +20,12 @@ export function TrainingCoach() {
   const date = useUi((s) => s.date)
   const a = useAcwr()
   const w = useWellnessDay(date)
-  const rows = useDaily(date, 35)
   const stop = useStop(date)
   const tsb = w?.ctl != null && w?.atl != null ? w.ctl - w.atl : null
-  const week = rows.slice(-7).reduce((s, r) => s + r.load, 0)
-  const prev = rows.slice(0, -7)
-  const avgWeek = prev.length >= 14 ? (prev.reduce((s, r) => s + r.load, 0) / prev.length) * 7 : null
-  const wRel = avgWeek ? Math.round(((week - avgWeek) / avgWeek) * 100) : null
+  // dieselbe Rechnung wie bei der Belastungsquote, damit sich die Texte der Seite nicht widersprechen
+  const wRel = a?.weekRel != null ? Math.round(a.weekRel * 100) : null
   const s2 = wRel == null ? 'Für einen Vergleich gibt es noch zu wenig Training.' : Math.abs(wRel) < 10 ? 'In den letzten 7 Tagen hast du so viel trainiert wie sonst' : `In den letzten 7 Tagen hast du ${Math.abs(wRel)} % ${wRel > 0 ? 'mehr' : 'weniger'} trainiert als sonst`
-  const s3 = tsb == null ? '' : tsb < -25 ? 'bist jetzt sehr müde, Erholung hat also Vorrang' : tsb > 5 ? 'bist frisch und belastbar' : 'bist im normalen Aufbau'
+  const s3 = tsb == null ? '' : tsb < -25 ? 'bist jetzt sehr müde, Erholung hat also Vorrang' : tsb > 5 ? 'bist frisch und belastbar' : 'bist weder besonders müde noch besonders frisch'
   const say = `${s2}${wRel == null ? (s3 ? ` Du ${s3}.` : '') : s3 ? ` und ${s3}.` : '.'}${stop ? ` ${stop}` : ''}`
   const mood = a?.zone === 'danger' ? 'tired' : tsb != null && tsb > 5 ? 'cheer' : 'happy'
   return (

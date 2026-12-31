@@ -46,7 +46,7 @@ export function patterns(raw: DailyRow[], acts: Activity[]): Pattern[] {
     if (shortN.length < 8 || longN.length < 8 || !clear(shortN, longN)) continue
     const d = mean(longN) - mean(shortN)
     if (k === 'hrv' ? d >= 2 : d <= -1)
-      out.push({ key: `sleep-${k}`, n: shortN.length, tone: 'info', text: k === 'hrv' ? `Nach Nächten ab 7,5 h ist deine HRV im Schnitt ${Math.round(d)} ms höher als unter 6,5 h.` : `Nach Nächten ab 7,5 h ist dein Ruhepuls im Schnitt ${Math.round(-d)} Schläge niedriger als unter 6,5 h.` })
+      out.push({ key: `sleep-${k}`, n: shortN.length, tone: 'info', text: k === 'hrv' ? `Nach Nächten ab 7,5 h ist deine HRV im Schnitt ${Math.round(d)} ms höher als unter 6,5 h.` : `Nach Nächten ab 7,5 h ist dein Ruhepuls im Schnitt ${Math.round(-d) === 1 ? '1 Schlag' : `${Math.round(-d)} Schläge`} niedriger als unter 6,5 h.` })
   }
   // 3) harte Tage → HRV 1 und 2 Tage später
   const loads = rows.map((r) => r.load).filter((l) => l > 0).sort((a, b) => a - b)

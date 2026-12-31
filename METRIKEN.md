@@ -23,7 +23,7 @@ Abfrage: einmal 365 Tage, Cache 7 Tage im Gerät (react-query Persister). Keine 
 | ATL (Ermüdung) | I | τ = 7 T. | atl | Punkte | wie oben | – | – |
 | TSB (Form) | I | round(CTL) − round(ATL), wie Intervals | ctl, atl | Punkte | wie oben | – | – |
 | Ramp Rate | I | CTL-Änderung pro Woche | rampRate | /Woche | Intervals | – | Hinweis-Test |
-| eFTP | I | Intervals-Schätzung aus Leistungskurve | sportInfo.eftp | W | Intervals | nur Rad | – |
+| eFTP | I/B | Intervals-Schätzung aus der Leistungskurve. Liegt der beste Einzelwert (icu_pm_ftp) aller Fahrten der letzten 42 Tage mindestens 5 % darunter und war eine Fahrt nachweislich hart (≥ 10 min in Pulszone 5 oder höher), gilt dieser beste Einzelwert (utils/ftp.ts) | sportInfo.eftp, icu_rolling_ftp, icu_pm_ftp, icu_hr_zone_times | W | Intervals; Regel eigene | nur Rad; ohne harte Fahrt bleibt die Schätzung, die nach alten Bestwerten nur langsam sinkt | ftp.test |
 | Load je Einheit | I | icu_training_load (Power-, HR- oder Pace-TSS je nach Daten) | – | – | Coggan; Intervals | Sportart-abhängig | – |
 | NP, Ø W, IF, EF | I | Intervals | – | W, –, – | Coggan | nur mit Leistungsmesser | – |
 | Zeit in Zonen | I | Intervals, Grenzen aus Sport-Einstellungen | – | s | – | – | – |
@@ -85,7 +85,9 @@ Abfrage: einmal 365 Tage, Cache 7 Tage im Gerät (react-query Persister). Keine 
 | Form-Bereiche | I | Form < −30 hohes Risiko, −30 bis −10 Aufbau, −10 bis 5 ausgeglichen, 5 bis 20 frisch, ab 20 sehr ausgeruht; Vorausschau 7 Tage ohne Training: CTL · e^(−t/42), ATL · e^(−t/7) | ctl, atl | Punkte | Grenzen wie in Intervals.icu | Faustregel | chartCoach.test |
 | Leistungskurve | I | beste Watt und W/kg je Dauer: 42 Tage (42d), diese (s0) und letzte Saison (s1); eFTP aus dem Modell FFT_CURVES | power-curves | W, W/kg | Intervals | zeigt nur Gefahrenes, nicht Mögliches | chartCoach.test |
 | Einschätzung unter Diagrammen | S | feste Regeln, höchstens 3 Sätze und 1 Rat; Halten = 7 · CTL Last pro Woche; kein Rat bei Krankheit, Pause, erreichtem Limit und beim Zurückblättern (utils/chartCoach.ts) | s. Diagramme | – | Seiler 2010, CTL-Formel | – | chartCoach.test |
-| Effizienz (EF) | I/B | Rad NP/HF (Intervals), Lauf immer m/min / HF | – | – | Coggan | Hitze, Drift | round3.test |
+| Effizienz (EF) | I/B | Rad NP/HF (Intervals), Lauf immer m/min / HF | – | – | Coggan | Hitze, Drift; ohne gültigen Durchschnittspuls keine Effizienz und keine Entkopplung | round3.test |
+| Zielzeiten Lauf (VDOT) | B | Daniels/Gilbert aus dem besten Lauf ab 3 km der letzten 120 Tage mit Ø-Puls ≥ 88 % der Pulsschwelle; ohne solchen Lauf keine Zeiten und kein Rang Laufen | Strecke, Dauer, Ø-Puls, LTHR | Zeit | Daniels/Gilbert 1979; Pulsgrenze eigene Faustregel | ganze Einheit, daher eher vorsichtig | ftp.test |
+| Puls-Erholung | I | icu_hrr; über 70 Schläge in 1 min gilt als Pulsaussetzer und wird nicht gezeigt | icu_hrr | bpm | eigene Grenze | – | – |
 | Sport-Empfehlungen | S | 80/20, 4×4 min, ≤ 10 %/Woche, Kraft 2×/Woche, Schritte 8–10 Tsd. (< 60 J.) | s. links | – | Seiler 2010, Helgerud 2007, WHO 2020, Paluch 2022 | Regeln, keine Trainingsplanung | round3.test |
 | Gewicht, Fehlwerte | S | Vergleich mit dem Median der bis zu 5 nächsten Werte davor und danach (≤ 45 Tage); erlaubt 3 % + 0,15 % je Tag Abstand, höchstens 6 %; 4 Messungen in Folge auf gleichem Niveau (±3 %) zählen immer | Gewicht | kg | Faustregel (keine Studie) | ein neues Niveau nach einem Sprung zählt erst ab der 4. Messung; erst ab 4 Vergleichswerten | weightQuality.test |
 | Gewicht, Einordnung | S | BMI = kg / m²; Normalbereich 18,5 bis unter 25; zu viel = Gewicht − größtes Gewicht mit BMI < 25; erste Etappe 5 %; Tempo höchstens 0,7 % je Woche; Bauchumfang < halbe Größe | Gewicht, Größe, Alter, Bauchumfang (falls eingetragen) | kg | WHO; S3-Leitlinie Adipositas 2024 (AWMF 050-001); NICE NG246; Garthe 2011 | BMI trennt Muskeln und Fett nicht; nur ab 18 Jahren; Tempo aus einer Studie mit 24 Leistungssportlern | weightClass.test |
