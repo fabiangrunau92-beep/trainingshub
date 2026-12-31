@@ -1,0 +1,91 @@
+package io.github.fabiangrunau92.zeppbridge;
+
+import java.util.List;
+import java.util.Locale;
+
+/** Reine Regeln ohne Android, damit sie sich testen lassen. */
+final class Rules {
+
+    /** Tageswerte, die Intervals sonst selbst von Zepp holt: Feldname, erlaubte Abweichung, sinnvoller Bereich */
+    enum Metric {
+        SLEEP("sleepSecs", "Schlaf", 15 * 60, 3 * 3600, 16 * 3600),
+        RHR("restingHR", "Ruhepuls", 2, 25, 120),
+        HRV("hrv", "HRV", 3, 5, 250);
+
+        final String field, label;
+        final double tol, min, max;
+
+        Metric(String field, String label, double tol, double min, double max) {
+            this.field = field;
+            this.label = label;
+            this.tol = tol;
+            this.min = min;
+            this.max = max;
+        }
+
+        boolean ok(Double v) {
+            return v != null && v >= min && v <= max;
+        }
+    }
+
+    enum Check { WAIT, OK, DIFF }
+
+    /** so viele Tage müssen zum Vergleich da sein */
+    static final int NEED = 3;
+
+    /**
+     * Passt der Wert aus Health Connect zu dem, was Intervals direkt von Zepp hat? Nur dann darf die App Lücken füllen,
+     * sonst stünden zwei verschieden gemessene Reihen in einem Feld. Paare: {Health Connect, Intervals}.
+     */
+    static Check check(Metric m, List<double[]> pairs) {
+        if (pairs.size() < NEED) return Check.WAIT;
+        int hit = 0;
+        for (double[] p : pairs) if (Math.abs(p[0] - p[1]) <= m.tol) hit++;
+        return hit >= Math.ceil(pairs.size() * 0.8) ? Check.OK : Check.DIFF;
+    }
+
+    static boolean same(Double a, Double b) {
+        return a != null && b != null && Math.abs(a - b) < 0.5;
+    }
+
+    /**
+     * Schreiben nur in ein leeres Feld oder über einen Wert, den die App selbst geschrieben hat und der sich geändert hat.
+     * Was Zepp oder Fabian eingetragen haben, bleibt immer stehen.
+     */
+    static boolean write(Metric m, Check c, Double hc, Double there, Double mine) {
+        if (c != Check.OK || !m.ok(hc)) return false;
+        if (there == null || there <= 0) return true;
+        return same(there, mine) && !same(there, hc);
+    }
+
+    // Puls je Stunde, gleiches Format wie src/utils/pulseCode.ts in Fitness Hub
+
+    static final String PULSE = "FhPuls";
+
+    static String encode(Integer[] h) {
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < 24; i++) s.append(h[i] != null && h[i] >= 25 && h[i] <= 240 ? String.format(Locale.US, "%02x", h[i]) : "--");
+        return s.toString();
+    }
+
+    static boolean valid(String s) {
+        return s != null && s.matches("(?:[0-9a-f]{2}|--){24}");
+    }
+
+    static boolean empty(String s) {
+        return s.replace("-", "").isEmpty();
+    }
+
+    /** eigene Stunden gelten; was nur in Intervals steht, bleibt erhalten */
+    static String merge(String own, String there) {
+        if (!valid(there)) return own;
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < 48; i += 2) {
+            String o = own.substring(i, i + 2);
+            s.append(o.equals("--") ? there.substring(i, i + 2) : o);
+        }
+        return s.toString();
+    }
+
+    private Rules() {}
+}

@@ -1,0 +1,140 @@
+package io.github.fabiangrunau92.zeppbridge;
+
+import static org.junit.Assert.*;
+
+import android.content.Context;
+import android.health.connect.HealthConnectException;
+import android.health.connect.HealthConnectManager;
+import android.health.connect.InsertRecordsResponse;
+import android.health.connect.datatypes.*;
+import android.os.OutcomeReceiver;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+
+/** Ganzer Weg im Emulator: echte Einträge in Health Connect, Testserver statt Intervals. */
+@RunWith(AndroidJUnit4.class)
+public class SyncTest {
+    final Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    final Map<String, JSONObject> days = new ConcurrentHashMap<>();
+    final List<String> calls = Collections.synchronizedList(new ArrayList<>());
+    final JSONArray items = new JSONArray();
+    volatile int refuse;
+    ServerSocket srv;
+
+    @Before
+    public void server() throws Exception {
+        String pkg = c.getPackageName();
+        for (String t : new String[] { "HEART_RATE", "SLEEP", "RESTING_HEART_RATE", "HEART_RATE_VARIABILITY" })
+            for (String rw : new String[] { "READ_", "WRITE_" })
+                InstrumentationRegistry.getInstrumentation().getUiAutomation().grantRuntimePermission(pkg, "android.permission.health." + rw + t);
+        srv = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        Intervals.base = "http://127.0.0.1:" + srv.getLocalPort();
+        new Thread(() -> {
+            while (!srv.isClosed()) try (Socket s = srv.accept()) {
+                handle(s);
+            } catch (Exception ignored) {
+            }
+        }).start();
+        Sync.prefs(c).edit().clear().putString("key", "test").commit();
+    }
+
+    @After
+    public void stop() throws Exception {
+        srv.close();
+    }
+
+    void handle(Socket s) throws Exception {
+        BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+        String line = r.readLine();
+        int len = 0;
+        for (String h; !(h = r.readLine()).isEmpty(); ) if (h.toLowerCase(Locale.US).startsWith("content-length:")) len = Integer.parseInt(h.substring(15).trim());
+        char[] b = new char[len];
+        for (int n = 0; n < len; ) n += r.read(b, n, len - n);
+        String m = line.split(" ")[0], p = line.split(" ")[1];
+        calls.add(m + " " + p.split("\\?")[0]);
+        String out = "{}";
+        if (p.startsWith("/custom-item")) {
+            if (m.equals("POST")) items.put(new JSONObject(new String(b)));
+            out = items.toString();
+        } else if (m.equals("PUT")) {
+            JSONArray a = new JSONArray(new String(b));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i), d = days.computeIfAbsent(o.getString("id"), k -> new JSONObject());
+                for (Iterator<String> k = o.keys(); k.hasNext(); ) {
+                    String x = k.next();
+                    d.put(x, o.get(x));
+                }
+            }
+        } else out = new JSONArray(days.values()).toString();
+        byte[] o = out.getBytes(StandardCharsets.UTF_8);
+        int code = refuse > 0 ? refuse : 200;
+        s.getOutputStream().write(("HTTP/1.1 " + code + " X\r\nContent-Length: " + o.length + "\r\nConnection: close\r\n\r\n").getBytes());
+        s.getOutputStream().write(o);
+        s.getOutputStream().flush();
+    }
+
+    @Test
+    public void fuelltLueckenUndUeberschreibtNichts() throws Exception {
+        ZoneId z = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(z);
+        Metadata meta = new Metadata.Builder().build();
+        List<Record> l = new ArrayList<>();
+        Instant now = Instant.now();
+        for (int i = 0; i < 5; i++) {
+            // Nacht endet 1 h vor jetzt; an Vortagen zur selben Zeit
+            Instant end = now.minus(Duration.ofDays(i)).minusSeconds(3600), start = end.minusSeconds(8 * 3600);
+            l.add(new SleepSessionRecord.Builder(meta, start, end)
+                .setStages(List.of(new SleepSessionRecord.Stage(start, start.plusSeconds(1800), SleepSessionRecord.SleepSessionStageType.STAGE_TYPE_AWAKE),
+                    new SleepSessionRecord.Stage(start.plusSeconds(1800), end, SleepSessionRecord.SleepSessionStageType.STAGE_TYPE_SLEEPING_LIGHT))).build());
+            l.add(new RestingHeartRateRecord.Builder(meta, end, 50 + i).build());
+            l.add(new HeartRateVariabilityRmssdRecord.Builder(meta, end.minusSeconds(600), 40 + i).build());
+            l.add(new HeartRateRecord.Builder(meta, end, end.plusSeconds(60), List.of(new HeartRateRecord.HeartRateSample(60 + i, end))).build());
+            String d = end.atZone(z).toLocalDate().toString();
+            // Intervals: heute leer, gestern Ruhepuls von Zepp leicht anders, HRV überall deutlich anders gemessen
+            if (i > 0) days.put(d, new JSONObject().put("id", d).put("sleepSecs", 27000).put("restingHR", 51 + i).put("hrv", 60 + i));
+        }
+        CompletableFuture<InsertRecordsResponse> f = new CompletableFuture<>();
+        c.getSystemService(HealthConnectManager.class).insertRecords(l, Runnable::run, new OutcomeReceiver<InsertRecordsResponse, HealthConnectException>() {
+            public void onResult(InsertRecordsResponse r) { f.complete(r); }
+            public void onError(HealthConnectException e) { f.completeExceptionally(e); }
+        });
+        f.get(60, TimeUnit.SECONDS);
+        String t = now.minusSeconds(3600).atZone(z).toLocalDate().toString();
+        String y = now.minusSeconds(3600 + 86400).atZone(z).toLocalDate().toString();
+
+        assertTrue(Sync.prefs(c).getString("status", ""), Sync.run(c));
+        JSONObject d = days.get(t);
+        assertEquals("Wachzeit zählt nicht", 27000, d.getInt("sleepSecs"));
+        assertEquals(50, d.getInt("restingHR"));
+        assertFalse("abweichende HRV bleibt draußen", d.has("hrv"));
+        int h = now.minusSeconds(3600).atZone(z).getHour();
+        assertEquals("3c", d.getString("FhPuls").substring(h * 2, h * 2 + 2));
+        assertEquals("Zepp-Wert bleibt", 52, days.get(y).getInt("restingHR"));
+        assertEquals(1, items.length());
+        assertEquals("FhPuls", items.getJSONObject(0).getJSONObject("content").getString("code"));
+
+        calls.clear();
+        assertTrue(Sync.run(c));
+        assertEquals("nichts Neues: nur lesen", List.of("GET /wellness"), calls);
+
+        // Zepp-Wert trifft später ein: bleibt stehen
+        days.get(t).put("restingHR", 54);
+        calls.clear();
+        assertTrue(Sync.run(c));
+        assertEquals(54, days.get(t).getInt("restingHR"));
+
+        refuse = 401;
+        assertFalse(Sync.run(c));
+        assertTrue(Sync.prefs(c).getString("status", "").contains("API-Schlüssel"));
+        assertFalse("Schlüssel nie in der Meldung", Sync.prefs(c).getString("status", "").contains("test"));
+    }
+}
