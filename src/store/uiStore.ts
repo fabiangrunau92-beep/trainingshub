@@ -2,12 +2,12 @@ import type { MetricId } from '../lib/metricDefs'
 import { addDays, isToday, startOfDay } from 'date-fns'
 import { create } from 'zustand'
 
-export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' | 'sleepDur' | 'energy' | 'weight' | 'fitAge' | 'points' | 'spo2' | 'readiness'
+export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' | 'sleepDur' | 'energy' | 'weight' | 'fitAge' | 'points' | 'spo2' | 'readiness' | 'vo2'
 
 export type Period = 'day' | 'week' | 'month'
 
-export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age'
-export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age']
+export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report' | 'feel'
+export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age', 'report', 'feel']
 
 export const todayStart = () => startOfDay(new Date())
 
@@ -45,7 +45,7 @@ interface UiState {
 function startTab(): TabId {
   try {
     const t = JSON.parse(localStorage.getItem('fh-settings') ?? '{}')?.state?.startTab
-    return ['overview', 'sleep', 'recovery', 'strain', 'age'].includes(t) ? t : 'overview'
+    return TAB_ORDER.includes(t) ? t : 'overview'
   } catch {
     return 'overview'
   }
@@ -76,7 +76,7 @@ export const useUi = create<UiState>((set) => ({
   setTab: (tab) => set((s) => ({ tab, tabDir: Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(s.tab)) })),
   notify: (msg) => {
     set({ notice: msg })
-    setTimeout(() => set((s) => (s.notice === msg ? { notice: null } : s)), 2200)
+    setTimeout(() => set((s) => (s.notice === msg ? { notice: null } : s)), Math.max(2200, msg.length * 70))
   },
   // nie in die Zukunft blättern
   shiftDate: (days) =>

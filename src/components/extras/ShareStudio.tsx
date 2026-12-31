@@ -1,3 +1,4 @@
+import { alpha } from '../../theme/tokens'
 // oxlint-disable react/only-export-components -- Teilen-Studio + Datentyp
 import { useRef, useState } from 'react'
 import { Share2 } from 'lucide-react'
@@ -49,11 +50,12 @@ function Art({ d, style, quip }: { d: ShareData; style: Style; quip: string }) {
   const max = d.bars?.length ? Math.max(...d.bars, 1) : 1
   return (
     <div
+      data-theme="dark"
       className="relative flex flex-col overflow-hidden text-white"
       style={{
         width: 360,
         height: story ? 640 : sticker ? 360 : 450,
-        background: sticker ? 'transparent' : `radial-gradient(120% 70% at 80% 0%, ${d.color}55, transparent 60%), radial-gradient(90% 60% at 0% 100%, #2A2350, transparent 70%), #0A1120`,
+        background: sticker ? 'transparent' : `radial-gradient(120% 70% at 80% 0%, ${alpha(d.color, 33)}, transparent 60%), radial-gradient(90% 60% at 0% 100%, #2A2350, transparent 70%), #0A1120`,
         fontFamily: 'inherit',
       }}
     >
@@ -148,7 +150,7 @@ export function ShareSheet({ data, open, onClose }: { data: ShareData | null; op
         <button type="button" onClick={() => (tick(), setQ((x) => x + 1))} className="min-h-11 rounded-md border border-line px-3 text-sm">
           Anderer Spruch
         </button>
-        <button type="button" disabled={busy} onClick={() => (tick(), go())} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md text-sm font-semibold text-[#0A1120]" style={{ background: data.color }}>
+        <button type="button" disabled={busy} onClick={() => (tick(), go())} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md text-sm font-semibold text-bg" style={{ background: data.color }}>
           <Share2 size={16} /> {busy ? 'Erstelle Bild …' : 'Teilen'}
         </button>
       </div>

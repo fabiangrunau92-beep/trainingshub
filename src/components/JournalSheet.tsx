@@ -1,12 +1,12 @@
 import { useShallow } from 'zustand/react/shallow'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isoDay } from '../api/intervals'
 import { success } from '../lib/haptics'
 import { emptyEntry, HABITS, useJournal, type JournalEntry } from '../store/journalStore'
 import { useUi } from '../store/uiStore'
 import { Sheet } from './Sheet'
 
-const FEEL = ['Erschöpft', 'Müde', 'Okay', 'Gut', 'Top']
+const FEEL = ['Erschöpft', 'Müde', 'Normal', 'Gut', 'Power']
 
 function Scale({ label, value, onChange, names }: { label: string; value: number | null; onChange: (v: number) => void; names?: string[] }) {
   return (
@@ -40,11 +40,20 @@ export function JournalSheet() {
   )
 }
 
+const SHARED = 'fh-shared-text'
+/** Eintrag des Tages; ein aus einer anderen App geteilter Text (native/native.ts) steht am Ende der Notiz */
+function startEntry(day: string): JournalEntry {
+  const e = useJournal.getState().entries[day] ?? emptyEntry
+  const text = sessionStorage.getItem(SHARED)
+  return text ? { ...e, note: [e.note, text].filter(Boolean).join('\n') } : e
+}
+
 /** wird beim Öffnen neu gemountet → Startwerte aus dem Speicher */
 function JournalForm({ day }: { day: string }) {
   const { setJournalOpen, notify } = useUi(useShallow((s) => ({ setJournalOpen: s.setJournalOpen, notify: s.notify })))
   const save = useJournal((s) => s.save)
-  const [e, setE] = useState<JournalEntry>(() => useJournal.getState().entries[day] ?? emptyEntry)
+  const [e, setE] = useState<JournalEntry>(() => startEntry(day))
+  useEffect(() => sessionStorage.removeItem(SHARED), [])
   const set = (p: Partial<JournalEntry>) => setE((x) => ({ ...x, ...p }))
   return (
     <>

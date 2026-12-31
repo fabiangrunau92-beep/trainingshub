@@ -3,6 +3,7 @@ import { saveWeight, useBody } from '../api/queries'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
 import { todayStart } from '../store/uiStore'
+import { parseNum, within } from '../utils/num'
 
 /** Gewicht eingeben → Intervals.icu (Wellness heute) */
 export function WeightField({ big = false }: { big?: boolean }) {
@@ -11,8 +12,8 @@ export function WeightField({ big = false }: { big?: boolean }) {
   const [val, setVal] = useState('')
   const [busy, setBusy] = useState(false)
   const save = async () => {
-    const kg = Number(val.replace(',', '.'))
-    if (!(kg > 25 && kg < 300)) return notify('Gewicht zwischen 25 und 300 kg')
+    const kg = parseNum(val)
+    if (!within(kg, [25, 300])) return notify('Gewicht zwischen 25 und 300 kg')
     setBusy(true)
     try {
       await saveWeight(Math.round(kg * 10) / 10)

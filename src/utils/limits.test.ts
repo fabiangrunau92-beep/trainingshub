@@ -24,7 +24,7 @@ describe('Tageslimit', () => {
     expect(l.weekMax).toBeCloseTo(16.5)
     expect(l.max).toBe(1.5)
     expect(l.state).toBe('near')
-    expect(limitWarning(l)).toContain('in 7 Tagen')
+    expect(limitWarning(l)).toContain('In 7 Tagen waren es')
   })
   it('warnt ab 80 % und darüber', () => {
     const p = [act(10, 'Run', 5, 40)]
@@ -33,10 +33,24 @@ describe('Tageslimit', () => {
     expect(o.state).toBe('over')
     expect(limitWarning(o)).toContain('über deinem Limit von 5,5 km')
   })
+  it('genau erreicht ist weder fast erreicht noch darüber', () => {
+    const p = [act(10, 'Ride', 20, 60), act(10, 'Run', 5, 40)]
+    const st = (type: 'Ride' | 'Run', km: number, min: number) => sportLimit([...p, act(0, type, km, min)], DAY, type === 'Run' ? 'run' : 'ride', ok)!
+    expect(st('Ride', 20, 65).max).toBe(65)
+    expect([64.4, 64.6, 65, 66, 67].map((m) => st('Ride', 20, m).state)).toEqual(['near', 'done', 'done', 'done', 'over'])
+    expect([5.4, 5.47, 5.54, 5.7].map((k) => st('Run', k, 40).state)).toEqual(['near', 'done', 'done', 'over'])
+    expect(limitWarning(st('Ride', 20, 65))).toBeNull()
+  })
   it('die heutige Einheit hebt ihr eigenes Limit nicht an', () => expect(sportLimit([act(10, 'Run', 5, 40), act(0, 'Run', 15, 120)], DAY, 'run', ok)!.max).toBe(5.5))
   it('eine Sportart über dem Limit → die andere pausiert', () => {
     const l = dayLimits([act(10, 'Run', 5, 40), act(10, 'Ride', 20, 60), act(0, 'Run', 7, 56)], DAY, ok)
     expect(l.map((x) => x.state)).toEqual(['over', 'pause'])
+  })
+  it('Dienst senkt das Limit, aber nicht zusätzlich zu mäßiger Erholung', () => {
+    const a = [act(10, 'Run', 10, 80)]
+    const duty = { factor: 0.8, why: '6. Dienst in Folge' }
+    expect(sportLimit(a, DAY, 'run', { pause: null, duty })).toMatchObject({ max: 8.5, why: '6. Dienst in Folge' })
+    expect(sportLimit(a, DAY, 'run', { pause: null, duty, reduced: true })!.max).toBe(7.5)
   })
   it('Pause, Verletzung und mäßige Erholung', () => {
     const a = [act(10, 'Run', 5, 40), act(10, 'VirtualRide', 20, 60)]

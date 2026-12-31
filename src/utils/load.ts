@@ -11,7 +11,7 @@ const sd = (v: number[]) => {
   return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1))
 }
 
-export type AcwrZone = 'low' | 'sweet' | 'high' | 'danger'
+export type { AcwrZone } from './science'
 
 /** Belastungsquote: EINE Rechnung in der ganzen App (exponentiell, utils/science ewmaAcwr) */
 export { ewmaAcwr as acwr } from './science'
@@ -39,13 +39,19 @@ export interface Distribution {
 /** Index-Grenzen low/mid/high für n Zonen (Intervals: 7 HF-Zonen Coggan, oder 5) */
 const buckets = (n: number): [number, number] => (n >= 7 ? [2, 4] : n === 6 ? [2, 4] : n === 5 ? [2, 3] : [1, 2])
 
-/** Drei-Zonen-Verteilung aus HF-Zonenzeiten (sonst Leistungszonen) */
+/** zählt in Intervals nicht zur Ausdauer: Kraft, Workout und Yoga */
+export const NO_CARDIO = /^(WeightTraining|Workout|Yoga)$/i
+const has = (z: number[] | null) => !!z?.some((s) => s > 0)
+/** Zonenzeiten einer Einheit wie „Kombinierte Zonen“ in Intervals: Leistung, wo gemessen, sonst Puls */
+export const zonesOf = (a: Activity): number[] | null => (NO_CARDIO.test(a.type) ? null : has(a.powerZoneSecs) ? a.powerZoneSecs : has(a.hrZoneSecs) ? a.hrZoneSecs : null)
+
+/** Drei-Zonen-Verteilung aus den kombinierten Zonenzeiten */
 export function distribution(acts: Activity[]): Distribution {
   let low = 0
   let mid = 0
   let high = 0
   for (const a of acts) {
-    const z = a.hrZoneSecs?.some((s) => s > 0) ? a.hrZoneSecs : a.powerZoneSecs?.some((s) => s > 0) ? a.powerZoneSecs : null
+    const z = zonesOf(a)
     if (!z) continue
     const [m, h] = buckets(z.length)
     z.forEach((s, i) => {

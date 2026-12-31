@@ -1,16 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { useBack } from '../lib/back'
 import { easeOutExpo } from '../theme/tokens'
 
-/** Bottom-Sheet mit Overlay; schließt per Tap außen, X oder Escape */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  useEffect(() => {
-    if (!open) return
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [open, onClose])
+/** Bottom-Sheet mit Overlay; schließt per Tap außen, X, Zurück-Taste oder Escape. `tint` = weicher Schein in der Farbe des Werts */
+export function Sheet({ open, onClose, title, tint, children }: { open: boolean; onClose: () => void; title: string; tint?: string; children: ReactNode }) {
+  useBack(open, onClose)
   return (
     <AnimatePresence>
       {open && (
@@ -26,13 +22,17 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
             transition={{ duration: 0.35, ease: easeOutExpo }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-card px-4 py-2">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-card px-4 py-2 pt-3">
+              <span className="absolute top-1.5 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-label/40" aria-hidden />
               <h2 className="text-base font-semibold">{title}</h2>
               <button type="button" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full active:bg-line" aria-label="Schließen">
                 <X size={20} />
               </button>
             </div>
-            <div className="p-4">{children}</div>
+            <div className="relative isolate p-4">
+              {tint && <div className="sheet-light" style={{ '--tint': tint } as CSSProperties} aria-hidden />}
+              {children}
+            </div>
           </motion.div>
         </motion.div>
       )}

@@ -15,13 +15,10 @@ export interface ReadinessInput {
   hrvStatus: HrvStatus | null
   ctl: number | null
   atl: number | null
-  /** Summe Load der letzten 3 Tage (ohne heute) */
-  load3: number
-  sleepDebtH: number
 }
 
 export interface ReadinessPart {
-  key: 'recovery' | 'hrvTrend' | 'form' | 'load' | 'sleepDebt'
+  key: 'recovery' | 'form'
   label: string
   /** Teilwert 0–100 */
   score: number
@@ -52,12 +49,6 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 export function formScore(ctl: number, atl: number): number {
   const tsb = ctl - atl
   return clamp(60 + 2 * ((tsb / Math.max(ctl, 15)) * 100), 0, 100)
-}
-
-/** Last-Teilwert: Ø Tageslast der letzten 3 Tage im Verhältnis zur Fitness (CTL) */
-export function loadScore(load3: number, ctl: number): number {
-  const r = load3 / 3 / Math.max(ctl, 10)
-  return clamp(r <= 1 ? 100 : 100 - 40 * (r - 1), 0, 100)
 }
 
 export const levelOf = (score: number): ReadinessLevel => (score >= 75 ? 'high' : score >= 55 ? 'normal' : score >= 35 ? 'reduced' : 'rest')

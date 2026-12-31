@@ -1,4 +1,6 @@
 // oxlint-disable react/only-export-components -- Komponenten + zugehörige Helfer
+import { useMinute } from '../../lib/clock'
+import { useHasFloors } from './HcCard'
 import { useMemo, useState } from 'react'
 import { Coffee, Footprints, Undo2 } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
@@ -9,9 +11,10 @@ import { useTonight } from '../../lib/useTonight'
 import { useSettings } from '../../store/settingsStore'
 import { useSmart, type FieldMetric } from '../../store/smartStore'
 import { useUi } from '../../store/uiStore'
-import { colors } from '../../theme/tokens'
+import { colors, ui } from '../../theme/tokens'
 import { addDaysIso, type WellnessDay } from '../../utils/biometricsEngine'
 import { pearson } from '../../utils/drivers'
+import { mixed } from '../../utils/eras'
 import { CAF_HALF_H, CAF_SLEEP_MG, caffeineAt, changes, durability, lastCoffeeBefore, type AcwrZone } from '../../utils/science'
 import { Card } from '../Card'
 import { Sheet } from '../Sheet'
@@ -19,21 +22,21 @@ import { useAcwr, useCommute } from './smartHooks'
 
 const d2 = (v: number) => v.toFixed(2).replace('.', ',')
 const int = (v: number) => Math.round(v).toLocaleString('de-DE')
-export const ACWR_COLOR: Record<AcwrZone, string> = { low: '#8E9AB3', sweet: colors.recGreen, high: colors.recYellow, danger: '#E5484D' }
-export const ACWR_TEXT: Record<AcwrZone, string> = { low: 'unterfordert', sweet: 'optimal', high: 'erhöht', danger: 'stark gestiegen' }
+export const ACWR_COLOR: Record<AcwrZone, string> = { low: colors.label, sweet: colors.recGreen, high: colors.recYellow, danger: colors.danger, restart: colors.strain }
+export const ACWR_TEXT: Record<AcwrZone, string> = { low: 'weniger als sonst', sweet: 'wie gewohnt', high: 'erhöht', danger: 'stark gestiegen', restart: 'Wiedereinstieg' }
 
 /* ------------------------------ Belastungsampel (Warnsignal, keine Verletzungsprognose) ------------------------------ */
 export function Ampel({ zone, size = 12 }: { zone: AcwrZone | null; size?: number }) {
   const on = (z: AcwrZone[]) => zone != null && z.includes(zone)
   const L = [
-    ['#E5484D', on(['danger'])],
+    [colors.danger, on(['danger'])],
     [colors.recYellow, on(['high'])],
-    [colors.recGreen, on(['sweet', 'low'])],
+    [colors.recGreen, on(['sweet', 'low', 'restart'])],
   ] as const
   return (
     <span className="inline-flex flex-col gap-[3px] rounded-[4px] bg-black/60 p-[3px]" aria-label={zone ? ACWR_TEXT[zone] : 'keine Daten'}>
       {L.map(([c, a], i) => (
-        <span key={i} className="block rounded-full" style={{ width: size, height: size, background: a ? c : '#2a3044', boxShadow: a ? `0 0 8px ${c}` : undefined }} />
+        <span key={i} className="block rounded-full" style={{ width: size, height: size, background: a ? c : colors.line, boxShadow: a ? `0 0 8px ${c}` : undefined }} />
       ))}
     </span>
   )
@@ -64,7 +67,9 @@ export function CaffeineTile() {
   const add = useSmart((s) => s.addCoffee)
   const undo = useSmart((s) => s.undoCoffee)
   const t = useTonight()
-  const [now] = useState(() => Date.now())
+  const cut = useSettings((s) => s.manual.caffeineCut)
+  // ein eben eingetragener Kaffee zählt sofort
+  const now = Math.max(useMinute(), doses.at(-1)?.t ?? 0)
   const r = useMemo(() => {
     const d = new Date(now)
     d.setHours(0, 0, 0, 0)
@@ -72,8 +77,11 @@ export function CaffeineTile() {
     let bed = d.getTime() + bedMin * 60000
     if (bed < now - 3 * 3600000) bed += 86400000
     if (t?.bedAt) bed = t.bedAt
-    return { level: caffeineAt(doses, now), atBed: caffeineAt(doses, bed), last: lastCoffeeBefore(bed, 80, doses), bed }
-  }, [doses, now, t])
+    // eigene Grenze aus den Einstellungen; vor einem Nachtdienst passt sie nicht
+    const [h, min] = (cut ?? '').split(':').map(Number)
+    const cutAt = cut && !t?.bedAt ? new Date(d).setHours(h, min) : Infinity
+    return { level: caffeineAt(doses, now), atBed: caffeineAt(doses, bed), last: Math.min(lastCoffeeBefore(bed, 80, doses), cutAt), bed }
+  }, [doses, now, t, cut])
   const ok = r.atBed < CAF_SLEEP_MG
   const lastClock = new Date(r.last)
   const lastTxt = r.last < now ? 'heute keinen mehr' : `bis ${String(lastClock.getHours()).padStart(2, '0')}:${String(lastClock.getMinutes()).padStart(2, '0')}`
@@ -108,7 +116,7 @@ const MON = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 function commuteLine(km: number, streak: number, week: number): string {
   if (streak >= 5) return `${streak} Arbeitstage in Folge zu Fuß. Der Roller staubt ein, du nicht.`
   if (week >= 3) return 'Diese Woche schon oft gelaufen statt gerollt. Das sind geschenkte Grundlagenkilometer.'
-  if (km >= 100) return `${int(km)} km zur Arbeit gelaufen in diesem Jahr – einmal quer durchs Bundesland, nebenbei.`
+  if (km >= 100) return `${int(km)} km zur Arbeit gelaufen in diesem Jahr, ganz nebenbei.`
   if (km > 0) return 'Jeder Fußweg zählt: lockere Zone-1-Minuten, die der Erholung kaum schaden.'
   return 'Lauf mal zur Arbeit: Markier die Einheit in Intervals als „Commute“ oder trag deinen Arbeitsweg in den Einstellungen ein.'
 }
@@ -135,7 +143,7 @@ export function CommuteCard() {
       </div>
       <p className="mt-2 flex gap-2 text-[13px] leading-snug"><Footprints size={16} className="mt-0.5 shrink-0" style={{ color: colors.recGreen }} />{commuteLine(c.year.km, c.streak, c.week.n)}</p>
       <p className="mt-1 text-[12px] text-label">
-        {c.year.kcal > 0 && <>{int(c.year.kcal)} kcal · </>}≈ {de1(c.co2Kg)} kg CO₂ gegenüber E-Roller gespart (grob, 0,1 kg/km)
+        {c.year.kcal > 0 && <>{int(c.year.kcal)} kcal · </>}≈ {de1(c.co2Kg)} kg CO₂ gegenüber eigenem E-Roller gespart (grob, 42 g/km, ITF 2024)
         {!km && ' · Arbeitsweg in Einstellungen → Leistung eintragen'}
       </p>
     </Card>
@@ -166,7 +174,7 @@ export function GearCard() {
         {list.map((g) => {
           const lim = life[g.id] ?? g.limitKm ?? defaultLife(g.type, g.name)
           const p = lim ? Math.min(1, g.km / lim) : null
-          const col = p == null ? colors.strain : p > 0.9 ? '#E5484D' : p > 0.75 ? colors.recYellow : colors.recGreen
+          const col = p == null ? colors.strain : p > 0.9 ? colors.danger : p > 0.75 ? colors.recYellow : colors.recGreen
           return (
             <li key={g.id}>
               <button type="button" className="w-full text-left" onClick={() => setEdit(g.id)}>
@@ -211,7 +219,7 @@ const FEEL: { k: keyof WellnessDay; t: string; inv: boolean }[] = [
   { k: 'motivation', t: 'Motivation', inv: false },
 ]
 /** Intervals-Skala 1 (gut) … 4 (schlecht) bzw. bei Stimmung/Motivation 1 = sehr gut */
-const feelCol = (v: number | null | undefined) => (v == null ? 'var(--color-line)' : v <= 1 ? colors.recGreen : v <= 2 ? '#8FCB76' : v <= 3 ? colors.recYellow : '#E5484D')
+const feelCol = (v: number | null | undefined) => (v == null ? 'var(--color-line)' : v <= 1 ? colors.recGreen : v <= 2 ? ui('#8FCB76') : v <= 3 ? colors.recYellow : colors.danger)
 export function FeelCard() {
   const { data } = useIntervals()
   const end = isoDay(useUi((s) => s.date))
@@ -272,6 +280,7 @@ interface Extra {
   recovery: number | null
   strain: number | null
   load: number | null
+  floors: number | null
 }
 export const FIELDS: Record<FieldMetric, FieldDef> = {
   hrv: { t: 'HRV', unit: 'ms', get: (w) => w?.hrv ?? null },
@@ -282,6 +291,7 @@ export const FIELDS: Record<FieldMetric, FieldDef> = {
   strain: { t: 'Belastung', unit: '', get: (_, x) => x.strain, fmt: de1 },
   load: { t: 'Last heute', unit: '', get: (_, x) => x.load },
   steps: { t: 'Schritte', unit: '', get: (w) => w?.steps ?? null, fmt: int },
+  floors: { t: 'Etagen', unit: '', get: (_, x) => x.floors, fmt: int },
   weight: { t: 'Gewicht', unit: 'kg', get: (w) => w?.weight ?? null, fmt: de1 },
   ctl: { t: 'Fitness', unit: '', get: (w) => w?.ctl ?? null },
   atl: { t: 'Ermüdung', unit: '', get: (w) => w?.atl ?? null },
@@ -321,6 +331,7 @@ function useExtra(): Extra {
       recovery: rows[0]?.recovery ?? null,
       strain: rows[0]?.strain ?? null,
       load: rows[0]?.load ?? null,
+      floors: rows[0]?.floors ?? null,
     }
   }, [data, a, rows, end])
 }
@@ -330,6 +341,7 @@ export function FieldTile({ slot }: { slot: string }) {
   const set = useSmart((s) => s.setField)
   const w = useWellnessDay(useUi((s) => s.date))
   const x = useExtra()
+  const hasFloors = useHasFloors()
   const [open, setOpen] = useState(false)
   const f = FIELDS[m]
   const v = f.get(w, x)
@@ -345,7 +357,7 @@ export function FieldTile({ slot }: { slot: string }) {
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Datenfeld wählen">
         <div className="grid grid-cols-2 gap-1.5 p-1">
-          {(Object.keys(FIELDS) as FieldMetric[]).map((k) => (
+          {(Object.keys(FIELDS) as FieldMetric[]).filter((k) => k !== 'floors' || k === m || hasFloors).map((k) => (
             <button key={k} type="button" onClick={() => (tick(), set(slot, k), setOpen(false))} className={`min-h-11 rounded-md border px-2.5 py-2 text-left text-sm ${k === m ? 'border-[var(--color-text)] bg-line' : 'border-line'}`}>
               {FIELDS[k].t}
             </button>
@@ -362,10 +374,10 @@ export function DurabilityCard() {
   const end = isoDay(useUi((s) => s.date))
   const r = useMemo(() => (data ? durability(data.activities, end) : null), [data, end])
   if (!r) return null
-  const col = r.rating === 'gut' ? colors.recGreen : r.rating === 'mittel' ? colors.recYellow : '#E5484D'
+  const col = r.rating === 'gut' ? colors.recGreen : r.rating === 'mittel' ? colors.recYellow : colors.danger
   const max = Math.max(10, ...r.list.map((x) => Math.abs(x.dec)))
   return (
-    <Card title="Durchhaltevermögen">
+    <Card title="Durchhaltevermögen" info={<p>Entkopplung aus Intervals · &lt; 5 % gut (Friel), Maunder 2021</p>}>
       <div className="flex items-baseline gap-2">
         <p className="num text-2xl" style={{ color: col }}>{de1(r.median)} %</p>
         <p className="text-[12.5px] text-label">Puls-Entkopplung, Median der letzten {r.n} Einheiten ≥ 90 min</p>
@@ -375,7 +387,7 @@ export function DurabilityCard() {
           <div key={x.date + x.dec} className="flex items-center gap-2 text-[12px]">
             <span className="w-12 shrink-0 text-label">{x.date.slice(8, 10)}.{x.date.slice(5, 7)}.</span>
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
-              <div className="h-full rounded-full" style={{ width: `${(Math.abs(x.dec) / max) * 100}%`, background: Math.abs(x.dec) < 5 ? colors.recGreen : Math.abs(x.dec) < 8 ? colors.recYellow : '#E5484D' }} />
+              <div className="h-full rounded-full" style={{ width: `${(Math.abs(x.dec) / max) * 100}%`, background: Math.abs(x.dec) < 5 ? colors.recGreen : Math.abs(x.dec) < 8 ? colors.recYellow : colors.danger }} />
             </div>
             <span className="num w-20 shrink-0 text-right">{de1(x.dec)} % · {x.min}′</span>
           </div>
@@ -385,7 +397,6 @@ export function DurabilityCard() {
         {r.rating === 'gut' ? 'Dein Puls bleibt auch spät stabil – starke aerobe Basis.' : r.rating === 'mittel' ? 'In der zweiten Hälfte driftet der Puls. Mehr lange, lockere Einheiten (Zone 2) helfen.' : 'Deutliche Drift: lange Einheiten ruhiger beginnen, verpflegen und regelmäßiger lang trainieren.'}
         {r.prevMedian != null && ` Vorher: ${de1(r.prevMedian)} % ${r.median < r.prevMedian ? '▲ besser' : '▼ schlechter'}.`}
       </p>
-      <p className="mt-1 text-[12px] text-label">Entkopplung aus Intervals · &lt; 5 % gut (Friel), Maunder 2021</p>
     </Card>
   )
 }
@@ -394,7 +405,7 @@ export function DurabilityCard() {
 const TIP: Record<string, [string, string]> = {
   hrv: ['HRV steigt – Anpassung läuft.', 'HRV sinkt: Schlaf und Intensität prüfen.'],
   rhr: ['Ruhepuls sinkt – Herz wird ökonomischer.', 'Ruhepuls steigt: Erholung oder Infekt?'],
-  sleep: ['Mehr Schlaf – gut für Hormone und HRV.', 'Weniger Schlaf: feste Bettzeit hilft am meisten.'],
+  sleep: ['Mehr Schlaf – gut für die Erholung.', 'Weniger Schlaf: Eine feste Bettzeit hilft.'],
   load: ['Mehr Trainingslast.', 'Weniger Last – gewollt?'],
   ctl: ['Fitness wächst.', 'Fitness sinkt.'],
   steps: ['Mehr Alltagsbewegung.', 'Weniger Schritte – Fußwege einbauen.'],
@@ -412,12 +423,12 @@ export function ChangesCard() {
       return v.length >= 5 ? v.reduce((s, x) => s + x, 0) / v.length : null
     }
     return changes([
-      { key: 'hrv', label: 'HRV', now: av(a, (r) => r.hrv), prev: av(b, (r) => r.hrv), better: 'up' },
-      { key: 'rhr', label: 'Ruhepuls', now: av(a, (r) => r.rhr), prev: av(b, (r) => r.rhr), better: 'down', minPct: 2 },
-      { key: 'sleep', label: 'Schlaf', now: av(a, (r) => r.sleepH), prev: av(b, (r) => r.sleepH), better: 'up' },
+      { key: 'hrv', label: 'HRV', now: av(a, (r) => r.hrv), prev: av(b, (r) => r.hrv), better: 'up', other: mixed(rows, (r) => r.hrv) },
+      { key: 'rhr', label: 'Ruhepuls', now: av(a, (r) => r.rhr), prev: av(b, (r) => r.rhr), better: 'down', minPct: 2, other: mixed(rows, (r) => r.rhr) },
+      { key: 'sleep', label: 'Schlaf', now: av(a, (r) => r.sleepH), prev: av(b, (r) => r.sleepH), better: 'up', other: mixed(rows, (r) => r.sleepH) },
       { key: 'load', label: 'Trainingslast', now: av(a, (r) => r.load), prev: av(b, (r) => r.load), better: null, minPct: 10 },
       { key: 'ctl', label: 'Fitness (CTL)', now: a.at(-1)?.ctl ?? null, prev: b.at(-1)?.ctl ?? null, better: 'up' },
-      { key: 'steps', label: 'Schritte', now: av(a, (r) => r.steps), prev: av(b, (r) => r.steps), better: 'up', minPct: 8 },
+      { key: 'steps', label: 'Schritte', now: av(a, (r) => r.steps), prev: av(b, (r) => r.steps), better: 'up', minPct: 8, other: mixed(rows, (r) => r.steps) },
       { key: 'weight', label: 'Gewicht', now: av(a, (r) => r.weight), prev: av(b, (r) => r.weight), better: null, minPct: 1 },
     ]).slice(0, 5)
   }, [rows])
@@ -427,7 +438,7 @@ export function ChangesCard() {
       <ul className="space-y-2">
         {list.map((c) => {
           const col = c.good == null ? colors.strain : c.good ? colors.recGreen : colors.recYellow
-          const tip = TIP[c.key]?.[c.delta > 0 ? (c.key === 'rhr' ? 1 : 0) : c.key === 'rhr' ? 0 : 1]
+          const tip = c.other ? 'Vorher mit einer anderen Uhr gemessen, deshalb nur grob vergleichbar.' : TIP[c.key]?.[c.delta > 0 ? (c.key === 'rhr' ? 1 : 0) : c.key === 'rhr' ? 0 : 1]
           return (
             <li key={c.key} className="flex gap-2.5">
               <span className="num w-14 shrink-0 text-right text-sm font-bold" style={{ color: col }}>

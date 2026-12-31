@@ -10,6 +10,7 @@
  * Eigene Umsetzung auf Basis öffentlicher Epidemiologie, keine proprietären Daten.
  */
 
+import type { Activity, WellnessDay } from './biometricsEngine'
 import type { Quality } from './quality'
 export const GOMPERTZ_C = Math.log(1.1)
 
@@ -196,15 +197,66 @@ export interface HealthDay {
 /** gültiger Tag = Gerät getragen (Schlaf oder Ruhepuls oder Schritte vorhanden) */
 export const isValidDay = (d: HealthDay) => d.sleepH != null || d.rhr != null || d.steps != null
 
+/** Schritte, Ruhepuls und Schlaf eines Tages aus Health Connect */
+export interface HcFill { steps?: number; rhr?: number; sleepMin?: number }
+
+/** Tageswerte: Intervals zuerst, Lücken aus Health Connect. Schritte: der höhere Wert, wie in der Schritte-Kachel (ein früher Abgleich ist nur ein Teil des Tages) */
+export function dayValues(w: WellnessDay | undefined, hc: HcFill | undefined): { sleepH: number | null; steps: number | null; rhr: number | null } {
+  return {
+    sleepH: w?.sleepSecs ? w.sleepSecs / 3600 : hc?.sleepMin ? hc.sleepMin / 60 : null,
+    steps: Math.max(w?.steps ?? 0, hc?.steps ?? 0) || (w?.steps ?? hc?.steps ?? null),
+    rhr: w?.restingHR ?? hc?.rhr ?? null,
+  }
+}
+
+const Z1_SPREAD = 15
+/**
+ * Minuten einer Einheit bei 40–80 % (mod) und ab 80 % (hard) der Herzfrequenzreserve. Die Pulszonen aus Intervals haben andere
+ * Grenzen, deshalb wird jede Zone anteilig auf die Reserve umgelegt (gleichmäßig innerhalb der Zone). Zone 1 hat keine
+ * Untergrenze: Ihre Mitte folgt aus dem Durchschnittspuls. So zählt ein ruhiger Spaziergang unter 40 % nicht als Training.
+ * Ohne Zonengrenzen, Ruhe- oder Maximalpuls bleibt die grobe Regel Zone 1–3 / ab Zone 4.
+ */
+export function reserveMinutes(a: Pick<Activity, 'hrZoneSecs' | 'hrZones' | 'avgHr'>, rest: number | null, max: number | null): { mod: number; hard: number } {
+  const z = a.hrZoneSecs
+  if (!z) return { mod: 0, hard: 0 }
+  const b = a.hrZones
+  if (!b || b.length < z.length - 1 || rest == null || max == null || max - rest < 40) {
+    const sum = (l: number[]) => l.reduce((s, x) => s + x, 0) / 60
+    return { mod: sum(z.slice(0, 3)), hard: sum(z.slice(3)) }
+  }
+  const L = rest + 0.4 * (max - rest)
+  const H = rest + 0.8 * (max - rest)
+  const top = (i: number) => Math.min(b[i] ?? max, Math.max(max, b[i - 1] ?? 0))
+  const total = z.reduce((s, x) => s + x, 0)
+  const above = z.slice(1).reduce((s, x, i) => s + (x * (b[i] + top(i + 1))) / 2, 0)
+  const mid1 = a.avgHr && z[0] > 0 ? (a.avgHr * total - above) / z[0] : (rest + b[0]) / 2
+  // eigene Annahme: In Zone 1 liegt der Puls bis zu 15 Schläge um ihre Mitte
+  const low1 = clamp(mid1 - Z1_SPREAD, rest, b[0])
+  const top1 = clamp(mid1 + Z1_SPREAD, rest, b[0])
+  let mod = 0
+  let hard = 0
+  z.forEach((s, i) => {
+    const lo = i ? b[i - 1] : low1
+    const hi = i ? top(i) : top1
+    const over = (x: number) => (hi > lo ? clamp((hi - x) / (hi - lo), 0, 1) : lo >= x ? 1 : 0)
+    hard += (s * over(H)) / 60
+    mod += (s * (over(L) - over(H))) / 60
+  })
+  return { mod, hard }
+}
+
 const mean = (v: (number | null)[]) => {
   const n = v.filter((x): x is number => x != null && Number.isFinite(x))
   return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null
 }
 
-/** Durchschnitte über die gültigen Tage; Trainingsminuten auf Woche hochgerechnet */
+/**
+ * Durchschnitte über die gültigen Tage. Trainingsminuten dagegen über ALLE Kalendertage: Einheiten stehen auch an Tagen
+ * ohne Schlaf- oder Schrittwerte in den Daten, eine Messlücke darf das Wochenpensum also weder kürzen noch strecken.
+ */
 export function windowInputs(days: HealthDay[]): HealthspanInputs {
   const v = days.filter(isValidDay)
-  const perWeek = (f: (d: HealthDay) => number) => (v.length ? (v.reduce((s, d) => s + f(d), 0) / v.length) * 7 : null)
+  const perWeek = (f: (d: HealthDay) => number) => (v.length ? (days.reduce((s, d) => s + f(d), 0) / days.length) * 7 : null)
   return {
     sleep: mean(v.map((d) => d.sleepH)),
     consistency: mean(v.map((d) => d.consistency)),
@@ -235,7 +287,7 @@ export interface HealthspanResult {
   inputs30: HealthspanInputs
   validDays30: number
   validDays180: number
-  /** 0–1, voll ab 90 gültigen Tagen */
+  /** 0–1: Schlaf, Schritte und Ruhepuls zählen je zu einem Drittel, jeder voll ab 90 gemessenen Tagen */
   confidence: number
 }
 
@@ -269,7 +321,7 @@ export function computeHealthspan(days: HealthDay[], age: number, sex: Sex, fall
     inputs30,
     validDays30: valid30,
     validDays180: valid180,
-    confidence: Math.min(1, valid180 / FULL_CONFIDENCE_DAYS),
+    confidence: (['sleepH', 'steps', 'rhr'] as const).reduce((s, k) => s + Math.min(1, win180.filter((d) => d[k] != null).length / FULL_CONFIDENCE_DAYS), 0) / 3,
   }
 }
 
@@ -290,8 +342,8 @@ export function consistencyProxy(sleepH: number | null, prev4: (number | null)[]
  * Grundspanne ±1 Jahr, +4 Jahre bei wenig Daten (skaliert mit 1 − confidence),
  * +1,5 Jahre wenn VO2max nur geschätzt ist (Schätzfehler der Formeln ca. ±10 %).
  */
-export function healthspanUncertainty(h: Pick<HealthspanResult, 'confidence' | 'validDays180' | 'status'>, vo2Measured: boolean): { spread: number; quality: Quality } {
+export function healthspanUncertainty(h: Pick<HealthspanResult, 'confidence' | 'status'>, vo2Measured: boolean): { spread: number; quality: Quality } {
   const spread = Math.round((1 + 4 * (1 - h.confidence) + (vo2Measured ? 0 : 1.5)) * 10) / 10
-  const quality: Quality = h.status === 'INSUFFICIENT_DATA' ? 'insufficient' : h.validDays180 >= 90 ? (vo2Measured ? 'high' : 'medium') : h.validDays180 >= 45 ? 'medium' : 'limited'
+  const quality: Quality = h.status === 'INSUFFICIENT_DATA' ? 'insufficient' : h.confidence >= 1 ? (vo2Measured ? 'high' : 'medium') : h.confidence >= 0.5 ? 'medium' : 'limited'
   return { spread, quality }
 }

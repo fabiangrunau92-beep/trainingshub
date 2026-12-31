@@ -3,9 +3,9 @@ import { useDaily } from '../../api/queries'
 import { useTonight } from '../../lib/useTonight'
 import { useSettings } from '../../store/settingsStore'
 import { useUi } from '../../store/uiStore'
-import { colors } from '../../theme/tokens'
+import { alpha, colors } from '../../theme/tokens'
 import type { HeroKey } from '../lumo/HeroScene'
-import { isTrainDay } from '../../utils/science'
+import { isTrainDay, underload } from '../../utils/science'
 import { useAcwr } from './smartHooks'
 import { useHc } from './HcCard'
 import { useDataStatus } from './hooks'
@@ -15,12 +15,12 @@ interface B {
   t: string
   tone: Tone
 }
-const TONE: Record<Tone, string> = { good: colors.recGreen, warn: colors.recYellow, bad: '#E86FA8', info: colors.strain }
+const TONE: Record<Tone, string> = { good: colors.recGreen, warn: colors.recYellow, bad: colors.recRed, info: colors.strain }
 
 export function Chip({ t, tone }: B) {
   const c = TONE[tone]
   return (
-    <span className="inline-flex h-6 items-center rounded-[4px] px-2 text-[12px] leading-none font-semibold whitespace-nowrap" style={{ background: c + '26', color: c, boxShadow: `inset 0 0 0 1px ${c}40` }}>
+    <span className="inline-flex h-6 items-center rounded-[4px] px-2 text-[12px] leading-none font-semibold whitespace-nowrap" style={{ background: alpha(c, 15), color: c, boxShadow: `inset 0 0 0 1px ${alpha(c, 25)}` }}>
       {t}
     </span>
   )
@@ -75,7 +75,7 @@ export function useBadges(id: HeroKey): B[] {
     }
     if (id === 'strain' || id === 'age') {
       // rot/gelb zeigt die Ampel im Seitenkopf schon – kein doppelter Hinweis
-      if (a?.zone === 'low') out.push({ t: 'Unterfordert', tone: 'info' })
+      if (underload(a)) out.push({ t: 'Unterfordert', tone: 'info' })
       let on = 0
       for (let i = rows.length - 1; i >= 0 && isTrainDay(rows[i].load); i--) on++
       let off = 0

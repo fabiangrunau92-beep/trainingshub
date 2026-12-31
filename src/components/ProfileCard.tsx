@@ -27,35 +27,22 @@ function Table({ p, fmt, color }: { p: Profile; fmt: (v: number) => string; colo
       </div>
       {p.strong && p.weak && (
         <p className="mt-2.5 text-[13px] leading-snug">
-          Stark zurzeit: <b>{p.strong.label}</b> ({pctTxt(p.strong.pct!)} deines Bestwerts). Am meisten Luft nach oben: <b>{p.weak.label}</b> ({pctTxt(p.weak.pct!)}).
+          Am nächsten an deiner Bestleistung bist du über <b>{p.strong.label}</b> mit {pctTxt(p.strong.pct!)}, am meisten Luft ist über <b>{p.weak.label}</b> mit {pctTxt(p.weak.pct!)}.
         </p>
       )}
     </>
   )
 }
 
-/** Leistungsprofil: beste Werte der letzten 90 Tage, 12 Monate und aller Zeit – nur eigene Werte */
-export function ProfileCard() {
+/** Leistungsprofil einer Sportart: beste Werte der letzten 90 Tage, 12 Monate und aller Zeit – nur eigene Werte */
+export function ProfileCard({ sport }: { sport: 'ride' | 'run' }) {
   const { data: pow } = usePowerCurves()
   const { data: pace } = usePaceCurves()
-  const pp = powerProfile(pow)
-  const rp = runProfile(pace)
-  if (!pp.rows.length && !rp.rows.length) return null
+  const p = sport === 'ride' ? powerProfile(pow) : runProfile(pace)
+  if (!p.rows.length) return null
   return (
-    <Card title="Leistungsprofil">
-      {pp.rows.length > 0 && (
-        <>
-          <p className="label mb-1.5">Rad · Watt</p>
-          <Table p={pp} fmt={(w) => String(Math.round(w))} color={colors.strain} />
-        </>
-      )}
-      {rp.rows.length > 0 && (
-        <div className={pp.rows.length ? 'mt-4' : ''}>
-          <p className="label mb-1.5">Laufen · Zeit</p>
-          <Table p={rp} fmt={clock} color={colors.recGreen} />
-        </div>
-      )}
-      <p className="mt-2 text-[12px] text-label">Verglichen wird nur mit deinen eigenen Bestwerten aus Intervals.</p>
+    <Card title={sport === 'ride' ? 'Watt je Dauer' : 'Zeit je Strecke'} info={<p>Verglichen wird nur mit deinen eigenen Bestwerten aus Intervals.</p>}>
+      <Table p={p} fmt={sport === 'ride' ? (w) => String(Math.round(w)) : clock} color={sport === 'ride' ? colors.strain : colors.recGreen} />
     </Card>
   )
 }

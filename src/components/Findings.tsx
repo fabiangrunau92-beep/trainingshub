@@ -5,10 +5,12 @@ import { useDaily, useIntervals } from '../api/queries'
 import { useSettings } from '../store/settingsStore'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { alpha, colors, fadeX } from '../theme/tokens'
+import { zeroTicks } from '../utils/buckets'
 import { monthRecovery, monthSleep, monthTraining, type Point } from '../utils/metricInsights'
 import { monthMore, type More } from '../utils/details'
 import type { Tone } from '../utils/workoutInsights'
+import { HistoryChart } from './HistoryChart'
 import { Sparkline } from './Sparkline'
 
 const TONE: Record<Tone, string> = { good: colors.recGreen, ok: colors.strain2, warn: colors.recYellow, info: colors.label }
@@ -19,7 +21,7 @@ const glue = (t: string) => t.replace(/(\d) (?=(%|W|ms|km|kg|kcal|bpm|h|\/km|°C
 /** Zahlen und Rechenweg hinter einer Aussage */
 export function MoreView({ m }: { m: More }) {
   return (
-    <div className="mt-2 space-y-2 rounded-md bg-line/40 px-2.5 py-2 text-[13px] leading-snug">
+    <div className="mt-2 space-y-2 rounded-lg bg-line/40 px-2.5 py-2.5 text-[13px] leading-snug">
       {!!m.rows?.length && <Rows rows={m.rows} />}
       {m.hist && (
         <div>
@@ -32,16 +34,71 @@ export function MoreView({ m }: { m: More }) {
   )
 }
 
+const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']
+/** „7:45 h“, „1.234“, „12,3 km“ als Zahl; null, wenn die Zeile mehr als einen Wert enthält */
+export function numOf(t: string): number | null {
+  const m = /^(−|-)?(\d[\d.]*)(?:[:,](\d+))?(?:\s?[^\d·]*)?$/.exec(t.trim())
+  if (!m) return null
+  const v = Number(m[2].replace(/\./g, '')) + (m[3] ? (t.includes(':') ? Number(m[3]) / 60 : Number(`0.${m[3]}`)) : 0)
+  return m[1] ? -v : v
+}
+
+/** Name und Wert je Zeile; Werte aufeinanderfolgender Tage werden zu kleinen Säulen */
 export function Rows({ rows }: { rows: [string, string][] }) {
+  const days = rows.filter(([k, v]) => /^\d\d\.\d\d\.$/.test(k) && numOf(v) != null)
+  const chart = days.length >= 4 && days.every(([, v]) => numOf(v)! >= 0)
+  const rest = chart ? rows.filter((r) => !days.includes(r)) : rows
   return (
-    <dl className="space-y-1.5">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <dt className="min-w-0 break-words text-label">{k}</dt>
-          <dd className="num ml-auto text-right">{v}</dd>
-        </div>
+    <div className="space-y-2">
+      {chart && <DayColumns rows={days} />}
+      {rest.length > 0 && (
+        <dl className="space-y-1.5">
+          {rest.map(([k, v]) => (
+            <div key={k} className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <dt className="min-w-0 break-words text-label">{k}</dt>
+              <dd className="num ml-auto text-right">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  )
+}
+
+function DayColumns({ rows }: { rows: [string, string][] }) {
+  const v = rows.map(([, t]) => numOf(t)!)
+  const unit = /[\d]\s?([^\d\s:.,]+.*)$/.exec(rows[0][1])?.[1]
+  const show = new Map(rows.map(([, t], i) => [v[i], unit ? t.replace(unit, '').trim() : t]))
+  const ticks = zeroTicks(Math.max(...v))
+  return (
+    <div>
+      {unit && <p className="mb-1 text-[12px] text-label">Angaben in {unit === 'h' ? 'Stunden' : unit}</p>}
+      <HistoryChart
+        slots={rows.map(([k]) => ({ a: `${+k.slice(0, 2)}.`, b: MON[+k.slice(3, 5) - 1], full: k }))}
+        series={[{ label: 'Wert', kind: 'bar', values: v, color: colors.strain, fmt: (x) => show.get(x) ?? String(x), axis: (x) => x.toLocaleString('de-DE'), ticks, lo: 0, hi: ticks[ticks.length - 1] }]}
+        height={110}
+        label={`Werte je Tag: ${rows.map(([k, t]) => `${k} ${t}`).join(', ')}`}
+      />
+    </div>
+  )
+}
+
+/** Zeilen mit Balken: Länge = Anteil 0–1 */
+export function BarRows({ rows }: { rows: { k: string; v: string; w: number; c?: string }[] }) {
+  return (
+    <ul className="space-y-2">
+      {rows.map((r, i) => (
+        <li key={i}>
+          <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="text-label">{r.k}</span>
+            <span className="num ml-auto text-right">{glue(r.v)}</span>
+          </p>
+          <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+            <span className="tone block h-full rounded-full" style={{ width: `${Math.min(100, Math.max(3, r.w * 100))}%`, background: fadeX(r.c ?? colors.strain) }} />
+          </span>
+        </li>
       ))}
-    </dl>
+    </ul>
   )
 }
 
@@ -49,7 +106,7 @@ export function Rows({ rows }: { rows: [string, string][] }) {
 export function Fold({ id, title, text, children }: { id: string; title: string; text?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   return (
-    <section className="rounded-lg border border-line">
+    <section className="panel">
       <button type="button" aria-expanded={open} data-value={id} onClick={() => (tick(), setOpen(!open))} className="flex min-h-12 w-full items-center gap-2 px-3 py-2.5 text-left active:bg-line/40">
         <span className="min-w-0 flex-1">
           <span className="block text-[13.5px] font-semibold">{title}</span>
@@ -73,7 +130,7 @@ export function FindingList({ list }: { list: Point[] }) {
           <>
             <span className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="flex items-baseline gap-1.5 text-[13.5px] font-semibold">
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: TONE[f.tone] }} aria-hidden />
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: TONE[f.tone], boxShadow: `0 0 0 3px ${alpha(TONE[f.tone], 18)}` }} aria-hidden />
                 {f.title}
               </span>
               <span className="num ml-auto text-[13.5px]" style={{ color: f.tone === 'good' || f.tone === 'warn' ? TONE[f.tone] : undefined }}>{f.value}</span>

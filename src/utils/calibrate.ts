@@ -46,17 +46,17 @@ const median = (v: number[]) => {
 const sportOf = (t: string) => (SPORT_RE.run.test(t) ? 'run' : SPORT_RE.ride.test(t) ? 'ride' : null)
 
 /** Tagesleistung aus EF relativ zum eigenen Median derselben Sportart */
-export function dailyPerf(acts: Activity[]): Map<string, number> {
+export function dailyPerf(acts: Activity[], group: (a: Activity) => string | null = (a) => sportOf(a.type)): Map<string, number> {
   const ok = acts
-    .filter((a) => a.ef != null && a.ef > 0 && !a.hrIssue && (a.durationSec ?? 0) >= MIN_DUR && sportOf(a.type))
+    .filter((a) => a.ef != null && a.ef > 0 && !a.hrIssue && (a.durationSec ?? 0) >= MIN_DUR && group(a))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
   const byDay = new Map<string, number[]>()
   for (let i = 0; i < ok.length; i++) {
     const a = ok[i]
-    const sp = sportOf(a.type)
+    const sp = group(a)
     const from = new Date(Date.parse(a.date + 'T12:00:00Z') - WINDOW * 86400000).toISOString().slice(0, 10)
     const prev: number[] = []
-    for (let j = i - 1; j >= 0 && ok[j].date >= from; j--) if (ok[j].date < a.date && sportOf(ok[j].type) === sp) prev.push(ok[j].ef!)
+    for (let j = i - 1; j >= 0 && ok[j].date >= from; j--) if (ok[j].date < a.date && group(ok[j]) === sp) prev.push(ok[j].ef!)
     if (prev.length < 4) continue
     const r = a.ef! / median(prev) - 1
     if (Math.abs(r) > 0.3) continue // Messfehler, andere Strecke o. Ä.

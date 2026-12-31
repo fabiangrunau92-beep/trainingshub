@@ -1,3 +1,4 @@
+import { startClock, useToday } from './lib/clock'
 import { Tour } from './coach/Tour'
 import { useWidgetSync } from './widgets/sync'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
@@ -15,10 +16,12 @@ import { SettingsPage } from './components/Settings'
 import { MorningBrief } from './components/extras/MorningBrief'
 import { NotifyScheduler } from './components/extras/NotifyScheduler'
 import { AppLock } from './components/extras/AppLock'
-import { useHealthAutoSync } from './native/healthSync'
+import { refreshHealth, useHealthAutoSync } from './native/healthSync'
+import { usePulseShare } from './native/pulseShare'
 import { useAutoRefresh } from './native/autoRefresh'
 import { useShiftSync } from './native/shiftSync'
 import { useCalibration } from './native/calibSync'
+import { useVo2Sync } from './native/vo2Sync'
 import { useLumoBodySync } from './store/lumoStore'
 import { useRestPhonePause } from './components/extras/RestDay'
 import { LumoSplash } from './components/lumo/LumoSplash'
@@ -30,6 +33,7 @@ import { JournalSheet } from './components/JournalSheet'
 import { WeekStrip } from './components/WeekStrip'
 import { tick } from './lib/haptics'
 import { initUpdater } from './lib/updater'
+import { UpdateSheet } from './components/UpdateSheet'
 import { WorkoutSheet } from './components/WorkoutSheet'
 import { PullToRefresh } from './components/PullToRefresh'
 import { useSettings } from './store/settingsStore'
@@ -38,9 +42,11 @@ import { Overview } from './tabs/Overview'
 import { Fitness } from './tabs/Fitness'
 import { Recovery } from './tabs/Recovery'
 import { Sleep } from './tabs/Sleep'
+import { Report } from './tabs/Report'
 import { Strain } from './tabs/Strain'
+import { Feel } from './tabs/Feel'
 import { PageHero, type HeroId } from './components/PageHero'
-import { easeOutExpo } from './theme/tokens'
+import { colors, easeOutExpo } from './theme/tokens'
 
 // memo: beim Reiterwechsel werden versteckte Seiten nicht neu gerendert
 const SCREENS: Record<TabId, React.MemoExoticComponent<() => React.JSX.Element>> = {
@@ -49,6 +55,8 @@ const SCREENS: Record<TabId, React.MemoExoticComponent<() => React.JSX.Element>>
   recovery: memo(() => <Recovery />),
   strain: memo(() => <Strain />),
   age: memo(() => <Fitness />),
+  report: memo(() => <Report />),
+  feel: memo(() => <Feel />),
 }
 const Hero = memo(PageHero)
 
@@ -57,14 +65,25 @@ const INTRO: Partial<Record<TabId, [string, string]>> = {
   recovery: ['Erholung', 'Wie bereit dein Körper ist – aus HRV, Ruhepuls und Schlaf.'],
   strain: ['Training', 'Belastung im Überblick, dazu Laufen und Radfahren mit Prognosen.'],
   age: ['Fitness', 'Ränge, Bestleistungen und dein Fitness-Alter.'],
+  report: ['Bericht', 'Deine letzten 30 Tage, verglichen mit den 30 Tagen davor.'],
+  feel: ['Gefühl', 'Wie es dir geht, was deine Daten dazu sagen und was die App über dich weiß.'],
 }
 
+/** Licht hinter dem Seitenkopf in der Farbe des offenen Reiters */
+const TAB_LIGHT: Record<TabId, string> = { overview: colors.strain, sleep: colors.indigo, recovery: colors.recGreen, strain: colors.strain, age: colors.strain2, report: colors.violet, feel: colors.recYellow }
+
+/** Geräuschwort im Comic-Design */
+const BANG: Partial<Record<TabId, string>> = { sleep: 'Zzzz!', recovery: 'Ahhh!', strain: 'Wumm!', age: 'Zack!', report: 'Tadaa!', feel: 'Hmm!' }
+
 export default function App() {
+  useEffect(startClock, [])
   useWidgetSync()
   useHealthAutoSync()
   useAutoRefresh()
+  usePulseShare()
   useShiftSync()
   useCalibration()
+  useVo2Sync()
   useLumoBodySync()
   useRestPhonePause()
   const tab = useUi((s) => s.tab)
@@ -74,19 +93,14 @@ export default function App() {
   const tabDir = useUi((s) => s.tabDir)
   const showWeek = useHome((s) => s.prefs.weekStrip)
   const reduceMotion = useSettings((s) => s.reduceMotion)
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-calm', reduceMotion)
+  }, [reduceMotion])
   const heroes = useSettings((s) => s.heroes)
   const textScale = useSettings((s) => s.textScale)
-  const theme = useSettings((s) => s.theme)
   useEffect(() => {
     ;(document.getElementById('root') as HTMLElement & { style: { zoom: string } }).style.zoom = String(textScale)
   }, [textScale])
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: light)')
-    const apply = () => document.documentElement.classList.toggle('light', theme === 'light' || (theme === 'system' && mq.matches))
-    apply()
-    mq.addEventListener('change', apply)
-    return () => mq.removeEventListener('change', apply)
-  }, [theme])
   const onTouchStart = (e: React.TouchEvent) => {
     const el = e.target as HTMLElement
     touch.current = el.closest('[data-noswipe],.recharts-wrapper,input,textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }
@@ -109,11 +123,16 @@ export default function App() {
   useEffect(() => {
     void initUpdater(useUi.getState().notify)
     void initNative()
-    setTimeout(() => {
+  }, [])
+  // Backup einmal am Tag, auch wenn Android die App tagelang im Speicher hält
+  const today = useToday()
+  useEffect(() => {
+    const id = setTimeout(() => {
       const b = useBackup.getState()
       if (b.on) void autoBackup(useSettings.getState().apiKey, b.last, b.setLast)
     }, 8000)
-  }, [])
+    return () => clearTimeout(id)
+  }, [today])
   const notice = useUi((s) => s.notice)
   const notify = useUi((s) => s.notify)
   const hasKey = useSettings((s) => !!s.apiKey)
@@ -137,6 +156,7 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     if (!hasKey || syncing) return
+    refreshHealth()
     await q.refetch()
   }, [hasKey, syncing, q])
 
@@ -144,6 +164,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
     <div className="h-full">
+      <div className="tab-light" style={{ '--tab': TAB_LIGHT[tab] } as React.CSSProperties} aria-hidden />
       <Header syncing={syncing} lastSync={lastSync} onRefresh={refresh} />
       <main className="h-full pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(env(safe-area-inset-bottom)+4rem)]">
         <PullToRefresh onRefresh={refresh}>
@@ -168,10 +189,11 @@ export default function App() {
                   >
                     {/* Akku: ausgeblendete Reiter ohne Dauer-Animationen (Bewegung erst wieder, wenn sichtbar) */}
                     <MotionConfig reducedMotion={on && !reduceMotion ? 'user' : 'always'}>
-                    {INTRO[t] && heroes && <Hero id={t as HeroId} title={INTRO[t]![0]} sub={INTRO[t]![1]} />}
-                    {INTRO[t] && !heroes && (
-                      <div className="mb-3 px-1">
+                    {INTRO[t] && heroes && t !== 'report' && t !== 'feel' && <Hero id={t as HeroId} title={INTRO[t]![0]} sub={INTRO[t]![1]} />}
+                    {INTRO[t] && (!heroes || t === 'report' || t === 'feel') && (
+                      <div className="mb-3 flex items-center justify-between px-1">
                         <h1 className="text-2xl font-bold tracking-tight">{INTRO[t]![0]}</h1>
+                        <span className="bang" aria-hidden><span>{BANG[t]}</span></span>
                       </div>
                     )}
                     <S />
@@ -192,16 +214,17 @@ export default function App() {
       <SettingsPage />
       {hasKey && <MorningBrief />}
       {hasKey && <NotifyScheduler />}
+      <UpdateSheet />
       <AppLock />
       <LumoSplash />
       <AnimatePresence>
-        {notice && (
-          <motion.div
+        {/* über Blättern und Einstellungen (z-50 bis z-70), sonst bleiben Fehlermeldungen dort unsichtbar */}
+        {notice && (          <motion.div
             role="status"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            className="card fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-40 mx-auto w-fit px-4 py-2 text-sm"
+            className="card fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5rem)] pointer-events-none z-[90] mx-auto w-fit max-w-[calc(100%-2rem)] px-4 py-2 text-center text-sm"
           >
             {notice}
           </motion.div>

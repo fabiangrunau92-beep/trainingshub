@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 export type FieldMetric =
-  | 'hrv' | 'rhr' | 'recovery' | 'sleepH' | 'sleepScore' | 'strain' | 'load' | 'steps' | 'weight' | 'ctl' | 'atl' | 'tsb'
+  | 'hrv' | 'rhr' | 'recovery' | 'sleepH' | 'sleepScore' | 'strain' | 'load' | 'steps' | 'floors' | 'weight' | 'ctl' | 'atl' | 'tsb'
   | 'stress' | 'mood' | 'fatigue' | 'soreness' | 'motivation' | 'spO2' | 'respiration' | 'vo2max' | 'bodyFat' | 'kcalConsumed'
   | 'systolic' | 'avgSleepingHR' | 'acwr' | 'kmWeek' | 'hoursWeek' | 'eftp' | 'rampRate'
 

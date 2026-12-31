@@ -26,11 +26,11 @@ export function LumoSplash() {
   }, [show, minDone, fetching])
   if (!show) return null
   return (
-    <div className="fixed inset-0 z-[80] grid place-items-center bg-[#0A1120]" onClick={() => setShow(false)} aria-label="Fitness Hub startet" role="status">
+    <div className="fixed inset-0 z-[80] grid place-items-center page-bg" onClick={() => setShow(false)} aria-label="Fitness Hub startet" role="status">
       <div className="flex flex-col items-center">
         <LumoFace mood="happy" size={150} spot="start" />
-        <p className="mt-5 text-[13px] font-bold tracking-[0.3em] text-white/80">FITNESS HUB</p>
-        <p className="mt-1 text-[13px] text-white/55">{line}</p>
+        <p className="mt-5 text-[13px] font-bold tracking-[0.3em] text-text">FITNESS HUB</p>
+        <p className="mt-1 text-[13px] text-label">{line}</p>
       </div>
     </div>
   )

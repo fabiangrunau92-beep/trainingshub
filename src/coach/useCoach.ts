@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
-import { useIntervals } from '../api/queries'
+import { erasOf, useIntervals } from '../api/queries'
+import { eraOf, isDevice } from '../utils/eras'
 import { dayOf } from '../api/dayCache'
 import { addDaysIso, type WellnessDay } from '../utils/biometricsEngine'
 import type { IntervalsData } from '../api/intervals'
+import { useHealth } from '../store/healthStore'
 import { useUi } from '../store/uiStore'
 import { judge, type Judgement } from './judge'
 import { METRICS } from './metrics'
@@ -51,13 +53,21 @@ function series(data: IntervalsData, key: string): Row[] {
   return s
 }
 
-/** Werte der 365 Tage vor `day` (ohne `day`) */
+/** erster Tag mit Wert im ganzen Verlauf (nur Rohwerte aus Intervals) */
+export const firstValue = (data: IntervalsData, key: string): string | null => (RAW[key] ? (series(data, key)[0]?.d ?? null) : null)
+
+/** Werte der 365 Tage vor `day` (ohne `day`); Körperwerte nur von derselben Uhr */
 export function historyOf(data: IntervalsData, key: string, day: string): number[] {
-  const from = addDaysIso(day, -365)
+  const starts = isDevice(key) ? erasOf(data) : []
+  const era = starts.length ? starts[eraOf(starts, day)] : ''
+  const year = addDaysIso(day, -365)
+  const from = era > year ? era : year
   if (DERIVED[key]) {
     const out: number[] = []
     for (let i = 90; i >= 1; i--) {
-      const v = DERIVED[key](dayOf(data, addDaysIso(day, -i)))
+      const d = addDaysIso(day, -i)
+      if (d < from) continue
+      const v = DERIVED[key](dayOf(data, d))
       if (v != null) out.push(v)
     }
     return out
@@ -72,9 +82,12 @@ export function useJudge(key: string, value: number | null | undefined, on?: str
   const { data } = useIntervals()
   const shown = isoDay(useUi((s) => s.date))
   const day = on ?? shown
+  const hc = useHealth((s) => (key === 'floors' ? s.daily : null))
   return useMemo(() => {
     const def = METRICS[key]
     if (!data || !def) return null
-    return judge(def, value, historyOf(data, key, day))
-  }, [data, key, value, day])
+    // Etagen stehen nicht in Intervals, sondern in Health Connect
+    const hist = hc ? Object.entries(hc).filter(([d]) => d >= addDaysIso(day, -365) && d < day).sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v.floors) : historyOf(data, key, day)
+    return judge(def, value, hist)
+  }, [data, key, value, day, hc])
 }

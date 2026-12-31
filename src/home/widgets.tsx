@@ -1,3 +1,4 @@
+import { useLate } from '../lib/useBrain'
 import { TodayBar } from '../coach/TodayBar'
 import { NowCard, TrainingShort, ValuesCard } from './today'
 import { WeekStory } from '../coach/WeekStory'
@@ -8,12 +9,14 @@ import type { MetricId } from '../lib/metricDefs'
 import { addDaysIso, type WellnessDay } from '../utils/biometricsEngine'
 import { useShallow } from 'zustand/react/shallow'
 // oxlint-disable react/only-export-components -- Registry-Datei: Kacheln + Metadaten gehören zusammen
+import { KcalTile } from '../components/extras/Kcal'
 import { HcCard, useHc } from '../components/extras/HcCard'
 import { motion } from 'framer-motion'
-import { Info, NotebookPen } from 'lucide-react'
+import { NotebookPen } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
-import { useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, useSeries, useStandings, useWellnessDay } from '../api/queries'
+import { useDaily, useBody, useDayActivities, useDayMetrics, useHealthspan, useIntervals, useSeries, useStandings, useWellnessDay } from '../api/queries'
+import { FactCard } from '../components/FactCard'
 import { BlessingTile, GratitudeTile, PsalmTile, StilleTile } from '../components/Faith'
 import { SleepTimeline } from '../components/SleepPlan'
 import { useTonight } from '../lib/useTonight'
@@ -22,7 +25,11 @@ import { LumoCard } from '../components/lumo/LumoCard'
 import { useStop } from '../components/extras/hooks'
 import { LimitCard } from '../components/extras/LimitCard'
 import { SuggestionCard } from '../components/extras/SuggestionCard'
-import { SabbathCard, WeatherLine } from '../components/extras/MorningBrief'
+import { SabbathCard } from '../components/extras/MorningBrief'
+import { FeelTile } from '../components/extras/FeelDataCard'
+import { OutdoorCard } from '../components/extras/OutdoorCard'
+import { AskCard } from '../components/extras/AskCard'
+import { YearAgoCard } from '../components/extras/YearAgoCard'
 import { YearReviewButton } from '../components/extras/YearReview'
 import { ChallengesHome } from '../components/extras/Goals'
 import { PhaseCard } from '../components/extras/Phase'
@@ -43,12 +50,12 @@ import { useHome, type Accent, type WidgetId, type WidgetSize } from '../store/h
 import { HABITS, useJournal } from '../store/journalStore'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi, type InfoKey } from '../store/uiStore'
-import { colors, recoveryColor } from '../theme/tokens'
+import { alpha, colors, recoveryColor } from '../theme/tokens'
 import type { DayMetrics } from '../utils/biometricsEngine'
 import { coachTip } from '../utils/coach'
 import { habitImpact } from '../utils/trends'
 
-export const ACCENTS: Record<Exclude<Accent, 'zone'>, string> = { blue: colors.strain, green: colors.recGreen, violet: '#A28FE0', mono: '#d0d3d9' }
+export const ACCENTS: Record<Exclude<Accent, 'zone'>, string> = { blue: colors.strain, green: colors.recGreen, violet: colors.violet, mono: colors.text }
 export const ACCENT_LABEL: Record<Accent, string> = { zone: 'nach Erholung', blue: 'Blau', green: 'Grün', violet: 'Violett', mono: 'Grau' }
 
 const pct = (v: number) => `${Math.round(v)}%`
@@ -56,7 +63,6 @@ const avg = (v: (number | null)[]) => {
   const n = v.filter((x): x is number => x != null)
   return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null
 }
-const infoIcon = <Info size={13} className="text-label" aria-hidden />
 
 function useAccent(): string {
   const accent = useHome((s) => s.prefs.accent)
@@ -156,7 +162,7 @@ function Hero() {
               <span className="num">{txt}</span>
             </div>
             <div className="h-3 overflow-hidden rounded-full bg-line">
-              <motion.div className="h-full rounded-full" style={{ background: c, boxShadow: `0 0 8px ${c}66` }} initial={{ width: 0 }} animate={{ width: `${((v ?? 0) / max) * 100}%` }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
+              <motion.div className="h-full rounded-full" style={{ background: c, boxShadow: `0 0 8px ${alpha(c, 40)}` }} initial={{ width: 0 }} animate={{ width: `${((v ?? 0) / max) * 100}%` }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
             </div>
           </button>
         ))}
@@ -182,7 +188,8 @@ function Tip() {
   const date = useUi((s) => s.date)
   const m = useDayMetrics(date)
   const stop = useStop(date)
-  const tip = coachTip(m, isTodaySelected(date), stop)
+  const late = useLate()
+  const tip = coachTip(m, isTodaySelected(date), stop, late)
   const recCol = m?.recovery != null ? recoveryColor(m.recovery) : colors.text
   const Art = m?.zone === 'red' ? MoonScene : m?.zone === 'green' ? FlameScene : HeartScene
   return (
@@ -231,7 +238,7 @@ function Week() {
     ['Ø Erholung', rec != null ? `${Math.round(rec)} %` : '–', rec != null ? recoveryColor(rec) : colors.label],
     ['Σ Tageslast', de1(week.reduce((a, d) => a + d.strain, 0)), colors.strain],
     ['Ø Schlaf', sleep != null ? `${hm(sleep)} h` : '–', colors.sleep],
-    ['Aktive Tage', `${week.filter((d) => d.strain > 0).length}/${week.length}`, colors.text],
+    ['Aktive Tage', `${week.filter((d) => d.trainStrain > 0).length}/${week.length}`, colors.text],
   ]
   return (
     <Card title="Diese Woche">
@@ -252,7 +259,7 @@ function Energy() {
   const openInfo = useUi((s) => s.openInfo)
   const b = useBody(date)
   return (
-    <Card title="Energie-Akku · geschätzt" onClick={() => (tick(), openInfo('energy'))} action={infoIcon} className="h-full">
+    <Card title="Energie-Akku · geschätzt" onClick={() => (tick(), openInfo('energy'))} help="energy" className="h-full">
       <div className="flex items-center justify-between">
         <span className="num text-2xl">{b?.energy != null ? <CountUp value={b.energy} format={pct} /> : '–'}</span>
         <BatteryScene level={b?.energy ?? null} size={56} />
@@ -276,7 +283,7 @@ function FitAge() {
   const h = useHealthspan(date)
   const younger = (h?.ageDelta ?? 0) <= 0
   return (
-    <Card title="Fitness-Alter · geschätzt" onClick={() => (tick(), setTab('age'))} action={infoIcon} className="h-full">
+    <Card title="Fitness-Alter · geschätzt" onClick={() => (tick(), setTab('age'))} help="fitAge" className="h-full">
       <div className="flex items-center justify-between">
         <span className="num text-2xl">{h ? <CountUp value={h.fitnessAge} format={de1} /> : '–'}</span>
         <AgeBadge size={48} />
@@ -303,6 +310,15 @@ function Steps() {
   const v = Math.max(w?.steps ?? 0, hc?.day?.steps ?? 0) || null
   const series = useWell(stepsOf)
   return <RowTile title="Schritte" value={v} fmt={(x) => Math.round(x).toLocaleString('de-DE')} k="steps" series={series} color={colors.recGreen} analysis="steps" extra={`Ziel ${goal.toLocaleString('de-DE')}`} />
+}
+
+/** Etagen der Uhr; ohne Werte unsichtbar (Zepp gibt sie bisher nicht weiter) */
+export function Floors() {
+  const date = useUi((s) => s.date)
+  const rows = useDaily(date, 30)
+  const series = useMemo(() => rows.map((r) => r.floors ?? null), [rows])
+  if (series.every((v) => v == null)) return null
+  return <RowTile title="Etagen" value={series.at(-1)} fmt={(x) => Math.round(x).toLocaleString('de-DE')} k="floors" series={series} color={colors.strain} analysis="floors" />
 }
 
 function SleepNeed() {
@@ -361,7 +377,7 @@ function Journal() {
     <Card title="Journal" onClick={() => (tick(), setJournalOpen(true))} action={<NotebookPen size={14} className="text-label" />} className="h-full">
       {e ? (
         <>
-          <p className="text-sm">{e.feeling ? ['Erschöpft', 'Müde', 'Okay', 'Gut', 'Top'][e.feeling - 1] : 'kein Check-in'}{e.stress ? ` · Stress ${e.stress}/5` : ''}</p>
+          <p className="text-sm">{e.feeling ? ['Erschöpft', 'Müde', 'Normal', 'Gut', 'Voller Power'][e.feeling - 1] : 'kein Check-in'}{e.stress ? ` · Stress ${e.stress}/5` : ''}</p>
           <p className="text-xs text-label">{tags.length ? tags.join(', ') : 'keine Gewohnheiten markiert'}</p>
           {e.note && <p className="mt-1 line-clamp-2 text-xs text-text/80">{e.note}</p>}
         </>
@@ -408,7 +424,7 @@ function Goal() {
             <span className="absolute top-0 bottom-0 bg-text/20" style={{ left: `${(t[0] / t[1]) * 100}%`, right: 0 }} />
             <motion.div className="h-full rounded-full" style={{ background: colors.strain }} initial={{ width: 0 }} animate={{ width: `${p * 100}%` }} />
           </div>
-          <p className="text-xs text-label">{de1(m.strain)} von {de1(t[0])}–{de1(t[1])} · {m.strain >= t[0] ? (m.strain > t[1] ? 'über dem Ziel' : 'im Zielbereich') : stop ? 'für heute genug' : `noch ${de1(t[0] - m.strain)}`}</p>
+          <p className="text-xs text-label">{de1(m.strain)} von {de1(t[0])}–{de1(t[1])} · {m.strain >= t[0] ? (m.trainStrain > t[1] ? 'über dem Ziel' : 'im Zielbereich') : stop ? 'für heute genug' : `noch ${de1(t[0] - m.strain)}`}</p>
         </>
       ) : (
         <p className="text-sm text-label">Ziel braucht einen Erholungswert.</p>
@@ -467,7 +483,7 @@ function PeakTile() {
       <p className="label">Höchste Form</p>
       <p className="num text-xl">{peak.v.toFixed(1).replace('.', ',')}</p>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
-        <div className="h-full rounded-full" style={{ width: `${Math.min(100, (now / peak.v) * 100)}%`, background: '#E3B05F' }} />
+        <div className="h-full rounded-full" style={{ width: `${Math.min(100, (now / peak.v) * 100)}%`, background: colors.recYellow }} />
       </div>
       <p className="mt-0.5 text-[12px] text-label">jetzt {Math.round((now / peak.v) * 100)} % · {peak.date.slice(8, 10)}.{peak.date.slice(5, 7)}.{peak.date.slice(2, 4)}</p>
     </div>
@@ -496,6 +512,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   readiness: { title: 'Trainingsbereitschaft', desc: 'intensiv, normal, reduziert oder Pause', sizes: ['full', 'half'], Comp: ReadinessCard },
   insights: { title: 'Hinweise', desc: 'Zusammenhänge aus HRV, Schlaf, Last', sizes: ['full', 'half'], Comp: () => <InsightsCard empty /> },
   verse: { title: 'Tagesvers', desc: 'Bibelvers passend zum Tag', sizes: ['full', 'half'], Comp: VerseTile },
+  fact: { title: 'Wissen', desc: 'Studie oder Fakt des Tages, passend zu deinen Werten', sizes: ['full'], Comp: () => <FactCard slot="home" /> },
   tip: { title: 'Tagestipp', desc: 'Empfehlung aus Erholung und Schlaf', sizes: ['full', 'half'], Comp: Tip },
   week: { title: 'Wochenbilanz', desc: 'Ø Erholung, Σ Tageslast, Schlaf', sizes: ['full', 'half'], Comp: Week },
   energy: { title: 'Energie-Akku', desc: 'Schätzung: Energie über den Tag', sizes: ['half', 'full'], Comp: Energy },
@@ -509,6 +526,8 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   sleepNeed: { title: 'Schlafbedarf', desc: 'für heute Nacht', sizes: ['full', 'half'], Comp: SleepNeed },
   weight: { title: 'Gewicht', desc: 'letzte Messung, 30-T.-Verlauf', sizes: ['half', 'full'], Comp: Weight },
   steps: { title: 'Schritte', desc: 'Fortschritt zum Tagesziel', sizes: ['half', 'full'], Comp: Steps },
+  floors: { title: 'Etagen', desc: 'mit Trend, aus Health Connect', sizes: ['half', 'full'], Comp: Floors },
+  kcal: { title: 'Kalorien', desc: 'aktiv, passiv und Durchschnitte', sizes: ['full'], Comp: KcalTile },
   hc: { title: 'Vom Handy', desc: 'Sauerstoff, Atmung, Puls aus Health Connect', sizes: ['full'], Comp: HcCard },
   form: { title: 'Form (TSB)', desc: 'frisch oder müde', sizes: ['half', 'full'], Comp: Form },
   strainChart: { title: '7-Tage-Diagramm', desc: 'Belastung und Erholung', sizes: ['full'], Comp: StrainChart },
@@ -526,7 +545,10 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   records: { title: 'Höchste Form', desc: 'Allzeit-Bestwert', sizes: ['half', 'full'], Comp: PeakTile },
   limits: { title: 'Dein Limit heute', desc: 'wie viel heute höchstens drin ist', sizes: ['full'], Comp: () => <LimitCard /> },
   suggest: { title: 'Trainingsvorschlag', desc: 'passend zur Erholung, auf Tipp in Intervals', sizes: ['full'], Comp: () => <SuggestionCard /> },
-  weather: { title: 'Wetter-Fenster', desc: 'beste Trainingszeit heute/morgen', sizes: ['full', 'half'], Comp: WeatherLine },
+  window: { title: 'Bestes Zeitfenster', desc: 'wann es zwischen Dienst und Schlaf hell und trocken ist', sizes: ['full'], Comp: () => <OutdoorCard /> },
+  felt: { title: 'Gefühl gegen Daten', desc: 'Schätzung der App und deine Eingabe, so oft du willst', sizes: ['full'], Comp: FeelTile },
+  ask: { title: 'Frag deine Daten', desc: 'Frage eintippen, Antwort aus deiner ganzen Historie', sizes: ['full'], Comp: AskCard },
+  yearago: { title: 'Heute vor einem Jahr', desc: 'was du trainiert hast und wie fit du warst', sizes: ['full'], Comp: YearAgoCard },
   sabbath: { title: 'Ruhetag', desc: 'erscheint, wenn die App heute Ruhe empfiehlt', sizes: ['full'], Comp: SabbathCard },
   review: { title: 'Jahresrückblick', desc: 'erscheint vom 20.12. bis 7.1.', sizes: ['full'], Comp: () => <YearReviewButton banner /> },
   challenges: { title: 'Herausforderungen', desc: 'laufende Challenges', sizes: ['full'], Comp: ChallengesHome },

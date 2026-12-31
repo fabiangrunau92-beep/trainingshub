@@ -8,7 +8,7 @@ export interface CoachTip {
 }
 
 /** Regelbasierter Tagestipp aus Recovery, Strain und Schlaf */
-export function coachTip(m: DayMetrics | null, isToday: boolean, stop: string | null = null): CoachTip {
+export function coachTip(m: DayMetrics | null, isToday: boolean, stop: string | null = null, late = false): CoachTip {
   if (!m) return { title: 'Keine Daten', text: 'Verbinde Intervals.icu, damit Erholung, Schlaf und Belastung berechnet werden.' }
   if (m.status === 'nodata') return { title: 'Keine Morgenwerte', text: 'Für diesen Tag fehlen HRV und Ruhepuls. Uhr synchronisieren oder Wellness in Intervals.icu prüfen.' }
   if (m.status === 'baseline')
@@ -16,6 +16,8 @@ export function coachTip(m: DayMetrics | null, isToday: boolean, stop: string | 
 
   // Tageslimit erreicht oder Pause: keine Aufforderung zu mehr Last
   if (stop && m.zone !== 'red') return { title: 'Für heute genug', text: `Erholung ${m.recovery} %. ${stop}` }
+  // ab 20 Uhr gehört der Rat zur Nacht, nicht mehr zum Training
+  if (late && isToday) return { title: m.zone === 'green' ? 'Gut erholt durch den Tag' : m.zone === 'yellow' ? 'Ruhig ausklingen lassen' : 'Schlaf geht jetzt vor', text: `Erholung ${m.recovery} %. Heute hilft eine lange Nacht mehr als Training, etwa ${f1(m.need.totalH)} h sind dein Bedarf.` }
   const [lo, hi] = m.target!
   const rest = m.strain >= lo
   const sleepLine =

@@ -1,3 +1,5 @@
+import { useClockNow, useHour } from '../lib/clock'
+import { colors } from '../theme/tokens'
 import { wisdomFor, type Theme } from '../lib/lumoWisdom'
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
@@ -17,7 +19,7 @@ import { Sheet } from './Sheet'
 export function BlessingTile() {
   const on = useSettings((s) => s.verses)
   const [open, setOpen] = useState(false)
-  const [h] = useState(() => new Date().getHours())
+  const h = useHour()
   const date = isoDay(useUi((s) => s.date))
   const { thanks, addThanks } = useFaith()
   const [note, setNote] = useState('')
@@ -168,7 +170,7 @@ export function StilleSheet({ open, onClose }: { open: boolean; onClose: () => v
       if (el >= total) {
         clearInterval(id)
         setRun(false)
-        addStille(new Date().toISOString().slice(0, 10), min)
+        addStille(isoDay(new Date()), min)
         tick()
       }
     }, 200)
@@ -203,7 +205,7 @@ export function StilleSheet({ open, onClose }: { open: boolean; onClose: () => v
               <button type="button" onClick={() => setPi((pi + 1) % BREATH_PRAYERS.length)} className="min-h-10 rounded-xl border border-line px-4 text-sm">anderes Gebet</button>
               <button type="button" onClick={() => (tick(), setRun(true))} className="min-h-10 rounded-xl bg-text px-6 text-sm font-semibold text-bg">Beginnen</button>
             </div>
-            <p className="px-4 text-center text-xs text-label">Langsames Atmen (≈ 6/min) beruhigt das Nervensystem und hebt die HRV.</p>
+            <p className="px-4 text-center text-xs text-label">Langsames Atmen (≈ 6/min) hebt in Studien die HRV, vor allem während der Übung.</p>
           </>
         )}
       </div>
@@ -215,7 +217,7 @@ export function StilleTile() {
   const on = useSettings((s) => s.verses)
   const [open, setOpen] = useState(false)
   const { stille } = useFaith()
-  const [now] = useState(() => Date.now())
+  const now = useClockNow().getTime()
   if (!on) return null
   const week = stille.filter((x) => Date.parse(x.date) > now - 7 * 864e5).reduce((s, x) => s + x.min, 0)
   return (
@@ -223,7 +225,7 @@ export function StilleTile() {
       <button type="button" onClick={() => (tick(), setOpen(true))} className="card relative h-full w-full overflow-hidden p-3.5 text-left">
         <svg className="pointer-events-none absolute -right-4 -bottom-4 opacity-50" width="100" height="100" viewBox="0 0 100 100" aria-hidden>
           {[40, 30, 20].map((r) => (
-            <circle key={r} cx="50" cy="50" r={r} fill="none" stroke="#9BB5DA" strokeWidth="1.5" />
+            <circle key={r} cx="50" cy="50" r={r} fill="none" stroke={colors.sleep} strokeWidth="1.5" />
           ))}
         </svg>
         <p className="label">Stille-Minute</p>
@@ -244,7 +246,7 @@ export function VerseLine({ th }: { th: Theme[] }) {
   const t = w.t
   const r = `frei nach ${w.ref}`
   return (
-    <figure className="mx-auto max-w-md px-4 pt-3 pb-1 text-center">
+    <figure className="paper mx-auto max-w-md px-4 pt-3 pb-1 text-center">
       <div className="mx-auto mb-2 flex items-center gap-2 text-label/60" aria-hidden>
         <span className="h-px flex-1 bg-line" />
         <span className="text-[12px]">✝</span>

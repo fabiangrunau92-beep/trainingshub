@@ -1,5 +1,6 @@
 /** Lumos Figur: folgt dem Gesamtfitness-Rang in 12 Schritten, auch zurück (weniger Sport, mehr Gewicht) */
-import { useEffect, useState } from 'react'
+import { useToday } from '../lib/clock'
+import { useEffect } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { useIntervals, useStandings } from '../api/queries'
@@ -39,7 +40,7 @@ export const useLumoBody = () => useLumoBodyStore((s) => Math.min(s.pick ?? s.no
 
 /** einmal in der App: Figur aus Gesamtfitness-Rang ableiten, Aufstieg melden */
 export function useLumoBodySync() {
-  const [now] = useState(() => new Date())
+  const now = useToday()
   const st = useStandings(now)
   const notify = useUi((s) => s.notify)
   const { data } = useIntervals()

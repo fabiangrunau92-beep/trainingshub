@@ -1,16 +1,24 @@
 import { useShallow } from 'zustand/react/shallow'
 import { WidgetSettings } from '../widgets/WidgetSettings'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Download, RefreshCw, Trash2, Upload, User, Target, Link2, Palette, Smartphone, Hand, Database, Sparkles, Gauge, Moon, Bell, ShieldCheck, Info as InfoI, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, RefreshCw, Upload, User, Target, Link2, Palette, Smartphone, Hand, Database, Sparkles, Gauge, Moon, Bell, ShieldCheck, Info as InfoI, type LucideIcon } from 'lucide-react'
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
-import { queryClient, useProfile } from '../api/queries'
+import { isoDay } from '../api/intervals'
+import { queryClient, reloadAll, useProfile } from '../api/queries'
+import { useBack } from '../lib/back'
+import { useToday } from '../lib/clock'
 import { tick } from '../lib/haptics'
+import { ageOn } from '../utils/age'
+import { parseNum, within } from '../utils/num'
+import { ThemePicker } from './ThemePicker'
 import { Segmented } from './Segmented'
 import { WeightField } from './WeightField'
-import { BUILD, initUpdater } from '../lib/updater'
+import { APK_URL } from '../lib/links'
+import { BUILD, checkForUpdate } from '../lib/updater'
+import { useUpdate } from '../store/updateStore'
 import { useHome, type HomePrefs, type WidgetItem } from '../store/homeStore'
 import { useJournal, type JournalEntry } from '../store/journalStore'
-import { useSettings } from '../store/settingsStore'
+import { keyEncrypted, useSettings } from '../store/settingsStore'
 import { useExtras } from '../store/extrasStore'
 import { BodyPicker, PlaceSearch, Wardrobe } from './extras/ExtrasSettings'
 import { HealthConnectRow, LockRow, NotifySettings, ShiftRow } from './extras/NativeSettings'
@@ -19,46 +27,44 @@ import { openUi } from '../native/bus'
 import { isNative } from '../native/native'
 import { useBackup } from '../store/securityStore'
 import { useUi } from '../store/uiStore'
-import { colors, easeOutExpo } from '../theme/tokens'
-
-export const APK_URL = 'https://github.com/fabiangrunau92-beep/trainingshub/releases/download/apk-fitness-hub-v3/FitnessHub-latest.apk'
+import { alpha, colors, easeOutExpo } from '../theme/tokens'
 
 type Manual = ReturnType<typeof useSettings.getState>['manual']
 
 const SEC: Record<string, [LucideIcon, string]> = {
-  Profil: [User, '#4E9FE0'],
-  Ziele: [Target, '#4CC38A'],
-  Leistung: [Gauge, '#4E9FE0'],
-  Schlaf: [Moon, '#9BB5DA'],
-  Mitteilungen: [Bell, '#E3B05F'],
-  Verbindung: [Link2, '#6BC3D3'],
-  Darstellung: [Palette, '#A98BE8'],
-  Widgets: [Smartphone, '#E86FA8'],
-  Extras: [Sparkles, '#E3B05F'],
-  Bedienung: [Hand, '#E3B05F'],
-  Sicherheit: [ShieldCheck, '#4CC38A'],
-  Daten: [Database, '#8A94A6'],
-  App: [InfoI, '#8A94A6'],
+  Profil: [User, colors.strain],
+  Ziele: [Target, colors.recGreen],
+  Leistung: [Gauge, colors.strain],
+  Schlaf: [Moon, colors.sleep],
+  Mitteilungen: [Bell, colors.recYellow],
+  Verbindung: [Link2, colors.strain2],
+  Darstellung: [Palette, colors.violet],
+  Widgets: [Smartphone, colors.recRed],
+  Extras: [Sparkles, colors.recYellow],
+  Bedienung: [Hand, colors.recYellow],
+  Sicherheit: [ShieldCheck, colors.recGreen],
+  Daten: [Database, colors.label],
+  App: [InfoI, colors.label],
 }
 
 /** 4 flache Gruppen statt vieler Bereiche: ein Tipp zeigt alle zugehörigen Abschnitte untereinander */
 const GROUPS: { name: string; icon: LucideIcon; color: string; secs: string[] }[] = [
-  { name: 'Ich', icon: User, color: '#4E9FE0', secs: ['Profil', 'Leistung', 'Ziele', 'Schlaf'] },
-  { name: 'Aussehen', icon: Palette, color: '#A98BE8', secs: ['Darstellung', 'Widgets', 'Bedienung'] },
-  { name: 'Extras', icon: Sparkles, color: '#E3B05F', secs: ['Extras', 'Mitteilungen'] },
-  { name: 'System', icon: Link2, color: '#6BC3D3', secs: ['Verbindung', 'Sicherheit', 'Daten', 'App'] },
+  { name: 'Ich', icon: User, color: colors.strain, secs: ['Profil', 'Leistung', 'Ziele', 'Schlaf'] },
+  { name: 'Aussehen', icon: Palette, color: colors.violet, secs: ['Darstellung', 'Widgets', 'Bedienung'] },
+  { name: 'Extras', icon: Sparkles, color: colors.recYellow, secs: ['Extras', 'Mitteilungen'] },
+  { name: 'System', icon: Link2, color: colors.strain2, secs: ['Verbindung', 'Sicherheit', 'Daten', 'App'] },
 ]
 
 const ActiveSec = createContext('Ich')
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const active = useContext(ActiveSec)
-  const [I, c] = SEC[title] ?? [InfoI, '#8A94A6']
+  const [I, c] = SEC[title] ?? [InfoI, colors.label]
   if (!GROUPS.find((g) => g.name === active)?.secs.includes(title)) return null
   return (
     <section className="mb-4">
       <h2 className="mb-1.5 flex items-center gap-2 px-1 text-xs font-semibold tracking-wide text-label uppercase">
-        <span className="grid h-5 w-5 place-items-center rounded-md" style={{ background: c + '26', color: c }}>
+        <span className="grid h-5 w-5 place-items-center rounded-md" style={{ background: alpha(c, 15), color: c }}>
           <I size={12} aria-hidden />
         </span>
         {title}
@@ -90,23 +96,39 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   )
 }
 
+const de = (v: number) => String(v).replace('.', ',')
+/** plausible Werte, damit ein Tippfehler nicht unbemerkt in die Rechnungen geht */
+const RANGE: Partial<Record<keyof Manual, [number, number]>> = {
+  birthYear: [1900, new Date().getFullYear() - 5], heightCm: [100, 230], bodyFat: [3, 60], bikeKg: [3, 40], maxHr: [100, 230],
+  ftp: [40, 600], vo2maxLab: [15, 95], commuteKm: [0.1, 200], sleepGoalH: [4, 12], stepGoal: [500, 60000],
+}
+
 function NumField({ k, placeholder, manual, setManual, step = 'decimal' }: { k: keyof Manual; placeholder: string; manual: Manual; setManual: (m: Manual) => void; step?: 'decimal' | 'numeric' }) {
   return (
     <input
       inputMode={step}
       aria-label={String(k)}
-      defaultValue={manual[k] != null ? String(manual[k]).replace('.', ',') : ''}
+      defaultValue={manual[k] != null ? de(manual[k] as number) : ''}
       placeholder={placeholder}
       onBlur={(e) => {
-        const v = Number(e.target.value.replace(',', '.'))
-        setManual({ ...manual, [k]: e.target.value.trim() && Number.isFinite(v) && v > 0 ? v : undefined })
+        const text = e.target.value.trim()
+        let v = parseNum(text)
+        // Größe in Metern getippt
+        if (k === 'heightCm' && v != null && v > 1 && v < 2.5) v = Math.round(v * 100)
+        const [lo, hi] = RANGE[k] ?? [0, 100000]
+        if (text && !within(v, [lo, hi])) {
+          useUi.getState().notify(`Bitte einen Wert von ${de(lo)} bis ${de(hi)} eintragen`)
+          e.target.value = manual[k] != null ? de(manual[k] as number) : ''
+          return
+        }
+        e.target.value = text && v != null ? de(v) : ''
+        setManual({ ...manual, [k]: text && v != null ? v : undefined })
       }}
       className="num min-h-10 w-24 rounded-lg border border-line bg-bg px-2 text-right text-sm outline-none focus:border-text"
     />
   )
 }
 
-const currentYear = () => new Date().getFullYear()
 const avatarHue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 200)
 
 /** Einstellungen als eigene Seite (schiebt von rechts herein) */
@@ -114,18 +136,18 @@ export function SettingsPage() {
   const { settingsOpen, setSettingsOpen, notify } = useUi(useShallow((s) => ({ settingsOpen: s.settingsOpen, setSettingsOpen: s.setSettingsOpen, notify: s.notify })))
   const [widgetsOpen, setWidgetsOpen] = useState(true)
   const [sec, setSec] = useState('Ich')
-  const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, theme, setTheme, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()
+  const { apiKey, setApiKey, manual, setManual, haptics, reduceMotion, verses, facts, setFlag, heroes, lumo, lumoName, textScale, startTab, setPref } = useSettings()
   const backupOn = useBackup((s) => s.on)
   const setBackupOn = useBackup((s) => s.setOn)
   const brief = useExtras((s) => s.brief)
   const setBrief = useExtras((s) => s.setBrief)
+  const updateReady = useUpdate((u) => u.status === 'available')
   const { data: prof } = useProfile()
   const file = useRef<HTMLInputElement>(null)
   const [keyEdit, setKeyEdit] = useState(false)
   const [val, setVal] = useState('')
   const name = manual.name ?? ''
-  const birth = manual.birthYear ?? prof?.birthYear ?? null
-  const age = birth ? currentYear() - birth : null
+  const age = ageOn(isoDay(useToday()), manual.birthYear, prof)
   const sex = manual.sex ?? prof?.sex ?? 'M'
   const hue = avatarHue(name || 'Fitness')
 
@@ -139,14 +161,20 @@ export function SettingsPage() {
       if (!/cancel/i.test(e instanceof Error ? e.message : String(e))) notify('Backup konnte nicht gespeichert werden')
     }
   }
+  const writeAndReload = (stores: Record<string, string>) => {
+    notify('Backup wird wiederhergestellt …')
+    // erst direkt vor dem Neuladen schreiben, damit offene Seiten nichts überschreiben
+    setTimeout(() => {
+      for (const [k, v] of Object.entries(stores)) if (k.startsWith('fh-')) localStorage.setItem(k, v)
+      location.reload()
+    }, 1200)
+  }
   const importJson = async (f: File) => {
     const txt = await f.text()
     if (txt.includes('"ct"') && txt.includes('"salt"')) {
       try {
-        const { restore } = await import('../native/backup')
-        await restore(txt, apiKey)
-        notify('Verschlüsseltes Backup wiederhergestellt – lade neu …')
-        setTimeout(() => location.reload(), 1200)
+        const { decrypt, readBackup } = await import('../native/backup')
+        writeAndReload(readBackup(await decrypt(txt, apiKey), apiKey))
       } catch {
         notify('Backup passt nicht zu diesem API-Key')
       }
@@ -156,13 +184,7 @@ export function SettingsPage() {
       const d = JSON.parse(txt) as { app?: string; stores?: unknown; journal?: Record<string, JournalEntry>; profile?: Manual; home?: { widgets?: WidgetItem[]; prefs?: Partial<HomePrefs> } }
       if (d.app === 'fitness-hub' && d.stores) {
         const { readExport } = await import('../native/backup')
-        const stores = readExport(d, apiKey)
-        notify('Backup wird wiederhergestellt …')
-        // erst direkt vor dem Neuladen schreiben, damit offene Seiten nichts überschreiben
-        setTimeout(() => {
-          for (const [k, v] of Object.entries(stores)) localStorage.setItem(k, v)
-          location.reload()
-        }, 1200)
+        writeAndReload(readExport(d, apiKey))
         return
       }
       if (d.app !== 'fitness-hub' || typeof d.journal !== 'object' || !d.journal) throw new Error()
@@ -176,6 +198,8 @@ export function SettingsPage() {
       notify('Datei ist kein Fitness-Hub-Backup')
     }
   }
+
+  useBack(settingsOpen, () => setSettingsOpen(false))
 
   return (
     <AnimatePresence>
@@ -272,26 +296,11 @@ export function SettingsPage() {
               <Row label="Radgewicht (kg)" hint="für Fahrzeiten und W/kg am Berg">
                 <NumField k="bikeKg" placeholder="9" manual={manual} setManual={setManual} />
               </Row>
-              <Row label="Chronotyp" hint="Lerche, Mischtyp oder Eule – passt Bettzeit-Tipps an">
-                <div className="flex rounded-md border border-line p-0.5">
-                  {(['early', 'mid', 'late'] as const).map((c) => (
-                    <button key={c} type="button" aria-pressed={manual.chronotype === c} onClick={() => (tick(), setManual({ ...manual, chronotype: c }))} className={`min-h-9 rounded px-2 text-xs font-semibold ${manual.chronotype === c ? 'bg-text text-bg' : 'text-label'}`}>
-                      {c === 'early' ? 'Lerche' : c === 'mid' ? 'Mittel' : 'Eule'}
-                    </button>
-                  ))}
-                </div>
-              </Row>
-              <Row label="Schichtarbeit / Nachtdienste" hint="Schlafplan berücksichtigt Tagschlaf">
-                <Toggle on={!!manual.shiftWork} onChange={(v) => setManual({ ...manual, shiftWork: v })} label="Schichtarbeit" />
-              </Row>
             </Section>
 
             <Section title="Leistung">
-              <Row label="Max. Herzfrequenz" hint="leer = aus Intervals bzw. geschätzt">
+              <Row label="Max. Herzfrequenz" hint="leer = aus Intervals, sonst dein höchster gemessener Puls">
                 <NumField k="maxHr" placeholder="190" manual={manual} setManual={setManual} step="numeric" />
-              </Row>
-              <Row label="Laktatschwelle HF" hint="für Zonen und Intensitätsverteilung">
-                <NumField k="lthr" placeholder="170" manual={manual} setManual={setManual} step="numeric" />
               </Row>
               <Row label="FTP (W)" hint="leer = eFTP aus Intervals">
                 <NumField k="ftp" placeholder="eFTP" manual={manual} setManual={setManual} step="numeric" />
@@ -309,8 +318,8 @@ export function SettingsPage() {
               <Row label="Schlafziel (h)" hint="leer = Bedarf wird berechnet">
                 <NumField k="sleepGoalH" placeholder="8" manual={manual} setManual={setManual} />
               </Row>
-              <Row label="Kein Koffein nach" hint="Koffein-Uhr: Halbwertszeit ~5 h">
-                <input type="time" defaultValue={manual.caffeineCut ?? '14:00'} onBlur={(e) => setManual({ ...manual, caffeineCut: e.target.value || undefined })} className="num min-h-10 rounded-lg border border-line bg-bg px-2 text-sm" aria-label="Kein Koffein nach" />
+              <Row label="Kein Koffein nach" hint="für die Koffein-Uhr, leer = aus deiner Bettzeit berechnet">
+                <input type="time" defaultValue={manual.caffeineCut ?? ''} onBlur={(e) => setManual({ ...manual, caffeineCut: e.target.value || undefined })} className="num min-h-10 rounded-lg border border-line bg-bg px-2 text-sm" aria-label="Kein Koffein nach" />
               </Row>
             </Section>
 
@@ -329,12 +338,6 @@ export function SettingsPage() {
               <Row label="Schritte pro Tag">
                 <NumField k="stepGoal" placeholder="10000" manual={manual} setManual={setManual} step="numeric" />
               </Row>
-              <Row label="Trinkmenge (l/Tag)">
-                <NumField k="waterGoalL" placeholder="2,5" manual={manual} setManual={setManual} />
-              </Row>
-              <Row label="Eiweiß (g/Tag)" hint="Ausdauersport: 1,2–1,6 g/kg">
-                <NumField k="proteinGoalG" placeholder="120" manual={manual} setManual={setManual} step="numeric" />
-              </Row>
               <Row label="Rennen, Ultra, Kilometer, Zielgewicht" hint="Fitness → Stand" onClick={() => (setSettingsOpen(false), setTimeout(() => openUi('goals'), 300))} />
             </Section>
 
@@ -342,15 +345,19 @@ export function SettingsPage() {
             <Section title="Verbindung">
               <HealthConnectRow />
               <ShiftRow />
-              <Row label="Intervals.icu" hint={apiKey ? `API-Key …${apiKey.slice(-4)}` : 'nicht verbunden'} onClick={() => setKeyEdit((v) => !v)} />
+              <Row label="Intervals.icu" hint={apiKey ? `API-Key …${apiKey.slice(-4)}${keyEncrypted() ? ', verschlüsselt' : ''}` : 'nicht verbunden'} onClick={() => setKeyEdit((v) => !v)} />
               {keyEdit && (
                 <form
                   className="flex gap-2 px-4 py-3"
                   onSubmit={(e) => {
                     e.preventDefault()
                     if (!val.trim()) return
+                    const changed = val.trim() !== apiKey
                     setApiKey(val)
-                    queryClient.invalidateQueries()
+                    // neuer Key, vielleicht neues Konto: nach dem Neuzeichnen alles verwerfen und frisch laden
+                    setTimeout(() => void (changed ? queryClient.resetQueries() : queryClient.invalidateQueries()))
+                    // das Backup ist mit dem Key verschlüsselt: gleich eines schreiben, das der neue öffnet
+                    if (changed && backupOn) void import('../native/backup').then((m) => m.autoBackup(val.trim(), 0, useBackup.getState().setLast))
                     setKeyEdit(false)
                     setVal('')
                     notify('API-Key gespeichert')
@@ -364,11 +371,12 @@ export function SettingsPage() {
             </Section>
 
             <Section title="Darstellung">
-              <Row label="Design">
-                <Segmented label="Design" value={theme} onChange={setTheme} options={[{ v: 'dark', t: 'Dunkel' }, { v: 'light', t: 'Hell' }, { v: 'system', t: 'Auto' }]} />
-              </Row>
+              <ThemePicker />
               <Row label="Glaube" hint="Verse, Lumos Gedanken, Segen, Stille, Dankbarkeit">
                 <Toggle on={verses} onChange={(v) => setFlag('verses', v)} label="Glaube" />
+              </Row>
+              <Row label="Wissen" hint="Studien und Fakten passend zu deinen Werten">
+                <Toggle on={facts} onChange={(v) => setFlag('facts', v)} label="Wissen" />
               </Row>
               <Row label="Schriftgröße">
                 <Segmented label="Schriftgröße" value={textScale} onChange={(v) => setPref('textScale', v)} options={[{ v: 1, t: 'A' }, { v: 1.08, t: 'A+' }, { v: 1.16, t: 'A++' }]} />
@@ -397,6 +405,8 @@ export function SettingsPage() {
                   <option value="recovery">Erholung</option>
                   <option value="strain">Training</option>
                   <option value="age">Fitness</option>
+                  <option value="report">Bericht</option>
+                  <option value="feel">Gefühl</option>
                 </select>
               </Row>
             </Section>
@@ -444,24 +454,23 @@ export function SettingsPage() {
               </Row>
               <Row
                 label="Daten neu laden"
-                hint="Zwischenspeicher leeren und von Intervals.icu holen"
+                hint="holt die ganze Historie noch einmal von Intervals.icu"
                 onClick={() => {
-                  queryClient.clear()
-                  localStorage.removeItem('fh-query-cache')
-                  void queryClient.refetchQueries()
                   notify('Daten werden neu geladen')
+                  void reloadAll()
                 }}
               >
-                <Trash2 size={18} className="text-label" />
+                <RefreshCw size={18} className="text-label" />
               </Row>
-              <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && void importJson(e.target.files[0])} />
+              {/* ohne accept: Android kennt die Endung .fhb der automatischen Backups nicht und würde sie ausgrauen */}
+              <input ref={file} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importJson(f) }} />
             </Section>
 
             <Section title="App">
-              <Row label="Version" hint="lädt neue Versionen beim Start selbst nach">
+              <Row label="Version" hint="sucht beim Start nach Neuem und fragt vor dem Installieren">
                 <span className="num text-sm text-label">{BUILD}</span>
               </Row>
-              <Row label="Nach Update suchen" onClick={() => void initUpdater(notify, true)}>
+              <Row label="Nach Update suchen" hint={updateReady ? 'Neue Version verfügbar' : undefined} onClick={() => (tick(), void checkForUpdate(true))}>
                 <RefreshCw size={18} className="text-label" />
               </Row>
               <a href={APK_URL} target="_blank" rel="noreferrer" className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2 active:bg-line/60">

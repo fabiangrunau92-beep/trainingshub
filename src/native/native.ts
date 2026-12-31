@@ -5,6 +5,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { useSettings } from '../store/settingsStore'
 import { useUi, type TabId } from '../store/uiStore'
+import { goBack } from '../lib/back'
 import { openUi, type OpenTarget } from './bus'
 
 export const isNative = () => Capacitor.isNativePlatform()
@@ -20,8 +21,13 @@ interface FhNativePlugin {
   readUri(o: { uri: string }): Promise<{ data: string; mime?: string }>
   setTile(o: { label: string; subtitle?: string }): Promise<void>
   batteryStatus(): Promise<{ ignoring: boolean }>
-  openSettings(o: { what: 'battery' | 'notifications' | 'app' | 'exactAlarm' }): Promise<void>
+  openSettings(o: { what: 'battery' | 'notifications' | 'app' }): Promise<void>
   setBackground(o: { on: boolean; cfg?: string }): Promise<void>
+  /** Puls je Stunde auch bei geschlossener App senden (ab nativeVersion 4) */
+  pulseWorker(o: { on: boolean; ask?: boolean; cfg?: string }): Promise<{ granted: boolean }>
+  /** API-Key im Android Keystore verschlüsselt (ab nativeVersion 5) */
+  secretSet(o: { value: string }): Promise<void>
+  secretGet(): Promise<{ value: string }>
   bgSnap(): Promise<{ snap: string | null }>
   calendarEvents(o: { back?: number; ahead?: number; ask?: boolean }): Promise<{ granted: boolean; events: { title: string; begin: number; end: number; allDay?: boolean; cal?: string }[] }>
   notifyNow(o: { id?: number; channel?: string; title: string; body: string; url?: string }): Promise<void>
@@ -40,12 +46,13 @@ export async function nativeVersion(): Promise<number> {
   }
 }
 
-const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age' }
+const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age', report: 'report', year: 'report', feel: 'feel' }
 const OPEN: Record<string, OpenTarget> = { morning: 'morning', add: 'add', journal: 'journal', goals: 'goals', review: 'review', settings: 'settings' }
 
 /** Widget-Platz → Ziel: aus dem gewählten Inhalt ableiten */
 function widgetTarget(slot: string): string {
   const kind = useSettings.getState().widgetKinds[slot] ?? ''
+  if (kind === 'feel') return 'feel'
   if (/sleep|bed|bank/i.test(kind)) return 'sleep'
   if (/recovery|hrv|rhr|energy/i.test(kind)) return 'recovery'
   if (/strain|readiness|suggest|gear|run|ride|training/i.test(kind)) return 'training'
@@ -70,7 +77,7 @@ export function route(url: string) {
   else if (host === 'setup' && arg && !useSettings.getState().apiKey) useSettings.getState().setApiKey(decodeURIComponent(arg))
 }
 
-/** Geteilter Inhalt: Text → Journal-Notiz vorschlagen; Dateien → Hinweis (Import folgt per Update) */
+/** Geteilter Inhalt: Text → Journal-Notiz vorschlagen; Dateien → Hinweis, wo ein Backup eingelesen wird */
 function onShare(s: SharePayload | null) {
   if (!s) return
   const ui = useUi.getState()
@@ -80,15 +87,10 @@ function onShare(s: SharePayload | null) {
     } catch {
       /* ignorieren */
     }
-    openUi('journal')
+    ui.setJournalOpen(true)
     ui.notify('Geteilten Text übernommen')
   } else if (s.uris?.length) {
-    try {
-      sessionStorage.setItem('fh-shared-uris', JSON.stringify(s.uris.slice(0, 10)))
-    } catch {
-      /* ignorieren */
-    }
-    ui.notify(`${s.uris.length} Datei(en) empfangen`)
+    ui.notify('Dateien lassen sich so nicht übernehmen. Ein Backup öffnest du in den Einstellungen unter Daten.')
   }
 }
 
@@ -99,6 +101,7 @@ export async function initNative() {
   try {
     const { App } = await import('@capacitor/app')
     App.addListener('appUrlOpen', (e) => route(e.url))
+    App.addListener('backButton', () => void (goBack() || App.minimizeApp()))
     const launch = await App.getLaunchUrl()
     if (launch?.url) route(launch.url)
   } catch {

@@ -120,7 +120,7 @@ export function workoutMore(f: Finding, i: InsightInput): More | undefined {
       return pack({
         rows: [...row('Höchster Puls', s?.hrMax ?? a.maxHr, (v) => `${d0(v)} bpm`), ...row('Schwellenpuls', d?.lthr, (v) => `${d0(v)} bpm`), ...row('Schnitt zuletzt', avgPrev((x) => (x.hrIssue ? null : x.avgHr)), (v) => `${d0(v)} bpm`), ...perQuarter(s?.quarters, (p) => (p.hr ? `${d0(p.hr)} bpm` : null))],
         hist: hist((x) => (x.hrIssue ? null : x.avgHr)),
-        note: 'Am Schwellenpuls kannst du etwa eine Stunde durchhalten. Koffein, Wärme und wenig Schlaf heben den Puls um einige Schläge.',
+        note: 'Am Schwellenpuls kannst du etwa eine Stunde durchhalten. Wärme und zu wenig Trinken heben den Puls bei gleicher Leistung.',
       })
     case 'drift': {
       const h = s?.halves
@@ -138,7 +138,7 @@ export function workoutMore(f: Finding, i: InsightInput): More | undefined {
       return pack({
         rows: [...perQuarter(s?.quarters, (p) => (p.cad ? `${d0(cadenceOf(a, p.cad)!)} /min` : null)), ...row('Schnitt zuletzt', avgPrev((x) => cadenceOf(x)), (v) => `${d0(v)} /min`)],
         hist: hist((x) => cadenceOf(x)),
-        note: ride ? 'Unter 70 arbeiten vor allem die Muskeln, über 85 mehr das Herz-Kreislauf-System. Einen für alle richtigen Wert gibt es nicht.' : 'Die Frequenz steigt mit dem Tempo. Sinkt sie gegen Ende bei gleichem Tempo, werden die Beine müde.',
+        note: ride ? 'Unter 70 arbeiten vor allem die Muskeln, über 85 mehr das Herz-Kreislauf-System. Einen für alle richtigen Wert gibt es nicht.' : 'Die Frequenz steigt mit dem Tempo. Sinkt sie gegen Ende bei gleichem Tempo, können müde Beine der Grund sein.',
       })
     case 'kcal': {
       const carb = d?.carbsUsed && a.kcal ? Math.min(100, ((d.carbsUsed * 4) / a.kcal) * 100) : null
@@ -147,7 +147,16 @@ export function workoutMore(f: Finding, i: InsightInput): More | undefined {
     case 'state':
       return pack({ rows: morning(day), note: 'Werte vom Morgen der Einheit. Die Form ist Fitness minus Ermüdung vom Vorabend.' })
     case 'weather':
-      return pack({ rows: [...row('Gefühlt', d?.feelsLike, (v) => `${d0(v)} °C`), ...(d?.windMps != null ? row('Wind', d.windMps * 3.6, (v) => `${d0(v)} km/h`) : []), ...row('Gegenwind', d?.headwindPct, (v) => `${d0(v)} % der Strecke`), ...(d?.rainMm ? row('Regen', d.rainMm, (v) => `${d1(v)} mm`) : [])], note: 'Am leichtesten fällt Ausdauer bei etwa 8 bis 15 °C.' })
+      return pack({ rows: [...row('Gefühlt', d?.feelsLike, (v) => `${d0(v)} °C`), ...(d?.windMps != null ? row('Wind', d.windMps * 3.6, (v) => `${d0(v)} km/h`) : []), ...row('Gegenwind', d?.headwindPct, (v) => `${d0(v)} % der Strecke`), ...(d?.rainMm ? row('Regen', d.rainMm, (v) => `${d1(v)} mm`) : [])], note: 'Am leichtesten fällt Ausdauer bei etwa 5 bis 15 °C.' })
+    case 'wind': {
+      const w = i.wind
+      if (!w) return undefined
+      const t = (x: number) => { const r = Math.round(Math.abs(x) / 10) * 10; return `${r === 0 ? '' : x > 0 ? '+' : '−'}${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')} min` }
+      return pack({
+        rows: [['Spanne', `${t(w.lo)} bis ${t(w.hi)}`], ...row('Gegenwind', w.head, (v) => `${d0(v)} % der Strecke`)],
+        note: 'Das ist eine Schätzung. Der Wetterdienst nennt den Wind in 10 m Höhe, zwischen Häusern und Bäumen kommt davon bei dir nur ein Teil an. Die App rechnet mit einem Viertel, die Spanne reicht von einem Zehntel bis zu zwei Fünfteln. Auf freiem Feld kann der Wind mehr ausmachen.',
+      })
+    }
     case 'after': {
       const x = morning(day)
       const y = new Map(morning(next))
@@ -204,7 +213,7 @@ export function metricMore(p: Point, def: MetricDef, rows: DailyRow[]): More | u
     case 'steps':
       return pack({ rows: week((r) => r.steps, d0, 1) })
     case 'late':
-      return { note: 'Wer spät hart trainiert, schläft oft später ein. Drei Stunden Abstand zum Schlafen reichen den meisten.' }
+      return { note: 'Wer spät hart trainiert, schläft oft später ein. In einer Studie mit 14.689 Menschen war ab vier Stunden Abstand kein Nachteil mehr messbar.' }
     case 'tsb':
     case 'zone':
       return pack({

@@ -69,7 +69,7 @@ public class FhWorker extends Worker {
         }
         int morning = 7 * 60;
         try {
-            String cfgS = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("bg_cfg", null);
+            String cfgS = FhSecret.get(c, "bg_cfg");
             if (cfgS != null) morning = new JSONObject(cfgS).optInt("morningMin", morning);
         } catch (Exception ignored) {
         }
@@ -103,7 +103,7 @@ public class FhWorker extends Worker {
         int tries = getInputData().getInt("tries", 0);
         Context c = getApplicationContext();
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String cfgS = sp.getString("bg_cfg", null);
+        String cfgS = FhSecret.get(c, "bg_cfg");
         if (cfgS == null) return Result.success();
         // nächsten Morgen planen (auch wenn dieser Lauf scheitert)
         try {

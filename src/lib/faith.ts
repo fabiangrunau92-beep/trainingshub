@@ -114,7 +114,7 @@ export const BREATH_PRAYERS: { inn: string; out: string; src: string }[] = [
   { inn: 'Herr Jesus Christus,', out: 'erbarme dich meiner.', src: 'Jesusgebet' },
   { inn: 'Seid stille', out: 'und erkennet, dass ich Gott bin.', src: 'Psalm 46,11' },
   { inn: 'Der HERR ist mein Hirte,', out: 'mir wird nichts mangeln.', src: 'Psalm 23,1' },
-  { inn: 'Meine Seele ist stille', out: 'zu Gott, der mir hilft.', src: 'Psalm 62,2' },
+  { inn: 'Meine Seele sei stille', out: 'zu Gott, der mir hilft.', src: 'Psalm 62,2' },
   { inn: 'Kommet her zu mir,', out: 'ich will euch erquicken.', src: 'Matthäus 11,28' },
   { inn: 'Den Frieden lasse ich euch,', out: 'meinen Frieden gebe ich euch.', src: 'Johannes 14,27' },
 ]

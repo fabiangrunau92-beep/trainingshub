@@ -4,19 +4,19 @@ import { PhaseButton } from '../components/extras/Phase'
 import { useShallow } from 'zustand/react/shallow'
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check, ChevronRight, GripVertical, Maximize2, Minimize2, Palette, Pencil, Plus, X } from 'lucide-react'
+import { Check, GripVertical, Maximize2, Minimize2, Palette, Pencil, Plus, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { closestCenter, DndContext, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { isoDay } from '../api/intervals'
-import { MoonScene } from '../components/Illustrations'
+import { FeelAsk, useFeelOpen } from '../components/extras/FeelDataCard'
 import { QuickAdd } from '../components/QuickAdd'
 import { WIDGETS } from '../home/widgets'
 import { tick } from '../lib/haptics'
-import { useHome, type WidgetItem } from '../store/homeStore'
-import { useJournal } from '../store/journalStore'
+import { Chapter } from '../components/Chapter'
+import { HOME_CHAPTERS, homeChapter, useHome, type WidgetItem } from '../store/homeStore'
+import { byChapter } from '../utils/chapters'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 
@@ -34,11 +34,12 @@ function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
   const size = 'full'
   return (
     <div
+      data-tile
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 10 : undefined }}
-      className={`relative ${size === 'full' ? 'col-span-2' : 'col-span-1'} ${edit ? '' : 'has-[>div:empty]:hidden'}`}
+      className={`relative ${size === 'full' ? 'col-span-2' : 'col-span-1'} ${edit ? '' : 'last:odd:col-span-full has-[>div:empty]:hidden'}`}
     >
-      <div className={`h-full [&>*]:h-full ${edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}`}>
+      <div data-item={w.id} className={`h-full [&>*]:h-full ${edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}`}>
         <def.Comp />
       </div>
       {edit && (
@@ -64,10 +65,12 @@ function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
 export function Overview() {
   const date = useUi((s) => s.date)
   const { setJournalOpen, setHomeEditOpen } = useUi(useShallow((s) => ({ setJournalOpen: s.setJournalOpen, setHomeEditOpen: s.setHomeEditOpen })))
-  const { widgets, prefs, setWidgets } = useHome()
+  const { widgets: saved, prefs, setWidgets } = useHome()
+  // jedes Thema steht zusammen, auch wenn Kacheln später dazukamen
+  const groups = byChapter(saved.map((w) => w.id), homeChapter)
+  const widgets = groups.flatMap((g) => g.ids.map((id) => saved.find((w) => w.id === id)!))
   const name = useSettings((s) => s.manual.name)
-  const checkedIn = useJournal((s) => s.entries[isoDay(date)]?.feeling != null)
-  const [hour] = useState(() => new Date().getHours())
+  const asking = useFeelOpen(date)
   const [edit, setEdit] = useState(false)
   const [add, setAdd] = useState(false)
   useEffect(() => onOpenUi('add', () => setAdd(true)), [])
@@ -87,7 +90,7 @@ export function Overview() {
   return (
     <div className={prefs.compact ? 'space-y-2' : 'space-y-3'}>
       <div className="flex items-end justify-between px-1 pt-1">
-        <div>
+        <div className="paper">
           {prefs.greeting && (
             <p className="text-lg font-semibold">
               {greeting()}
@@ -116,33 +119,34 @@ export function Overview() {
 
       {quiet && <RestDayView why={rest.why} show={rest.show} />}
 
-      {!quiet && !edit && prefs.checkin && isTodaySelected(date) && !checkedIn && hour < 12 && (
-        <motion.button
-          type="button"
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          onClick={() => (tick(), setJournalOpen(true))}
-          className="card flex min-h-14 w-full items-center gap-3 overflow-hidden px-3 text-left"
-        >
-          <MoonScene size={40} />
-          <span className="flex-1 text-sm font-semibold">Morgen-Check</span>
-          <ChevronRight size={16} className="text-label" />
-        </motion.button>
-      )}
+      {!quiet && !edit && asking && !widgets.some((w) => w.id === 'felt') && <FeelAsk />}
 
       {!quiet && (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
         <SortableContext items={widgets.map((w) => w.id)} strategy={rectSortingStrategy}>
+          {!edit && (
+            <div className="pb-20">
+              {groups.map((g) => (
+                <Chapter key={g.id} title={HOME_CHAPTERS.find((c) => c.id === g.id)?.title}>
+                  <div className={`grid grid-flow-row-dense grid-cols-2 md:grid-cols-4 ${gap}`}>
+                    {widgets.filter((w) => g.ids.includes(w.id)).map((w) => (
+                      <Tile key={w.id} w={w} edit={false} />
+                    ))}
+                  </div>
+                </Chapter>
+              ))}
+            </div>
+          )}
+          {edit && (
           <div className={`grid grid-flow-row-dense grid-cols-2 pb-20 md:grid-cols-4 ${gap}`}>
             {widgets.map((w) => (
-              <Tile key={w.id} w={w} edit={edit} />
+              <Tile key={w.id} w={w} edit />
             ))}
-            {edit && (
               <button type="button" onClick={() => (tick(), setHomeEditOpen(true))} className="col-span-1 flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-xs text-label active:bg-line/50">
                 <Plus size={18} /> Kachel
               </button>
-            )}
           </div>
+          )}
         </SortableContext>
       </DndContext>
       )}

@@ -1,21 +1,26 @@
 import { ChevronRight } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
-import { useBody, useDayMetrics, useIntervals, useSeries } from '../api/queries'
+import { useBody, useDaily, useDayMetrics, useIntervals, useVo2Series } from '../api/queries'
+import { MIN_N } from '../utils/vo2train'
 import { LEVEL_TONE } from '../coach/judge'
 import { TONE_COLOR } from '../coach/RowTile'
 import { useJudge } from '../coach/useCoach'
 import { Card } from '../components/Card'
-import { useDataStatus, useStop, useSuggestion } from '../components/extras/hooks'
+import { Chip } from '../components/Chip'
+import { useDataStatus, useStop, useSuggestion, useTrainWindow } from '../components/extras/hooks'
 import { LimitsWithAmpel } from '../components/extras/LimitCard'
 import { useAcwr } from '../components/extras/smartHooks'
 import { BatteryScene } from '../components/Illustrations'
 import { SayLine } from '../components/lumo/SayLine'
-import { Sparkline } from '../components/Sparkline'
+import { DayChart } from '../components/DayChart'
 import { de1, hm, typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { wisdomFor } from '../lib/lumoWisdom'
 import { useTonight } from '../lib/useTonight'
+import { useLate, useOutlook } from '../lib/useBrain'
+import { forecastLine } from '../utils/brainText'
+import { useHome } from '../store/homeStore'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
@@ -36,28 +41,35 @@ export function NowCard() {
   const sug = useSuggestion(date)
   const st = useDataStatus(date)
   const t = useTonight()
+  // steht die Kachel „Bestes Zeitfenster“ auf der Startseite, nennt nur sie eine Uhrzeit
+  const hasWindow = useHome((s) => s.widgets.some((w) => w.id === 'window'))
+  const win = useTrainWindow(date)
   const faith = useSettings((s) => s.verses)
-  const tip = coachTip(m, today, stop)
+  const late = useLate()
+  const { next } = useOutlook(late)
+  const tip = coachTip(m, today, stop, late)
   const hot = acwr?.zone === 'danger' || acwr?.zone === 'high'
   // steigt die Belastung schnell, nie zu harter Belastung raten – auch nicht bei grüner Erholung
-  const title = stop ? 'Für heute genug' : m?.zone === 'green' && hot ? 'Heute locker bleiben' : tip.title
+  const title = stop ? 'Für heute genug' : m?.zone === 'green' && hot && !late ? 'Heute locker bleiben' : tip.title
   const missing = m?.status === 'nodata' || m?.status === 'baseline' || !m
   const why = stop
     ? [stop]
     : missing
       ? [today && st?.missing.length ? `Von heute fehlen noch ${listDe(st.missing)}.` : tip.text]
-      : [...(m?.zone === 'green' && hot ? ['Deine Belastung ist zuletzt schnell gestiegen.'] : []), ...(sug?.reasons ?? [])].slice(0, 2)
+      : [...(m?.zone === 'green' && hot ? ['Deine Belastung ist zuletzt schnell gestiegen.'] : []), ...(sug?.reasons ?? []).filter((x) => !late || x !== sug?.why)].slice(0, 2)
+  // am Abend als dritter Satz der Blick auf morgen; vor einem Nachtdienst gilt er nicht
+  const ahead = late && !missing && next && t?.shift.today?.kind !== 'nacht' ? ` ${forecastLine(next)}` : ''
   const shift = today ? t?.shift.today : null
   const r = m?.recovery
   const w = faith ? wisdomFor(isoDay(date), r == null ? ['hope', 'thanks'] : r >= 67 ? ['effort', 'joy'] : r >= 34 ? ['discipline', 'patience'] : ['rest', 'patience'], 11) : null
   return (
-    <Card title={today ? 'Heute' : 'An diesem Tag'}>
+    <Card title={today ? 'Dein Tag' : 'An diesem Tag'}>
       <SayLine ctx="home">
-        <b className="block text-[16px] leading-tight">{title}</b>
-        <span className="mt-1 block">{why.length ? why.join(' ') : 'Alle Werte liegen in deinem üblichen Bereich.'}</span>
+        <b className="headline block text-[16px] leading-tight">{title}</b>
+        <span className="mt-1 block">{why.length ? why.join(' ') : 'Alle Werte liegen in deinem üblichen Bereich.'}{ahead}</span>
         {shift && (
           <span className="mt-1 block text-[13px] text-label">
-            {KIND_LABEL[shift.kind]} {toClock(minOfDay(shift.start))} bis {toClock(minOfDay(shift.end))} Uhr
+            Dein {KIND_LABEL[shift.kind]} geht von {toClock(minOfDay(shift.start))} bis {toClock(minOfDay(shift.end))} Uhr{win && !stop && !hasWindow && `, zum Trainieren bleibt Zeit von ${toClock(win.from)} bis ${toClock(win.to)} Uhr`}.
           </span>
         )}
       </SayLine>
@@ -71,46 +83,57 @@ export function NowCard() {
   )
 }
 
-function ValueRow({ id, name, value, unit, chip, tone, right, onClick }: { id?: string; name: string; value: string; unit: string; chip?: string; tone?: string; right: ReactNode; onClick: () => void }) {
+function ValueRow({ id, info, name, value, unit, chip, tone = colors.label, right, chart, onClick }: { id?: string; info?: string; name: string; value: string; unit: string; chip?: string; tone?: string; right?: ReactNode; chart?: ReactNode; onClick: () => void }) {
   return (
-    <button type="button" data-analysis={id} onClick={() => (tick(), onClick())} className="grid min-h-14 w-full grid-cols-[5rem_1fr_minmax(0,6.5rem)_16px] items-center gap-2 py-2 text-left active:bg-line/40">
-      <span className="min-w-0">
-        <span className="block text-xs text-label">{name}</span>
-        <span className="whitespace-nowrap">
-          <span className="num text-xl leading-tight">{value}</span> <span className="text-xs text-label">{unit}</span>
-        </span>
-      </span>
-      <span className="min-w-0">
-        {chip && (
-          <span className="inline-block rounded-sm px-1.5 py-0.5 text-[12px] leading-tight font-bold" style={{ background: `color-mix(in srgb, ${tone} 22%, transparent)`, color: tone }}>
-            {chip}
+    <button type="button" data-analysis={id} data-info={info} onClick={() => (tick(), onClick())} className="block w-full py-2.5 text-left active:bg-line/40">
+      <span className="flex min-h-9 items-center gap-2">
+        <span className="shrink-0">
+          <span className="block text-xs text-label">{name}</span>
+          <span className="whitespace-nowrap">
+            <span className="num text-xl leading-tight">{value}</span> <span className="text-xs text-label">{unit}</span>
           </span>
-        )}
+        </span>
+        <span className="min-w-0 flex-1 text-right">
+          {chip && (
+            <Chip c={tone}>{chip}</Chip>
+          )}
+        </span>
+        {right}
+        <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
       </span>
-      <span className="flex justify-end">{right}</span>
-      <ChevronRight size={16} className="text-label" aria-hidden />
+      {chart && <span className="mt-2 block">{chart}</span>}
     </button>
   )
 }
 
-/** HRV, Ruhepuls und Energie in einer Karte */
+const band = (b: { mean: number; sd: number } | null | undefined): [number, number] | null => (b ? [b.mean - b.sd, b.mean + b.sd] : null)
+
+/** HRV, Ruhepuls, VO2max und Energie in einer Karte */
 export function ValuesCard() {
   const date = useUi((s) => s.date)
   const openAnalysis = useUi((s) => s.openAnalysis)
   const openInfo = useUi((s) => s.openInfo)
   const m = useDayMetrics(date)
-  const s = useSeries(date, 14)
-  const e = useBody(date)?.energy ?? null
+  const s = useDaily(date, 30)
+  const vs = useVo2Series(date, 90)
+  const b = useBody(date)
+  // ohne genug Einheiten mit sauberem Puls lieber keine Zahl als eine grobe
+  const rough = !b?.vo2.list.some((v) => v.key === 'watch' || v.key === 'train')
+  const e = b?.energy ?? null
+  const era = s.at(-1)?.era
+  const pts = (k: 'hrv' | 'rhr') => s.map((d) => ({ date: d.date, v: d[k], old: d.era !== era }))
   const jh = useJudge('hrv', m?.hrv)
   const jr = useJudge('rhr', m?.restingHR)
   const n = (v: number | null | undefined) => (v == null ? '–' : String(Math.round(v)))
   return (
-    <Card title="Werte" className="pb-2">
+    <Card title="HRV, Puls und Energie" className="pb-2">
       <div className="-mt-2 divide-y divide-line">
-        <ValueRow id="hrv" name="HRV" value={n(m?.hrv)} unit="ms" chip={jh?.chip} tone={jh ? TONE_COLOR[LEVEL_TONE[jh.level]] : undefined} right={<Sparkline values={s.map((d) => d.hrv)} color={colors.recGreen} height={34} />} onClick={() => openAnalysis('hrv')} />
-        <ValueRow id="rhr" name="Ruhepuls" value={n(m?.restingHR)} unit="bpm" chip={jr?.chip} tone={jr ? TONE_COLOR[LEVEL_TONE[jr.level]] : undefined} right={<Sparkline values={s.map((d) => d.restingHR)} color={colors.recRed} height={34} />} onClick={() => openAnalysis('rhr')} />
-        <ValueRow name="Energie" value={n(e)} unit="%" chip={e == null ? undefined : e >= 60 ? 'Gut' : e >= 30 ? 'Mittel' : 'Niedrig'} tone={e == null ? undefined : e >= 60 ? colors.recGreen : e >= 30 ? colors.recYellow : colors.recRed} right={<BatteryScene level={e} size={44} />} onClick={() => openInfo('energy')} />
+        <ValueRow id="hrv" name="HRV" value={n(m?.hrv)} unit="ms" chip={jh?.chip} tone={jh ? TONE_COLOR[LEVEL_TONE[jh.level]] : undefined} chart={<DayChart points={pts('hrv')} color={colors.recGreen} band={band(m?.hrvBase)} minSpan={16} />} onClick={() => openAnalysis('hrv')} />
+        <ValueRow id="rhr" name="Ruhepuls" value={n(m?.restingHR)} unit="bpm" chip={jr?.chip} tone={jr ? TONE_COLOR[LEVEL_TONE[jr.level]] : undefined} chart={<DayChart points={pts('rhr')} color={colors.recRed} band={band(m?.rhrBase)} minSpan={8} />} onClick={() => openAnalysis('rhr')} />
+        {b?.vo2.best != null && <ValueRow info="vo2" name="VO₂max" value={n(rough ? null : b.vo2.best)} unit="ml/kg/min" chip={b.vo2.list[0].name === 'Aus dem Labor' ? 'aus dem Labor' : b.vo2.list[0].key === 'watch' ? 'von der Uhr' : b.vo2.list[0].key === 'train' ? `geschätzt, ± ${Math.round(b.vo2Train!.half)}` : `${b.vo2Clean} von ${MIN_N} Einheiten`} chart={vs.some((p) => p.v != null) ? <DayChart points={vs} color={colors.strain2} minSpan={6} /> : undefined} onClick={() => openInfo('vo2')} />}
+        <ValueRow info="energy" name="Energie" value={n(e)} unit="%" chip={e == null ? undefined : e >= 60 ? 'Gut' : e >= 30 ? 'Mittel' : 'Niedrig'} tone={e == null ? undefined : e >= 60 ? colors.recGreen : e >= 30 ? colors.recYellow : colors.recRed} right={<BatteryScene level={e} size={44} />} onClick={() => openInfo('energy')} />
       </div>
+      <p className="mt-1 border-t border-line pt-2 text-[12px] text-label">Jeder Punkt ist ein Tag, die helle Fläche zeigt deinen Normalbereich. Größere Punkte liegen außerhalb.</p>
     </Card>
   )
 }
@@ -153,7 +176,7 @@ export function TrainingShort() {
     return d > addDaysIso(now, -7) ? WD[new Date(d + 'T12:00:00').getDay()] : `${d.slice(8, 10)}.${d.slice(5, 7)}.`
   }
   return (
-    <Card title="Training" className="pb-2">
+    <Card title="Letztes Training und diese Woche" className="pb-2">
       <div className="-mt-2 divide-y divide-line">
         {last && <LinkRow title={last.name || typeDe(last.type)} sub={`${day(last.date)} · ${hm(last.durationSec)} h${last.distanceM ? ` · ${de1(last.distanceM / 1000)} km` : ''}`} onClick={() => openWorkout(last.id)} />}
         <LinkRow title="Diese Woche" sub={n ? `${n} ${n === 1 ? 'Einheit' : 'Einheiten'} · ${hm(h)} h${km > 0 ? ` · ${de1(km)} km` : ''}` : 'noch keine Einheit'} onClick={() => setTab('strain')} />

@@ -2,9 +2,8 @@ import { motion } from 'framer-motion'
 import { ChevronRight } from 'lucide-react'
 import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
-import { useDaily, useIntervals, useWellnessDay } from '../api/queries'
+import { useIntervals, useWellnessDay } from '../api/queries'
 import { Card } from '../components/Card'
-import { ACWR_TEXT } from '../components/extras/Smart'
 import { useAcwr } from '../components/extras/smartHooks'
 import { useStop } from '../components/extras/hooks'
 import { LimitsWithAmpel } from '../components/extras/LimitCard'
@@ -12,44 +11,32 @@ import { LumoFace } from '../components/lumo/LumoFace'
 import { de1, hm, typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { alpha, colors } from '../theme/tokens'
 import { workoutStory } from '../utils/workoutStory'
 import { activityLoad, addDaysIso, strainFromLoad } from '../utils/biometricsEngine'
-import { LEVEL_TONE } from './judge'
-import { TONE_COLOR } from './RowTile'
-import { useJudge } from './useCoach'
-import { CoachList } from './CoachNote'
 
 /** Training oben: animierte Kachel, der Datentrainer als roter Faden (Ampel → Form → Woche → heute) */
 export function TrainingCoach() {
   const date = useUi((s) => s.date)
   const a = useAcwr()
   const w = useWellnessDay(date)
-  const rows = useDaily(date, 35)
   const stop = useStop(date)
   const tsb = w?.ctl != null && w?.atl != null ? w.ctl - w.atl : null
-  const week = rows.slice(-7).reduce((s, r) => s + r.load, 0)
-  const prev = rows.slice(0, -7)
-  const avgWeek = prev.length >= 14 ? (prev.reduce((s, r) => s + r.load, 0) / prev.length) * 7 : null
-  const wRel = avgWeek ? Math.round(((week - avgWeek) / avgWeek) * 100) : null
-  const s1 = a ? `Belastungsampel ${ACWR_TEXT[a.zone]}.` : 'Noch zu wenig Training für die Ampel.'
-  const s2 = wRel == null ? '' : Math.abs(wRel) < 10 ? ' Diese Woche trainierst du so viel wie sonst.' : wRel > 0 ? ` Diese Woche ${wRel} % mehr Last als üblich.` : ` Diese Woche ${-wRel} % weniger Last als üblich.`
-  const s3 = stop ? ` ${stop}` : tsb == null ? '' : tsb < -25 ? ' Deine Ermüdung ist hoch, Erholung hat Vorrang.' : tsb > 5 ? ' Du bist frisch und belastbar.' : ' Deine Form liegt im Aufbaubereich.'
+  // dieselbe Rechnung wie bei der Belastungsquote, damit sich die Texte der Seite nicht widersprechen
+  const wRel = a?.weekRel != null ? Math.round(a.weekRel * 100) : null
+  const s2 = wRel == null ? 'Für einen Vergleich gibt es noch zu wenig Training.' : Math.abs(wRel) < 10 ? 'In den letzten 7 Tagen hast du so viel trainiert wie sonst' : `In den letzten 7 Tagen hast du ${Math.abs(wRel)} % ${wRel > 0 ? 'mehr' : 'weniger'} trainiert als sonst`
+  const s3 = tsb == null ? '' : tsb < -25 ? 'bist jetzt sehr müde, Erholung hat also Vorrang' : tsb > 5 ? 'bist frisch und belastbar' : 'bist weder besonders müde noch besonders frisch'
+  const say = `${s2}${wRel == null ? (s3 ? ` Du ${s3}.` : '') : s3 ? ` und ${s3}.` : '.'}${stop ? ` ${stop}` : ''}`
   const mood = a?.zone === 'danger' ? 'tired' : tsb != null && tsb > 5 ? 'cheer' : 'happy'
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="card relative overflow-hidden p-3.5" style={{ background: `linear-gradient(135deg, ${colors.strain}26, transparent 55%), var(--color-card)` }}>
-      <div className="relative flex items-start gap-3">
-        <div className="shrink-0">
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="card relative overflow-hidden p-3.5" style={{ background: `linear-gradient(135deg, ${alpha(colors.strain, 15)}, transparent 55%), var(--color-card)` }}>
+      <div className="relative flex items-center gap-3">
+        <div className="say-face shrink-0">
           <LumoFace size={72} mood={mood} outfit="headband" scene="training" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="label" style={{ color: colors.strain }}>
-            Einordnung
-          </p>
-          <p className="mt-0.5 text-[14px] leading-snug">
-            {s1}
-            {s2}
-            {s3}
+          <p className="say text-[14px] leading-snug">
+            {say}
           </p>
         </div>
       </div>
@@ -57,37 +44,6 @@ export function TrainingCoach() {
         <LimitsWithAmpel hideSamePause={!!stop} />
       </div>
     </motion.div>
-  )
-}
-
-/** Fitness, Ermüdung und Form als drei Zahlen; Antippen öffnet die Analyse */
-export function LoadCard() {
-  const w = useWellnessDay(useUi((s) => s.date))
-  const open = useUi((s) => s.openAnalysis)
-  const tsb = w?.ctl != null && w?.atl != null ? w.ctl - w.atl : null
-  const jt = useJudge('tsb', tsb)
-  const n = (v: number | null | undefined) => (v == null ? '–' : String(Math.round(v)))
-  const box = 'rounded-md bg-line/50 px-1 py-2 text-center'
-  return (
-    <Card title="Belastung">
-      <div className="grid grid-cols-3 gap-2">
-        <button type="button" onClick={() => (tick(), open('ctl'))} className={`${box} active:bg-line`}>
-          <span className="num block text-xl">{n(w?.ctl)}</span>
-          <span className="block text-xs text-label">Fitness</span>
-        </button>
-        <button type="button" onClick={() => (tick(), open('atl'))} className={`${box} active:bg-line`}>
-          <span className="num block text-xl">{n(w?.atl)}</span>
-          <span className="block text-xs text-label">Ermüdung</span>
-        </button>
-        <button type="button" onClick={() => (tick(), open('tsb'))} className={`${box} active:bg-line`}>
-          <span className="num block text-xl" style={{ color: jt ? TONE_COLOR[LEVEL_TONE[jt.level]] : undefined }}>{n(tsb)}</span>
-          <span className="block text-xs text-label">Form</span>
-        </button>
-      </div>
-      <div className="mt-3 border-t border-line pt-2">
-        <CoachList items={[{ k: 'ctl', v: w?.ctl, show: n(w?.ctl) }, { k: 'atl', v: w?.atl, show: n(w?.atl) }, { k: 'tsb', v: tsb, show: n(tsb) }]} />
-      </div>
-    </Card>
   )
 }
 

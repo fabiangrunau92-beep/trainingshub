@@ -1,8 +1,9 @@
+import { colors, fadeX, ui } from '../theme/tokens'
 import { motion } from 'framer-motion'
 import { hm } from '../lib/format'
 
 /** Farbverlauf für beliebig viele Zonen (grau → blau → grün → gelb → orange → rot → violett) */
-const PALETTE = ['#8E929B', '#4E9FE0', '#4CC38A', '#D8C46E', '#E3B05F', '#E86FA8', '#A68BE0']
+const PALETTE = [ui('#8E929B'), colors.strain, colors.recGreen, ui('#D8C46E'), colors.recYellow, colors.recRed, colors.violet]
 const zoneColor = (i: number, n: number) => PALETTE[Math.round((i / Math.max(1, n - 1)) * (Math.min(n, PALETTE.length) - 1))] ?? PALETTE[PALETTE.length - 1]
 
 /** Intervals-Zonennamen (englisch) → deutsch */
@@ -68,12 +69,23 @@ export function ZoneBars({ secs, bounds, names, unit = 'bpm', ftp }: Props) {
                 {hm(s)} <span className="font-normal text-label">· {Math.round(p)} %</span>
               </span>
             </div>
-            <span className="block h-2 overflow-hidden rounded-sm bg-line">
-              <motion.span className="block h-full rounded-sm" style={{ background: zoneColor(i, n) }} initial={{ width: 0 }} animate={{ width: `${p}%` }} transition={{ duration: 0.8, delay: i * 0.04 }} />
+            <span className="block h-2 overflow-hidden rounded-full bg-line">
+              <motion.span className="tone block h-full rounded-full" style={{ background: fadeX(zoneColor(i, n)) }} initial={{ width: 0 }} animate={{ width: `${p}%` }} transition={{ duration: 0.8, delay: i * 0.04 }} />
             </span>
           </li>
         )
       })}
     </ul>
+  )
+}
+
+/** Alle Zonen in einem Streifen: zeigt auf einen Blick, wo die Zeit lag */
+export function ZoneStrip({ secs }: { secs: number[] | null }) {
+  const total = secs?.reduce((a, b) => a + b, 0) ?? 0
+  if (!secs || !total) return null
+  return (
+    <div className="mb-3 flex h-3.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+      {secs.map((s, i) => s / total >= 0.01 && <span key={i} className="tone h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(s / total) * 100}%`, background: zoneColor(i, secs.length) }} />)}
+    </div>
   )
 }

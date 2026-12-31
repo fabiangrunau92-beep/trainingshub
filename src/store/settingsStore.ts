@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { FontId, ThemePref } from '../theme/themes'
 
 interface SettingsState {
   apiKey: string
@@ -11,20 +12,29 @@ interface SettingsState {
   haptics: boolean
   reduceMotion: boolean
   verses: boolean
+  /** Wissenskarten: Studien und Grundwissen */
+  facts: boolean
   /** illustrierte Seitenköpfe */
   heroes: boolean
   /** Maskottchen anzeigen */
   lumo: boolean
-  setFlag: (k: 'haptics' | 'reduceMotion' | 'verses' | 'heroes' | 'lumo', v: boolean) => void
+  setFlag: (k: 'haptics' | 'reduceMotion' | 'verses' | 'facts' | 'heroes' | 'lumo', v: boolean) => void
   /** Name des Maskottchens */
   lumoName: string
   /** Schriftgröße der ganzen App */
   textScale: 1 | 1.08 | 1.16
   /** Reiter beim Start */
-  startTab: 'overview' | 'sleep' | 'recovery' | 'strain' | 'age'
+  startTab: 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report' | 'feel'
   setPref: <K extends 'lumoName' | 'textScale' | 'startTab'>(k: K, v: SettingsState[K]) => void
-  theme: 'dark' | 'light' | 'system'
-  setTheme: (t: 'dark' | 'light' | 'system') => void
+  /** Design der Kacheln */
+  theme: ThemePref
+  /** Design des Hintergrunds samt Kopf- und Fußleiste; 'same' = wie die Kacheln */
+  bg: ThemePref | 'same'
+  setBg: (t: ThemePref | 'same') => void
+  /** Schrift; 'same' = passend zu den Kacheln */
+  font: FontId | 'same'
+  setFont: (f: FontId | 'same') => void
+  setTheme: (t: ThemePref) => void
   /** Weckzeit je Wochentag (0 = So … 6 = Sa), 'HH:MM'; leer = frei/ausschlafen */
   wake: string[]
   setWake: (day: number, t: string) => void
@@ -45,6 +55,11 @@ function legacyKey(): string {
   }
 }
 
+/** false = der API-Key liegt verschlüsselt im Gerät (native/secret.ts) und wird hier nicht mitgespeichert */
+let keyInStore = true
+export const setKeyInStore = (v: boolean) => void (keyInStore = v)
+export const keyEncrypted = () => !keyInStore
+
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
@@ -56,6 +71,7 @@ export const useSettings = create<SettingsState>()(
       haptics: true,
       reduceMotion: false,
       verses: true,
+      facts: true,
       heroes: false,
       lumo: true,
       lumoName: 'Lumo',
@@ -63,6 +79,10 @@ export const useSettings = create<SettingsState>()(
       startTab: 'overview',
       setPref: (k, v) => set({ [k]: v } as Partial<SettingsState>),
       theme: 'dark',
+      bg: 'same',
+      setBg: (bg) => set({ bg }),
+      font: 'same',
+      setFont: (font) => set({ font }),
       wake: ['', '06:00', '06:00', '06:00', '06:00', '06:00', ''],
       widgetKinds: {},
       setWidgetKind: (slot, kind) => set((s) => ({ widgetKinds: { ...s.widgetKinds, [slot]: kind } })),
@@ -76,6 +96,7 @@ export const useSettings = create<SettingsState>()(
       version: 2,
       // v2: schlichter Seitenkopf statt Szenenbild (in Aussehen wieder einschaltbar)
       migrate: (p, v) => (v < 2 ? { ...(p as object), heroes: false } : p) as never,
+      partialize: (s) => (keyInStore ? s : { ...s, apiKey: '' }),
       merge: (p, c) => ({ ...c, ...(p as object) }),
     },
   ),

@@ -4,13 +4,16 @@
  * Quellen: Coggan/Allen (IF, VI, EF), Friel (Entkopplung < 5 %, Pulszonen nach Schwellenpuls),
  * Cole 1999 (Puls-Erholung ≤ 12 Schläge auffällig), Ely 2007 (Hitze), Jeukendrup 2014 (Kohlenhydrate).
  */
+import type { WindEffect } from './wind'
 import type { ActivityDetail, PaceCurve, PowerCurve } from '../api/intervals'
 import { activityLoad, type Activity, type DayMetrics } from './biometricsEngine'
 import type { More } from './details'
 import { curveOf } from './perfProfile'
 import { carbsPerHour, heatHrBpm, heatPenaltyPct } from './science'
+import { hm } from '../lib/format'
 import { SPORT_RE } from './sport'
 import type { StreamInfo } from './streamAnalysis'
+import { hrFaulty } from './streamAnalysis'
 
 export type Tone = 'good' | 'ok' | 'warn' | 'info'
 export type Group = 'Belastung' | 'Leistung und Einteilung' | 'Puls' | 'Technik' | 'Energie' | 'Bedingungen' | 'Wirkung danach'
@@ -39,6 +42,8 @@ export interface InsightInput {
   /** Form (CTL − ATL) am Vorabend */
   tsbBefore?: number | null
   ctl?: number | null
+  /** Radfahrt draußen: Wirkung des Windes */
+  wind?: WindEffect | null
 }
 
 const d0 = (v: number) => Math.round(v).toLocaleString('de-DE')
@@ -48,6 +53,21 @@ const mmss = (sec: number) => { const s = Math.round(sec); return `${Math.floor(
 export const paceOf = (mps: number) => mmss(1000 / mps)
 const mins = (sec: number) => { const m = Math.round(sec / 60); return m === 1 ? '1 Minute' : `${m} Minuten` }
 const mean = (l: number[]) => (l.length ? l.reduce((x, y) => x + y, 0) / l.length : null)
+
+/** Wert, Ton und Text zur Windrechnung */
+export function windText(w: WindEffect, mps: number): [string, Tone, string] {
+  // genauer als 10 Sekunden ist die Schätzung nicht
+  const s = Math.round(Math.abs(w.sec) / 10) * 10
+  const kmh = mps * 3.6
+  const calm = kmh * w.ratio
+  if (s < 30) return ['kaum Wirkung', 'info', 'Gegenwind und Rückenwind haben sich fast ausgeglichen oder der Wind war schwach. Dein Tempo zeigt also deine eigene Leistung.']
+  const lost = w.sec > 0
+  return [
+    `${lost ? '+' : '−'}${mmss(s)} min`,
+    'info',
+    `Der Wind hat dir auf dieser Fahrt etwa ${s < 90 ? `${s} Sekunden` : mins(s)} ${lost ? 'gekostet' : 'geschenkt'}. Mit derselben Leistung wärst du ohne Wind ${d1(calm)} statt ${d1(kmh)} km/h gefahren.`,
+  ]
+}
 
 export const isRun = (t: string) => SPORT_RE.run.test(t)
 export const isRide = (t: string) => SPORT_RE.ride.test(t)
@@ -72,7 +92,7 @@ export function ftpGap(a: Activity, eftp = a.eftp): { ftp: number; eftp: number;
 const ifWord = (x: number) => (x >= 1.05 ? 'über der Schwelle, also sehr hart' : x >= 0.88 ? 'nahe der Schwelle, also hart' : x >= 0.75 ? 'zügige Ausdauer' : x >= 0.55 ? 'ruhige Ausdauer' : 'aktive Erholung')
 
 /** Aussetzer gelten als bedeutsam ab 1 Minute und 3 % der Zeit */
-export const hrBroken = (s?: StreamInfo | null) => !!s && s.hrBadSec != null && s.hrBadSec >= 60 && s.hrBadSec / s.sec >= 0.03
+export const hrBroken = (s?: StreamInfo | null) => !!s && s.hrBadSec != null && hrFaulty(s.hrBadSec, s.sec)
 
 export function workoutInsights(i: InsightInput): Finding[] {
   const { a, all, detail: d, stream: s, day, next } = i
@@ -82,6 +102,8 @@ export function workoutInsights(i: InsightInput): Finding[] {
   const run = isRun(a.type)
   const ride = isRide(a.type)
   const foot = isFoot(a.type)
+  // beim Krafttraining sagt der Puls nichts über Ausdauer oder Grundlage
+  const strength = SPORT_RE.strength.test(a.type)
   const load = activityLoad(a)
   const prev = peers(a, all, 10)
   const avgOf = (f: (x: Activity) => number | null | undefined, min = 3) => {
@@ -215,9 +237,9 @@ export function workoutInsights(i: InsightInput): Finding[] {
   }
   if (hrAvg && d?.lthr) {
     const x = (hrAvg / d.lthr) * 100
-    add('hravg', 'Puls', 'Durchschnittspuls', `${d0(hrAvg)} bpm`, 'ok', `Das sind ${d0(x)} % deines Schwellenpulses von ${d0(d.lthr)}. ${x < 80 ? 'Ein lockerer Bereich, gut für Erholung und Grundlage.' : x < 90 ? 'Der klassische Bereich für Grundlagenausdauer.' : x < 96 ? 'Zügig, auf Dauer anstrengend.' : 'Sehr hart, das hält man nur begrenzt durch.'}`)
+    add('hravg', 'Puls', 'Durchschnittspuls', `${d0(hrAvg)} bpm`, 'ok', `Das sind ${d0(x)} % deines Schwellenpulses von ${d0(d.lthr)}. ${strength ? 'Beim Krafttraining bestimmt die Kraft den Reiz, der Puls sagt darüber wenig.' : x < 80 ? 'Ein lockerer Bereich, gut für Erholung und Grundlage.' : x < 90 ? 'Der klassische Bereich für Grundlagenausdauer.' : x < 96 ? 'Zügig, auf Dauer anstrengend.' : 'Sehr hart, das hält man nur begrenzt durch.'}`)
   }
-  if (!a.hrIssue && dur >= 1800) {
+  if (!strength && !a.hrIssue && dur >= 1800) {
     const own = broken || a.decoupling == null
     const val = own ? (s && s.hrShare >= 0.75 && !broken ? s.drift : null) : a.decoupling!
     const uneven = s?.cv != null && s.cv > 0.3
@@ -229,7 +251,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
     const x = d.hrr
     add('hrr', 'Puls', 'Puls-Erholung', `−${d0(x)} in 1 min`, x >= 25 ? 'good' : x > 12 ? 'ok' : 'warn', `${d.hrrFrom ? `Nach der härtesten Stelle fiel der Puls von ${d0(d.hrrFrom)} auf ${d0(d.hrrFrom - x)}. ` : ''}${x >= 25 ? 'Das ist ein schneller Abfall und spricht für gute Ausdauer.' : x > 12 ? 'Ein normaler Abfall. Mit mehr Ausdauer sinkt der Puls schneller.' : 'Ein langsamer Abfall, oft bei Müdigkeit, oder weil du nach der harten Stelle weiter Druck gemacht hast.'}`)
   }
-  if (!a.hrIssue && !broken && a.ef) {
+  if (!strength && !a.hrIssue && !broken && a.ef) {
     const e = avgOf((x) => (x.hrIssue ? null : x.ef))
     if (e) {
       const r = ((a.ef - e) / e) * 100
@@ -261,13 +283,13 @@ export function workoutInsights(i: InsightInput): Finding[] {
     const c = carbsPerHour(min)
     const used = d?.carbsUsed ? ` Davon stammen nach Schätzung von Intervals etwa ${d0(d.carbsUsed)} g aus Kohlenhydraten.` : ''
     const inn = d?.carbsIn ? ` Aufgenommen hast du ${d0(d.carbsIn)} g.` : ''
-    add('kcal', 'Energie', 'Verbrauch', `${d0(a.kcal)} kcal`, 'info', `Pro Stunde sind das ${d0(a.kcal / (dur / 3600 || 1))} kcal.${used}${inn} ${min >= 60 ? `Bei dieser Dauer helfen ${c.g[0] === c.g[1] ? c.g[0] : c.g.join(' bis ')} g Kohlenhydrate pro Stunde unterwegs.` : 'Bei dieser Dauer reicht Wasser, eine normale Mahlzeit danach füllt die Speicher wieder auf.'}`)
+    add('kcal', 'Energie', 'Verbrauch', `${d0(a.kcal)} kcal`, 'info', `Pro Stunde sind das ${d0(a.kcal / (dur / 3600 || 1))} kcal.${used}${inn} ${strength ? 'Eine normale Mahlzeit mit Eiweiß danach reicht aus.' : min >= 60 ? `Bei dieser Dauer helfen ${c.g[0] === c.g[1] ? c.g[0] : c.g.join(' bis ')} g Kohlenhydrate pro Stunde unterwegs.` : 'Bei dieser Dauer reicht Wasser, eine normale Mahlzeit danach füllt die Speicher wieder auf.'}`)
   }
 
   /* ---- Bedingungen ---- */
   if (day && (day.recovery != null || day.sleepSecs != null)) {
     const p: string[] = []
-    if (day.sleepSecs != null) p.push(`${Math.floor(day.sleepSecs / 3600)}:${String(Math.round((day.sleepSecs % 3600) / 60) % 60).padStart(2, '0')} Stunden Schlaf`)
+    if (day.sleepSecs != null) p.push(`${hm(day.sleepSecs)} Stunden Schlaf`)
     if (i.tsbBefore != null) p.push(`Form ${sgn(i.tsbBefore)}`)
     const r = day.recovery
     add('state', 'Bedingungen', 'Ausgangslage', r != null ? `Erholung ${d0(r)} %` : p[0], r == null ? 'info' : r >= 67 ? 'good' : r >= 34 ? 'ok' : 'warn',
@@ -279,9 +301,11 @@ export function workoutInsights(i: InsightInput): Finding[] {
     const wind = d?.windMps != null ? d.windMps * 3.6 : null
     const feels = d?.feelsLike != null && Math.abs(d.feelsLike - temp) >= 2 ? `, gefühlt ${d0(d.feelsLike)} °C` : ''
     const heat = pen >= 1 && run && a.avgSpeed ? ` Das kostet etwa ${d1(pen)} % Tempo${heatHrBpm(temp) ? ` und treibt den Puls um rund ${heatHrBpm(temp)} Schläge` : ''}. Bei kühlem Wetter entspräche das ${paceOf(a.avgSpeed * (1 + pen / 100))} /km.` : temp > 24 ? ' Bei Wärme steigt der Puls schneller, ohne dass du schlechter in Form bist.' : temp >= 5 && temp <= 16 ? ' Das sind sehr gute Bedingungen für Ausdauersport.' : ''
-    const wd = wind == null ? '' : wind >= 15 ? ` Der Wind wehte mit ${d0(wind)} km/h${d?.headwindPct ? `, ${d0(d.headwindPct)} % der Strecke gegen dich` : ''}.` : ' Der Wind spielte keine Rolle.'
+    const wd = wind == null ? '' : wind >= 15 ? ` Der Wind wehte mit ${d0(wind)} km/h${d?.headwindPct ? `, ${d0(d.headwindPct)} % der Strecke gegen dich` : ''}.` : (isRide(a.type) ? '' : ' Der Wind spielte keine Rolle.')
     add('weather', 'Bedingungen', 'Wetter', `${d0(temp)} °C`, pen >= 3 ? 'warn' : 'info', `Außentemperatur ${d0(temp)} °C${feels}.${heat}${wd}`)
   }
+
+  if (i.wind && a.avgSpeed) add('wind', 'Bedingungen', 'Wind herausgerechnet', ...windText(i.wind, a.avgSpeed))
 
   /* ---- Wirkung danach ---- */
   if (day && next) {

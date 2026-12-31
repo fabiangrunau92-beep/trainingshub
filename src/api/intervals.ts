@@ -1,4 +1,7 @@
+import type { WindTrack } from '../utils/wind'
 import type { Activity, WellnessDay } from '../utils/biometricsEngine'
+import { decodePulse, PULSE_FIELD } from '../utils/pulseCode'
+import { mergeRemoved, hiddenStrava, uniqueActivities, uniqueDays, type Removed } from '../utils/unique'
 
 const API = 'https://intervals.icu/api/v1/'
 
@@ -20,22 +23,45 @@ export const errorText: Record<IntervalsErrorCode, string> = {
   http: 'Intervals.icu-Fehler',
 }
 
-async function get<T>(key: string, path: string, signal?: AbortSignal): Promise<T> {
-  if (!key) throw new IntervalsError('nokey')
-  let r: Response
+/** ohne Grenze hinge der Abruf bei schlechtem Netz endlos und sperrte jede weitere Aktualisierung */
+const TIMEOUT_MS = 30000
+/** die ganze Historie darf länger dauern */
+const TIMEOUT_ALL_MS = 90000
+
+/** fetch samt Lesen der Antwort mit Zeitgrenze; Abbruch von außen bleibt ein AbortError */
+async function timed<T>(ms: number, signal: AbortSignal | undefined, run: (s: AbortSignal) => Promise<T>): Promise<T> {
+  const c = new AbortController()
+  let late = false
+  const id = setTimeout(() => ((late = true), c.abort()), ms)
+  const stop = () => c.abort()
+  if (signal?.aborted) stop()
+  signal?.addEventListener('abort', stop)
   try {
-    r = await fetch(API + path, {
-      headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), Accept: 'application/json' },
-      signal,
-    })
+    return await run(c.signal)
   } catch (e) {
-    if ((e as Error).name === 'AbortError') throw e
-    throw new IntervalsError('net', String(e))
+    if (e instanceof IntervalsError) throw e
+    if (late) throw new IntervalsError('net', 'timeout')
+    if (signal?.aborted || (e as Error).name === 'AbortError') throw e
+    // kein JSON: Wartungsseite statt Daten; alles andere ist die Verbindung
+    throw new IntervalsError(e instanceof SyntaxError ? 'http' : 'net', String(e))
+  } finally {
+    clearTimeout(id)
+    signal?.removeEventListener('abort', stop)
   }
+}
+
+const get = <T>(key: string, path: string, signal?: AbortSignal, ms = TIMEOUT_MS) => timed(ms, signal, (s) => load<T>(key, path, s))
+
+async function load<T>(key: string, path: string, signal: AbortSignal): Promise<T> {
+  if (!key) throw new IntervalsError('nokey')
+  const r = await fetch(API + path, {
+    headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), Accept: 'application/json' },
+    signal,
+  })
   if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
   if (r.status === 429) throw new IntervalsError('rate')
   if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
-  return r.json() as Promise<T>
+  return (await r.json()) as T
 }
 
 /* --------------------------- Null-tolerantes Mapping --------------------------- */
@@ -69,6 +95,8 @@ export function toWellness(r: Raw): WellnessDay | null {
     weight: n(r.weight),
     vo2max: n(r.vo2max),
     steps: n(r.steps),
+    // Feldname nicht am echten Konto geprüft (dort bisher leer); fehlt er, gelten die Etagen aus Health Connect
+    floors: n(r.floorsClimbed),
     bodyFat: n(r.bodyFat),
     sleepQuality: n(r.sleepQuality),
     avgSleepingHR: n(r.avgSleepingHR),
@@ -94,6 +122,7 @@ export function toWellness(r: Raw): WellnessDay | null {
     baevskySI: n(r.baevskySI),
     abdomen: n(r.abdomen),
     comments: typeof r.comments === 'string' ? r.comments : null,
+    ...(decodePulse(r[PULSE_FIELD]) ? { pulse: s(r[PULSE_FIELD]) } : {}),
   }
 }
 
@@ -110,6 +139,8 @@ function powerSecs(v: unknown): number[] | null {
   return out.length ? Array.from(out, (x) => x ?? 0) : null
 }
 
+const sweetSecs = (v: unknown): number | null => (Array.isArray(v) ? n((v as Raw[]).find((z) => z?.id === 'SS')?.secs) : null)
+
 export function toActivity(r: Raw): Activity | null {
   const start = s(r.start_date_local).slice(0, 19)
   const date = start.slice(0, 10)
@@ -123,14 +154,17 @@ export function toActivity(r: Raw): Activity | null {
     name: s(r.name),
     source: s(r.source) || null,
     durationSec: n(r.moving_time) ?? n(r.elapsed_time),
+    elapsedSec: n(r.elapsed_time),
     distanceM: n(r.distance),
     load: n(r.icu_training_load),
     hrZoneSecs: zones,
     hrZones: nums(r.icu_hr_zones),
     powerZoneSecs: powerSecs(r.icu_zone_times),
     powerZones: nums(r.icu_power_zones),
+    sweetSec: sweetSecs(r.icu_zone_times),
     ftp: n(r.icu_ftp),
     eftp: n(r.icu_rolling_ftp),
+    pmFtp: n(r.icu_pm_ftp),
     avgHr: n(r.average_heartrate),
     maxHr: n(r.max_heartrate),
     kcal: n(r.calories),
@@ -146,6 +180,7 @@ export function toActivity(r: Raw): Activity | null {
     vi: n(r.icu_variability_index),
     rpe: n(r.icu_rpe),
     commute: r.commute === true,
+    indoor: r.trainer === true || /Virtual/.test(s(r.type)),
     gearId: r.gear && typeof r.gear === 'object' ? String((r.gear as { id?: unknown }).id ?? '') || null : null,
     feel: n(r.feel),
     avgTemp: n(r.average_temp),
@@ -170,40 +205,13 @@ export interface IntervalsData {
   fetchedAt: number
   /** Zeitpunkt des letzten Komplettabrufs; fehlt bei alten Caches → Komplettabruf */
   fullAt?: number
+  /** entfernte Doppelaufnahmen (utils/unique); fehlt bei alten Caches → Komplettabruf */
+  removed?: Removed[]
+  /** Strava-Einträge ohne Inhalt: Strava erlaubt die Weitergabe über Intervals nicht */
+  hidden?: string[]
 }
 
 /** HISTORY_START Tage Wellness + Aktivitäten parallel laden */
-const tSec = (iso: string) => Date.parse(iso + 'Z') / 1000
-/** Informationsgehalt einer Aufnahme (für die Wahl zwischen Duplikaten) */
-const richness = (a: Activity) => (a.load ?? 0) + (a.hrZoneSecs?.length ? 50 : 0) + (a.powerZoneSecs?.length ? 50 : 0) + (a.source === 'GARMIN_CONNECT' ? 5 : 0)
-
-/**
- * Doppelte Aufnahmen derselben Einheit (z. B. Uhr-Upload + Garmin-Import) zusammenführen:
- * überlappen sich zwei Einheiten zu mehr als 50 % der kürzeren, bleibt die mit mehr Daten.
- * Leere Einträge (ohne Typ, z. B. von Strava gesperrte Details) und 0-Minuten-Einträge fallen weg.
- */
-export function dedupeActivities(list: Activity[]): Activity[] {
-  const acts = list.filter((a) => a.type && (a.durationSec ?? 0) > 0).sort((x, y) => x.start.localeCompare(y.start))
-  const out: Activity[] = []
-  for (const a of acts) {
-    const a0 = tSec(a.start)
-    const a1 = a0 + (a.durationSec ?? 0)
-    let i = -1
-    // sortiert: nur Einträge desselben Tags am Ende prüfen
-    for (let j = out.length - 1; j >= 0 && out[j].date === a.date; j--) {
-      const b0 = tSec(out[j].start)
-      const b1 = b0 + (out[j].durationSec ?? 0)
-      if (Math.min(a1, b1) - Math.max(a0, b0) > 0.5 * Math.min(a1 - a0, b1 - b0)) {
-        i = j
-        break
-      }
-    }
-    if (i < 0) out.push(a)
-    else if (richness(a) > richness(out[i])) out[i] = a
-  }
-  return out
-}
-
 /**
  * Im Hintergrund (nativer WorkManager) geholte Rohdaten der letzten Tage in den Cache einfügen.
  * Tage im Ausschnitt ersetzen den Cache; ältere bleiben.
@@ -213,10 +221,12 @@ export function mergeSnap(prev: IntervalsData, rawW: unknown, rawA: unknown, at:
   const na = (Array.isArray(rawA) ? rawA : []).map(toActivity).filter((x): x is Activity => x != null)
   if (!nw.length && !na.length) return prev
   const from = [...nw.map((x) => x.date), ...na.map((x) => x.date)].sort()[0]
+  const u = uniqueActivities([...prev.activities.filter((x) => x.date < from), ...na])
   return {
     ...prev,
-    wellness: [...prev.wellness.filter((x) => x.date < from || !nw.some((y) => y.date === x.date)), ...nw].sort((x, y) => x.date.localeCompare(y.date)),
-    activities: dedupeActivities([...prev.activities.filter((x) => x.date < from), ...na]),
+    wellness: uniqueDays([...prev.wellness.filter((x) => x.date < from || !nw.some((y) => y.date === x.date)), ...nw]),
+    activities: u.kept,
+    removed: prev.removed && mergeRemoved(prev.removed.filter((x) => x.date < from), u.removed),
     fetchedAt: Math.max(prev.fetchedAt, at),
   }
 }
@@ -227,20 +237,25 @@ export function mergeSnap(prev: IntervalsData, rawW: unknown, rawA: unknown, at:
  */
 export async function fetchIntervals(key: string, athleteId: string, signal?: AbortSignal, prev?: IntervalsData | null): Promise<IntervalsData> {
   const newest = isoDay(new Date())
-  const inc = !!prev?.fullAt && Date.now() - prev.fullAt < FULL_EVERY_MS
+  const inc = !!prev?.fullAt && !!prev.removed && Date.now() - prev.fullAt < FULL_EVERY_MS
   const oldest = inc ? isoDay(new Date(Date.now() - REHISTORY_START * 86400000)) : HISTORY_START
   const q = `oldest=${oldest}&newest=${newest}`
   const [w, a] = await Promise.all([
-    get<Raw[]>(key, `athlete/${athleteId}/wellness?${q}`, signal),
-    get<Raw[]>(key, `athlete/${athleteId}/activities?${q}`, signal),
+    get<Raw[]>(key, `athlete/${athleteId}/wellness?${q}`, signal, TIMEOUT_ALL_MS),
+    get<Raw[]>(key, `athlete/${athleteId}/activities?${q}`, signal, TIMEOUT_ALL_MS),
   ])
-  const nw = (Array.isArray(w) ? w : []).map(toWellness).filter((x): x is WellnessDay => x != null)
-  const na = (Array.isArray(a) ? a : []).map(toActivity).filter((x): x is Activity => x != null)
+  // eine unerwartete Antwort darf die gespeicherte Historie nicht leeren
+  if (!Array.isArray(w) || !Array.isArray(a)) throw new IntervalsError('http', 'unerwartete Antwort')
+  const nw = w.map(toWellness).filter((x): x is WellnessDay => x != null)
+  const na = a.map(toActivity).filter((x): x is Activity => x != null)
   const keepW = inc && prev ? prev.wellness.filter((x) => x.date < oldest) : []
   const keepA = inc && prev ? prev.activities.filter((x) => x.date < oldest) : []
+  const u = uniqueActivities([...keepA, ...na])
   return {
-    wellness: [...keepW, ...nw].sort((x, y) => x.date.localeCompare(y.date)),
-    activities: dedupeActivities([...keepA, ...na]),
+    wellness: uniqueDays([...keepW, ...nw]),
+    activities: u.kept,
+    hidden: [...(inc ? (prev?.hidden ?? []).filter((x) => x.slice(0, 10) < oldest) : []), ...hiddenStrava(na, u.kept)].sort(),
+    removed: mergeRemoved(inc ? prev?.removed?.filter((x) => x.date < oldest) : [], u.removed),
     fetchedAt: Date.now(),
     fullAt: inc && prev ? prev.fullAt : Date.now(),
   }
@@ -251,6 +266,8 @@ export { isoDay }
 /** Profil für Fitness-Alter/VO2max (Geburtsjahr, Geschlecht, Größe, Gewicht, FTP, HFmax) */
 export interface Profile {
   birthYear: number | null
+  /** YYYY-MM-DD; fehlt in älterem Zwischenspeicher */
+  birthDate?: string | null
   sex: 'M' | 'F'
   heightCm: number | null
   weight: number | null
@@ -291,6 +308,7 @@ export async function fetchProfile(key: string, athleteId: string, signal?: Abor
   const h = n(a.height)
   return {
     birthYear: s(a.icu_date_of_birth) ? Number(s(a.icu_date_of_birth).slice(0, 4)) || null : null,
+    birthDate: /^\d{4}-\d{2}-\d{2}/.test(s(a.icu_date_of_birth)) ? s(a.icu_date_of_birth).slice(0, 10) : null,
     sex: s(a.sex).toUpperCase() === 'F' ? 'F' : 'M',
     heightCm: h == null ? null : h < 3 ? Math.round(h * 100) : h,
     weight: n(a.icu_weight) ?? n(a.weight),
@@ -303,13 +321,53 @@ export async function fetchProfile(key: string, athleteId: string, signal?: Abor
 /** Wellness-Felder eines Tages in Intervals.icu schreiben (z. B. Gewicht) */
 export async function putWellness(key: string, athleteId: string, date: string, body: Record<string, number | string | null>): Promise<void> {
   if (!key) throw new IntervalsError('nokey')
-  const r = await fetch(`${API}athlete/${athleteId || '0'}/wellness/${date}`, {
+  const r = await timed(TIMEOUT_MS, undefined, (signal) => fetch(`${API}athlete/${athleteId || '0'}/wellness/${date}`, {
     method: 'PUT',
     headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ id: date, ...body }),
-  })
+    signal,
+  }))
   if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
   if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
+}
+
+/** Schreiben mit JSON-Körper; gleiche Fehler wie beim Lesen */
+async function send(key: string, method: 'PUT' | 'POST', path: string, body: unknown): Promise<void> {
+  if (!key) throw new IntervalsError('nokey')
+  const r = await timed(TIMEOUT_MS, undefined, (signal) => fetch(API + path, {
+    method,
+    headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  }))
+  if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
+  if (r.status === 429) throw new IntervalsError('rate')
+  if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
+}
+
+/** Eigenes, privates Textfeld für den Puls je Stunde anlegen, falls es fehlt */
+export async function ensurePulseField(key: string, athleteId: string): Promise<void> {
+  const path = `athlete/${athleteId || '0'}/custom-item`
+  const l = await get<Raw[]>(key, path)
+  if (!Array.isArray(l)) throw new IntervalsError('http', 'unerwartete Antwort')
+  if (l.some((x) => x.type === 'INPUT_FIELD' && (x.content as Raw | undefined)?.code === PULSE_FIELD)) return
+  await send(key, 'POST', path, {
+    type: 'INPUT_FIELD',
+    visibility: 'PRIVATE',
+    name: 'Puls je Stunde (Fitness Hub)',
+    description: 'Von Fitness Hub angelegt: überträgt den Puls je Stunde auf dein anderes Handy. Bitte nicht von Hand ändern.',
+    content: { code: PULSE_FIELD, type: 'text' },
+  })
+}
+
+/** Puls je Tag schreiben; Intervals ändert dabei nur dieses Feld */
+export const putPulse = (key: string, athleteId: string, days: Record<string, string>) =>
+  send(key, 'PUT', `athlete/${athleteId || '0'}/wellness-bulk`, Object.entries(days).map(([id, v]) => ({ id, [PULSE_FIELD]: v })))
+
+export async function readPulse(key: string, athleteId: string, oldest: string, newest: string): Promise<Record<string, string>> {
+  const l = await get<Raw[]>(key, `athlete/${athleteId || '0'}/wellness?oldest=${oldest}&newest=${newest}`)
+  if (!Array.isArray(l)) throw new IntervalsError('http', 'unerwartete Antwort')
+  return Object.fromEntries(l.map((r) => [s(r.id).slice(0, 10), s(r[PULSE_FIELD])]))
 }
 
 export interface Route {
@@ -318,19 +376,41 @@ export interface Route {
   alt: number[]
 }
 
+type RawStream = { type: string; data?: unknown[]; data2?: unknown[] }
+
+/** Positionen aus dem latlng-Stream: je nach Aufnahme als Paare oder als zwei Listen */
+function latlngOf(raw: RawStream[]): [number, number][] {
+  return posOf(raw).filter((p): p is [number, number] => p != null)
+}
+
+/** wie latlngOf, aber mit Lücken: gleiche Stelle wie Zeit und Strecke */
+function posOf(raw: RawStream[]): ([number, number] | null)[] {
+  const ll = raw.find((x) => x.type === 'latlng')
+  if (!ll?.data?.length) return []
+  const lng = (ll.data2 ?? []) as (number | null)[]
+  const all = Array.isArray(ll.data.find((x) => x != null)) ? (ll.data as ([number, number] | null)[]) : (ll.data as (number | null)[]).map((a, i) => [a, lng[i]] as [number | null, number | null])
+  return all.map((p) => (p != null && n(p[0]) != null && n(p[1]) != null ? (p as [number, number]) : null))
+}
+
+/** Position, Strecke, Höhe und Zeit einer Radfahrt für die Windrechnung (utils/wind); null ohne GPS */
+export async function fetchWindTrack(key: string, id: string, signal?: AbortSignal): Promise<WindTrack | null> {
+  const raw = await get<RawStream[]>(key, `activity/${id}/streams.json?types=time,distance,altitude,latlng`, signal)
+  if (!Array.isArray(raw)) return null
+  const of = (t: string) => (raw.find((x) => x.type === t)?.data ?? []).map(n)
+  const pos = posOf(raw)
+  return pos.length > 1 ? { time: of('time'), dist: of('distance'), alt: of('altitude'), pos } : null
+}
+
+/** nur die Positionen einer Einheit, ungekürzt (Landkarte); leer = ohne GPS */
+export async function fetchLatlng(key: string, id: string, signal?: AbortSignal): Promise<[number, number][]> {
+  return latlngOf(await get<RawStream[]>(key, `activity/${id}/streams.json?types=latlng`, signal))
+}
+
 /** GPS-Strecke + Höhe einer Aktivität (null, wenn keine Positionsdaten) */
 export async function fetchRoute(key: string, id: string, signal?: AbortSignal): Promise<Route | null> {
-  const raw = await get<{ type: string; data?: unknown[]; data2?: unknown[] }[]>(key, `activity/${id}/streams.json?types=latlng,altitude`, signal)
-  const ll = raw.find((x) => x.type === 'latlng')
+  const raw = await get<RawStream[]>(key, `activity/${id}/streams.json?types=latlng,altitude`, signal)
+  const pts = latlngOf(raw)
   const altS = raw.find((x) => x.type === 'altitude')
-  if (!ll?.data?.length) return null
-  let pts: [number, number][]
-  if (Array.isArray(ll.data[0])) pts = (ll.data as [number, number][]).filter((p) => p && n(p[0]) != null && n(p[1]) != null)
-  else {
-    const lat = ll.data as (number | null)[]
-    const lng = (ll.data2 ?? []) as (number | null)[]
-    pts = lat.map((a, i) => [a, lng[i]] as [number | null, number | null]).filter((p): p is [number, number] => n(p[0]) != null && n(p[1]) != null)
-  }
   if (pts.length < 2) return null
   // auf max. 600 Punkte ausdünnen
   const step = Math.max(1, Math.floor(pts.length / 600))
@@ -388,6 +468,8 @@ export interface ActivityDetail {
   weatherTemp: number | null
   feelsLike: number | null
   windMps: number | null
+  /** Himmelsrichtung, aus der der Wind kommt, in Grad */
+  windDeg: number | null
   headwindPct: number | null
   rainMm: number | null
   deviceTemp: number | null
@@ -400,6 +482,7 @@ export interface ActivityDetail {
 
 const kj = (v: unknown) => (n(v) == null ? null : (n(v) as number) / 1000)
 /** 0 bedeutet bei diesen Feldern „nicht berechnet“ */
+export const HRR_MAX = 70
 const pos = (v: unknown) => (n(v) != null && (n(v) as number) > 0 ? (n(v) as number) : null)
 
 export function toDetail(r: Raw): ActivityDetail {
@@ -426,7 +509,8 @@ export function toDetail(r: Raw): ActivityDetail {
     ssNeuro: n(r.ss_p_max),
     carbsUsed: pos(r.carbs_used),
     carbsIn: pos(r.carbs_ingested),
-    hrr: pos(hrr.hrr),
+    // mehr als 70 Schläge in einer Minute ist ein Pulsaussetzer, keine Erholung (eigene Grenze)
+    hrr: (pos(hrr.hrr) ?? 0) > HRR_MAX ? null : pos(hrr.hrr),
     hrrFrom: pos(hrr.start_bpm),
     powerHrZ2: pos(r.icu_power_hr_z2),
     powerHrZ2Min: pos(r.icu_power_hr_z2_mins),
@@ -441,6 +525,7 @@ export function toDetail(r: Raw): ActivityDetail {
     weatherTemp: n(r.average_weather_temp),
     feelsLike: n(r.average_feels_like),
     windMps: n(r.average_wind_speed),
+    windDeg: n(r.prevailing_wind_deg),
     headwindPct: n(r.headwind_percent),
     rainMm: n(r.max_rain),
     deviceTemp: n(r.average_temp),
@@ -483,23 +568,36 @@ export interface PowerCurve {
   secs: number[]
   watts: number[]
   activityId: string[]
+  /** beste Watt pro kg je Dauer mit dem Gewicht vom Tag der Fahrt, samt Einheit (kann eine andere sein als bei den Watt) */
+  wkg?: number[]
+  wkgActivityId?: string[]
+  /** Zeitraum der Kurve, YYYY-MM-DD */
+  from?: string | null
+  to?: string | null
   /** Intervals' eigenes Modell (CP, W', eFTP), falls vorhanden */
   cp: number | null
   wPrime: number | null
   ftp: number | null
 }
 
+/** s0 = diese Saison, s1 = letzte Saison (Grenzen aus Intervals); Intervals lässt leere Zeiträume weg */
 export async function fetchPowerCurves(key: string, athleteId: string, signal?: AbortSignal): Promise<PowerCurve[]> {
-  const r = await get<Raw>(key, `athlete/${athleteId}/power-curves.json?type=Ride&curves=42d,90d,1y,all`, signal)
+  const r = await get<Raw>(key, `athlete/${athleteId}/power-curves.json?type=Ride&curves=42d,90d,s0,s1,1y,all`, signal)
   const list = Array.isArray(r?.list) ? (r.list as Raw[]) : []
   return list.map((c) => {
-    const pm = (Array.isArray(c.powerModels) ? (c.powerModels as Raw[]) : [])[0] ?? {}
+    const models = Array.isArray(c.powerModels) ? (c.powerModels as Raw[]) : []
+    // FFT_CURVES ist das Modell, aus dem Intervals die eFTP anzeigt; die anderen weichen davon ab
+    const pm = models.find((m) => m.type === 'FFT_CURVES') ?? models[0] ?? {}
     return {
       id: s(c.id),
       label: s(c.label),
       secs: nums(c.secs) ?? [],
       watts: nums(c.watts) ?? nums(c.values) ?? [],
       activityId: Array.isArray(c.activity_id) ? (c.activity_id as unknown[]).map(String) : [],
+      wkg: nums(c.watts_per_kg) ?? undefined,
+      wkgActivityId: Array.isArray(c.wkg_activity_id) ? (c.wkg_activity_id as unknown[]).map(String) : undefined,
+      from: s(c.start_date_local).slice(0, 10) || null,
+      to: s(c.end_date_local).slice(0, 10) || null,
       cp: n(pm.criticalPower),
       wPrime: n(pm.wPrime),
       ftp: n(pm.ftp),
@@ -531,11 +629,12 @@ export async function fetchPaceCurves(key: string, athleteId: string, signal?: A
 /** Geplante Einheit in den Intervals-Kalender legen (nur auf ausdrücklichen Tipp) */
 export async function postWorkout(key: string, athleteId: string, ev: { date: string; name: string; type: string; description: string; movingSec: number }): Promise<void> {
   if (!key) throw new IntervalsError('nokey')
-  const r = await fetch(`${API}athlete/${athleteId || '0'}/events`, {
+  const r = await timed(TIMEOUT_MS, undefined, (signal) => fetch(`${API}athlete/${athleteId || '0'}/events`, {
     method: 'POST',
     headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ category: 'WORKOUT', start_date_local: `${ev.date}T00:00:00`, name: ev.name, type: ev.type, description: ev.description, moving_time: ev.movingSec }),
-  })
+    signal,
+  }))
   if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
   if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
 }

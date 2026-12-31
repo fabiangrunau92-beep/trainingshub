@@ -59,7 +59,7 @@ export function suggest(o: { level: ReadinessLevel | null; score: number | null;
 /** Vorschlag auf das Tageslimit kürzen (utils/limits): kürzer heißt dann auch locker statt Intervalle */
 export function capSuggestion(s: Suggestion, l: Pick<Limit, 'max' | 'maxMin' | 'why' | 'state'> | null): Suggestion {
   if (!l || !s.sport || s.kind === 'rest') return s
-  if (l.state === 'over') return { kind: 'rest', sport: null, title: 'Genug für heute', minutes: 0, intensity: 'Ruhe', why: 'Du bist schon über deinem Tageslimit.', steps: '', capped: true }
+  if (l.state === 'over' || l.state === 'done') return { kind: 'rest', sport: null, title: 'Genug für heute', minutes: 0, intensity: 'Ruhe', why: l.state === 'done' ? 'Dein Tageslimit ist erreicht.' : 'Du bist schon über deinem Tageslimit.', steps: '', capped: true }
   if (s.minutes <= l.maxMin) return s
   if (l.max === 0) return { kind: 'rest', sport: null, title: 'Pause', minutes: 0, intensity: 'Ruhe', why: l.why, steps: '', capped: true }
   const m = l.maxMin

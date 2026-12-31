@@ -13,7 +13,7 @@ export function LearnCard() {
   const c = useCalib()
   const keys = ['hrv', 'rhr', 'sleep'] as const
   return (
-    <Card title="Lernt dich kennen" action={<Sparkles size={14} className="text-label" aria-hidden />}>
+    <Card title="Lernt dich kennen" info={c.n < MIN_PAIRS && <p>Bis dahin gilt die Standard-Gewichtung HRV 50 %, Ruhepuls 35 %, Schlaf 15 %. Läufe und Radfahrten ab 20 Minuten zählen. Gelernt wird an älteren Tagen, geprüft an den neuesten – nur wenn es dort besser passt, wird es übernommen.</p>} action={<Sparkles size={14} className="text-label" aria-hidden />}>
       {c.n < MIN_PAIRS ? (
         <>
           <p className="text-[13px] leading-snug">
@@ -22,7 +22,6 @@ export function LearnCard() {
           <div className="mt-2 h-2 overflow-hidden rounded-sm bg-line">
             <div className="h-full" style={{ width: `${Math.min(100, (c.n / MIN_PAIRS) * 100)}%`, background: colors.recGreen }} />
           </div>
-          <p className="mt-2 text-[12px] leading-snug text-label">Bis dahin gilt die Standard-Gewichtung HRV 50 %, Ruhepuls 35 %, Schlaf 15 %. Läufe und Radfahrten ab 20 Minuten zählen. Gelernt wird an älteren Tagen, geprüft an den neuesten – nur wenn es dort besser passt, wird es übernommen.</p>
         </>
       ) : (
         <>

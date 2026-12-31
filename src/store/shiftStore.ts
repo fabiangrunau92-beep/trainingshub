@@ -11,7 +11,9 @@ interface ShiftState {
   at: number
   granted: boolean | null
   asked: boolean
-  set: (p: Partial<Pick<ShiftState, 'granted' | 'asked'>>) => void
+  /** ältere Dienste einmal nachgelesen */
+  hist: boolean
+  set: (p: Partial<Pick<ShiftState, 'granted' | 'asked' | 'hist'>>) => void
   merge: (fresh: Shift[], from: string, to: string, at: number) => void
 }
 
@@ -24,6 +26,7 @@ export const useShifts = create<ShiftState>()(
       at: 0,
       granted: null,
       asked: false,
+      hist: false,
       set: (p) => set(p),
       merge: (fresh, from, to, at) =>
         set((s) => {

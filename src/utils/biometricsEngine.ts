@@ -3,7 +3,7 @@
  * Alle Eingaben dürfen null/undefined sein – fehlende Werte werden übersprungen.
  */
 
-import { dropOutliers, hrvMethod, hrvTrend, hrvValue, type HrvMethod, type HrvTrend } from './hrv'
+import { dropOutliers, HRV_LN_SD_MIN, hrvMethod, hrvTrend, hrvValue, type HrvMethod, type HrvTrend } from './hrv'
 import { baselineQuality, qualityInfo, type Quality, type QualityInfo } from './quality'
 
 export type Maybe<T> = T | null | undefined
@@ -24,6 +24,8 @@ export interface WellnessDay {
   vo2max: number | null
   steps: number | null
   bodyFat: number | null
+  /** Etagen (Intervals: nur manche Uhren, sonst aus Health Connect) */
+  floors?: number | null
   /** Intervals: 1 sehr gut … 4 schlecht */
   sleepQuality?: number | null
   avgSleepingHR?: number | null
@@ -52,6 +54,8 @@ export interface WellnessDay {
   baevskySI?: number | null
   abdomen?: number | null
   comments?: string | null
+  /** Puls je Stunde vom anderen Handy (utils/pulseCode) */
+  pulse?: string
 }
 
 /** Normalisierte Aktivität */
@@ -64,15 +68,21 @@ export interface Activity {
   /** Herkunft in Intervals, z. B. GARMIN_CONNECT, UPLOAD, ZWIFT */
   source?: string | null
   durationSec: number | null
+  /** Dauer mit Pausen (Uhrzeit Ende − Start) */
+  elapsedSec?: number | null
   distanceM: number | null
   load: number | null // icu_training_load
   hrZoneSecs: number[] | null // Sekunden je HF-Zone (Z1..Zn)
   hrZones: number[] | null // Obergrenzen der HF-Zonen in bpm (aus Intervals zum Zeitpunkt der Aktivität)
   powerZoneSecs: number[] | null // Sekunden je Leistungszone
   powerZones: number[] | null // Obergrenzen in % FTP
+  /** Sekunden im Sweet Spot (überlappt mit Z3 und Z4); null = Einheit ohne Watt, fehlt in älterem Zwischenspeicher */
+  sweetSec?: number | null
   ftp: number | null
   /** von Intervals geschätzte Schwellenleistung an diesem Tag (eFTP) */
   eftp?: number | null
+  /** Schwelle, die allein diese Fahrt belegt (Leistungsmodell von Intervals) */
+  pmFtp?: number | null
   avgHr: number | null
   maxHr: number | null
   kcal: number | null
@@ -89,6 +99,8 @@ export interface Activity {
   rpe?: number | null
   /** in Intervals als Pendelfahrt markiert */
   commute?: boolean
+  /** Rolle oder Laufband; fehlt bei Einheiten aus älterem Zwischenspeicher */
+  indoor?: boolean
   gearId?: string | null
   /** Intervals „Gefühl“ 1–5 */
   feel?: number | null
@@ -131,7 +143,6 @@ export interface Baseline {
 /** HRV zählt erst ab so vielen gültigen Vortagen in die Erholung (vorher nur Ruhepuls und Schlaf) */
 export const HRV_MIN_N = 7
 /** Untergrenze der Streuung: ln-HRV 0,05 (≈ 5 %), Ruhepuls 1,5 Schläge – verhindert Überreaktion bei sehr stabilen Reihen */
-const HRV_LN_SD_MIN = 0.05
 const RHR_SD_MIN = 1.5
 
 /** μ/σ (Stichproben-σ) – null bei n < BASELINE_MIN_N */
@@ -206,10 +217,38 @@ export function activityLoad(a: Activity): number | null {
 /** Strain 0,0–21,0 */
 export const strainFromLoad = (load: number) => Math.min(21, round1(6.2 * Math.log(1 + Math.max(0, load) / 22)))
 
-/** Tages-Strain aus Summe der Loads (log ist nicht additiv → erst summieren) */
-export function dayStrain(acts: Activity[], date: string): number {
-  const load = acts.filter((a) => a.date === date).reduce((s, a) => s + (activityLoad(a) ?? 0), 0)
-  return strainFromLoad(load)
+const dayActsLoad = (acts: Activity[], date: string) => acts.filter((a) => a.date === date).reduce((s, a) => s + (activityLoad(a) ?? 0), 0)
+
+/** Tages-Strain nur aus aufgezeichneten Einheiten (log ist nicht additiv → erst summieren) */
+export const dayStrain = (acts: Activity[], date: string): number => strainFromLoad(dayActsLoad(acts, date))
+
+/**
+ * Last je 1.000 Schritte im Alltag. Aus 48 eigenen Spaziergängen (Okt–Dez 2026, Ø-Puls 98): Median 2,4 Last je km,
+ * bei 0,75 m Schrittlänge rund 1,8 je 1.000 Schritte, gerundet 2.
+ */
+export const LOAD_PER_1000_STEPS = 2
+/** mittlere Schrittlänge in m, um die Schritte einer aufgezeichneten Einheit abzuziehen */
+export const STRIDE_WALK_M = 0.75
+const STRIDE_RUN_M = 1
+
+/** Schritte, die schon in der Last einer aufgezeichneten Einheit zu Fuß stecken */
+export function recordedSteps(a: Activity): number {
+  return activityLoad(a) == null ? 0 : footSteps(a) // ohne Last zählt sie selbst nicht, also bleiben ihre Schritte im Alltag
+}
+
+/** geschätzte Schritte einer Einheit zu Fuß, sonst 0 */
+export function footSteps(a: Activity): number {
+  const run = /Run/i.test(a.type)
+  if (!run && !/Walk|Hike|Snowshoe/i.test(a.type)) return 0
+  if (isNum(a.distanceM) && a.distanceM > 0) return a.distanceM / (run ? STRIDE_RUN_M : STRIDE_WALK_M)
+  return ((a.durationSec ?? 0) / 60) * (run ? 160 : 100)
+}
+
+/** Last aus Alltagsschritten: Tagesschritte ohne die Schritte aufgezeichneter Läufe und Spaziergänge */
+export function stepLoad(steps: Maybe<number>, acts: Activity[], date: string): number {
+  if (!isNum(steps) || steps <= 0) return 0
+  const rec = acts.filter((a) => a.date === date).reduce((s, a) => s + recordedSteps(a), 0)
+  return (Math.max(0, steps - rec) / 1000) * LOAD_PER_1000_STEPS
 }
 
 /* -------------------------------- Schlaf ------------------------------- */
@@ -217,16 +256,15 @@ export function dayStrain(acts: Activity[], date: string): number {
 export const SLEEP_BASE_H = 8
 export const SLEEP_MAX_H = 10
 const DEBT_NIGHTS = 3
-const DEBT_FACTOR = 1 / 3
 
-/** Schlafschuld (h): ⅓ der Defizite gegenüber 8 h der letzten 3 Nächte vor `date` */
-export function sleepDebtH(days: WellnessDay[], date: string): number {
-  let deficit = 0
+/** Schlafschuld (h): Summe der Defizite gegenüber 8 h in den 3 Nächten vor `date`; null = keine davon gemessen */
+export function sleepDebtH(days: WellnessDay[], date: string): number | null {
+  let deficit: number | null = null
   for (let i = 1; i <= DEBT_NIGHTS; i++) {
     const w = days.find((d) => d.date === addDaysIso(date, -i))
-    if (w && isNum(w.sleepSecs) && w.sleepSecs > 0) deficit += Math.max(0, SLEEP_BASE_H - w.sleepSecs / 3600)
+    if (w && isNum(w.sleepSecs) && w.sleepSecs > 0) deficit = (deficit ?? 0) + Math.max(0, SLEEP_BASE_H - w.sleepSecs / 3600)
   }
-  return deficit * DEBT_FACTOR
+  return deficit
 }
 
 export interface SleepNeed {
@@ -295,12 +333,19 @@ export interface DayMetrics {
   rhrZ: number | null
   sleepSecs: number | null
   need: SleepNeed
+  /** fehlender Schlaf der 3 Nächte davor (nur für den Reiter Gefühl) */
+  debt3H: number | null
   sleepPct: number | null
   recovery: number | null
   /** ok = stabil · building = Baseline im Aufbau (<14 T.) · baseline = zu wenig Historie · nodata = kein HRV/RHR heute */
   status: RecoveryStatus
   zone: Zone | null
+  /** Tageslast: Einheiten und Alltagsschritte */
   strain: number
+  /** nur aufgezeichnete Einheiten (Schlafbedarf, Energie-Akku, aktive Tage) */
+  trainStrain: number
+  /** Last aus Alltagsschritten */
+  stepLoad: number
   target: [number, number] | null
   respiration: number | null
   spO2: number | null
@@ -376,6 +421,7 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
   // Stand vom Vortag: das Ziel soll nicht mit der Einheit von heute mitwandern
   const ctl = days.reduce<WellnessDay | null>((b, d) => (d.ctl != null && d.date < date && (!b || d.date > b.date) ? d : b), null)?.ctl ?? w?.ctl ?? null
   const dayActs = acts.filter((a) => a.date === date)
+  const fromSteps = stepLoad(w?.steps, acts, date)
   const methodNote = method === 'sdnn' ? 'HRV nur als SDNN vorhanden (nicht mit rMSSD vergleichbar)' : null
   const recQ: [Quality, string | null][] =
     recovery == null
@@ -390,7 +436,6 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
     ? [['insufficient', 'Keine Schlafdauer für diese Nacht']]
     : [
         ['medium', 'Ohne Bett- und Aufstehzeit: keine Schlafeffizienz, keine Schlafphasen'],
-        [days.filter((d) => d.date < date && d.date >= addDaysIso(date, -3) && isNum(d.sleepSecs)).length < 3 ? 'limited' : 'high', 'Schlafschuld: nicht alle 3 Vornächte gemessen'],
       ]
   const strainQ: [Quality, string | null][] = dayActs.length === 0
     ? [['high', null]]
@@ -406,11 +451,14 @@ export function computeDay(days: WellnessDay[], acts: Activity[], date: string):
     rhrZ: rz,
     sleepSecs,
     need,
+    debt3H: sleepDebtH(days, date),
     sleepPct,
     recovery,
     status,
     zone,
-    strain: dayStrain(acts, date),
+    strain: strainFromLoad(dayActsLoad(acts, date) + fromSteps),
+    trainStrain: dayStrain(acts, date),
+    stepLoad: fromSteps,
     target: zone ? targetStrain(zone, ctl) : null,
     respiration: w && isNum(w.respiration) ? w.respiration : null,
     spO2: w && isNum(w.spO2) ? w.spO2 : null,

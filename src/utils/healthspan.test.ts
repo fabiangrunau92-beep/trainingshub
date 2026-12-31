@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeHealthspan, consistencyProxy, fitnessAgeFrom, KAPPA, lnHazard, METRICS, neutral, rawDelta, REFERENCE, WEIGHTS, type HealthDay, type HealthspanInputs } from './healthspan'
+import { computeHealthspan, consistencyProxy, dayValues, fitnessAgeFrom, KAPPA, lnHazard, METRICS, neutral, rawDelta, REFERENCE, reserveMinutes, WEIGHTS, windowInputs, type HealthDay, type HealthspanInputs } from './healthspan'
 
 const sumC = (c: Record<string, number | null>) => Object.values(c).reduce<number>((s, v) => s + (v ?? 0), 0)
 
@@ -110,5 +110,40 @@ describe('Zeitfenster und Pace of Aging', () => {
     expect(consistencyProxy(7, [7, 7, 7, 7])).toBe(100)
     expect(consistencyProxy(5.6, [7, 7, 7, 7])).toBe(60)
     expect(consistencyProxy(7, [null, 7])).toBeNull()
+  })
+})
+
+describe('Datenlücken', () => {
+  it('Wochenpensum über Kalendertage, auch wenn Messtage fehlen', () => {
+    const l = Array.from({ length: 30 }, (_, i) => day(i, { zone13Min: 10, ...(i < 9 ? { sleepH: null, rhr: null, steps: null } : {}) }))
+    expect(windowInputs(l).zone13).toBeCloseTo(70)
+    expect(windowInputs(l).steps).toBe(10900)
+  })
+  it('nur Schritte: Sicherheit höchstens ein Drittel', () => {
+    const r = computeHealthspan(Array.from({ length: 180 }, (_, i) => day(i, { sleepH: null, rhr: null })), 30, 'M')
+    expect(r.confidence).toBeCloseTo(1 / 3)
+  })
+  it('Health Connect füllt nur, was Intervals fehlt', () => {
+    expect(dayValues(undefined, { steps: 8000, rhr: 55, sleepMin: 420 })).toEqual({ sleepH: 7, steps: 8000, rhr: 55 })
+    expect(dayValues({ sleepSecs: 6 * 3600, steps: 3000, restingHR: 50 } as never, { steps: 8000, rhr: 55, sleepMin: 420 })).toEqual({ sleepH: 6, steps: 8000, rhr: 50 })
+    expect(dayValues(undefined, undefined)).toEqual({ sleepH: null, steps: null, rhr: null })
+  })
+})
+
+describe('Pulszonen auf Herzfrequenzreserve', () => {
+  // Ruhe 50, Maximum 180: 40 % = 102, 80 % = 154
+  const hrZones = [135, 151, 157, 168, 173, 178, 181]
+  it('ruhiger Spaziergang unter 40 % ist kein Ausdauertraining', () => {
+    expect(reserveMinutes({ hrZoneSecs: [3600, 0, 0, 0, 0, 0, 0], hrZones, avgHr: 90 }, 50, 180).mod).toBeLessThan(20)
+    expect(reserveMinutes({ hrZoneSecs: [3600, 0, 0, 0, 0, 0, 0], hrZones, avgHr: 128 }, 50, 180)).toEqual({ mod: 60, hard: 0 })
+  })
+  it('Zone 3 wird an der 80-%-Grenze geteilt, die Summe bleibt', () => {
+    const r = reserveMinutes({ hrZoneSecs: [0, 0, 600, 600, 0, 0, 0], hrZones, avgHr: 160 }, 50, 180)
+    expect(r.hard).toBeCloseTo(15)
+    expect(r.mod).toBeCloseTo(5)
+  })
+  it('ohne Grenzen gilt die grobe Regel, ohne Zonen nichts', () => {
+    expect(reserveMinutes({ hrZoneSecs: [60, 60, 60, 120], hrZones: null, avgHr: 130 }, 50, 180)).toEqual({ mod: 3, hard: 2 })
+    expect(reserveMinutes({ hrZoneSecs: null, hrZones, avgHr: 130 }, 50, 180)).toEqual({ mod: 0, hard: 0 })
   })
 })

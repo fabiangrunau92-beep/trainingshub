@@ -1,4 +1,4 @@
-/** Fitness-Alter, VO2max, Energie-Akku und Fitnesspunkte – reine Funktionen */
+/** Fitness-Alter, VO2max und Fitnesspunkte – reine Funktionen */
 import type { WellnessDay } from './biometricsEngine'
 import { phi } from './leagues'
 
@@ -16,10 +16,14 @@ export interface Vo2Input {
   measured: number | null // vo2max aus Uhr/Intervals
   /** Bezeichnung der Leistungsgrundlage, z. B. 'eFTP' */
   ftpLabel?: string
+  /** `measured` ist ein selbst eingetragener Laborwert */
+  lab?: boolean
+  /** aus eigenen Einheiten geschätzt (utils/vo2train) */
+  train?: number | null
 }
 
 export interface Vo2Estimate {
-  key: 'watch' | 'ftp' | 'uth'
+  key: 'watch' | 'train' | 'ftp' | 'uth'
   name: string
   value: number
   formula: string
@@ -27,16 +31,16 @@ export interface Vo2Estimate {
 
 export function vo2Estimates(p: Vo2Input): { list: Vo2Estimate[]; best: number | null } {
   const list: Vo2Estimate[] = []
-  if (isNum(p.measured) && p.measured > 10) list.push({ key: 'watch', name: 'Von der Uhr', value: p.measured, formula: 'Messwert aus Intervals.icu' })
+  if (isNum(p.measured) && p.measured > 10) list.push({ key: 'watch', name: p.lab ? 'Aus dem Labor' : 'Von der Uhr', value: p.measured, formula: p.lab ? 'Eigene Angabe in den Einstellungen' : 'Messwert aus Intervals.icu' })
+  if (isNum(p.train)) list.push({ key: 'train', name: 'Aus deinen Einheiten', value: p.train, formula: 'Leistung oder Tempo im Verhältnis zum Puls' })
+  // die groben Wege nur, wenn es nichts Besseres gibt
+  if (list.length) return { list, best: list[0].value }
   if (isNum(p.ftp) && isNum(p.weight) && p.weight > 30) {
     const pMax = p.ftp / 0.78
     list.push({ key: 'ftp', name: 'Aus der Radleistung', value: (10.8 * pMax) / p.weight + 7, formula: `10,8 × (${p.ftpLabel ?? 'FTP'} ${Math.round(p.ftp)} W ÷ 0,78) ÷ ${p.weight.toFixed(1).replace('.', ',')} kg + 7` })
   }
   if (isNum(p.maxHr) && isNum(p.restingHR) && p.restingHR > 25)
     list.push({ key: 'uth', name: 'Aus dem Puls (Uth)', value: (15.3 * p.maxHr) / p.restingHR, formula: `15,3 × HFmax ${Math.round(p.maxHr)} ÷ Ruhepuls ${Math.round(p.restingHR)}` })
-  // Uhrwert bevorzugt, sonst Median der Schätzungen
-  const watch = list.find((e) => e.key === 'watch')
-  if (watch) return { list, best: watch.value }
   const v = list.map((e) => e.value).sort((a, b) => a - b)
   const best = v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null
   return { list, best }
@@ -87,35 +91,6 @@ export function fitnessAge(vo2: number | null, age: number | null, sex: 'M' | 'F
   const percentile = clamp(Math.round(phi((vo2 - n.mean) / n.sd) * 100), 1, 99)
   const rounded = Math.round(fa)
   return { fitnessAge: rounded, age, delta: age - rounded, percentile, norm: n.mean }
-}
-
-/* ---------------------------- Energie-Akku ---------------------------- */
-
-export const ENERGY_DRAIN_PER_STRAIN = 2.5
-export const ENERGY_DRAIN_PER_AWAKE_H = 1.2
-
-/**
- * Eigene Schätzung (kein Messwert der Uhr): morgens = Erholung %,
- * Belastung und wache Stunden ziehen ab. Für vergangene Tage: Stand am Abend (16 h wach).
- */
-export function energy(recovery: number | null, strain: number, awakeH: number): number | null {
-  if (!isNum(recovery)) return null
-  const v = recovery - ENERGY_DRAIN_PER_STRAIN * strain - ENERGY_DRAIN_PER_AWAKE_H * clamp(awakeH, 0, 18)
-  return Math.round(clamp(v, 5, 100))
-}
-
-export interface EnergyParts {
-  start: number
-  strain: number
-  awake: number
-  value: number
-}
-
-/** Zerlegung des Energie-Akkus in Startwert und Abzüge (für die Anzeige der Faktoren) */
-export function energyParts(recovery: number | null, strain: number, awakeH: number): EnergyParts | null {
-  const value = energy(recovery, strain, awakeH)
-  if (value == null || !isNum(recovery)) return null
-  return { start: recovery, strain: -ENERGY_DRAIN_PER_STRAIN * strain, awake: -ENERGY_DRAIN_PER_AWAKE_H * clamp(awakeH, 0, 18), value }
 }
 
 /* ---------------------------- Fitnesspunkte ---------------------------- */

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { ChapterDef } from '../utils/chapters'
 
 export type WidgetId =
   | 'hero'
@@ -33,6 +34,8 @@ export type WidgetId =
   | 'sleepNeed'
   | 'weight'
   | 'steps'
+  | 'floors'
+  | 'kcal'
   | 'spo2'
   | 'form'
   | 'strainChart'
@@ -42,7 +45,10 @@ export type WidgetId =
   | 'goal'
   | 'limits'
   | 'suggest'
-  | 'weather'
+  | 'window'
+  | 'felt'
+  | 'yearago'
+  | 'ask'
   | 'sabbath'
   | 'review'
   | 'challenges'
@@ -59,6 +65,7 @@ export type WidgetId =
   | 'changes'
   | 'hc'
   | 'caffeine'
+  | 'fact'
 
 export type WidgetSize = 'half' | 'full'
 
@@ -83,8 +90,30 @@ export interface HomePrefs {
   showDeltas: boolean
 }
 
-/** Startseite ab v13: wenige Karten, das Wichtigste zuerst. Phase und Ruhetag erscheinen nur, wenn sie zutreffen. */
-export const DEFAULT_WIDGETS: WidgetItem[] = (['hero', 'phase', 'sabbath', 'now', 'advice', 'values', 'training'] as WidgetId[]).map((id) => ({ id, size: 'full' }))
+/** Themen der Startseite in ihrer Grundreihenfolge */
+export const HOME_CHAPTERS: ChapterDef[] = [
+  { id: 'now' },
+  { id: 'help', title: 'Was hilft dir heute?' },
+  { id: 'feel', title: 'Wie fühlst du dich?' },
+  { id: 'body', title: 'Was sagt dein Körper?' },
+  { id: 'night', title: 'Wie schläfst du?' },
+  { id: 'done', title: 'Was hast du geschafft?' },
+  { id: 'more', title: 'Gut zu wissen' },
+]
+const CHAPTER_WIDGETS: Record<string, WidgetId[]> = {
+  now: ['hero', 'phase', 'sabbath', 'now', 'today', 'lumo', 'limits', 'suggest', 'tip', 'readiness', 'goal', 'acwr', 'review'],
+  help: ['advice', 'window', 'insights', 'caffeine', 'stille'],
+  feel: ['felt', 'feel', 'journal', 'habits', 'gratitude'],
+  body: ['values', 'energy', 'hrv', 'rhr', 'resp', 'spo2', 'hc', 'weight', 'fitAge', 'field1', 'field2', 'field3', 'field4'],
+  night: ['sleepPlan', 'sleepDur', 'sleepNeed'],
+  done: ['training', 'activities', 'week', 'weekstory', 'strainChart', 'kcal', 'steps', 'floors', 'commute', 'points', 'form', 'durability', 'changes', 'league', 'leagues', 'records', 'challenges', 'gear', 'yearago'],
+  more: ['ask', 'fact', 'verse', 'blessing', 'psalm'],
+}
+const CH_OF = Object.fromEntries(Object.entries(CHAPTER_WIDGETS).flatMap(([c, l]) => l.map((id) => [id, c]))) as Record<WidgetId, string>
+export const homeChapter = (id: string): string | undefined => CH_OF[id as WidgetId]
+
+/** Startseite: das Wichtigste zuerst, danach ein Thema nach dem anderen. Phase und Ruhetag erscheinen nur, wenn sie zutreffen. */
+export const DEFAULT_WIDGETS: WidgetItem[] = (['hero', 'phase', 'sabbath', 'now', 'advice', 'window', 'felt', 'values', 'training', 'kcal', 'floors', 'yearago', 'fact'] as WidgetId[]).map((id) => ({ id, size: 'full' }))
 
 /** Standardkacheln bis v12: beim Aufräumen entfernt, selbst hinzugefügte bleiben erhalten */
 export const OLD_DEFAULTS: WidgetId[] = ['hero', 'today', 'lumo', 'advice', 'phase', 'readiness', 'review', 'sabbath', 'limits', 'suggest', 'insights', 'tip', 'energy', 'points', 'week', 'weekstory', 'hrv', 'rhr', 'sleepDur', 'fitAge', 'activities', 'stille', 'gratitude']
@@ -136,7 +165,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 13,
+      version: 19,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         const st = p as { widgets?: WidgetItem[] }
@@ -193,6 +222,37 @@ export const useHome = create<HomeState>()(
         }
         // v13: aufgeräumte Startseite, eigene Zusatzkacheln wandern ans Ende
         if (v < 13 && st?.widgets) st.widgets = [...DEFAULT_WIDGETS, ...st.widgets.filter((x) => !OLD_DEFAULTS.includes(x.id))]
+        // v15: Etagen (Fabians Wahl) vor dem Training
+        if (v < 15 && st?.widgets && !st.widgets.some((x) => x.id === 'floors')) {
+          const i = st.widgets.findIndex((x) => x.id === 'training')
+          st.widgets.splice(i < 0 ? st.widgets.length : i, 0, { id: 'floors', size: 'full' })
+        }
+        // v16: Kalorien-Kachel nach den Werten
+        if (v < 16 && st?.widgets && !st.widgets.some((x) => x.id === 'kcal')) {
+          const i = st.widgets.findIndex((x) => x.id === 'values')
+          st.widgets.splice(i < 0 ? st.widgets.length : i + 1, 0, { id: 'kcal', size: 'full' })
+        }
+        // v17: Wissen des Tages nach „Verbessern“
+        if (v < 17 && st?.widgets && !st.widgets.some((x) => x.id === 'fact')) {
+          const i = st.widgets.findIndex((x) => x.id === 'advice')
+          st.widgets.splice(i < 0 ? st.widgets.length : i + 1, 0, { id: 'fact', size: 'full' })
+        }
+        // v18: Gefühl gegen Daten, bestes Zeitfenster (ersetzt das Wetter-Fenster), heute vor einem Jahr
+        if (v < 18 && st?.widgets) {
+          st.widgets = st.widgets.filter((x) => (x.id as string) !== 'weather')
+          for (const [id, after] of [['felt', 'now'], ['window', 'felt'], ['yearago', 'training']] as [WidgetId, WidgetId][]) {
+            if (st.widgets.some((x) => x.id === id)) continue
+            const i = st.widgets.findIndex((x) => x.id === after)
+            st.widgets.splice(i < 0 ? st.widgets.length : i + 1, 0, { id, size: 'full' })
+          }
+        }
+        // v19: nach Themen geordnet, jede Kachel bleibt erhalten
+        if (v < 19 && st?.widgets) {
+          const order = [...DEFAULT_WIDGETS.map((x) => x.id), ...Object.values(CHAPTER_WIDGETS).flat()]
+          const ch = HOME_CHAPTERS.map((c) => c.id)
+          const key = (x: WidgetItem) => ch.indexOf(homeChapter(x.id) ?? 'more') * 1000 + order.indexOf(x.id)
+          st.widgets = [...st.widgets].sort((a, b) => key(a) - key(b))
+        }
         return st as never
       },
       merge: (p, c) => ({ ...c, ...(p as object), prefs: { ...DEFAULT_PREFS, ...((p as { prefs?: object })?.prefs ?? {}) } }),

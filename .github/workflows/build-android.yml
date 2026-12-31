@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Historie für „Das ist neu“ in update.json
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -47,16 +49,35 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
+      # Android nimmt ein Update nur mit derselben Signatur an: Veröffentlicht wird nur mit dem erwarteten Schlüssel
+      - name: Signatur prüfen
+        run: |
+          IST=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          SOLL=$(cat android/app/signatur-sha256.txt)
+          echo "ist $IST, soll $SOLL"
+          if [ "$IST" != "$SOLL" ]; then
+            [ "$GITHUB_REF_NAME" = fitness-hub-native ] || { echo "::error::falscher Signaturschlüssel, fehlen FH_KEYSTORE_B64 und FH_KEYSTORE_PASSWORD?"; exit 1; }
+            echo "::warning::Prüfbau noch mit dem alten Schlüssel, die Secrets fehlen"
+          fi
+      - name: App darf kein Wecker-Recht enthalten
+        run: |
+          P=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump permissions android/app/build/outputs/apk/release/app-release.apk)
+          echo "$P"
+          echo "$P" | grep -q android.permission.INTERNET
+          ! echo "$P" | grep -E 'EXACT_ALARM|SET_ALARM'
       - run: cp android/app/build/outputs/apk/release/app-release.apk FitnessHub-latest.apk && ls -la FitnessHub-latest.apk
       # Web-Bundle fürs Live-Update in der App (index.html im Wurzelverzeichnis des Zips)
       - name: Web-Bundle packen
-        run: cd dist && zip -qr "../web-${GITHUB_SHA::7}.zip" .
+        run: |
+          (cd dist && zip -qr "../web-${GITHUB_SHA::7}.zip" .)
+          node scripts/update-json.mjs "web-${GITHUB_SHA::7}.zip" > update.json
       - uses: actions/upload-artifact@v4
         with:
           name: FitnessHub-${{ github.ref_name }}
           path: |
             FitnessHub-latest.apk
             web-*.zip
+            update.json
 
   # Starttest: dieselbe Release-APK (R8) für x86_64 im Emulator starten, mit Testschlüssel durch die App führen;
   # Absturz, JS-Fehler oder schwarzer Bildschirm → kein Release
@@ -140,10 +161,33 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -sf -o /dev/null http://localhost:4173/
           node scripts/layout-check.mjs
 
+  # Läuft die App flüssig? Reiterwechsel, Scrollen, Last in Ruhe mit gebremstem Prozessor
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - run: npm i --no-save --no-package-lock playwright@1
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      - name: Tempo prüfen
+        env:
+          CHROME: /usr/bin/google-chrome
+          TZ: Europe/Berlin
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -sf -o /dev/null http://localhost:4173/
+          npm run check:perf
+
   release:
     # fitness-hub-native ist nur ein Prüfbau, ohne Veröffentlichung
     if: github.ref_name != 'fitness-hub-native'
-    needs: [apk, smoke, layout]
+    needs: [apk, smoke, layout, perf]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -156,6 +200,6 @@ jobs:
           TAG: apk-${{ github.ref_name }}
         run: |
           gh release delete "$TAG" --cleanup-tag -y -R "$GITHUB_REPOSITORY" || true
-          gh release create "$TAG" FitnessHub-latest.apk web-*.zip -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+          gh release create "$TAG" FitnessHub-latest.apk web-*.zip update.json -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Fitness Hub APK (${{ github.ref_name }})" \
             --notes "Automatischer Build von ${GITHUB_SHA::7}, im Emulator gestartet. Installieren: APK herunterladen und öffnen."

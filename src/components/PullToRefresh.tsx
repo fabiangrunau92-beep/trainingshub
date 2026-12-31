@@ -1,6 +1,6 @@
 import { motion, useMotionValue, useTransform, animate } from 'framer-motion'
 import { RefreshCw } from 'lucide-react'
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, type UIEvent, useRef } from 'react'
 import { tick } from '../lib/haptics'
 
 const TRIGGER = 70
@@ -13,6 +13,13 @@ export function PullToRefresh({ onRefresh, children }: { onRefresh: () => Promis
   const pull = useMotionValue(0)
   const rotate = useTransform(pull, [0, TRIGGER], [0, 270])
   const opacity = useTransform(pull, [0, 24, TRIGGER], [0, 0.4, 1])
+
+  // Kopfleiste: Trennlinie erst, wenn Inhalt darunter verschwindet
+  const onScroll = (e: UIEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return
+    const down = e.currentTarget.scrollTop > 6
+    if (down !== 'scrolled' in document.body.dataset) document.body.toggleAttribute('data-scrolled', down)
+  }
 
   const onStart = (e: React.TouchEvent) => {
     startY.current = (ref.current?.scrollTop ?? 1) <= 0 ? e.touches[0].clientY : null
@@ -42,6 +49,7 @@ export function PullToRefresh({ onRefresh, children }: { onRefresh: () => Promis
     <div
       ref={ref}
       data-scroll
+      onScroll={onScroll}
       onTouchStart={onStart}
       onTouchMove={onMove}
       onTouchEnd={onEnd}

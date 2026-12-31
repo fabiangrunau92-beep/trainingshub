@@ -99,7 +99,7 @@ export function actValues(a: Activity, all: Activity[], d?: ActivityDetail | nul
   const cad = cadenceOf(a)
   if (cad) add('Technik', 'cad', foot ? 'Schrittfrequenz' : 'Trittfrequenz', cad, (v) => `${d0(v)} /min`, foot ? 'Schritte beider Beine pro Minute. Sie steigt mit dem Tempo.' : 'Kurbelumdrehungen pro Minute. Höher schont die Muskeln, niedriger fordert die Kraft.', (x) => cadenceOf(x))
   if (d?.strideM && foot) add('Technik', 'stride', 'Schrittlänge', d.strideM * 100, (v) => `${d0(v)} cm`, 'Strecke pro Schritt. Wächst mit Tempo und Kraft.')
-  if (d?.lrBalance && ride) out.push({ k: 'lr', group: 'Technik', label: 'Verteilung links und rechts', show: `${d0(100 - d.lrBalance)} / ${d0(d.lrBalance)} %`, about: 'Bis etwa 48 zu 52 ist normal. Größere Unterschiede zeigen oft Ermüdung oder eine alte Verletzung.', hist: null, compare: null })
+  if (d?.lrBalance && ride) out.push({ k: 'lr', group: 'Technik', label: 'Verteilung links und rechts', show: `${d0(100 - d.lrBalance)} / ${d0(d.lrBalance)} %`, about: 'Bis etwa 48 zu 52 ist normal. Größere Unterschiede können von Ermüdung oder einer alten Verletzung kommen.', hist: null, compare: null })
   if (d?.coastingSec && ride && d.coastingSec >= 60) add('Technik', 'coast', 'Ohne Treten', d.coastingSec / 60, (v) => `${d0(v)} min`, 'Zeit mit höchstens 10 Watt, während das Rad rollt.')
 
   add('Energie', 'kcal', 'Kalorien', a.kcal, (v) => `${d0(v)} kcal`, 'Geschätzter Verbrauch durch die Einheit.', (x) => x.kcal, 'weniger', 'mehr')

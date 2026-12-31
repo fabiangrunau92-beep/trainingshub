@@ -633,7 +633,7 @@ export const BIBLE: Verse[] = [
 },
 {
 "t": "Als nun Daniel erfuhr, daß solch Gebot unterschrieben wäre, ging er hinein in sein Haus (er hatte aber an seinem Söller offene Fenster gegen Jerusalem); und er fiel des Tages dreimal auf seine Kniee, betete, lobte und dankte seinem Gott, wie er denn bisher zu tun pflegte.",
-"ref": "Daniel 6,10",
+"ref": "Daniel 6,11",
 "kind": "courage"
 },
 {
@@ -658,7 +658,7 @@ export const BIBLE: Verse[] = [
 },
 {
 "t": "Und der HERR sprach zum Fisch, und der spie Jona aus ans Land.",
-"ref": "Jona 2,10",
+"ref": "Jona 2,11",
 "kind": "thanks"
 },
 {

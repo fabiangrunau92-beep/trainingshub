@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { addDaysIso, computeDay, type DayMetrics, type WellnessDay } from './biometricsEngine'
-import { energyParts } from './fitness'
 import { healthspanUncertainty } from './healthspan'
 import { dropOutliers, hrvMethod, hrvTrend } from './hrv'
 import { insights } from './insights'
 import { baselineQuality, qualityInfo, worst } from './quality'
-import { formScore, levelOf, loadScore, readiness } from './readiness'
+import { formScore, levelOf, readiness } from './readiness'
 
 const END = '2026-12-20'
 const w = (date: string, p: Partial<WellnessDay> = {}): WellnessDay => ({
@@ -44,6 +43,15 @@ describe('HRV', () => {
     expect(dropOutliers([40, 41, 42, 39, 40, 41, 200])).not.toContain(200)
     expect(dropOutliers([1, 2, 300])).toEqual([1, 2, 300]) // zu wenig Werte
   })
+  it('MAD = 0: einzelner Ausreißer fällt weg, kleine Schwankung bleibt', () => {
+    expect(dropOutliers([40, 40, 40, 40, 40, 40, 90])).not.toContain(90)
+    expect(dropOutliers([55, 55, 55, 55, 55, 56, 54])).toHaveLength(7)
+  })
+  it('fast gleiche Messwerte: Messrauschen ist kein Trend', () => {
+    const t = hrvTrend(days(37, (i) => ({ hrv: i < 30 ? 50 : 49.5 })), END)!
+    expect(t.status).toBe('normal')
+    expect(t.low).toBeCloseTo(50 * Math.exp(-0.025), 5)
+  })
   it('Trend unter Normalbereich bei 7 Tagen tiefer HRV', () => {
     const d = days(37, (i) => ({ hrv: i < 30 ? 50 + (i % 5) - 2 : 38 }))
     const t = hrvTrend(d, END)!
@@ -75,13 +83,11 @@ describe('Recovery-Faktoren', () => {
 })
 
 describe('Trainingsbereitschaft', () => {
-  const base = { recoveryQuality: 'high' as const, hrvStatus: 'normal' as const, ctl: 50, atl: 50, load3: 150, sleepDebtH: 0 }
+  const base = { recoveryQuality: 'high' as const, hrvStatus: 'normal' as const, ctl: 50, atl: 50 }
   it('Teilwerte', () => {
     expect(formScore(50, 50)).toBe(60)
     expect(formScore(50, 65)).toBe(0) // −30 %
     expect(formScore(10, 8)).toBeCloseTo(86.67, 1) // klein: in % von 15
-    expect(loadScore(150, 50)).toBe(100)
-    expect(loadScore(300, 50)).toBe(60)
   })
   it('Stufen', () => {
     expect([levelOf(80), levelOf(60), levelOf(40), levelOf(10)]).toEqual(['high', 'normal', 'reduced', 'rest'])
@@ -106,16 +112,10 @@ describe('Trainingsbereitschaft', () => {
   })
 })
 
-describe('Energie-Akku und Fitness-Alter-Spanne', () => {
-  it('Energie zerlegt: Start − Strain − Wachzeit', () => {
-    const e = energyParts(80, 10, 5)!
-    expect(e.start + e.strain + e.awake).toBeCloseTo(49, 9)
-    expect(e.value).toBe(49)
-    expect(energyParts(null, 10, 5)).toBeNull()
-  })
+describe('Fitness-Alter-Spanne', () => {
   it('Spanne wächst bei wenig Daten und geschätzter VO2max', () => {
-    expect(healthspanUncertainty({ confidence: 1, validDays180: 120, status: 'OK' }, true)).toEqual({ spread: 1, quality: 'high' })
-    expect(healthspanUncertainty({ confidence: 0.1, validDays180: 9, status: 'INSUFFICIENT_DATA' }, false)).toEqual({ spread: 6.1, quality: 'insufficient' })
+    expect(healthspanUncertainty({ confidence: 1, status: 'OK' }, true)).toEqual({ spread: 1, quality: 'high' })
+    expect(healthspanUncertainty({ confidence: 0.1, status: 'INSUFFICIENT_DATA' }, false)).toEqual({ spread: 6.1, quality: 'insufficient' })
   })
 })
 

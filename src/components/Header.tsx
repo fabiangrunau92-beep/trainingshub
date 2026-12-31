@@ -26,7 +26,7 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
   const today = isTodaySelected(date)
 
   return (
-    <header className="pt-safe fixed inset-x-0 top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md">
+    <header className="pt-safe fixed inset-x-0 top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md" data-bar>
       <div className="mx-auto grid h-14 max-w-xl md:max-w-6xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-1.5">
         {/* Links: Status-Badge */}
         <button
@@ -38,7 +38,7 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
           className="flex min-w-0 max-w-full items-center gap-1.5 justify-self-start rounded-full py-1 pr-1.5 pl-1.5 active:bg-line/70"
           aria-label="Jetzt synchronisieren"
         >
-          <span className="relative flex h-2 w-2 shrink-0">
+          <span className="relative flex h-2 w-2 shrink-0 max-[359px]:hidden">
             <span className={`absolute inline-flex h-full w-full rounded-full ${lastSync ? 'bg-rec-green' : 'bg-label'}`} />
             {syncing && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rec-green" />}
           </span>
@@ -48,7 +48,7 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
               {syncing ? 'Sync …' : lastSync ? format(lastSync, 'HH:mm') : 'offline'}
             </span>
           </span>
-          <motion.span className="shrink-0" animate={{ rotate: syncing ? 360 : 0 }} transition={syncing ? { repeat: Infinity, duration: 0.9, ease: 'linear' } : { duration: 0 }}>
+          <motion.span className="shrink-0 max-[359px]:hidden" animate={{ rotate: syncing ? 360 : 0 }} transition={syncing ? { repeat: Infinity, duration: 0.9, ease: 'linear' } : { duration: 0 }}>
             <RefreshCw size={14} className="text-label" />
           </motion.span>
         </button>

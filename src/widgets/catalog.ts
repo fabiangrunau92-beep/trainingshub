@@ -22,7 +22,7 @@ export interface WLeague {
 
 export interface WidgetData {
   date: string
-  acwr: { ratio: number; zone: 'low' | 'sweet' | 'high' | 'danger' } | null
+  acwr: { ratio: number; zone: 'low' | 'sweet' | 'high' | 'danger' | 'restart' } | null
   hour: number
   m: DayMetrics | null
   readiness: Readiness | null
@@ -40,6 +40,8 @@ export interface WidgetData {
   bed: { bed: string; wake: string; free: boolean; cells: string[]; mark: number | null } | null
   /** Uhrzeit der Aktualisierung HH:MM */
   time: string
+  /** Gefühl: Schätzung oder letzte Eingabe */
+  feel: { t: string; color: string; own: boolean; why: string | null; tip: string | null } | null
   /** Wochentags-Kürzel der letzten 7 Tage (heute zuletzt) */
   days: string[]
   plan: { title: string; minutes: number; rest: boolean; why: string; intensity: string } | null
@@ -86,16 +88,17 @@ export interface Kind {
   build: (d: WidgetData, size: WSize) => Spec
 }
 
-const ACWR_C = { low: '#8E9AB3', sweet: '#4CC38A', high: '#E3B05F', danger: '#E5484D' }
-const ACWR_T = { low: 'Unterfordert', sweet: 'Optimal', high: 'Erhöht', danger: 'Stark gestiegen' }
+const ACWR_C = { low: '#8E9AB3', sweet: '#4CC38A', high: '#E3B05F', danger: '#E5484D', restart: '#4E9FE0' }
+const ACWR_T = { low: 'Weniger als sonst', sweet: 'Wie gewohnt', high: 'Erhöht', danger: 'Stark gestiegen', restart: 'Wiedereinstieg' }
 const ACWR_TIP = {
   low: 'Last liegt unter deinem Gewohnten. Du kannst steigern.',
   sweet: 'Last passt zu deinem Training. So weitermachen.',
   high: 'Last steigt schnell. Heute eher locker bleiben.',
-  danger: 'Last ist viel zu schnell gestiegen. Heute Ruhe.',
+  danger: 'Last ist stark gestiegen. Heute höchstens die Hälfte.',
+  restart: 'Nach wenig Training wirkt jede Einheit groß. Langsam steigern.',
 }
 const REC_T = (p: number | null) => (p == null ? 'Keine Daten' : p >= 67 ? 'Grün' : p >= 34 ? 'Gelb' : 'Rot')
-const REC_TIP = (p: number | null) => (p == null ? 'Noch keine Erholungsdaten für heute.' : p >= 67 ? 'Gut erholt. Heute geht auch etwas Intensives.' : p >= 34 ? 'Mittel erholt. Lieber locker oder moderat trainieren.' : 'Wenig erholt. Heute Erholung vor Leistung.')
+const REC_TIP = (p: number | null, hour: number) => (p == null ? 'Noch keine Erholungsdaten für heute.' : hour >= 20 ? (p >= 67 ? 'Gut erholt durch den Tag. Eine ruhige Nacht hält dich dort.' : 'Heute kein Training mehr, eine lange Nacht hilft jetzt am meisten.') : p >= 67 ? 'Gut erholt. Heute geht auch etwas Intensives.' : p >= 34 ? 'Mittel erholt. Lieber locker oder moderat trainieren.' : 'Wenig erholt. Heute Erholung vor Leistung.')
 const hrvT = (d: WidgetData) => (d.m?.hrvTrend ? (d.m.hrvTrend.status === 'below' ? { t: 'unter Normal', color: C.red } : d.m.hrvTrend.status === 'above' ? { t: 'über Normal', color: C.green } : { t: 'im Normalbereich', color: C.green }) : undefined)
 const sleepH = (d: WidgetData) => (d.m?.sleepSecs != null ? d.m.sleepSecs / 3600 : null)
 const avgN = (v: (number | null)[]) => {
@@ -103,7 +106,7 @@ const avgN = (v: (number | null)[]) => {
   return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null
 }
 const recRing = (d: WidgetData) => ({ p: d.m?.recovery != null ? d.m.recovery / 100 : null, color: recCol(d.m?.recovery ?? null), text: d.m?.recovery != null ? `${Math.round(d.m.recovery)}%` : '–', label: 'Erholung' })
-const planTxt = (d: WidgetData) => (d.plan ? (d.plan.rest ? `Ruhetag. ${d.plan.why}` : `Vorschlag: ${d.plan.title}${d.plan.minutes ? `, ${d.plan.minutes} min` : ''} (${d.plan.intensity}).`) : REC_TIP(d.m?.recovery ?? null))
+const planTxt = (d: WidgetData) => (d.plan && d.hour < 20 ? (d.plan.rest ? `Ruhetag. ${d.plan.why}` : `Vorschlag: ${d.plan.title}${d.plan.minutes ? `, ${d.plan.minutes} min` : ''} (${d.plan.intensity}).`) : REC_TIP(d.m?.recovery ?? null, d.hour))
 const coreStats = (d: WidgetData): Stat[] => [
   { k: 'Schlaf', v: sleepH(d) != null ? `${hm(sleepH(d))} h` : '–', color: C.sleep, p: d.m?.sleepPct != null ? d.m.sleepPct / 100 : undefined },
   { k: 'HRV', v: d.m?.hrv != null ? `${r0(d.m.hrv)} ms` : '–', color: hrvT(d)?.color ?? C.green },
@@ -124,12 +127,21 @@ export const KINDS: Kind[] = [
     }),
   },
   {
+    id: 'feel', title: 'Gefühl: Schätzung und Eingabe', group: 'Heute', sizes: ['small', 'medium', 'large'],
+    build: (d, s) => ({
+      accent: d.feel?.color ?? C.blue, label: 'Gefühl', time: d.time, bg: 'glow',
+      big: d.feel?.t ?? '–',
+      status: d.feel ? { t: d.feel.own ? 'deine Eingabe' : 'geschätzt', color: d.feel.color } : undefined,
+      insight: s === 'small' ? 'Tippen: Wie fühlst du dich?' : [d.feel?.why, s === 'large' ? d.feel?.tip : null, 'Tippe hier und trag ein, wie es dir geht.'].filter(Boolean).join(' '),
+    }),
+  },
+  {
     id: 'recovery', title: 'Erholung', group: 'Körper', sizes: ['small', 'medium', 'large'],
     build: (d) => ({
       accent: recCol(d.m?.recovery ?? null), label: 'Erholung', time: d.time,
       ring: { ...recRing(d), label: undefined },
       status: { t: REC_T(d.m?.recovery ?? null), color: recCol(d.m?.recovery ?? null) },
-      insight: REC_TIP(d.m?.recovery ?? null),
+      insight: REC_TIP(d.m?.recovery ?? null, d.hour),
       stats: [
         { k: 'HRV', v: d.m?.hrv != null ? `${r0(d.m.hrv)} ms` : '–', color: hrvT(d)?.color },
         { k: 'Ruhepuls', v: d.m?.restingHR != null ? `${r0(d.m.restingHR)} bpm` : '–', color: C.red },
@@ -225,14 +237,17 @@ export const KINDS: Kind[] = [
   },
   {
     id: 'hrv', title: 'HRV-Trend', group: 'Körper', sizes: ['small', 'medium', 'large'],
-    build: (d) => ({ accent: C.green, label: 'HRV', time: d.time, big: r0(d.m?.hrv), unit: 'ms', status: hrvT(d), insight: d.m?.hrvTrend?.status === 'below' ? 'Unter deinem Normalbereich: Stress oder Müdigkeit. Locker bleiben.' : 'Im grünen Bereich deiner letzten Wochen.', chart: { v: d.hrv7, color: C.green, kind: 'line', labels: [d.days[0], 'heute'] } }),
+    build: (d) => ({ accent: C.green, label: 'HRV', time: d.time, big: r0(d.m?.hrv), unit: 'ms', status: hrvT(d), insight: d.m?.hrvTrend?.status === 'below' ? 'Dein 7-Tage-Schnitt liegt unter deinem Normalbereich, oft durch Stress oder Müdigkeit.' : d.m?.hrvTrend ? `Dein 7-Tage-Schnitt liegt ${d.m.hrvTrend.status === 'above' ? 'über deinem' : 'in deinem'} Normalbereich.` : 'Für deinen Normalbereich fehlen noch Werte.', chart: { v: d.hrv7, color: C.green, kind: 'line', labels: [d.days[0], 'heute'] } }),
   },
   {
     id: 'rhr', title: 'Ruhepuls', group: 'Körper', sizes: ['small', 'medium'],
     build: (d) => {
-      const a = avgN(d.rhr7.slice(0, -1))
-      const diff = d.m?.restingHR != null && a != null ? d.m.restingHR - a : null
-      return { accent: C.red, label: 'Ruhepuls', time: d.time, big: r0(d.m?.restingHR), unit: 'bpm', status: diff != null ? { t: diff >= 5 ? `+${Math.round(diff)} über Schnitt` : diff <= -3 ? `${Math.round(diff)} unter Schnitt` : 'normal', color: diff >= 5 ? C.pink : C.green } : undefined, insight: diff != null && diff >= 5 ? 'Erhöht: mögliches Zeichen für Infekt, Stress oder zu wenig Erholung.' : 'Im Rahmen deiner letzten Tage.', chart: { v: d.rhr7, color: C.red, kind: 'line', labels: [d.days[0], 'heute'] } }
+      const a = d.m?.rhrBase?.mean ?? null
+      const z = d.m?.rhrZ ?? null
+      const diff = d.m?.restingHR != null && a != null ? Math.round(d.m.restingHR - a) : null
+      const up = diff != null && diff >= 2 && z != null && z <= -1
+      const low = diff != null && diff <= -2 && z != null && z >= 1
+      return { accent: C.red, label: 'Ruhepuls', time: d.time, big: r0(d.m?.restingHR), unit: 'bpm', status: diff == null ? undefined : { t: up ? `+${diff} über Schnitt` : low ? `${diff} unter Schnitt` : 'normal', color: up ? C.pink : C.green }, insight: diff == null ? 'Zum Vergleichen fehlen noch Werte.' : up ? 'Erhöht: Dahinter können Infekt, Stress oder zu wenig Erholung stecken.' : low ? 'Niedriger als sonst, das spricht für gute Erholung.' : 'Im Normalbereich deiner letzten 30 Tage.', chart: { v: d.rhr7, color: C.red, kind: 'line', labels: [d.days[0], 'heute'] } }
     },
   },
   {

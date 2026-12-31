@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { energy, fitnessAge, fitnessPoints, lastWeight, normVo2, vo2Estimates } from './fitness'
+import { fitnessAge, fitnessPoints, lastWeight, normVo2, vo2Estimates } from './fitness'
 
 describe('VO2max', () => {
   it('Uhrwert hat Vorrang, sonst Median', () => {
@@ -19,15 +19,6 @@ describe('Fitness-Alter', () => {
     expect(f.percentile).toBe(50)
     expect(fitnessAge(60, 34, 'M')!.fitnessAge).toBeLessThan(25)
     expect(fitnessAge(null, 34, 'M')).toBeNull()
-  })
-})
-
-describe('Energie-Akku', () => {
-  it('morgens = Erholung, sinkt mit Strain und Wachzeit', () => {
-    expect(energy(80, 0, 0)).toBe(80)
-    expect(energy(80, 10, 10)).toBe(Math.round(80 - 25 - 12))
-    expect(energy(20, 21, 18)).toBe(5)
-    expect(energy(null, 5, 5)).toBeNull()
   })
 })
 

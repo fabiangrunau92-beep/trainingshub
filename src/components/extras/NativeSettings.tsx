@@ -1,15 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { BatteryCharging, Bell, BellRing, HeartPulse, Lock } from 'lucide-react'
 import { tick } from '../../lib/haptics'
 import { connectHealth, healthAvailable, PROBE_TYPES } from '../../native/health'
-import { syncHealth } from '../../native/healthSync'
-import { FhNative, isNative } from '../../native/native'
+import { sendPulse, setPulseWorker } from '../../native/pulseShare'
+import { InfoButton, InfoPanel } from '../Info'
+import { syncHealth, syncHours } from '../../native/healthSync'
+import { FhNative, isNative, nativeVersion } from '../../native/native'
 import { permission, testNotification } from '../../native/notify'
 import { useHealth } from '../../store/healthStore'
 import { NOTIFY_INFO, useNotify, type NotifyKind } from '../../store/notifyStore'
 import { useSecurity } from '../../store/securityStore'
 import { useShifts } from '../../store/shiftStore'
-import { syncShifts } from '../../native/shiftSync'
+import { CAL_NATIVE, syncShifts, type SyncResult } from '../../native/shiftSync'
+import { APK_URL } from '../../lib/links'
+import { lastHour } from '../../utils/dayHours'
+import { overlayPulse } from '../../utils/pulseCode'
 import { KIND_LABEL, localDay } from '../../utils/shifts'
 import { useUi } from '../../store/uiStore'
 
@@ -72,9 +77,6 @@ export function NotifySettings() {
               <input type="time" value={n.quietTo} onChange={(e) => n.set({ quietTo: e.target.value })} className="num min-h-9 rounded-md border border-line bg-bg px-1.5" aria-label="Ruhezeit bis" />
             </div>
           </Line>
-          <Line t="Minutengenau" d="nutzt Android „Wecker & Erinnerungen“">
-            <Sw on={n.exact} set={(v) => n.set({ exact: v })} label="Minutengenau" />
-          </Line>
           <div className="flex flex-wrap gap-2 px-3.5 py-3">
             <button type="button" onClick={() => void testNotification()} className="flex min-h-10 items-center gap-1.5 rounded-md border border-line px-3 text-sm">
               <BellRing size={15} /> Test senden
@@ -118,7 +120,11 @@ export function HealthConnectRow() {
   const ago = h.lastSync ? Math.round((Date.now() - h.lastSync) / 60000) : null
   const agoTxt = ago == null ? 'noch nie' : ago < 2 ? 'gerade eben' : ago < 120 ? `vor ${ago} Minuten` : ago < 2880 ? `vor ${Math.round(ago / 60)} Stunden` : `vor ${Math.round(ago / 1440)} Tagen`
   const probed = Object.keys(h.probe).length > 0
+  // Tagstunden von 8 bis 22 Uhr der letzten 7 Tage
+  const perHour = (k: 'hr' | 'steps' | 'hrv') => Object.entries(h.hours).filter(([d]) => d > localDay(Date.now() - 7 * 864e5)).reduce((n, [, x]) => n + (x[k]?.slice(8, 22).filter((v) => (k === 'steps' ? !!v : v != null)).length ?? 0), 0)
   const none = probed && PROBE_TYPES.every(([k]) => (h.probe[k] ?? 0) <= 0)
+  // der Datencheck einer älteren Version kennt manche Zeilen noch nicht
+  const types = PROBE_TYPES.filter(([k]) => h.probe[k] != null)
   return (
     <div>
       <Line t="Health Connect" d={avail === false ? 'auf diesem Gerät nicht verfügbar (nur in der App)' : h.enabled ? `verbunden · Abgleich ${agoTxt}` : 'Schlafzeiten, Puls, HRV vom Handy (Zepp, Samsung …)'}>
@@ -128,7 +134,8 @@ export function HealthConnectRow() {
             disabled={busy}
             onClick={async () => {
               tick()
-              if (!h.enabled) {
+              // auch später dazugekommene Datentypen (z. B. Etagen) einmal zur Freigabe anbieten
+              if (!h.enabled || PROBE_TYPES.some(([k]) => (h.probe[k] ?? -1) < 0)) {
                 try {
                   await connectHealth()
                   h.setEnabled(true)
@@ -145,55 +152,150 @@ export function HealthConnectRow() {
         )}
       </Line>
       {h.enabled && probed && (
-        <div className="mb-2 rounded-md bg-white/5 p-3">
+        <div className="mb-2 rounded-md bg-text/5 p-3">
           <p className="mb-2 text-sm font-medium">Angekommen in den letzten 7 Tagen</p>
           <div className="divide-y divide-line text-sm">
-            {PROBE_TYPES.map(([k, label]) => {
+            {types.map(([k, label]) => {
               const v = h.probe[k] ?? 0
               return (
                 <div key={k} className="flex items-center justify-between gap-3 py-1.5">
                   <span className="min-w-0 truncate text-label">{label}</span>
-                  <span className={`shrink-0 whitespace-nowrap ${v > 0 ? 'text-rec-green' : 'text-label'}`}>{v > 0 ? (k === 'heartRate' ? 'kommt an' : `${v >= 200 ? '200+' : v} Werte`) : v < 0 ? 'nicht freigegeben' : 'keine'}</span>
+                  <span className={`shrink-0 whitespace-nowrap ${v > 0 ? 'text-rec-green' : 'text-label'}`}>{v > 0 ? (k === 'heartRate' ? 'kommt an' : k === 'stages' ? (v === 1 ? '1 Nacht' : `${v} Nächte`) : v === 1 ? '1 Wert' : `${v >= 200 ? '200+' : v} Werte`) : v < 0 ? 'nicht freigegeben' : 'keine'}</span>
+                </div>
+              )
+            })}
+            {([['Puls je Stunde', 'hr'], ['Schritte je Stunde', 'steps'], ['HRV am Tag', 'hrv']] as const).map(([t, k]) => {
+              const n = perHour(k)
+              const last = lastHour(h.hours, k)
+              return (
+                <div key={t} className="flex items-center justify-between gap-3 py-1.5">
+                  <span className="min-w-0 text-label">
+                    <span className="block">{t}</span>
+                    {last && <span className="block text-[12px]">zuletzt {last}</span>}
+                  </span>
+                  <span className={`shrink-0 whitespace-nowrap ${n ? 'text-rec-green' : 'text-label'}`}>{n ? (n === 1 ? '1 Stunde' : `${n} Stunden`) : 'keine'}</span>
                 </div>
               )
             })}
           </div>
+          {h.hrError && <p className="mt-2 text-sm text-rec-red [overflow-wrap:anywhere]">Puls je Stunde nicht lesbar: {h.hrError}</p>}
           <p className="mt-2 text-sm text-label">
             {none
-              ? 'Noch nichts angekommen. In der Zepp-App unter Profil → Mit Drittanbietern verbinden → Health Connect alles freigeben, dann hier abgleichen.'
-              : 'Genutzt werden Einschlaf- und Aufwachzeiten für den Schlafplan. Puls, HRV und Gewicht kommen weiter aus Intervals.'}
+              ? 'Noch nichts angekommen. In der Zepp-App unter Profil „Health Connect“ öffnen (je nach Version bei Einstellungen oder Drittanbieter), alles freigeben, dann hier abgleichen.'
+              : 'Genutzt werden die Schlafzeiten, Puls und Schritte je Stunde für Energie und Stress sowie Atemfrequenz und Kalorien. Ruhepuls, HRV der Nacht und Gewicht kommen aus Intervals.'}
           </p>
+        </div>
+      )}
+      {h.enabled && <PulseShareRow />}
+    </div>
+  )
+}
+
+/** Puls je Stunde an das andere Handy: Schalter auf dem Handy mit Zepp, dort auch der Stand */
+function PulseShareRow() {
+  const h = useHealth()
+  const notify = useUi((s) => s.notify)
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [bg, setBg] = useState<'on' | 'off' | 'old' | 'denied' | null>(null)
+  useEffect(() => {
+    if (h.pulseOut) void setPulseWorker(true).then(setBg)
+  }, [h.pulseOut])
+  const got = lastHour(overlayPulse({}, h.pulseIn), 'hr')
+  const at = h.pulseAt ? new Date(h.pulseAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null
+  const d = !h.pulseOut ? (got ? `aus · Puls kommt vom anderen Handy, zuletzt ${got}` : 'aus') : busy ? 'sendet …' : at ? `zuletzt gesendet ${at}` : h.pulseError ? 'noch nicht gesendet' : 'wartet auf Puls aus Health Connect'
+  const toggle = async (v: boolean) => {
+    h.setPulseOut(v)
+    if (!v) return void setPulseWorker(false)
+    setBusy(true)
+    try {
+      await syncHours(30)
+    } catch {
+      /* Lesefehler steht im Datencheck */
+    }
+    await sendPulse()
+    setBg(await setPulseWorker(true, true))
+    setBusy(false)
+    const s = useHealth.getState()
+    notify(s.pulseError ?? (Object.keys(s.pulseSent).length ? 'Puls gesendet' : 'Noch kein Puls je Stunde da'))
+  }
+  return (
+    <div className="border-t border-line">
+      <div className="flex min-h-12 items-center gap-2 px-3.5 py-2">
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center text-[13px] font-medium">
+            Puls an anderes Handy senden
+            <InfoButton of="Puls an anderes Handy senden" open={open} id={id} onClick={() => setOpen(!open)} />
+          </span>
+          <span className="block text-[12px] leading-snug text-label">{d}</span>
+        </span>
+        <Sw on={h.pulseOut} set={(v) => void toggle(v)} label="Puls an anderes Handy senden" />
+      </div>
+      {open && (
+        <div className="px-3.5 pb-3">
+          <InfoPanel id={id}>
+            <p>Nur auf dem Handy einschalten, auf dem Zepp läuft. Es legt den Puls je Stunde in einem privaten Feld in deinem Intervals-Konto ab.</p>
+            <p>Das andere Handy braucht keinen Schalter. Es holt den Puls beim Aktualisieren von dort.</p>
+          </InfoPanel>
+        </div>
+      )}
+      {h.pulseOut && h.pulseError && <p className="px-3.5 pb-3 text-[13px] leading-snug text-rec-red">{h.pulseError}</p>}
+      {h.pulseOut && bg === 'on' && <p className="px-3.5 pb-3 text-[12px] leading-snug text-label">Sendet auch bei geschlossener App, etwa alle 2 Stunden.</p>}
+      {h.pulseOut && bg === 'old' && <p className="px-3.5 pb-3 text-[12px] leading-snug text-label">Sendet nur beim Öffnen der App. Mit der neuen App-Datei geht es auch bei geschlossener App.</p>}
+      {h.pulseOut && bg === 'denied' && (
+        <div className="flex flex-wrap items-center gap-2 px-3.5 pb-3">
+          <p className="min-w-[9rem] flex-1 text-[12px] leading-snug text-label">Sendet nur beim Öffnen der App. Für das Senden im Hintergrund fehlt eine Freigabe von Android.</p>
+          <button type="button" onClick={() => (tick(), void setPulseWorker(true, true).then(setBg))} className="min-h-10 rounded-md border border-line px-3 text-xs font-semibold">Erlauben</button>
         </div>
       )}
     </div>
   )
 }
 
-/** Einstellungen → Sicherheit: App-Sperre per Fingerabdruck/Gesicht */
+/** Was nach dem Tippen auf „Freigeben“ zu tun ist; ohne Eintrag hat es geklappt */
+const SHIFT_HINT: Partial<Record<SyncResult, string>> = {
+  blocked: 'Android fragt nicht mehr nach. In den App-Einstellungen: Berechtigungen → Kalender → Zulassen. Danach zurück in die App.',
+  denied: 'Kalender nicht freigegeben. Tippe noch einmal und wähle „Zulassen“.',
+  error: 'Der Kalender ließ sich nicht lesen. Versuche es bitte noch einmal.',
+}
 /** Dienste aus dem Handy-Kalender: Status und einmal Freigabe */
 export function ShiftRow() {
   const s = useShifts()
   const [busy, setBusy] = useState(false)
+  const [res, setRes] = useState<SyncResult | null>(null)
+  const [old, setOld] = useState(false)
+  useEffect(() => {
+    if (isNative()) void nativeVersion().then((v) => setOld(v < CAL_NATIVE))
+  }, [])
   const today = localDay(Date.now())
   const next = s.shifts.find((x) => x.day >= today)
   const d = !isNative()
     ? 'nur in der App'
+    : old
+      ? 'Deine installierte App ist zu alt, um den Kalender zu lesen. Lade die neue App-Datei und installiere sie über die alte, deine Daten bleiben.'
     : s.granted
       ? s.shifts.length
         ? `${s.shifts.filter((x) => x.day >= today).length} kommende Dienste erkannt${next ? ` · nächster: ${KIND_LABEL[next.kind]} ${next.day.slice(8, 10)}.${next.day.slice(5, 7)}.` : ''}`
         : 'verbunden · keine Dienste im Kalender gefunden'
-      : 'liest Früh-, Spät-, Z- und Nachtdienste aus deinem Kalender'
+      : (res && SHIFT_HINT[res]) || 'liest Früh-, Spät-, Z- und Nachtdienste aus deinem Kalender'
   return (
     <Line t="Dienste aus Kalender" d={d}>
-      {isNative() && (
+      {isNative() && old && (
+        <a href={APK_URL} target="_blank" rel="noreferrer" className="flex min-h-10 items-center rounded-md border border-line px-3 text-xs font-semibold">
+          Laden
+        </a>
+      )}
+      {isNative() && !old && (
         <button
           type="button"
           disabled={busy}
           onClick={async () => {
             tick()
             setBusy(true)
-            if (s.granted === false) s.set({ asked: false })
-            await syncShifts(true)
+            const r = await syncShifts(true)
+            setRes(r)
+            if (r === 'blocked') await FhNative.openSettings({ what: 'app' }).catch(() => {})
             setBusy(false)
           }}
           className="min-h-10 rounded-md border border-line px-3 text-xs font-semibold"

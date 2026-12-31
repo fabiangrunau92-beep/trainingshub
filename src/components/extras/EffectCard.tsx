@@ -9,7 +9,7 @@ import { Card } from '../Card'
 import { Segmented } from '../Segmented'
 
 const pc = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1).replace('.', ',')} %`
-const TONE: Record<Verdict, string> = { wirkt: colors.recGreen, effizienter: colors.recGreen, gleich: colors.label, stillstand: colors.recYellow, sinkt: '#E86FA8', weniger: colors.label }
+const TONE: Record<Verdict, string> = { wirkt: colors.recGreen, effizienter: colors.recGreen, gleich: colors.label, stillstand: colors.recYellow, sinkt: colors.recRed, weniger: colors.label }
 
 /** Wirkt dein Training? Fitnesspunkte (Belastung) gegen Leistung bei gleichem Puls */
 export function EffectCard() {
@@ -33,7 +33,7 @@ export function EffectCard() {
         {r.rows.map((x) => (
           <div key={x.group} className="rounded-md bg-line/50 px-1 py-1.5">
             <p className="text-[12px] text-label">{GROUP_LABEL[x.group]}</p>
-            <p className="num text-xl" style={{ color: x.effChange >= 0.02 ? colors.recGreen : x.effChange <= -0.02 ? '#E86FA8' : undefined }}>{pc(x.effChange)}</p>
+            <p className="num text-xl" style={{ color: x.effChange >= 0.02 ? colors.recGreen : x.effChange <= -0.02 ? colors.recRed : undefined }}>{pc(x.effChange)}</p>
             <p className="text-[12px] text-label">bei gleichem Puls</p>
           </div>
         ))}

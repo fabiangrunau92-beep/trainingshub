@@ -1,7 +1,7 @@
-import { AlertTriangle, Info, Sparkles, ThumbsUp } from 'lucide-react'
+import { AlertTriangle, Sparkles, ThumbsUp } from 'lucide-react'
 import { useDayMetrics, useInsights, useReadiness } from '../api/queries'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { alpha, colors, fadeX } from '../theme/tokens'
 import { LEVEL_LABEL, type ReadinessLevel } from '../utils/readiness'
 import { Card } from './Card'
 
@@ -14,7 +14,7 @@ export function ReadinessCard() {
   const r = useReadiness(date)
   const col = r ? LEVEL_COLOR[r.level] : colors.label
   return (
-    <Card title="Trainingsbereitschaft" onClick={() => openInfo('readiness')} action={<Info size={13} className="text-label" aria-hidden />}>
+    <Card title="Trainingsbereitschaft" onClick={() => openInfo('readiness')} help="readiness">
       {r ? (
         <>
           <div className="flex items-baseline gap-2">
@@ -41,7 +41,7 @@ export function RecoveryFactors() {
   if (!m || m.factors.length === 0) return null
   const max = Math.max(0.5, ...m.factors.map((f) => Math.abs(f.contribution)))
   return (
-    <Card title="Was deine Erholung beeinflusst">
+    <Card title="Einfluss der Werte">
       <ul className="space-y-2.5">
         {m.factors.map((f) => {
           const pos = f.contribution >= 0
@@ -52,9 +52,9 @@ export function RecoveryFactors() {
                 <span>{f.label} <span className="text-xs text-label">({Math.round(f.weight * 100)} %)</span></span>
                 <span className="num text-xs" style={{ color: Math.abs(f.contribution) < 0.15 ? colors.label : pos ? colors.recGreen : colors.recRed }}>{Math.abs(f.contribution) < 0.15 ? 'kaum Einfluss' : `${Math.abs(f.contribution) < 0.5 ? 'leicht' : 'deutlich'} ${pos ? 'positiv' : 'negativ'}`}</span>
               </div>
-              <div className="relative h-1.5 rounded-full bg-line" aria-hidden>
+              <div className="relative h-2 rounded-full bg-line" aria-hidden>
                 <div className="absolute top-0 h-full w-px bg-label" style={{ left: '50%' }} />
-                <div className="absolute top-0 h-full rounded-full" style={{ background: pos ? colors.recGreen : colors.recRed, width: `${w}%`, left: pos ? '50%' : `${50 - w}%` }} />
+                <div className="tone absolute top-0 h-full rounded-full" style={{ background: pos ? fadeX(colors.recGreen) : `linear-gradient(270deg, ${alpha(colors.recRed, 62)}, ${colors.recRed})`, width: `${w}%`, left: pos ? '50%' : `${50 - w}%` }} />
               </div>
             </li>
           )

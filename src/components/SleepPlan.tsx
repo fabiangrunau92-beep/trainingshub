@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { useMinute } from '../lib/clock'
 import { BedDouble } from 'lucide-react'
 import { hm } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useTonight } from '../lib/useTonight'
 import { useSettings } from '../store/settingsStore'
-import { colors } from '../theme/tokens'
+import { alpha, colors } from '../theme/tokens'
 import { toClock } from '../utils/sleepPlan'
 import { useHealth } from '../store/healthStore'
+import { isTodaySelected, useUi } from '../store/uiStore'
 import { Card } from './Card'
+import { NightRoute, useRunningNight } from './NightRoute'
 import { useShifts } from '../store/shiftStore'
-import { KIND_LABEL, minOfDay, NAP_MIN, PREP_MIN } from '../utils/shifts'
+import { KIND_LABEL, minOfDay, PREP_MIN } from '../utils/shifts'
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const norm = (m: number) => (m < 12 * 60 ? m + 1440 : m)
@@ -21,10 +23,8 @@ const norm = (m: number) => (m < 12 * 60 ? m + 1440 : m)
 export function SleepTimeline({ compact = false }: { compact?: boolean }) {
   const t = useTonight()
   const last = useHealth((s) => s.lastSleep)
-  const [nowMin] = useState(() => {
-    const n = new Date()
-    return n.getHours() * 60 + n.getMinutes()
-  })
+  const n = new Date(useMinute())
+  const nowMin = n.getHours() * 60 + n.getMinutes()
   if (!t) return null
   const from = 19 * 60
   const to = 35 * 60
@@ -44,9 +44,9 @@ export function SleepTimeline({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       <div className="relative h-9 overflow-hidden rounded-md bg-line/70">
-        {t.b.paybackMin > 0 && <div className="absolute inset-y-0" style={{ left: pos(ideal), width: `calc(${pos(latest)} - ${pos(ideal)})`, background: `${colors.recGreen}55` }} title="Schuldabbau" />}
+        {t.b.paybackMin > 0 && <div className="absolute inset-y-0" style={{ left: pos(ideal), width: `calc(${pos(latest)} - ${pos(ideal)})`, background: alpha(colors.recGreen, 33) }} title="Schuldabbau" />}
         <div className="absolute inset-y-0" style={{ left: pos(latest), width: `calc(${pos(wake)} - ${pos(latest)})`, background: `linear-gradient(90deg, ${colors.sleep}, ${colors.recGreen})` }} />
-        {now > from && now < wake && <div className="absolute -inset-y-0 w-0.5 bg-white" style={{ left: pos(now) }} title="jetzt" />}
+        {now > from && now < wake && <div className="absolute -inset-y-0 w-0.5 bg-text" style={{ left: pos(now) }} title="jetzt" />}
         <span className="absolute top-1/2 -translate-y-1/2 pl-1.5 text-[12px] font-semibold text-bg" style={{ left: pos(latest) }}>
           {hm(t.b.needMin * 60)} h
         </span>
@@ -60,10 +60,10 @@ export function SleepTimeline({ compact = false }: { compact?: boolean }) {
       </div>
       {!compact && (
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-label">
-          <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: `${colors.recGreen}55` }} /> Schuldabbau</span>
+          <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: alpha(colors.recGreen, 33) }} /> Schuldabbau</span>
           <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: colors.sleep }} /> Bedarf</span>
           {last && <span className="flex items-center gap-1"><i className="inline-block h-1.5 w-3 rounded-sm bg-label/60" /> letzte Nacht</span>}
-          {now > from && now < wake && <span className="flex items-center gap-1"><i className="inline-block h-2 w-0.5 bg-white" /> jetzt</span>}
+          {now > from && now < wake && <span className="flex items-center gap-1"><i className="inline-block h-2 w-0.5 bg-text" /> jetzt</span>}
         </div>
       )}
     </div>
@@ -73,10 +73,13 @@ export function SleepTimeline({ compact = false }: { compact?: boolean }) {
 /** Karte: ideale Bettzeit (mit Schuldabbau), spätestens, Aufstehen/Ausschlafen */
 export function SleepPlanCard() {
   const t = useTonight()
+  const running = useRunningNight()
+  const isToday = useUi((s) => isTodaySelected(s.date))
   if (!t) return null
   const { b, wd } = t
   const { night, next, known, today } = t.shift
-  if (night && today) return <NightCard t={t} />
+  const shift = (isToday && running) || (night && today)
+  if (shift) return <NightRoute s={shift} needH={t.targetH} />
   return (
     <Card title="Heute Nacht" action={<BedDouble size={14} className="text-label" aria-hidden />}>
       <div className="mb-3 grid grid-cols-3 gap-2 text-center">
@@ -109,35 +112,6 @@ export function SleepPlanCard() {
           )}
         </p>
       )}
-    </Card>
-  )
-}
-
-type Tonight = NonNullable<ReturnType<typeof useTonight>>
-/** Nachtdienst heute: Vorschlaf vorher, danach bald und dunkel schlafen */
-function NightCard({ t }: { t: Tonight }) {
-  const s = t.shift.today!
-  const n = t.shift.night!
-  return (
-    <Card title="Nachtdienst heute" action={<BedDouble size={14} className="text-label" aria-hidden />}>
-      <div className="mb-3 grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-md bg-line/50 py-1.5">
-          <p className="text-[12px] text-label">Vorschlaf</p>
-          <p className="num text-2xl">{toClock(n.napMin)}</p>
-        </div>
-        <div className="rounded-md bg-rec-green/10 py-1.5">
-          <p className="text-[12px] text-label">Danach ins Bett</p>
-          <p className="num text-2xl text-rec-green">{toClock(n.bedMin)}</p>
-        </div>
-        <div className="rounded-md bg-line/50 py-1.5">
-          <p className="text-[12px] text-label">Schlafen bis</p>
-          <p className="num text-2xl">{toClock(n.wakeMin)}</p>
-        </div>
-      </div>
-      <p className="border-l-2 border-rec-green/60 pl-2.5 text-[13px] leading-snug">
-        Dienst {toClock(minOfDay(s.start))} bis {toClock(minOfDay(s.end))} laut Kalender. Vor dem Dienst bis zu {NAP_MIN} min hinlegen, das hält nachts wacher. Nach dem Dienst
-        direkt heim, Sonnenbrille auf dem Weg, Zimmer dunkel und kühl – dann {hm(n.needMin * 60)} h am Stück.
-      </p>
     </Card>
   )
 }

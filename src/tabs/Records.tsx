@@ -3,10 +3,12 @@ import { useMemo } from 'react'
 import { Medal, Mountain, Trophy } from 'lucide-react'
 import { useIntervals, usePaceCurves, usePowerCurves } from '../api/queries'
 import type { PaceCurve, PowerCurve } from '../api/intervals'
+import { InfoLine } from '../components/Info'
 import { Card } from '../components/Card'
+import { Sections } from '../components/Sections'
 import { ProfileCard } from '../components/ProfileCard'
 import { VerseLine } from '../components/Faith'
-import { colors } from '../theme/tokens'
+import { alpha, colors } from '../theme/tokens'
 import { clock, records, type Rec } from '../utils/records'
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(2, 4)}`
@@ -55,9 +57,16 @@ const RecList = ({ l, color }: { l: Rec[]; color: string }) => (
   </Grid>
 )
 
+const CHAPTERS = [
+  { id: 'all', title: 'Wie nah bist du an deiner Bestform?' },
+  { id: 'ride', title: 'Was war auf dem Rad drin?' },
+  { id: 'run', title: 'Was war beim Laufen drin?' },
+]
+
 /** Bestleistungen über die gesamte Historie (Intervals) */
 export function Records() {
   const { data } = useIntervals()
+  const hidden = data?.hidden?.length ?? 0
   const { data: pow } = usePowerCurves()
   const { data: pace } = usePaceCurves()
   const rec = useMemo(() => (data ? records(data.activities, data.wellness) : null), [data])
@@ -71,18 +80,22 @@ export function Records() {
   const powRows = POW.map(([s, l]) => ({ l, b: powBest(pAll, s) })).filter((x) => x.b)
   const peak = rec.form.peak
   return (
-    <div className="space-y-3">
-      {peak && (
-        <div className="relative overflow-hidden rounded-xl border p-4" style={{ borderColor: '#E3B05F66', background: 'radial-gradient(120% 90% at 90% 0%, #E3B05F33, transparent 60%), var(--color-card)' }}>
+    <Sections
+      page="records"
+      title="Rekorde"
+      chapters={CHAPTERS}
+      items={[
+        !!peak && { id: 'peak', ch: 'all', title: 'Höchste Fitness', node: (
+        <div className="card relative overflow-hidden p-4" style={{ borderColor: alpha(colors.recYellow, 40), background: `radial-gradient(120% 90% at 90% 0%, ${alpha(colors.recYellow, 20)}, transparent 60%), var(--color-card)` }}>
           <div className="flex items-center gap-3">
-            <Trophy size={40} style={{ color: '#E3B05F' }} aria-hidden />
+            <Trophy size={40} style={{ color: colors.recYellow }} aria-hidden />
             <div className="flex-1">
-              <p className="text-[12px] font-bold tracking-[0.2em]" style={{ color: '#E3B05F' }}>HÖCHSTE FITNESSFORM</p>
+              <p className="text-[13px] font-semibold" style={{ color: colors.recYellow }}>Höchste Fitness</p>
               <p className="num text-2xl">{peak.v.toFixed(1).replace('.', ',')} <span className="text-xs text-label">Punkte · {dmy(peak.date)}</span></p>
-              {rec.form.now != null && (
+              {rec.form.now != null && peak.v > 0 && (
                 <>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
-                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, (rec.form.now / peak.v) * 100)}%`, background: '#E3B05F' }} />
+                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, (rec.form.now / peak.v) * 100)}%`, background: colors.recYellow }} />
                   </div>
                   <p className="mt-0.5 text-xs text-label">Jetzt {Math.round((rec.form.now / peak.v) * 100)} % davon</p>
                 </>
@@ -90,7 +103,10 @@ export function Records() {
             </div>
           </div>
         </div>
-      )}
+        ) },
+        rec.all.length > 0 && { id: 'all', ch: 'all', title: 'Allzeit-Rekorde', node: <Card title="Über alle Sportarten"><RecList l={rec.all} color={colors.recYellow} /></Card> },
+        { id: 'totals', ch: 'all', title: 'Insgesamt', node: (
+        <div className="space-y-3">
       <div className="grid grid-cols-3 gap-2 text-center">
         {[
           ['Einheiten', rec.totals.n.toLocaleString('de-DE')],
@@ -103,15 +119,17 @@ export function Records() {
           </div>
         ))}
       </div>
-      {rec.totals.since && <p className="-mt-1 text-center text-[12px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
-      <ProfileCard />
-      {rec.all.length > 0 && (
-        <Card title="Allzeit-Rekorde">
-          <RecList l={rec.all} color="#E3B05F" />
-        </Card>
+      {rec.totals.since && <p className="paper -mt-1 mx-auto text-center text-[12px] text-label">seit {dmy(rec.totals.since)} · Intervals</p>}
+      {!!hidden && (
+        <InfoLine of="Fehlende Einheiten aus Strava" line={hidden === 1 ? '1 Einheit aus Strava fehlt hier' : `${hidden} Einheiten aus Strava fehlen hier`}>
+          <p>Intervals darf Daten, die von Strava kommen, nicht an andere Apps weitergeben. Strecke, Dauer und Rekorde dieser Einheiten fehlen deshalb, in deinen Fitnesspunkten sind sie enthalten.</p>
+          <p>Zurück kommen sie, wenn du die Originaldateien aus deinem Strava-Export bei Intervals hochlädst.</p>
+        </InfoLine>
       )}
-      {powRows.length > 0 && (
-        <Card title="Rad · Leistung" action={<Medal size={14} style={{ color: colors.strain }} aria-hidden />}>
+        </div>
+        ) },
+        powRows.length > 0 && { id: 'power', ch: 'ride', title: 'Rad: beste Leistung', node: (
+        <Card title="Beste Leistung" action={<Medal size={14} style={{ color: colors.strain }} aria-hidden />}>
           <Grid>
             {powRows.map(({ l, b }) => {
               const s = POW.find((x) => x[1] === l)![0]
@@ -120,9 +138,11 @@ export function Records() {
             })}
           </Grid>
         </Card>
-      )}
-      {runRows.length > 0 && (
-        <Card title="Lauf · Bestzeiten" action={<Medal size={14} style={{ color: colors.recGreen }} aria-hidden />}>
+        ) },
+        { id: 'power-now', ch: 'ride', title: 'Rad: Watt je Dauer', node: <ProfileCard sport="ride" /> },
+        rec.ride.length > 0 && { id: 'ride', ch: 'ride', title: 'Rad: Rekorde', node: <Card title="Strecke, Dauer und Tempo" action={<Mountain size={14} className="text-label" aria-hidden />}><RecList l={rec.ride} color={colors.strain} /></Card> },
+        runRows.length > 0 && { id: 'pace', ch: 'run', title: 'Laufen: Bestzeiten', node: (
+        <Card title="Bestzeiten" action={<Medal size={14} style={{ color: colors.recGreen }} aria-hidden />}>
           <Grid>
             {runRows.map(({ l, b }) => {
               const m = RUN.find((x) => x[1] === l)![0]
@@ -131,18 +151,11 @@ export function Records() {
             })}
           </Grid>
         </Card>
-      )}
-      {rec.ride.length > 0 && (
-        <Card title="Rad · Rekorde" action={<Mountain size={14} className="text-label" aria-hidden />}>
-          <RecList l={rec.ride} color={colors.strain} />
-        </Card>
-      )}
-      {rec.run.length > 0 && (
-        <Card title="Lauf · Rekorde">
-          <RecList l={rec.run} color={colors.recGreen} />
-        </Card>
-      )}
-      <VerseLine th={['patience', 'effort']} />
-    </div>
+        ) },
+        { id: 'pace-now', ch: 'run', title: 'Laufen: Zeit je Strecke', node: <ProfileCard sport="run" /> },
+        rec.run.length > 0 && { id: 'run', ch: 'run', title: 'Laufen: Rekorde', node: <Card title="Strecke und Dauer"><RecList l={rec.run} color={colors.recGreen} /></Card> },
+        { id: 'verse', title: 'Vers', last: true, node: <VerseLine th={['patience', 'effort']} /> },
+      ]}
+    />
   )
 }

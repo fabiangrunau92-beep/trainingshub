@@ -1,26 +1,452 @@
 @import 'tailwindcss';
 
-/* Design-Tokens Fitness Hub (Nachtblau) */
+/* Schriften zur Auswahl, jede wird erst geladen, wenn sie gebraucht wird */
+@font-face {
+  font-family: 'Bangers';
+  src: url('@fontsource/bangers/files/bangers-latin-400-normal.woff2') format('woff2');
+  font-weight: 400 900; /* nie künstlich fetten */
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Comic Neue';
+  src: url('@fontsource/comic-neue/files/comic-neue-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Comic Neue';
+  src: url('@fontsource/comic-neue/files/comic-neue-latin-700-normal.woff2') format('woff2');
+  font-weight: 500 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fredoka';
+  src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-500-normal.woff2') format('woff2');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-700-normal.woff2') format('woff2');
+  font-weight: 600 900;
+  font-display: swap;
+}
+/* Pixelschrift nur für Titel und große Zahlen, läuft klein → 125 % */
+@font-face {
+  font-family: 'Jersey 15';
+  src: url('@fontsource/jersey-15/files/jersey-15-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 125%;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  ascent-override: 95%;
+  descent-override: 25%;
+  src: url('@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  src: url('@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-500-normal.woff2') format('woff2');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  src: url('@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2') format('woff2');
+  font-weight: 600 900;
+  font-display: swap;
+}
+
+/* Farbnamen für Tailwind; die Werte je Design stehen darunter */
 @theme {
   --color-bg: #0A1120;
   --color-card: #141F36;
   --color-line: #233254;
-  --card-bg: linear-gradient(165deg, #1A2848 0%, #141F36 45%, #121B30 100%);
-  --card-edge: rgba(130, 160, 230, 0.14);
-  --card-glow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 20px -12px rgba(0, 0, 0, 0.6);
   --color-text: #ffffff;
   --color-label: #8E9AB3;
-
   --color-rec-green: #4CC38A;
   --color-rec-yellow: #E3B05F;
   --color-rec-red: #E86FA8;
   --color-strain: #4E9FE0;
   --color-strain-2: #6BC3D3;
   --color-sleep: #9BB5DA;
-
   --radius-card: 10px;
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/*
+ * Designs. data-theme steht am <html> (theme/themes.ts), gilt aber auch für Teilbereiche
+ * (Vorschau in den Einstellungen, Teilen-Bild bleibt immer dunkel).
+ * Jedes Design setzt ALLE Variablen, damit nichts vom äußeren Design durchscheint.
+ */
+:root,
+[data-theme='dark'] {
+  --scheme: dark;
+  --color-bg: #0A1120;
+  --color-card: #141F36;
+  --color-line: #233254;
+  --color-text: #ffffff;
+  --color-label: #8E9AB3;
+  --color-rec-green: #4CC38A;
+  --color-rec-yellow: #E3B05F;
+  --color-rec-red: #E86FA8;
+  --color-strain: #4E9FE0;
+  --color-strain-2: #6BC3D3;
+  --color-sleep: #9BB5DA;
+  --color-violet: #A98BE8;
+  --color-indigo: #7D8CE8;
+  --color-danger: #E5484D;
+  --g-green: var(--color-rec-green);
+  --g-yellow: var(--color-rec-yellow);
+  --g-red: var(--color-rec-red);
+  --g-strain: var(--color-strain);
+  --g-strain-2: var(--color-strain-2);
+  --g-sleep: var(--color-sleep);
+  --keep: 100%;
+  --card-bg: linear-gradient(165deg, #1A2848 0%, #141F36 45%, #121B30 100%);
+  --card-edge: rgba(130, 160, 230, 0.14);
+  --card-bw: 1px;
+  --card-glow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 20px -12px rgba(0, 0, 0, 0.6);
+  --radius-card: 10px;
+  --ring-ink: transparent;
+  --ring-band: rgba(255, 255, 255, 0.55);
+  --page: radial-gradient(90% 50% at 15% -10%, #1C3466 0%, transparent 60%), radial-gradient(70% 40% at 100% 105%, #2A1F55 0%, transparent 60%);
+}
+
+[data-theme='light'] {
+  --scheme: light;
+  --color-bg: #EFF3F9;
+  --color-card: #ffffff;
+  --color-line: #DCE3EE;
+  --color-text: #131A28;
+  --color-label: #586378;
+  --color-rec-green: #127045;
+  --color-rec-yellow: #7F5500;
+  --color-rec-red: #AB2A65;
+  --color-strain: #1B69B0;
+  --color-strain-2: #0B6879;
+  --color-sleep: #4A68A3;
+  --color-violet: #7150BF;
+  --color-indigo: #4A58C2;
+  --color-danger: #C22F36;
+  --g-green: #22A567;
+  --g-yellow: #EA9A0C;
+  --g-red: #DE4587;
+  --g-strain: #2F86DA;
+  --g-strain-2: #1E9AB0;
+  --g-sleep: #6B8BCB;
+  --keep: 58%;
+  --card-bg: #ffffff;
+  --card-edge: #DFE5EF;
+  --card-bw: 1px;
+  --card-glow: 0 1px 2px rgba(25, 45, 85, 0.05), 0 8px 20px -14px rgba(25, 45, 85, 0.25);
+  --radius-card: 10px;
+  --ring-ink: transparent;
+  --ring-band: rgba(19, 26, 40, 0.55);
+  --page: radial-gradient(90% 45% at 15% -10%, #D5E5FB 0%, transparent 65%);
+}
+
+/* echtes Schwarz: auf OLED bleiben die Punkte aus */
+[data-theme='black'] {
+  --scheme: dark;
+  --color-bg: #000000;
+  --color-card: #0C0C0D;
+  --color-line: #27272A;
+  --color-text: #F5F5F6;
+  --color-label: #9A9AA2;
+  --color-rec-green: #3DDC84;
+  --color-rec-yellow: #FFC145;
+  --color-rec-red: #FF6FAE;
+  --color-strain: #45A5FF;
+  --color-strain-2: #4FD8E8;
+  --color-sleep: #A9BEFF;
+  --color-violet: #B794FF;
+  --color-indigo: #8C9BFF;
+  --color-danger: #FF5A5F;
+  --g-green: var(--color-rec-green);
+  --g-yellow: var(--color-rec-yellow);
+  --g-red: var(--color-rec-red);
+  --g-strain: var(--color-strain);
+  --g-strain-2: var(--color-strain-2);
+  --g-sleep: var(--color-sleep);
+  --keep: 100%;
+  --card-bg: #0C0C0D;
+  --card-edge: #242427;
+  --card-bw: 1px;
+  --card-glow: none;
+  --radius-card: 10px;
+  --ring-ink: transparent;
+  --ring-band: rgba(255, 255, 255, 0.55);
+  --page: none;
+}
+
+/* Gedrucktes Superhelden-Heft: vergilbtes Papier, Rasterpunkte, Tuschelinien, Druckfarben */
+[data-theme='cartoon'] {
+  --scheme: light;
+  --color-bg: #FBF0D2;
+  --color-card: #FFFCF2;
+  --color-line: #E2D5B0;
+  --color-text: #15130F;
+  --color-label: #544B3B;
+  --color-rec-green: #0A6A33;
+  --color-rec-yellow: #944500;
+  --color-rec-red: #C0104F;
+  --color-strain: #0B50B5;
+  --color-strain-2: #00647A;
+  --color-sleep: #5A31B5;
+  --color-violet: #8A2FCB;
+  --color-indigo: #3D33BE;
+  --color-danger: #C4161C;
+  --g-green: #18B04F;
+  --g-yellow: #FF9A0A;
+  --g-red: #F5266F;
+  --g-strain: #1479F2;
+  --g-strain-2: #0AA6BF;
+  --g-sleep: #7C4DE8;
+  --keep: 58%;
+  --ink: #15130F;
+  --comic-red: #D4161D;
+  --comic-yellow: #FFD52E;
+  --card-bg: #FFFCF2;
+  --card-edge: #15130F;
+  --card-bw: 3px;
+  --card-glow: 4px 4px 0 #15130F;
+  --radius-card: 2px;
+  --ring-ink: #15130F;
+  --ring-band: #D4161D;
+  --page: linear-gradient(200deg, transparent 0 25%, #F6E3B4 78%), radial-gradient(circle, #F0862E 34%, transparent 37%) 0 0 / 9px 9px, linear-gradient(#FFD67A, #FFD67A);
+}
+
+/* Wanderkarte bei Nacht: Wald, Höhenlinien, Wegzeichen-Farben */
+[data-theme='contour'] {
+  --scheme: dark;
+  --color-bg: #0F1D17;
+  --color-card: #182B22;
+  --color-line: #2C4437;
+  --color-text: #F2F0E2;
+  --color-label: #A3B5A6;
+  --color-rec-green: #8ED65F;
+  --color-rec-yellow: #F5C242;
+  --color-rec-red: #FF8A9E;
+  --color-strain: #6CC4F0;
+  --color-strain-2: #5FD6BC;
+  --color-sleep: #C5B9F2;
+  --color-violet: #D09BEA;
+  --color-indigo: #9BA8F5;
+  --color-danger: #FF6B52;
+  --g-green: var(--color-rec-green);
+  --g-yellow: var(--color-rec-yellow);
+  --g-red: var(--color-rec-red);
+  --g-strain: var(--color-strain);
+  --g-strain-2: var(--color-strain-2);
+  --g-sleep: var(--color-sleep);
+  --keep: 100%;
+  --card-bg: #182B22;
+  --card-edge: #34503F;
+  --card-bw: 1px;
+  --card-glow: 0 8px 18px -12px rgba(0, 0, 0, 0.7);
+  --radius-card: 4px;
+  --ring-ink: transparent;
+  --ring-band: rgba(242, 240, 226, 0.55);
+  --page: url('./theme/hoehenlinien.svg') 0 0 / 360px 540px;
+}
+
+/* Kirchenfenster: buntes Glas in Bleiruten, Kacheln mit Goldrand und Glasleiste */
+[data-theme='window'] {
+  --scheme: dark;
+  --color-bg: #110C1E;
+  --color-card: #1B1530;
+  --color-line: #3B3159;
+  --color-text: #FAF4E6;
+  --color-label: #C6BBD8;
+  --color-rec-green: #74D694;
+  --color-rec-yellow: #F4C552;
+  --color-rec-red: #FF8BA0;
+  --color-strain: #7AB8FF;
+  --color-strain-2: #66D6D2;
+  --color-sleep: #CDB2FF;
+  --color-violet: #D39BFF;
+  --color-indigo: #A3ABFF;
+  --color-danger: #FF6F6F;
+  --g-green: var(--color-rec-green);
+  --g-yellow: var(--color-rec-yellow);
+  --g-red: var(--color-rec-red);
+  --g-strain: var(--color-strain);
+  --g-strain-2: var(--color-strain-2);
+  --g-sleep: var(--color-sleep);
+  --keep: 100%;
+  --card-bg: linear-gradient(180deg, #241B40 0%, #1B1530 40%);
+  --card-edge: #C9A24A;
+  --card-bw: 1.5px;
+  --card-glow: 0 0 0 3px #07050E, 0 10px 22px -8px rgba(0, 0, 0, 0.8);
+  --radius-card: 8px;
+  --ring-ink: transparent;
+  --ring-band: rgba(250, 244, 230, 0.6);
+  --page: url('./theme/kirchenfenster.svg') center / cover;
+}
+
+/* Arcade: Spielautomat der 80er, Pixelrahmen und Neon auf Gitter */
+[data-theme='arcade'] {
+  --scheme: dark;
+  --color-bg: #130A2B;
+  --color-card: #1A0F3D;
+  --color-line: #3D2C78;
+  --color-text: #F6F2FF;
+  --color-label: #BDB0EA;
+  --color-rec-green: #4DFF9A;
+  --color-rec-yellow: #FFE14D;
+  --color-rec-red: #FF6BB0;
+  --color-strain: #4DC3FF;
+  --color-strain-2: #3DF2E0;
+  --color-sleep: #BBA2FF;
+  --color-violet: #D585FF;
+  --color-indigo: #98A3FF;
+  --color-danger: #FF6464;
+  --g-green: var(--color-rec-green);
+  --g-yellow: var(--color-rec-yellow);
+  --g-red: var(--color-rec-red);
+  --g-strain: var(--color-strain);
+  --g-strain-2: var(--color-strain-2);
+  --g-sleep: var(--color-sleep);
+  --keep: 100%;
+  --card-bg: #1A0F3D;
+  --card-edge: transparent;
+  --card-bw: 0px;
+  --card-glow: 0 -3px 0 #8A5CFF, 0 3px 0 #8A5CFF, -3px 0 0 #8A5CFF, 3px 0 0 #8A5CFF, 0 8px 0 -1px rgba(255, 70, 190, 0.55);
+  --radius-card: 0px;
+  --ring-ink: transparent;
+  --ring-band: #FF4FBF;
+  --page: linear-gradient(rgba(255, 79, 191, 0.17) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(255, 79, 191, 0.17) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(180deg, #130A2B, #35104F);
+}
+
+/* Schriften: data-font steht am <html> und gilt überall */
+[data-font='standard'] {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-head: var(--font-sans);
+}
+[data-font='comic'] {
+  --font-sans: 'Comic Neue', system-ui, sans-serif;
+  --font-head: 'Bangers', var(--font-sans);
+}
+[data-font='round'] {
+  --font-sans: 'Fredoka', system-ui, sans-serif;
+  --font-head: var(--font-sans);
+}
+[data-font='sport'] {
+  --font-sans: 'Barlow Semi Condensed', system-ui, sans-serif;
+  --font-head: var(--font-sans);
+}
+[data-font='serif'] {
+  --font-sans: 'Source Serif 4', Georgia, serif;
+  --font-head: var(--font-sans);
+}
+[data-font='pixel'] {
+  --font-sans: 'Chakra Petch', system-ui, sans-serif;
+  --font-head: 'Jersey 15', var(--font-sans);
+}
+[data-font] {
+  font-family: var(--font-sans);
+}
+/* Comic Neue ist sehr dünn */
+html[data-font='comic'] {
+  -webkit-text-stroke-width: 0.25px;
+}
+html[data-font='comic'] :is(.label, .headline, .chapter-title, h1, [role='dialog'] h2, header .num, .num:is(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl)) {
+  font-family: var(--font-head);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+html[data-font='pixel'] :is(.headline, .chapter-title, h1, [role='dialog'] h2, header .num, .num:is(.text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl)) {
+  font-family: var(--font-head);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+@utility page-bg {
+  background: var(--page), var(--color-bg);
+}
+
+/*
+ * Kacheln und Hintergrund sind getrennt wählbar: <html data-theme> = Kacheln, <body data-theme> = Seite
+ * samt Kopf- und Fußleiste. html merkt sich seine Werte als --k-*, jede .card holt sie zurück.
+ */
+html {
+  --k-color-bg: var(--color-bg);
+  --k-color-card: var(--color-card);
+  --k-color-line: var(--color-line);
+  --k-color-text: var(--color-text);
+  --k-color-label: var(--color-label);
+  --k-color-rec-green: var(--color-rec-green);
+  --k-color-rec-yellow: var(--color-rec-yellow);
+  --k-color-rec-red: var(--color-rec-red);
+  --k-color-strain: var(--color-strain);
+  --k-color-strain-2: var(--color-strain-2);
+  --k-color-sleep: var(--color-sleep);
+  --k-color-violet: var(--color-violet);
+  --k-color-indigo: var(--color-indigo);
+  --k-color-danger: var(--color-danger);
+  --k-g-green: var(--g-green);
+  --k-g-yellow: var(--g-yellow);
+  --k-g-red: var(--g-red);
+  --k-g-strain: var(--g-strain);
+  --k-g-strain-2: var(--g-strain-2);
+  --k-g-sleep: var(--g-sleep);
+  --k-keep: var(--keep);
+  --k-scheme: var(--scheme);
+  --k-radius-card: var(--radius-card);
+  --k-card-bg: var(--card-bg);
+  --k-card-edge: var(--card-edge);
+  --k-card-bw: var(--card-bw);
+  --k-card-glow: var(--card-glow);
+  --k-ring-ink: var(--ring-ink);
+  --k-ring-band: var(--ring-band);
+}
+.card {
+  --color-bg: var(--k-color-bg);
+  --color-card: var(--k-color-card);
+  --color-line: var(--k-color-line);
+  --color-text: var(--k-color-text);
+  --color-label: var(--k-color-label);
+  --color-rec-green: var(--k-color-rec-green);
+  --color-rec-yellow: var(--k-color-rec-yellow);
+  --color-rec-red: var(--k-color-rec-red);
+  --color-strain: var(--k-color-strain);
+  --color-strain-2: var(--k-color-strain-2);
+  --color-sleep: var(--k-color-sleep);
+  --color-violet: var(--k-color-violet);
+  --color-indigo: var(--k-color-indigo);
+  --color-danger: var(--k-color-danger);
+  --g-green: var(--k-g-green);
+  --g-yellow: var(--k-g-yellow);
+  --g-red: var(--k-g-red);
+  --g-strain: var(--k-g-strain);
+  --g-strain-2: var(--k-g-strain-2);
+  --g-sleep: var(--k-g-sleep);
+  --keep: var(--k-keep);
+  --scheme: var(--k-scheme);
+  --radius-card: var(--k-radius-card);
+  --card-bg: var(--k-card-bg);
+  --card-edge: var(--k-card-edge);
+  --card-bw: var(--k-card-bw);
+  --card-glow: var(--k-card-glow);
+  --ring-ink: var(--k-ring-ink);
+  --ring-band: var(--k-ring-band);
+  color: var(--color-text);
+}
+[data-theme],
+.card {
+  color-scheme: var(--scheme);
 }
 
 @layer base {
@@ -28,16 +454,15 @@
   body,
   #root {
     height: 100%;
-    background:
-      radial-gradient(90% 50% at 15% -10%, #1C3466 0%, transparent 60%),
-      radial-gradient(70% 40% at 100% 105%, #2A1F55 0%, transparent 60%),
-      var(--color-bg);
-    background-attachment: fixed;
     color: var(--color-text);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
+  }
+  body {
+    background: var(--page), var(--color-bg);
+    background-attachment: fixed;
   }
   button,
   [role='tab'],
@@ -48,20 +473,313 @@
   }
 }
 
+/* Besonderheiten einzelner Designs */
+@layer base {
+  /* Knöpfe und Kästchen direkt auf dem Punktraster brauchen einen ruhigen Grund */
+  html[data-theme='cartoon'] .card {
+    position: relative;
+  }
+  body[data-theme='cartoon'] main :is(button.border, .border.border-line):not(.card *) {
+    background: var(--color-card);
+  }
+}
+/* Leuchteffekt der Ringe nur auf dunklem Grund */
+:is(html[data-theme='light'], html[data-theme='cartoon']) .card circle[filter] {
+  filter: none;
+}
+/* Flächen (Ringe, Balken, Kurven, Punkte) dürfen auf hellem Grund leuchten, Schrift braucht dort dunklere Töne */
+:is(circle, rect, path, stop, .tone, .rounded-full:empty, .rounded-t-sm:empty) {
+  --color-rec-green: var(--g-green);
+  --color-rec-yellow: var(--g-yellow);
+  --color-rec-red: var(--g-red);
+  --color-strain: var(--g-strain);
+  --color-strain-2: var(--g-strain-2);
+  --color-sleep: var(--g-sleep);
+}
+/* Kirchenfenster: schmale Leiste aus buntem Glas oben an jeder Kachel */
+@layer base {
+  :is(html[data-theme='window'], html[data-theme='arcade']) .card {
+    position: relative;
+  }
+}
+html[data-theme='window'] .card:not([role='dialog'], .fixed)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  pointer-events: none;
+  border-bottom: 1.5px solid #07050E;
+  border-radius: 6px 6px 0 0;
+  background: repeating-linear-gradient(100deg, #07050E 0 2px, transparent 2px 34px), linear-gradient(90deg, #2F55C8 0 12%, #B32B45 0 23%, #D9992B 0 37%, #1F8A6B 0 50%, #7A3FC2 0 62%, #1C7FA8 0 76%, #C2476F 0 88%, #D9992B 0);
+}
+/* Kirchenfenster als Hintergrund: Text und Knöpfe direkt auf dem Glas brauchen dunklen Grund */
+body[data-theme='window'] {
+  text-shadow: 0 1px 4px #07050E;
+  & .card {
+    text-shadow: none;
+  }
+}
+body[data-theme='window'] main {
+  & :is(button.border, .border.border-line, .paper):not(.card *) {
+    background: #110C1E;
+  }
+  & .paper {
+    width: fit-content;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  & h1:not(.card *) {
+    width: fit-content;
+    padding: 2px 12px 4px;
+    margin-left: -6px;
+    background: #110C1E;
+    border: 1.5px solid #C9A24A;
+    border-radius: 6px;
+  }
+}
+/* Arcade: keine Rundungen, aktiver Knopf leuchtet */
+:is(html[data-theme='arcade'] .card *, body[data-theme='arcade'] :not(.card, .card *)) {
+  &:is(.rounded, .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-full:empty, [role='switch'], [role='switch'] .rounded-full) {
+    border-radius: 0;
+  }
+  &.bg-text.text-bg {
+    background: #FFE14D;
+    color: #130A2B;
+    box-shadow: inset -3px -3px 0 rgba(170, 90, 0, 0.55);
+  }
+}
+body[data-theme='arcade'] main h1 {
+  text-shadow: 3px 3px 0 #FF2FA8;
+}
+
+/* Comic als Hintergrund: Kopf, Fuß und alles, was direkt auf dem Papier steht */
+body[data-theme='cartoon'] {
+  /* Heftkopf rot, Fußleiste gelb */
+  & header {
+    --color-bg: var(--comic-red);
+    --color-text: #ffffff;
+    --color-label: #FFEDB8;
+    --color-line: rgba(255, 255, 255, 0.3);
+    --color-rec-green: #6DF59B;
+    --g-green: #6DF59B;
+    background: var(--comic-red);
+    border-bottom: 3px solid var(--ink);
+    color: #ffffff;
+  }
+  & nav[aria-label='Hauptnavigation'] {
+    --color-label: #453A1C;
+    background: var(--comic-yellow);
+    border-top: 3px solid var(--ink);
+  }
+  & header .num,
+  & header h1 {
+    font-family: var(--font-head);
+    font-size: 19px;
+    letter-spacing: 0.06em;
+  }
+  & header .num.text-label {
+    font-size: 14px;
+  }
+
+  & main h1:not(.card *) {
+    width: fit-content;
+    font-family: var(--font-head);
+    font-size: 38px;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--comic-yellow);
+    transform: rotate(-2deg);
+    text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1.5px 1.5px var(--ink), -1.5px 1.5px var(--ink), 1.5px -1.5px var(--ink), -1.5px -1.5px var(--ink), 3px 3px var(--ink), 4px 4px var(--ink), 5px 5px var(--comic-red), 6px 6px var(--comic-red);
+  }
+  /* Text ohne Karte steht sonst direkt auf dem Punktraster */
+  & main .paper {
+    width: fit-content;
+    padding: 4px 10px;
+    background: var(--color-card);
+    border: 2px solid var(--ink);
+    margin-top: 0;
+    & > .text-lg {
+      font-family: var(--font-head);
+        font-size: 20px;
+      line-height: 1.25;
+      letter-spacing: 0.03em;
+    }
+  }
+}
+
+/* Comic als Kacheln */
+html[data-theme='cartoon'] {
+  /* Bildkasten mit Raster in der Ecke */
+  & .card {
+    border-color: var(--card-edge) !important;
+  }
+  & .card:not([role='dialog'], .fixed) {
+    isolation: isolate;
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0 0 auto auto;
+      width: 55%;
+      max-width: 260px;
+      height: min(100%, 130px);
+      pointer-events: none;
+      background: radial-gradient(circle, #29A9E0 30%, transparent 34%) 0 0 / 7px 7px;
+      opacity: 0.38;
+      mask-image: linear-gradient(215deg, #000, transparent 58%);
+    }
+  }
+}
+
+/* Comic-Bausteine: in Kacheln nach dem Kachel-Design, außerhalb nach dem Hintergrund */
+:is(html[data-theme='cartoon'] .card *, body[data-theme='cartoon'] :not(.card, .card *)) {
+  /* Überschriften: Erzählkasten; Seitentitel: Heftschriftzug */
+  &.label {
+    font-family: var(--font-head);
+    font-size: 14px;
+    letter-spacing: 0.05em;
+  }
+  &:is(h2, h3).label,
+  &:is(.card > p.label:first-child) {
+    width: fit-content;
+    padding: 2px 9px 1px;
+    background: var(--comic-yellow);
+    border: 2px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    color: var(--ink);
+    font-size: 15px;
+  }
+  &:is([role='dialog'] h2:not(.label)) {
+    font-family: var(--font-head);
+    font-size: 21px;
+    letter-spacing: 0.04em;
+  }
+  &.num:is(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl),
+  &.headline {
+    font-family: var(--font-head);
+    letter-spacing: 0.03em;
+  }
+  &.headline {
+    font-size: 21px;
+  }
+
+  &.border.border-line {
+    border-color: var(--ink);
+    border-radius: 2px;
+  }
+
+  /* Figur auf Strahlenkranz, Text in der Sprechblase */
+  &.say-face {
+    position: relative;
+    isolation: isolate;
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: -9px;
+      background: repeating-conic-gradient(var(--comic-red) 0 15deg, var(--comic-yellow) 15deg 30deg);
+      clip-path: var(--burst);
+    }
+  }
+  &.say {
+    position: relative;
+    padding: 9px 12px;
+    background: #ffffff;
+    border: 2.5px solid var(--ink);
+    border-radius: 18px;
+    &::before {
+      content: '';
+      position: absolute;
+      left: -9px;
+      top: 50%;
+      width: 13px;
+      height: 13px;
+      background: inherit;
+      border: solid var(--ink);
+      border-width: 0 0 2.5px 2.5px;
+      transform: translateY(-50%) skewY(20deg) rotate(45deg);
+    }
+  }
+
+  /* Knöpfe */
+  &:is([role='tablist'], [role='radiogroup']).border {
+    background: var(--color-card);
+    border-color: var(--ink);
+    border-width: 2.5px;
+    border-radius: 2px;
+  }
+  &.bg-text.text-bg {
+    background: var(--comic-red);
+    color: #ffffff;
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  &.bg-text.text-bg:not(.rounded-full) {
+    border-radius: 1px;
+  }
+}
+
+/* Geräuschwort neben dem Seitentitel, nur im Comic */
+.bang {
+  display: none;
+}
+[data-theme='cartoon'] {
+  --burst: polygon(50% 0%, 59% 17%, 73% 5%, 75% 23%, 93% 18%, 85% 35%, 100% 44%, 87% 55%, 97% 71%, 79% 71%, 77% 90%, 62% 80%, 51% 100%, 41% 82%, 25% 94%, 23% 74%, 4% 76%, 14% 59%, 0% 49%, 14% 39%, 5% 21%, 24% 24%, 27% 6%, 41% 18%);
+}
+body[data-theme='cartoon'] .bang {
+  display: block;
+  filter: drop-shadow(2px 0 var(--ink)) drop-shadow(-2px 0 var(--ink)) drop-shadow(0 2px var(--ink)) drop-shadow(0 -2px var(--ink));
+  transform: rotate(7deg);
+  & > span {
+    display: grid;
+    place-items: center;
+    width: 104px;
+    height: 58px;
+    background: #ffffff;
+    clip-path: var(--burst);
+    color: var(--comic-red);
+    font-family: var(--font-head);
+    font-size: 21px;
+    letter-spacing: 0.03em;
+  }
+}
+
+
 @utility card {
-  background: var(--card-bg, var(--color-card));
-  border: 1px solid var(--card-edge, var(--color-line));
-  box-shadow: var(--card-glow, none);
+  background: var(--card-bg);
+  border: var(--card-bw) solid var(--card-edge);
+  box-shadow: var(--card-glow);
   border-radius: var(--radius-card);
 }
 
 @utility label {
   color: var(--color-label);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.3;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+}
+
+/* Themen einer Seite: viel Luft vor einer neuen Frage, wenig zwischen Karten desselben Themas */
+@utility chapter-title {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+@layer components {
+  .chapter + .chapter {
+    margin-top: 32px;
+  }
+  /* erstes Thema schließt an Seitentitel oder Unterreiter an */
+  .chapter:first-child > [data-chapter-head] {
+    margin-top: 4px;
+  }
+  /* ohne Inhalt keine Überschrift */
+  .chapter:not(:has([data-item]:not(:empty))) {
+    display: none;
+  }
 }
 
 @utility num {
@@ -82,14 +800,135 @@
   to { transform: rotate(0.4deg); }
 }
 
-/* Helles Design */
-html.light {
-  --color-bg: #f3f4f6;
-  --color-card: #ffffff;
-  --color-line: #e2e4e9;
-  --card-bg: #ffffff;
-  --card-edge: #e2e4e9;
-  --card-glow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --color-text: #15171b;
-  --color-label: #6a6f78;
+/* Frage am Morgen offen: Werte dahinter unscharf, damit die Antwort unbeeinflusst bleibt */
+html[data-veil] main { filter: blur(12px); }
+
+/* ---------------------------- Feinschliff ---------------------------- */
+
+/* Licht des offenen Reiters hinter dem Seitenkopf, wechselt weich die Farbe */
+@property --tab {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+.tab-light {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 340px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(85% 100% at 78% 0%, color-mix(in srgb, var(--tab) 20%, transparent), transparent 72%);
+  transition: --tab 0.5s ease;
+}
+body:is([data-theme='cartoon'], [data-theme='window'], [data-theme='arcade']) .tab-light {
+  display: none;
+}
+
+/* derselbe Schein oben im Blatt, in der Farbe des geöffneten Werts */
+.sheet-light {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 260px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(90% 100% at 50% 0%, color-mix(in srgb, var(--tint) 17%, transparent), transparent 72%);
+}
+html:is([data-theme='cartoon'], [data-theme='window'], [data-theme='arcade']) .sheet-light {
+  display: none;
+}
+/* Abschnitt in einem Blatt: feiner Rand, oben ein Hauch heller */
+.panel {
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-text) 5%, transparent), transparent 90px);
+}
+
+/* Kurven zeichnen sich von links nach rechts, gewählte Felder und Symbole federn kurz ein */
+@keyframes draw {
+  from { clip-path: inset(-12px 100% -12px -12px); }
+  to { clip-path: inset(-12px -12px -12px -12px); }
+}
+@keyframes seg-on {
+  from { transform: scale(0.94); opacity: 0.6; }
+}
+@keyframes nav-on {
+  45% { transform: translateY(-2px) scale(1.1); }
+}
+@keyframes info-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+.info-in { animation: info-in 0.2s ease-out; }
+@keyframes shimmer {
+  to { background-position: -150% 0; }
+}
+.draw {
+  animation: draw 0.8s var(--ease-out-expo) backwards;
+}
+.seg-on {
+  animation: seg-on 0.24s var(--ease-out-expo);
+}
+.nav-on {
+  animation: nav-on 0.32s ease-out;
+}
+.skeleton {
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--color-text) 9%, transparent) 50%, transparent 70%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  animation: shimmer 1.5s linear infinite;
+}
+
+/* Antippen: Knöpfe geben leicht nach, der Pfeil rückt in die Richtung, in die es geht */
+button:is(.border, .bg-text, .card) {
+  transition: transform 0.16s var(--ease-out-expo), background-color 0.16s;
+}
+button:is(.border, .bg-text, .card):active:not(:disabled) {
+  transform: scale(0.98);
+}
+.lucide-chevron-right {
+  transition: transform 0.18s var(--ease-out-expo);
+}
+:is(button, [role='button']):active > .lucide-chevron-right:last-child {
+  transform: translateX(3px);
+}
+.lucide-chevron-down {
+  transition: rotate 0.2s var(--ease-out-expo), transform 0.2s var(--ease-out-expo);
+}
+:focus-visible {
+  outline: 2px solid var(--color-strain);
+  outline-offset: 2px;
+}
+
+/* Kopfleiste ist durchsichtig, bis Inhalt darunter scrollt: das Licht läuft oben bis zum Rand */
+header[data-bar] {
+  transition: border-color 0.2s, background-color 0.2s;
+}
+body:not([data-scrolled], [data-theme='cartoon'], [data-theme='window'], [data-theme='arcade']) header[data-bar] {
+  border-color: transparent;
+  background-color: transparent;
+  backdrop-filter: none;
+}
+.day-on {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+
+/* Satzbild: keine einzelnen Wörter in der letzten Zeile, große Zahlen etwas enger */
+main p,
+[role='dialog'] p,
+.say {
+  text-wrap: pretty;
+}
+html[data-font='standard'] .num:is(.text-2xl, .text-3xl, .text-4xl, .text-6xl) {
+  letter-spacing: -0.02em;
+}
+
+html[data-calm] :is(.info-in, .draw, .seg-on, .nav-on, .skeleton) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .draw,
+  .seg-on,
+  .nav-on,
+  .skeleton {
+    animation: none;
+  }
 }

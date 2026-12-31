@@ -1,12 +1,12 @@
-import { ChevronDown } from 'lucide-react'
+import { Activity as Activity0, ChevronDown, CloudSun, Flame, Footprints, Gauge, HeartPulse, Route, Timer, TrendingUp, Zap, type LucideIcon } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { dayOf } from '../api/dayCache'
-import { useActivityDetail, useIntervals, usePaceCurves, usePowerCurves, useSportZones, useStreams } from '../api/queries'
+import { useActivityDetail, useIntervals, usePaceCurves, usePowerCurves, useSportZones, useStreams, useWindEffect } from '../api/queries'
 import { hm, de1, typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { alpha, colors, fadeX } from '../theme/tokens'
 import { compareActivity } from '../utils/actCompare'
 import { actValues, type ActValue } from '../utils/actValues'
 import { bestRows, workoutMore, type BestRow } from '../utils/details'
@@ -16,7 +16,7 @@ import type { StreamInfo } from '../utils/streamAnalysis'
 import { GROUPS, hrBroken, isFoot, isRide, nextTime, paceOf, workoutInsights, type Finding, type Tone } from '../utils/workoutInsights'
 import { workoutStory } from '../utils/workoutStory'
 import { ShareButton } from './extras/ShareStudio'
-import { FindingList, Fold, Rows } from './Findings'
+import { BarRows, FindingList, Fold, Rows } from './Findings'
 import { LumoFace } from './lumo/LumoFace'
 import { RouteMap } from './RouteMap'
 import { Segmented } from './Segmented'
@@ -24,9 +24,20 @@ import { Sheet } from './Sheet'
 import { Sparkline } from './Sparkline'
 import { SubTabs } from './SubTabs'
 import { WorkoutCurves } from './WorkoutCurves'
-import { ZoneBars } from './ZoneBars'
+import { ZoneBars, ZoneStrip } from './ZoneBars'
 
 const TONE: Record<Tone, string> = { good: colors.recGreen, ok: colors.strain2, warn: colors.recYellow, info: colors.label }
+const sportColor = (t: string) => (isFoot(t) ? colors.recGreen : isRide(t) ? colors.strain : colors.recYellow)
+const KEY: Record<string, [LucideIcon, string]> = { Dauer: [Timer, colors.label], Distanz: [Route, colors.recGreen], 'Ø Leistung': [Zap, colors.strain], Tempo: [Gauge, colors.strain2], 'Ø Puls': [HeartPulse, colors.recRed], Last: [Activity0, colors.strain], Kalorien: [Flame, colors.recYellow] }
+function KeyIcon({ k }: { k: string }) {
+  const [I, c] = KEY[k] ?? [Activity0, colors.label]
+  return <I size={13} className="shrink-0" style={{ color: c }} aria-hidden />
+}
+const GROUP_ICON: Record<string, LucideIcon> = { Belastung: Activity0, 'Leistung und Einteilung': Zap, Puls: HeartPulse, Technik: Footprints, Energie: Flame, Bedingungen: CloudSun, 'Wirkung danach': TrendingUp }
+function GroupIcon({ g }: { g: string }) {
+  const I = GROUP_ICON[g] ?? Activity0
+  return <I size={14} className="shrink-0" aria-hidden />
+}
 type View = 'analysis' | 'curve' | 'compare' | 'values'
 
 export function WorkoutSheet() {
@@ -34,7 +45,7 @@ export function WorkoutSheet() {
   const { data } = useIntervals()
   const a = data?.activities.find((x) => x.id === workoutId) ?? null
   return (
-    <Sheet open={!!a} onClose={() => openWorkout(null)} title={a ? a.name || typeDe(a.type) : ''}>
+    <Sheet open={!!a} onClose={() => openWorkout(null)} title={a ? a.name || typeDe(a.type) : ''} tint={a ? sportColor(a.type) : undefined}>
       {/* key: jede Einheit beginnt wieder mit der Analyse */}
       {a && <Body key={a.id} a={a} />}
     </Sheet>
@@ -50,6 +61,7 @@ function Body({ a }: { a: Activity }) {
   const { data: pace } = usePaceCurves()
   const detail = dq.data ?? null
   const stream = sq.data ?? null
+  const wind = useWindEffect(a.id, isRide(a.type), detail)
   const all = useMemo(() => data?.activities ?? [], [data])
   const story = useMemo(() => workoutStory(a, all), [a, all])
   const findings = useMemo(() => {
@@ -58,9 +70,9 @@ function Body({ a }: { a: Activity }) {
     const next = data?.wellness.some((w) => w.date === nd && (w.hrv != null || w.restingHR != null)) ? dayOf(data, nd) : null
     const w = data?.wellness.find((x) => x.date === a.date)
     const eve = data?.wellness.find((x) => x.date === addDaysIso(a.date, -1))
-    const input = { a, all, detail, stream, power, pace, day, next, ctl: w?.ctl ?? null, tsbBefore: eve?.ctl != null && eve.atl != null ? Math.round(eve.ctl) - Math.round(eve.atl) : null }
+    const input = { a, all, detail, stream, wind, power, pace, day, next, ctl: w?.ctl ?? null, tsbBefore: eve?.ctl != null && eve.atl != null ? Math.round(eve.ctl) - Math.round(eve.atl) : null }
     return workoutInsights(input).map((f) => ({ ...f, more: workoutMore(f, input) }))
-  }, [a, all, data, detail, stream, power, pace])
+  }, [a, all, data, detail, stream, wind, power, pace])
   const loading = dq.isLoading || sq.isLoading
   const load = activityLoad(a)
   const foot = isFoot(a.type)
@@ -94,7 +106,7 @@ function Body({ a }: { a: Activity }) {
               ...(a.avgWatts ? [['Ø Leistung', `${Math.round(a.avgWatts)} W`] as [string, string]] : []),
               ...(a.kcal ? [['Kalorien', `${Math.round(a.kcal)} kcal`] as [string, string]] : []),
             ],
-            color: foot ? colors.recGreen : ride ? colors.strain : '#E3B05F',
+            color: sportColor(a.type),
             outfit: ride ? 'helmet' : foot ? 'headband' : 'cap',
             extra: 'sunglasses',
             seed: a.id,
@@ -103,8 +115,8 @@ function Body({ a }: { a: Activity }) {
       </div>
       <dl className="mb-3 grid grid-cols-3 gap-1.5">
         {key.map(([k, v]) => (
-          <div key={k} className="rounded-lg border border-line px-2 py-1.5">
-            <dt className="text-[12px] leading-tight text-label">{k}</dt>
+          <div key={k} className="panel px-2 py-2">
+            <dt className="mb-0.5 flex items-center gap-1 text-[12px] leading-tight text-label"><KeyIcon k={k} />{k}</dt>
             <dd className="num text-sm whitespace-nowrap">{v}</dd>
           </div>
         ))}
@@ -129,7 +141,7 @@ function Analysis({ a, story, findings, loading, failed }: { a: Activity; story:
   return (
     <div className="space-y-3">
       {story && (
-        <section className="rounded-lg border border-line p-3" style={{ borderLeft: `3px solid ${TONE[story.tone]}` }}>
+        <section className="panel p-3" style={{ background: `linear-gradient(160deg, ${alpha(TONE[story.tone], 20)}, transparent 70%)`, borderColor: alpha(TONE[story.tone], 45) }}>
           <div className="flex items-start gap-2.5">
             <div className="shrink-0">
               <LumoFace size={40} mood={story.tone === 'good' ? 'cheer' : story.tone === 'warn' ? 'think' : 'happy'} />
@@ -158,8 +170,8 @@ function Analysis({ a, story, findings, loading, failed }: { a: Activity; story:
         const l = findings.filter((f) => f.group === g)
         if (!l.length) return null
         return (
-          <section key={g} className="rounded-lg border border-line px-3 pt-2.5 pb-2.5">
-            <h3 className="label">{g}</h3>
+          <section key={g} className="panel px-3 pt-2.5 pb-2.5">
+            <h3 className="label flex items-center gap-1.5"><GroupIcon g={g} />{g}</h3>
             <FindingList list={l} />
           </section>
         )
@@ -185,11 +197,12 @@ function Curve({ a, stream, detail, best, loading }: { a: Activity; stream: Stre
     <div className="space-y-4">
       {loading ? <div className="h-56 animate-pulse rounded-lg bg-line/40" /> : stream ? <WorkoutCurves s={stream} foot={isFoot(a.type)} noHr={!!a.hrIssue} /> : <p className="py-4 text-center text-sm text-label">Für diese Einheit gibt es keine Aufzeichnung.</p>}
       <RouteMap id={a.id} />
-      <section>
+      <section className="panel p-3">
         <div className="mb-2 flex min-h-9 items-center justify-between gap-2">
           <h3 className="label">{showPw ? 'Leistungszonen' : 'Pulszonen'}</h3>
           {hasPower && <Segmented label="Zonenart" value={mode} onChange={setMode} options={[{ v: 'hr', t: 'Puls' }, { v: 'pw', t: 'Watt' }]} />}
         </div>
+        <ZoneStrip secs={showPw ? a.powerZoneSecs : a.hrZoneSecs} />
         {showPw ? (
           <ZoneBars secs={a.powerZoneSecs} bounds={a.powerZones ?? sz?.powerZones} names={sz?.powerZoneNames} unit="%" ftp={a.ftp ?? sz?.ftp} />
         ) : (
@@ -215,6 +228,9 @@ function Details({ a, s, d, best }: { a: Activity; s: StreamInfo | null; d: Acti
   const ivl = (d?.intervals ?? []).filter((x) => x.sec >= 10)
   const work = ivl.filter((x) => x.work)
   const hit = [...best].filter((b) => b.share != null).sort((x, y) => y.share! - x.share!)[0]
+  const lowQ = qs.length ? Math.min(...qs.map((x) => x.n)) * 0.8 : 0
+  const share = (n: number) => (top ? (n - lowQ) / (top.n - lowQ || 1) : 0)
+  const ivlMax = Math.max(1e-9, ...ivl.map((x) => (ride && x.watts ? x.watts : x.speed) ?? 0))
   // 20-W-Stufen
   const bins = s ? Array.from({ length: Math.ceil(s.wBins.length / 2) }, (_, k) => (s.wBins[k * 2] ?? 0) + (s.wBins[k * 2 + 1] ?? 0)) : []
   const tot = bins.reduce((x, y) => x + y, 0)
@@ -229,17 +245,17 @@ function Details({ a, s, d, best }: { a: Activity; s: StreamInfo | null; d: Acti
       )}
       {top && (
         <Fold id="quarters" title="Viertel der Einheit" text={`Am ${ride ? 'stärksten' : 'schnellsten'} war das ${top.p.label} mit ${top.o}.`}>
-          <Rows rows={qs.map((x) => [x.p.label, [x.o, x.p.hr && !a.hrIssue ? `${Math.round(x.p.hr)} bpm` : null, x.p.cad && (ride || foot) ? `${Math.round(foot && x.p.cad < 120 ? x.p.cad * 2 : x.p.cad)} /min` : null].filter(Boolean).join(' · ')])} />
+          <BarRows rows={qs.map((x) => ({ k: x.p.label, w: share(x.n), v: [x.o, x.p.hr && !a.hrIssue ? `${Math.round(x.p.hr)} bpm` : null, x.p.cad && (ride || foot) ? `${Math.round(foot && x.p.cad < 120 ? x.p.cad * 2 : x.p.cad)} /min` : null].filter(Boolean).join(' · ') }))} />
         </Fold>
       )}
       {best.length > 0 && (
         <Fold id="bests" title="Bestwerte dieser Einheit" text={hit ? `Am nächsten an deinen 90-Tage-Bestwerten: ${hit.label} mit ${Math.round(hit.share! * 100)} %.` : 'Deine stärksten Abschnitte in dieser Einheit.'}>
-          <Rows rows={best.map((b) => [b.label, b.top ? `${b.show} · Bestwert ${b.top}` : b.show])} />
+          {best.some((b) => b.share != null) ? <><BarRows rows={best.map((b) => ({ k: b.label, v: b.top ? `${b.show} · Bestwert ${b.top}` : b.show, w: b.share ?? 0, c: (b.share ?? 0) >= 0.95 ? colors.recGreen : colors.strain }))} /><p className="mt-2 text-xs text-label">Voller Balken = dein Bestwert der letzten 90 Tage.</p></> : <Rows rows={best.map((b) => [b.label, b.show])} />}
         </Fold>
       )}
       {work.length >= 2 && (
         <Fold id="ivls" title="Intervalle" text={`${work.length} Belastungen und ${ivl.length - work.length} Pausen, wie Intervals sie erkannt hat.`}>
-          <Rows rows={ivl.slice(0, 40).map((x, k) => [`${k + 1}. ${x.work ? 'Belastung' : 'Pause'} · ${Math.floor(x.sec / 60)}:${String(Math.round(x.sec % 60)).padStart(2, '0')}`, [out(x.watts, x.speed), x.hr && !a.hrIssue ? `${Math.round(x.hr)} bpm` : null].filter(Boolean).join(' · ') || '–'])} />
+          <BarRows rows={ivl.slice(0, 40).map((x, k) => ({ k: `${k + 1}. ${x.work ? 'Belastung' : 'Pause'} · ${Math.floor(x.sec / 60)}:${String(Math.round(x.sec % 60)).padStart(2, '0')}`, w: ((ride && x.watts ? x.watts : x.speed) ?? 0) / ivlMax, c: x.work ? colors.strain : colors.label, v: [out(x.watts, x.speed), x.hr && !a.hrIssue ? `${Math.round(x.hr)} bpm` : null].filter(Boolean).join(' · ') || '–' }))} />
         </Fold>
       )}
       {ride && peak && shown.length >= 3 && (
@@ -248,7 +264,7 @@ function Details({ a, s, d, best }: { a: Activity; s: StreamInfo | null; d: Acti
             {shown.map((b) => (
               <li key={b.k} className="grid grid-cols-[5.5rem_1fr_3.2rem] items-center gap-2 text-[12.5px]">
                 <span className="whitespace-nowrap text-label">{b.k * 20}–{b.k * 20 + 20} W</span>
-                <span className="h-2 rounded-sm bg-line" aria-hidden><span className="block h-full rounded-sm" style={{ width: `${(b.sec / peak.sec) * 100}%`, background: colors.strain }} /></span>
+                <span className="h-2 rounded-sm bg-line" aria-hidden><span className="tone block h-full rounded-sm" style={{ width: `${(b.sec / peak.sec) * 100}%`, background: fadeX(colors.strain) }} /></span>
                 <span className="num text-right whitespace-nowrap">{Math.floor(b.sec / 60)}:{String(b.sec % 60).padStart(2, '0')}</span>
               </li>
             ))}
@@ -311,7 +327,7 @@ function Compare({ a, all }: { a: Activity; all: Activity[] }) {
   const pick = ([['Effizienz', (x: Activity) => (x.hrIssue ? null : (x.ef ?? null))], ['Leistung', (x: Activity) => x.avgWatts ?? null], ['Tempo', (x: Activity) => x.avgSpeed ?? null]] as const).find(([, f]) => list.filter((x) => f(x) != null).length >= 3 && f(a) != null)
   return (
     <div className="space-y-3">
-      <section className="rounded-lg border border-line p-3">
+      <section className="panel p-3">
         {cmp.headline && <p className="text-[15px] leading-snug font-semibold">{cmp.headline}</p>}
         <p className="mt-0.5 mb-3 text-xs text-label">Vergleichsbasis: {by}</p>
         <ul className="space-y-2.5">
@@ -337,14 +353,14 @@ function Compare({ a, all }: { a: Activity; all: Activity[] }) {
         </ul>
       </section>
       {pick && (
-        <section className="rounded-lg border border-line p-3">
+        <section className="panel p-3">
           <h3 className="label mb-2">{pick[0]} in diesen Einheiten</h3>
           <Sparkline values={list.map(pick[1])} color={colors.strain} height={56} />
           <p className="mt-1 text-xs text-label">Der letzte Punkt ist diese Einheit.</p>
         </section>
       )}
       {cmp.similar.length > 0 && (
-        <section className="rounded-lg border border-line px-3 pt-2.5 pb-1">
+        <section className="panel px-3 pt-2.5 pb-1">
           <h3 className="label">Diese Einheiten</h3>
           <ul className="divide-y divide-line">
             {cmp.similar.map((x) => (
@@ -374,7 +390,7 @@ function Values({ list, loading }: { list: ActValue[]; loading: boolean }) {
     <div className="space-y-3">
       <p className="text-xs text-label">Antippen zeigt Bedeutung und Vergleich mit deinen letzten Einheiten.</p>
       {groups.map((g) => (
-        <section key={g} className="rounded-lg border border-line px-3 pt-2.5 pb-1">
+        <section key={g} className="panel px-3 pt-2.5 pb-1">
           <h3 className="label">{g}</h3>
           <ul className="divide-y divide-line">
             {list.filter((v) => v.group === g).map((v) => (

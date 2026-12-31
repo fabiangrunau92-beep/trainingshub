@@ -1,16 +1,21 @@
+import { ENERGY_INFO, EnergyCourse } from './EnergyCourse'
 import { useShallow } from 'zustand/react/shallow'
 import { useEffect, type ReactNode } from 'react'
-import { useBody, useDayMetrics, useHealthspan, useReadiness } from '../api/queries'
+import { isoDay } from '../api/intervals'
+import { useBody, useDayMetrics, useHealthspan, useIntervals, useReadiness } from '../api/queries'
+import { athleteRank, MIN_N, peers } from '../utils/vo2train'
 import { LEVEL_LABEL, type Readiness } from '../utils/readiness'
 import { QUALITY_LABEL, SOURCE_LABEL, type QualityInfo, type Source } from '../utils/quality'
 import { de1, hm, hoursDe } from '../lib/format'
 import { useUi, type InfoKey, type TabId } from '../store/uiStore'
 import type { MetricId } from '../lib/metricDefs'
 import { colors, recoveryColor } from '../theme/tokens'
-import type { DayMetrics } from '../utils/biometricsEngine'
+import { addDaysIso, type DayMetrics } from '../utils/biometricsEngine'
 import type { BodyMetrics } from '../api/queries'
 import { AgeBadge, BatteryScene, FlameScene, HeartScene, MoonScene, SummitScene } from './Illustrations'
+import { InfoLine } from './Info'
 import { Sheet } from './Sheet'
+import { Vo2Compare } from './Vo2Compare'
 
 interface Info {
   title: string
@@ -25,12 +30,13 @@ interface Info {
   quality?: QualityInfo
 }
 
+const dmy = (iso: string) => iso.split('-').reverse().join('.')
 const f0 = (v: number | null | undefined, u = '') => (v == null ? '–' : `${Math.round(v)}${u}`)
 const zTxt = (z: number | null) => (z == null ? '–' : `${z >= 0 ? '+' : '−'}${de1(Math.abs(z))} σ`)
 
 const ANALYSIS: Partial<Record<InfoKey, MetricId>> = { recovery: 'recovery', sleep: 'sleepPct', strain: 'strain', hrv: 'hrv', rhr: 'rhr', sleepDur: 'sleepH', weight: 'weight', points: 'ctl', readiness: 'recovery', resp: 'respiration', spo2: 'spO2' }
 
-function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readiness | null, hs: ReturnType<typeof useHealthspan> = null): Info {
+function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readiness | null, hs: ReturnType<typeof useHealthspan> = null, dupes = 0): Info {
   const rc = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
   switch (k) {
     case 'recovery':
@@ -72,7 +78,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         ],
         text: [
           'Schlafleistung = geschlafene Zeit geteilt durch deinen Bedarf, höchstens 100 %.',
-          'Der Bedarf startet bei 8 Stunden. Je anstrengender der Vortag war, desto mehr kommt dazu (0,05 h pro Tageslast-Punkt). Maximal 10 Stunden. Schlafschuld zählt nicht doppelt: Sie steckt nur im Schlafkonto.',
+          'Der Bedarf startet bei 8 Stunden. Je anstrengender der Vortag war, desto mehr kommt dazu (0,05 h pro Tageslast-Punkt aus Training). Maximal 10 Stunden. Schlafschuld zählt nicht doppelt: Sie steckt nur im Schlafkonto.',
           'Ab 85 % zählt die Nacht als ausreichend.',
         ],
         tab: 'sleep',
@@ -88,11 +94,12 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         color: colors.strain,
         facts: [
           ['Ziel heute', m?.target ? `${de1(m.target[0])}–${de1(m.target[1])}` : 'braucht Erholungswert'],
+          ['Last aus Schritten', m ? String(Math.round(m.stepLoad)) : '–'],
           ['Skala', '0 leicht · 10 mittel · 14+ hart · 18+ sehr hart'],
         ],
         text: [
-          'Die Tageslast sagt, wie stark dein Herz-Kreislauf heute gefordert war, egal durch welchen Sport: 0 ist ein Ruhetag, um 10 eine lockere Stunde, ab 14 eine harte Einheit, ab 18 sehr hart. Die Skala geht bis 21. Die Skala ist logarithmisch: je höher du schon bist, desto mehr Training braucht der nächste Punkt.',
-          'Berechnung: 6,2 × ln(1 + Last ÷ 22). Die Last kommt aus Intervals.icu, sonst aus der Zeit in den Herzfrequenz-Zonen.',
+          'Die Tageslast sagt, wie stark dein Herz-Kreislauf heute gefordert war, durch Sport und durch Schritte im Alltag: unter 5 ist ein ruhiger Tag, um 7 eine lockere Stunde, um 10 bis 11 eine Stunde an deiner Schwelle, ab 14 ein sehr harter Tag, ab 18 extrem. Die Skala geht bis 21. Die Skala ist logarithmisch: je höher du schon bist, desto mehr Training braucht der nächste Punkt.',
+          'Berechnung: 6,2 × ln(1 + Last ÷ 22). Die Last einer Einheit kommt aus Intervals.icu, sonst aus der Zeit in den Herzfrequenz-Zonen. Dazu kommen 2 Punkte je 1.000 Schritte. Schritte aus aufgezeichneten Läufen und Spaziergängen werden vorher abgezogen.',
           'Das Ziel richtet sich nach deiner Erholung und deiner Fitness (CTL): an grünen Tagen das 1,5- bis 2,5-Fache deiner gewohnten Tageslast, an gelben das 0,75- bis 1,5-Fache, an roten weniger.',
         ],
         tab: 'strain',
@@ -112,7 +119,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['7-Tage-Schnitt', m?.hrvTrend ? `${f0(m.hrvTrend.avg7)} ms (${m.hrvTrend.status === 'below' ? 'unter' : m.hrvTrend.status === 'above' ? 'über' : 'im'} Normalbereich ${f0(m.hrvTrend.low)}–${f0(m.hrvTrend.high)})` : 'braucht mehr Messtage'],
         ],
         text: [
-          'Die HRV misst die Schwankung zwischen zwei Herzschlägen in Ruhe (rMSSD, im Schlaf gemessen). Ein ausgeruhtes Nervensystem schwankt mehr.',
+          'Die HRV misst, wie stark die Abstände zwischen deinen Herzschlägen in Ruhe schwanken (rMSSD, von deiner Uhr). Ein ausgeruhtes Nervensystem schwankt mehr.',
           'Wichtig ist nicht der absolute Wert, sondern der Vergleich mit deinem eigenen Normal. Deutlich unter Normal deutet auf Stress, Krankheit, Alkohol oder zu wenig Erholung hin.',
           'Der 7-Tage-Schnitt (aus ln rMSSD) ist aussagekräftiger als ein einzelner Tag. Der Normalbereich ist dein 30-Tage-Mittel ± 0,5 Standardabweichungen; Ausreißer werden vorher entfernt.',
         ],
@@ -131,7 +138,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['Abweichung', zTxt(m?.rhrZ ?? null)],
         ],
         text: [
-          'Der niedrigste Puls in der Nacht. Ein Ruhepuls über deinem Normal zeigt oft Ermüdung, beginnende Infekte, Hitze oder späte Mahlzeiten.',
+          'Dein Puls in Ruhe, so wie ihn die Uhr misst. Ein Wert über deinem Normal kann von Ermüdung, einem beginnenden Infekt, Hitze oder späten Mahlzeiten kommen.',
           'Langfristig sinkt der Ruhepuls mit besserer Ausdauer.',
         ],
         tab: 'recovery',
@@ -145,7 +152,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         unit: '/min',
         color: colors.strain2,
         facts: [],
-        text: ['Atemzüge pro Minute im Schlaf. Der Wert ist bei dir meist sehr stabil. Ein Anstieg um 1 oder mehr ist oft ein frühes Zeichen für Infekt oder Überlastung.'],
+        text: ['Atemzüge pro Minute im Schlaf. Der Wert ist bei dir meist sehr stabil. Ein deutlicher Anstieg kann ein frühes Zeichen für einen Infekt sein.'],
         tab: 'recovery',
       }
     case 'spo2':
@@ -181,14 +188,8 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         value: f0(b?.energy),
         unit: '%',
         color: colors.recGreen,
-        facts: [
-          ['Start am Morgen (Erholung)', f0(b?.energyParts?.start, ' %')],
-          ['Abzug Belastung', b?.energyParts ? `− ${Math.round(-b.energyParts.strain)} %` : '–'],
-          ['Abzug wache Stunden', b?.energyParts ? `− ${Math.round(-b.energyParts.awake)} %` : '–'],
-        ],
-        text: [
-          'Eigene Schätzung, keine Messung: Der Akku startet morgens mit deiner Erholung. Jeder Tageslast-Punkt zieht 2,5 % ab, jede wache Stunde 1,2 %. Für vergangene Tage siehst du den Stand am Abend.',
-        ],
+        facts: [],
+        text: ENERGY_INFO,
       }
     case 'weight':
       return {
@@ -213,12 +214,12 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ? [
               ['Echtes Alter', `${hs.age} Jahre`],
               ['Unterschied', `${de1(Math.abs(hs.ageDelta))} Jahre ${hs.ageDelta <= 0 ? 'jünger' : 'älter'}`],
-              ['VO2max', b?.vo2.list.some((e) => e.key === 'watch') ? `${de1(b.vo2.best ?? 0)} ml/kg/min von der Uhr` : 'aus der Radleistung geschätzt'],
+              ['VO2max', b?.vo2.list.some((e) => e.key === 'watch') ? `${de1(b.vo2.best ?? 0)} ml/kg/min von der Uhr` : b?.vo2Train ? `${f0(b.vo2Train.value)}, geschätzt` : 'grob geschätzt'],
             ]
           : [['Es fehlt', b?.missing.join(', ') || 'Daten']],
         text: [
           'Schätzung, kein biologisches Alter. Überall in der App dieselbe Rechnung: Schlaf, Regelmäßigkeit, Schritte, lockeres und hartes Ausdauertraining, Krafttraining, VO2max, Ruhepuls und fettfreie Masse der letzten Monate, gewichtet nach großen Bevölkerungsstudien zur Lebenserwartung.',
-          'Der Ruhepuls zählt nur einmal: Fehlt eine VO2max von der Uhr, wird sie aus der Radleistung geschätzt, nicht aus dem Puls.',
+          'Der Ruhepuls zählt nur einmal: Fehlt eine VO2max von der Uhr, wird sie aus deinen Einheiten geschätzt, nicht aus dem Ruhepuls allein.',
         ],
       }
     case 'readiness':
@@ -239,6 +240,44 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         ],
         tab: 'recovery',
       }
+    case 'vo2': {
+      const v = b?.vo2
+      const way = v?.list[0]?.key
+      const t = b?.vo2Train
+      const old = b?.vo2Watch
+      const sure = way === 'watch' || way === 'train' ? v!.best : null
+      const all = peers(sure, b?.age ?? null, b?.sex ?? 'M')
+      const rank = b && athleteRank(sure, b.age, b.sex, t?.way ?? 'ride')
+      return {
+        source: way === 'watch' ? 'I' : 'S',
+        title: 'VO₂max',
+        art: <HeartScene color={colors.strain2} />,
+        value: f0(sure),
+        unit: 'ml/kg/min',
+        color: colors.strain2,
+        facts: [
+          ...(way === 'train' && t ? [['Wahrscheinlich zwischen', `${f0(t.value - t.half)} und ${f0(t.value + t.half)}`], ['Letzte 6 Wochen', `${t.n} Einheiten`]] as [string, string][] : way === 'watch' ? v!.list.map((e): [string, string] => [e.name, de1(e.value)]) : [['Einheiten mit sauberem Puls', `${b?.vo2Clean ?? 0} von ${MIN_N}`]] as [string, string][]),
+          ...(old && way !== 'watch' ? [[`Letzter Uhrwert (${dmy(old.date)})`, f0(old.value)] as [string, string]] : []),
+        ],
+        text: [
+          'Die VO₂max sagt, wie viel Sauerstoff dein Körper bei voller Belastung aufnehmen kann. Je höher, desto besser die Ausdauer.',
+          ...(way === 'watch'
+            ? [v!.list[0].name === 'Aus dem Labor' ? 'Das ist dein Laborwert aus den Einstellungen.' : `Der Wert kommt von deiner Uhr, zuletzt am ${dmy(old!.date)}. Nach 30 Tagen ohne neuen Uhrwert rechnet die App selbst.`]
+            : way === 'train' && t
+              ? [
+                  'Die App rechnet aus Watt und Gewicht oder aus dem Lauftempo aus, wie viel Sauerstoff eine Einheit gebraucht hat, und teilt das durch die Auslastung deines Herzens. Es zählt die Mitte aus den letzten Einheiten. Einheiten, in denen der Pulsmesser länger ausfiel, zählen nicht.',
+                  t.cal
+                    ? `Das Ergebnis ist an ${t.cal} Einheiten mit den Werten deiner früheren Uhr abgeglichen. Im Rückblick auf 2026 lag die Rechnung im Schnitt 3 Punkte neben der Uhr, meist höchstens 5.`
+                    : 'Ohne Werte einer Uhr zum Abgleichen kann eine solche Schätzung um rund 10 Punkte danebenliegen.',
+                  'Genau misst nur ein Labor. Ein neuer Pulsgurt, ein anderer Wattmesser oder ein Infekt verschieben den Wert ebenfalls.',
+                ]
+              : ['Für eine Schätzung braucht es in 6 Wochen drei Läufe oder Radfahrten mit sauberem Puls. Einheiten, in denen der Pulsmesser länger ausfiel, zählen nicht, denn ein falscher Puls ergibt eine falsche VO₂max.']),
+          ...(rank ? [`Verglichen wird mit ${rank.n.toLocaleString('de-DE')} ${rank.way === 'ride' ? 'Radsportlern' : 'Läufern'}${b!.sex === 'F' ? ' (Frauen)' : ''}, deren VO₂max im Labor gemessen wurde (Wiecha 2023). ${b!.sex === 'M' ? 'Sie waren im Schnitt 36 bis 37 Jahre alt. ' : ''}Nach einzelnen Jahrgängen getrennt gibt die Studie die Werte nicht an.`] : []),
+          ...(all ? [`Die Werte für alle ${b!.sex === 'M' ? 'Männer' : 'Frauen'} zwischen ${all.from} und ${all.from + 9} stammen von gesunden Menschen in den USA, gemessen auf dem Laufband (FRIEND 2015). Auf dem Rad fallen Werte meist etwas niedriger aus.`] : []),
+        ],
+        tab: 'age',
+      }
+    }
     case 'points':
       return {
         source: 'I',
@@ -254,6 +293,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
               ['In 7 Tagen ohne Training', String(b.points.restIn7)],
               ['Hoch (42 Tage)', String(b.points.peak)],
               ['Ermüdung (ATL)', f0(b.atl)],
+              ...(dupes ? ([['Doppelte Aufnahmen abgezogen', String(dupes)]] as [string, string][]) : []),
               ['Form (CTL − ATL)', b.ctl != null && b.atl != null ? String(Math.round(b.ctl) - Math.round(b.atl)) : '–'],
               ['Ramp Rate', b.rampRate != null ? `${de1(b.rampRate)} / Woche` : '–'],
               ['eFTP (Rad)', b.eftp != null ? `${Math.round(b.eftp)} W` : '–'],
@@ -275,13 +315,19 @@ export function InfoSheet() {
   const m = useDayMetrics(date)
   const b = useBody(date)
   const hs = useHealthspan(date)
+  const day = isoDay(date)
+  const dupes = useIntervals().data?.removed?.filter((x) => x.load > 0 && x.date <= day && x.date > addDaysIso(day, -180)).length ?? 0
   const r = useReadiness(date)
   const direct = useUi((s) => s.infoDirect)
   // Antippen = zuerst Datentrainer-Analyse; die Erklärung gibt es dort per Knopf
   useEffect(() => {
     if (info && ANALYSIS[info] && !direct) openAnalysis(ANALYSIS[info]!)
   }, [info, direct, openAnalysis])
-  const i = info && !(ANALYSIS[info] && !direct) ? build(info, m, b, r, hs) : null
+  const i = info && !(ANALYSIS[info] && !direct) ? build(info, m, b, r, hs, dupes) : null
+  const sure = b?.vo2.list.some((e) => e.key === 'watch' || e.key === 'train') ? b.vo2.best : null
+  const rank = b && athleteRank(sure, b.age, b.sex, b.vo2Train?.way ?? 'ride')
+  const all = b && peers(sure, b.age, b.sex)
+  const src = i && `${SOURCE_LABEL[i.source]}${i.quality && i.quality.level !== 'high' ? ` · Daten ${QUALITY_LABEL[i.quality.level].toLowerCase()}` : ''}`
   return (
     <Sheet open={!!i} onClose={() => openInfo(null)} title={i?.title ?? ''}>
       {i && (
@@ -293,10 +339,13 @@ export function InfoSheet() {
               {i.unit && <span className="ml-1.5 text-base font-medium text-label">{i.unit}</span>}
             </p>
           </div>
-          <p className="mb-3 text-center text-xs text-label">
-            {SOURCE_LABEL[i.source]}
-            {i.quality && i.quality.level !== 'high' ? ` · Daten ${QUALITY_LABEL[i.quality.level].toLowerCase()}` : ''}
-          </p>
+          {direct ? <p className="mb-3 text-center text-xs text-label">{src}</p> : <InfoLine key={info} of={i.title} line={src} className="mb-4">{i.text.map((t) => <p key={t}>{t}</p>)}</InfoLine>}
+          {info === 'energy' && (
+            <div className="mb-4">
+              <EnergyCourse date={date} full />
+            </div>
+          )}
+          {info === 'vo2' && b && sure != null && (rank || all) && <Vo2Compare value={sure} half={b.vo2.list[0].key === 'train' ? (b.vo2Train?.half ?? null) : null} rank={rank} all={all} sex={b.sex} />}
           {i.facts.length > 0 && (
             <dl className="mb-4 divide-y divide-line rounded-lg border border-line">
               {i.facts.map(([k, v]) => {
@@ -327,12 +376,16 @@ export function InfoSheet() {
               })}
             </dl>
           )}
-          <h3 className="label mb-2">Was bedeutet das?</h3>
-          <div className="space-y-1.5 border-l-2 pl-3 text-[13px] leading-snug text-text/85" style={{ borderColor: i.color }}>
-            {i.text.map((t) => (
-              <p key={t}>{t}</p>
-            ))}
-          </div>
+          {direct && (
+            <>
+              <h3 className="label mb-2">Was bedeutet das?</h3>
+              <div className="space-y-1.5 border-l-2 pl-3 text-[13px] leading-snug text-text/85" style={{ borderColor: i.color }}>
+                {i.text.map((t) => (
+                  <p key={t}>{t}</p>
+                ))}
+              </div>
+            </>
+          )}
           {ANALYSIS[info!] && (
             <button type="button" className="mt-5 min-h-12 w-full rounded-lg font-semibold text-bg active:opacity-80" style={{ background: i.color }} onClick={() => openAnalysis(ANALYSIS[info!]!)}>
               Zurück zur Analyse

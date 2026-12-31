@@ -28,7 +28,7 @@ import java.util.ArrayList;
  * Natives Gerüst für Funktionen, die nicht per Live-Update nachrüstbar sind:
  * Teilen-Empfang, Schnelleinstellungs-Kachel, Akku-/Benachrichtigungs-Einstellungen, Gerätestatus.
  */
-@CapacitorPlugin(name = "FhNative", permissions = { @Permission(strings = { Manifest.permission.READ_CALENDAR }, alias = "calendar") })
+@CapacitorPlugin(name = "FhNative", permissions = { @Permission(strings = { Manifest.permission.READ_CALENDAR }, alias = "calendar"), @Permission(strings = { FhPulseWorker.BACKGROUND }, alias = "healthBg") })
 public class FhNativePlugin extends Plugin {
 
     private JSObject pendingShare = null;
@@ -118,7 +118,7 @@ public class FhNativePlugin extends Plugin {
         call.resolve(r);
     }
 
-    /** Systemseiten öffnen: battery | notifications | app | exactAlarm | health */
+    /** Systemseiten öffnen: battery | notifications | app | health */
     @PluginMethod
     public void openSettings(PluginCall call) {
         String what = call.getString("what", "app");
@@ -130,9 +130,6 @@ public class FhNativePlugin extends Plugin {
                 break;
             case "notifications":
                 i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName());
-                break;
-            case "exactAlarm":
-                i = Build.VERSION.SDK_INT >= 31 ? new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + c.getPackageName())) : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()));
                 break;
             default:
                 i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()));
@@ -151,11 +148,65 @@ public class FhNativePlugin extends Plugin {
     public void setBackground(PluginCall call) {
         boolean on = call.getBoolean("on", false);
         String cfg = call.getString("cfg");
-        SharedPreferences sp = getContext().getSharedPreferences(FhWorker.PREFS, Context.MODE_PRIVATE);
-        if (cfg != null) sp.edit().putString("bg_cfg", cfg).apply();
-        if (!on) sp.edit().remove("bg_cfg").apply();
+        try {
+            if (cfg != null || !on) FhSecret.put(getContext(), "bg_cfg", on ? cfg : null);
+        } catch (Exception e) {
+            call.reject("Ablage: " + e.getMessage());
+            return;
+        }
         FhWorker.schedule(getContext(), on);
         call.resolve();
+    }
+
+    /** Puls je Stunde auch bei geschlossener App senden (FhPulseWorker); ask = fehlende Freigabe erfragen */
+    @PluginMethod
+    public void pulseWorker(PluginCall call) {
+        boolean on = call.getBoolean("on", false);
+        SharedPreferences sp = getContext().getSharedPreferences(FhWorker.PREFS, Context.MODE_PRIVATE);
+        try {
+            if (!on || call.getString("cfg") != null) FhSecret.put(getContext(), "pulse_cfg", on ? call.getString("cfg") : null);
+        } catch (Exception e) {
+            call.reject("Ablage: " + e.getMessage());
+            return;
+        }
+        if (!on) sp.edit().remove("pulse_sent").apply();
+        if (on && Build.VERSION.SDK_INT >= 34 && !FhPulseWorker.allowed(getContext()) && call.getBoolean("ask", false)) {
+            requestPermissionForAlias("healthBg", call, "pulsePermCb");
+            return;
+        }
+        pulseResult(call, on);
+    }
+
+    @PermissionCallback
+    private void pulsePermCb(PluginCall call) {
+        pulseResult(call, true);
+    }
+
+    private void pulseResult(PluginCall call, boolean on) {
+        boolean ok = FhPulseWorker.allowed(getContext());
+        FhPulseWorker.schedule(getContext(), on && ok);
+        JSObject r = new JSObject();
+        r.put("granted", ok);
+        call.resolve(r);
+    }
+
+    /** API-Key verschlüsselt ablegen (leer = löschen) */
+    @PluginMethod
+    public void secretSet(PluginCall call) {
+        try {
+            FhSecret.put(getContext(), "api_key", call.getString("value"));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Ablage: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void secretGet(PluginCall call) {
+        JSObject r = new JSObject();
+        String v = FhSecret.get(getContext(), "api_key");
+        r.put("value", v == null ? "" : v);
+        call.resolve(r);
     }
 
     /** Im Hintergrund geholte Daten (FhWorker.snapshot) an die App geben */
@@ -181,7 +232,7 @@ public class FhNativePlugin extends Plugin {
         r.put("sdk", Build.VERSION.SDK_INT);
         r.put("model", Build.MODEL);
         r.put("maker", Build.MANUFACTURER);
-        r.put("nativeVersion", 4);
+        r.put("nativeVersion", 5);
         call.resolve(r);
     }
 

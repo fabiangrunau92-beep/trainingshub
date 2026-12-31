@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildExport, readExport } from './backup'
+import { buildExport, readExport, readBackup } from './backup'
 
 const stores = {
   'fh-settings': JSON.stringify({ state: { apiKey: 'geheim123', theme: 'dark' }, version: 2 }),
@@ -22,4 +22,10 @@ describe('Backup-Export', () => {
     expect(() => readExport({}, 'k')).toThrow()
     expect(() => readExport({ stores: { andere: 'x', 'fh-query-cache': 'x' } }, 'k')).toThrow()
   })
+})
+
+it('verschlüsseltes Backup ohne gespeicherten API-Key: der aktuelle bleibt', () => {
+  const out = readBackup({ 'fh-settings': JSON.stringify({ state: { apiKey: '', textScale: 1.16 }, version: 2 }), 'fh-journal': 'x' }, 'jetzt')
+  expect(JSON.parse(out['fh-settings'])).toEqual({ state: { apiKey: 'jetzt', textScale: 1.16 }, version: 2 })
+  expect(out['fh-journal']).toBe('x')
 })

@@ -44,6 +44,7 @@ describe('Historie inkrementell', () => {
     const prev = {
       wellness: [{ date: '2024-03-01', hrv: 50 } as never, { date: '2026-12-18', ctl: 1 } as never],
       activities: [{ id: '1', date: '2024-03-01', start: '2024-03-01T08:00:00', type: 'Run', durationSec: 1800, load: 20 } as never],
+      removed: [],
       fetchedAt: 0,
       fullAt: Date.now(),
     }
@@ -54,6 +55,10 @@ describe('Historie inkrementell', () => {
     expect(d.activities.map((a) => a.id)).toEqual(['1', '2'])
     f.mockClear()
     await fetchIntervals('k', '0', undefined, { ...prev, fullAt: undefined })
+    expect(String(f.mock.calls[0][0])).toMatch(/oldest=2010-01-01/)
+    // Stand aus der Zeit vor der Doppel-Sperre: einmal alles neu holen
+    f.mockClear()
+    await fetchIntervals('k', '0', undefined, { ...prev, removed: undefined } as never)
     expect(String(f.mock.calls[0][0])).toMatch(/oldest=2010-01-01/)
   })
 })

@@ -7,14 +7,22 @@ import type { Activity } from './biometricsEngine'
 const mean = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0)
 
 /* ---------------- ACWR (EWMA) – Williams et al. 2017, BJSM; Zonen nach Gabbett 2016 ---------------- */
-export type AcwrZone = 'low' | 'sweet' | 'high' | 'danger'
+/** restart = Wiedereinstieg: Quote hoch, aber die Wochenlast ist so klein, dass sie nichts aussagt */
+export type AcwrZone = 'low' | 'sweet' | 'high' | 'danger' | 'restart'
 export interface Acwr {
   ratio: number
   acute: number
   chronic: number
   zone: AcwrZone
+  /** Last der letzten 7 Tage gegen den Wochenschnitt der 28 Tage davor (−0,1 = 10 % weniger); null ohne 35 Tage */
+  weekRel: number | null
 }
+/** Wirklich weniger als sonst: Quote niedrig UND Wochenlast mindestens 10 % unter dem Schnitt (sonst widersprechen sich zwei Texte) */
+export const underload = (a: Acwr | null) => a?.zone === 'low' && (a.weekRel == null || a.weekRel <= -0.1)
 export const acwrZone = (r: number): AcwrZone => (r < 0.8 ? 'low' : r <= 1.3 ? 'sweet' : r <= 1.5 ? 'high' : 'danger')
+
+/** Wochenlast, ab der eine hohe Quote warnt: rund 2,5 h lockeres Training (eigene Grenze). Darunter teilt man durch fast null. */
+export const ACWR_MIN_WEEK = 150
 
 /** Ab dieser Last zählt ein Tag als Trainingstag; kurze Fußwege (Last 3–9) sind kein Training */
 export const TRAIN_DAY_LOAD = 15
@@ -39,7 +47,11 @@ export function ewmaAcwr(daily: number[]): Acwr | null {
   }
   if (c <= 0.5) return null
   const ratio = Math.round((a / c) * 100) / 100
-  return { ratio, acute: a, chronic: c, zone: acwrZone(ratio) }
+  const zone = acwrZone(ratio)
+  const week = daily.slice(-7).reduce((s, x) => s + x, 0)
+  const small = week < ACWR_MIN_WEEK
+  const before = daily.length >= 35 ? mean(daily.slice(-35, -7)) * 7 : 0
+  return { weekRel: before > 0 ? week / before - 1 : null, ratio, acute: a, chronic: c, zone: small && (zone === 'high' || zone === 'danger') ? 'restart' : zone }
 }
 
 /* ---------------- Koffein – 1-Kompartiment-Modell, t½ ≈ 5 h, tmax ≈ 45 min ---------------- */
@@ -156,15 +168,17 @@ export interface Change {
   delta: number
   pct: number
   good: boolean | null
+  /** vorher mit einer anderen Uhr gemessen */
+  other?: boolean
 }
-export function changes(defs: { key: string; label: string; now: number | null; prev: number | null; better: 'up' | 'down' | null; minPct?: number }[]): Change[] {
+export function changes(defs: { key: string; label: string; now: number | null; prev: number | null; better: 'up' | 'down' | null; minPct?: number; other?: boolean }[]): Change[] {
   const out: Change[] = []
   for (const d of defs) {
     if (d.now == null || d.prev == null || d.prev === 0) continue
     const delta = d.now - d.prev
     const pct = (delta / Math.abs(d.prev)) * 100
     if (Math.abs(pct) < (d.minPct ?? 3)) continue
-    out.push({ key: d.key, label: d.label, now: d.now, prev: d.prev, delta, pct, good: d.better == null ? null : d.better === 'up' ? delta > 0 : delta < 0 })
+    out.push({ key: d.key, label: d.label, now: d.now, prev: d.prev, delta, pct, other: d.other, good: d.better == null || d.other ? null : d.better === 'up' ? delta > 0 : delta < 0 })
   }
   return out.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))
 }
@@ -172,7 +186,8 @@ export function changes(defs: { key: string; label: string; now: number | null; 
 /**
  * Automatischer Ruhetag (kein fester Wochentag, passt zu Schichtdienst).
  * Ruhe, wenn eins zutrifft:
- * - Belastungsampel rot: EWMA-ACWR > 1,5 (Gabbett 2016, Br J Sports Med 50:273)
+ * - Belastungsampel rot (EWMA-ACWR > 1,5) UND verminderte Bereitschaft; die Quote allein ist kein belastbarer Grund
+ *   (Impellizzeri 2020, J Athl Train; Schuster Brandt Frandsen 2025, Br J Sports Med), sie halbiert nur das Tageslimit
  * - Form (TSB) < −30: Hochrisiko-Bereich nach Coggan/Allen (Training and Racing with a Power Meter)
  * - Bereitschaft sehr niedrig (< 33 bzw. Stufe „Ruhe“)
  * - ≥ 6 Trainingstage am Stück: mind. 1 Ruhetag je Woche (Meeusen et al. 2013, ECSS/ACSM-Konsens Übertraining)
@@ -181,10 +196,10 @@ export function autoRest(o: { daily: number[]; zone: AcwrZone | null; tsb: numbe
   let streak = 0
   for (let i = o.daily.length - 2; i >= 0 && isTrainDay(o.daily[i]); i--) streak++
   // Tagschlaf nach Nachtdienst ist kürzer und flacher; Training verschiebt den Schlaf weiter (Åkerstedt 2003)
-  if (o.afterNight) return { rest: true, why: 'Nach dem Nachtdienst: heute Schlaf nachholen statt Training, höchstens ein lockerer Spaziergang.', streak }
-  if (o.zone === 'danger') return { rest: true, why: 'Belastungsampel rot: Die Last ist zuletzt deutlich schneller gestiegen als gewohnt.', streak }
-  if (o.tsb != null && o.tsb < -30) return { rest: true, why: `Form bei ${Math.round(o.tsb)}: Die Ermüdung ist sehr hoch.`, streak }
-  if (o.level === 'rest' || (o.readiness != null && o.readiness < 33)) return { rest: true, why: 'Bereitschaft sehr niedrig: Dein Körper braucht heute Erholung.', streak }
-  if (streak >= 6) return { rest: true, why: `${streak} Trainingstage am Stück: Ein Ruhetag pro Woche schützt vor Übertraining.`, streak }
+  if (o.afterNight) return { rest: true, why: 'Hol nach dem Nachtdienst heute lieber Schlaf nach, mehr als ein lockerer Spaziergang sollte es nicht sein.', streak }
+  if (o.zone === 'danger' && o.level === 'reduced') return { rest: true, why: 'Die Last ist zuletzt stark gestiegen und du bist nur mäßig erholt.', streak }
+  if (o.tsb != null && o.tsb < -30) return { rest: true, why: `Du bist vom Training sehr müde (Form −${Math.abs(Math.round(o.tsb))}).`, streak }
+  if (o.level === 'rest' || (o.readiness != null && o.readiness < 33)) return { rest: true, why: 'Dein Körper braucht heute Erholung.', streak }
+  if (streak >= 6) return { rest: true, why: `Du hast ${streak} Tage am Stück trainiert, ein Ruhetag pro Woche hilft, Übertraining zu vermeiden.`, streak }
   return { rest: false, why: '', streak }
 }

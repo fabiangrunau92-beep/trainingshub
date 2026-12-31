@@ -10,4 +10,13 @@ describe('dayCache', () => {
       expect(dayOf(data, d)).toEqual(computeDay(wellness, [], d))
     }
   })
+  it('nimmt den Normalbereich nur aus der jetzigen Uhr', () => {
+    // alte Uhr: Schlafwert vorhanden, Ruhepuls 60; neue Uhr ab Tag 40: kein Schlafwert, Ruhepuls 52
+    const mk = (n: number) => Array.from({ length: 40 + n }, (_, i) => ({ date: addDaysIso('2026-01-01', i), hrv: i < 40 ? 60 + (i % 3) : 38 + (i % 3), restingHR: i < 40 ? 60 + (i % 3) : 52 + (i % 2), sleepSecs: 27000, sleepScore: i < 40 ? 80 : null })) as unknown as WellnessDay[]
+    const m = dayOf({ wellness: mk(12), activities: [] }, addDaysIso('2026-01-01', 51))
+    expect(m.rhrBase!.mean).toBeLessThan(54)
+    expect(m.hrvBase!.mean).toBeLessThan(41)
+    // am zweiten Tag der neuen Uhr gibt es noch keinen eigenen Normalbereich
+    expect(dayOf({ wellness: mk(2), activities: [] }, addDaysIso('2026-01-01', 41)).rhrBase!.mean).toBeGreaterThan(58)
+  })
 })

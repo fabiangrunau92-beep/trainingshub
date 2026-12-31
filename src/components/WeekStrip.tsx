@@ -49,7 +49,7 @@ export function WeekStrip() {
             onClick={() => (tick(), setDate(d))}
             aria-pressed={sel}
             aria-label={`${format(d, 'EEEE d. MMMM', { locale: de })}${rec != null ? `, Erholung ${rec} %` : ''}`}
-            className={`flex min-h-16 flex-col items-center gap-0.5 rounded-xl py-1 transition-colors disabled:opacity-30 ${sel ? 'bg-line' : 'active:bg-line/60'}`}
+            className={`flex min-h-16 flex-col items-center gap-0.5 rounded-xl py-1 transition-colors disabled:opacity-30 ${sel ? 'day-on bg-line' : 'active:bg-line/60'}`}
           >
             <span className={`text-[12px] font-semibold uppercase ${sel ? 'text-text' : 'text-label'}`}>{format(d, 'EEEEEE', { locale: de })}</span>
             <span className="relative grid h-8 w-8 place-items-center">

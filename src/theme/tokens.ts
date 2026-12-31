@@ -1,18 +1,37 @@
-// Farben auch für SVG/Recharts, wo keine Tailwind-Klassen greifen
+// Farben auch für SVG/Recharts, wo keine Tailwind-Klassen greifen.
+// Alles Variablen: die Werte je Design stehen in index.css ([data-theme=…]).
 export const colors = {
   bg: 'var(--color-bg)',
   card: 'var(--color-card)',
   line: 'var(--color-line)',
   text: 'var(--color-text)',
   label: 'var(--color-label)',
-  recGreen: '#4CC38A',
-  recYellow: '#E3B05F',
-  recRed: '#E86FA8',
-  strain: '#4E9FE0',
-  strain2: '#6BC3D3',
-  sleep: '#9BB5DA',
-  sleep2: '#FFFFFF',
+  recGreen: 'var(--color-rec-green)',
+  recYellow: 'var(--color-rec-yellow)',
+  recRed: 'var(--color-rec-red)',
+  strain: 'var(--color-strain)',
+  strain2: 'var(--color-strain-2)',
+  sleep: 'var(--color-sleep)',
+  violet: 'var(--color-violet)',
+  indigo: 'var(--color-indigo)',
+  danger: 'var(--color-danger)',
 } as const
+
+/** Maße aller Diagramme (Fabian 31.12.: Linien und Punkte einen Tick feiner). LINE_S = Vergleichslinie, DOT_S = Punkt bei engen Reihen */
+export const LINE = 1.6
+export const LINE_S = 1.25
+export const DOT = 3.2
+export const DOT_S = 2.1
+
+/** Farbe mit Deckkraft in Prozent; geht mit Hex und mit Variablen */
+export const alpha = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, transparent)`
+
+/** feste Farbe (z. B. Rangfarben) auf hellen Designs abdunkeln, damit sie lesbar bleibt */
+export const ui = (hex: string) => `color-mix(in oklab, ${hex} var(--keep), black)`
+
+/** Farbe, die zum Anfang hin weicher wird: für liegende und stehende Balken */
+export const fadeX = (c: string) => `linear-gradient(90deg, ${alpha(c, 62)}, ${c})`
+export const fadeY = (c: string) => `linear-gradient(180deg, ${c}, ${alpha(c, 58)})`
 
 export const easeOutExpo = [0.22, 1, 0.36, 1] as const
 

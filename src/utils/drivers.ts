@@ -43,6 +43,7 @@ export function pearson(x: number[], y: number[]): number {
   return sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0
 }
 
+/** rows: bei mehreren Uhren vorher angleichen (utils/eras alignEras) */
 export function drivers(rows: DailyRow[], target: Get, skip: string[] = []): Driver[] {
   const out: Driver[] = []
   for (const f of FACTORS) {

@@ -17,7 +17,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { err: Err
         <div className="max-w-sm space-y-3 text-center">
           <p className="text-lg font-semibold">Da ist etwas schiefgelaufen.</p>
           <p className="text-sm text-label">Deine Daten sind sicher. Tippe auf „Neu laden“. Hilft das nicht, leere den Zwischenspeicher, die App holt dann alles neu von Intervals.</p>
-          <pre className="max-h-32 overflow-auto rounded-md bg-white/5 p-2 text-left text-[12px] whitespace-pre-wrap text-label">{String(e.message).slice(0, 400)}</pre>
+          <pre className="max-h-32 overflow-auto rounded-md bg-text/5 p-2 text-left text-[12px] whitespace-pre-wrap text-label">{String(e.message).slice(0, 400)}</pre>
           <div className="flex justify-center gap-2">
             <button type="button" className="min-h-11 rounded-md bg-text px-4 text-sm font-semibold text-bg" onClick={() => location.reload()}>
               Neu laden

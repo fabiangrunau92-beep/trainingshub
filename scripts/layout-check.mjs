@@ -4,31 +4,67 @@
  *  - Elemente, die rechts aus dem Bildschirm ragen
  *  - abgeschnittenen Text (scrollWidth > clientWidth bei overflow hidden)
  *  - sich überlappende Texte
+ *  - Schrift unter 12 px
  *  - Zahlen/kurze Wörter, die mitten im Wort umbrechen (eine Zeile mit 1–3 Zeichen)
  * Aufruf: node scripts/layout-check.mjs [url]   (Vorschau: npx vite preview --port 4173)
  * ONLY=2 prüft nur diese Größe (Index in SIZES) – so laufen mehrere Größen gleichzeitig.
+ * THEME=window prüft nur diese Kombination aus COMBOS.
+ * TAB=Bericht prüft nur diesen Reiter (und die Einstellungen).
+ * PERF=1 misst stattdessen, ob die App flüssig läuft (scripts/perf.mjs, npm run check:perf).
  * Daten werden gemockt, Ergebnis landet in /tmp/layout-report.json; Exit-Code 1 bei Fehlern.
  */
 import { createRequire } from 'module'
+
+// Früh am Morgen fehlen Karten zu Recht (Energiekurve beginnt mit dem Aufstehen): dann in einer Zeitzone prüfen, in der es mindestens 9 Uhr ist
+if (new Date().getUTCHours() < 9) process.env.TZ = 'Etc/GMT-9'
+import { perf } from './perf.mjs'
 const req = createRequire(import.meta.url)
 let pw
-try { pw = req('playwright') } catch { pw = createRequire('/usr/local/lib/node_modules/')('playwright') }
-const URL0 = process.argv[2] || 'http://localhost:4173/'
+try { pw = req('playwright') } catch { pw = (() => { for (const d of ['/usr/local/lib/node_modules/', '/opt/node22/lib/node_modules/']) try { return createRequire(d)('playwright') } catch { /* nächster Ort */ } throw new Error('playwright fehlt') })() }
+const URL0 = process.argv[2] || 'http://localhost:4173/?shifts=plan'
 const iso = (i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)
-const W = Array.from({ length: 60 }, (_, k) => { const i = 59 - k; return { id: iso(i), hrv: 48 + 6 * Math.sin(i), restingHR: 52 + 2 * Math.cos(i), sleepSecs: i === 0 ? null : 26000 + 3000 * Math.sin(i), sleepScore: 80, steps: 9000 + 3000 * Math.sin(i / 3), ctl: 40 + k * 0.3, atl: 45, weight: k % 4 ? null : 77.4, rampRate: 1.2, sportInfo: [{ type: 'Ride', eftp: 213 }], sleepQuality: 2 } })
-const A = Array.from({ length: 40 }, (_, k) => { const run = k % 3 === 0, str = k % 3 === 2; return { id: 'a' + k, start_date_local: iso(k * 2) + 'T17:00:00', type: str ? 'WeightTraining' : run ? 'Run' : 'Ride', name: str ? 'Kraft' : run ? 'Lauf am Abend mit langem Namen' : 'Grundlage', moving_time: run ? 1900 + 20 * (k % 5) : 3600, elapsed_time: 3700, distance: str ? 0 : run ? 6000 + 200 * (k % 4) : 30000, average_speed: run ? 6000 / 1900 : 8.3, average_cadence: 85, icu_training_load: 50 + k, icu_hr_zone_times: [600, 1500, 900, 300, 120, 60, 20], icu_hr_zones: [130, 145, 155, 165, 172, 178, 190], icu_ftp: 250, average_watts: run ? null : 190, average_heartrate: 145, max_heartrate: 180 } })
+const W = Array.from({ length: 760 }, (_, k) => { const i = 759 - k; return { id: iso(i), hrv: 48 + 6 * Math.sin(i), restingHR: 52 + 2 * Math.cos(i), sleepSecs: i === 0 ? null : 26000 + 3000 * Math.sin(i), sleepScore: 80, steps: 9000 + 3000 * Math.sin(i / 3), ctl: 44 + 14 * Math.sin(k / 60), atl: 45, weight: k % 4 ? null : 84.4, rampRate: 1.2, sportInfo: [{ type: 'Ride', eftp: 213 }], sleepQuality: 2 } })
+const A = Array.from({ length: 130 }, (_, k) => { const run = k % 3 === 0, str = k % 3 === 2; return { id: 'a' + k, start_date_local: iso(k < 40 ? k * 2 : 80 + (k - 40) * (k % 2 ? 5 : 9)) + 'T17:00:00', type: str ? 'WeightTraining' : run ? 'Run' : 'Ride', name: str ? 'Kraft' : run ? 'Lauf am Abend mit langem Namen' : 'Grundlage', moving_time: run ? 1900 + 20 * (k % 5) : 3600, elapsed_time: 3700, distance: str ? 0 : run ? 6000 + 200 * (k % 4) : 30000, average_speed: run ? 6000 / 1900 : 8.3, average_cadence: 85, icu_training_load: 50 + (k % 40), calories: k % 5 ? 480 + 9 * (k % 40) : null, icu_hr_zone_times: [600, 1500, 900, 300, 120, 60, 20], icu_hr_zones: [130, 145, 155, 165, 172, 178, 190], icu_ftp: 250, icu_zone_times: run || str ? null : [900, 1600, 700, 250, 100, 40, 10].map((secs, i) => ({ id: `Z${i + 1}`, secs })).concat({ id: 'SS', secs: 380 }), trainer: k === 4, average_watts: run ? null : 190, average_heartrate: k === 3 ? 156 : 145, max_heartrate: 180 } })
+// Heute vor einem Jahr und derselbe Tag in früheren Jahren (erfunden); älteste zuerst
+const YEARS = [4, 3, 1].map((n) => { const d = new Date(); return `${d.getFullYear() - n}${d.toLocaleDateString('sv').slice(4)}` })
+Object.assign(W.find((x) => x.id === YEARS[2]), { hrv: null, restingHR: null, ctl: 61.4, weight: null, sportInfo: [{ type: 'Ride', eftp: 238 }] })
+A.push(...[...YEARS].reverse().map((d, k) => ({ ...A[k], id: 'y' + k, start_date_local: d + 'T10:00:00', name: k ? 'Winterrunde' : 'Weihnachtsrunde durch den verschneiten Stadtwald mit langem Namen' })))
+// Vorhersage für heute und morgen: vormittags nass, ab Mittag trocken
+const WX = { hourly: { time: [0, 1].flatMap((o) => Array.from({ length: 24 }, (_, h) => `${new Date(Date.now() + o * 864e5).toLocaleDateString('sv')}T${String(h).padStart(2, '0')}:00`)), temperature_2m: Array.from({ length: 48 }, (_, i) => 2 + 6 * Math.sin((((i % 24) - 6) / 24) * Math.PI)), precipitation_probability: Array.from({ length: 48 }, (_, i) => (i % 24 < 11 ? 75 : 10)), wind_speed_10m: Array(48).fill(34), weather_code: Array(48).fill(2) } }
+// Antworten auf die Frage am Morgen (erfunden), auf Wunsch auch für heute
+const FEELS = (today) => Object.fromEntries(Array.from({ length: 24 }, (_, i) => i).filter((i) => i % 6 !== 5 && (today || i > 0)).map((i) => [new Date(Date.now() - i * 864e5).toLocaleDateString('sv'), { feeling: 1 + ((i * 7) % 5), stress: null, alcohol: false, lateCaffeine: false, lateMeal: false, screenLate: false, note: '' }]))
+// Eingaben „So fühle ich mich“ und Antworten auf Fragen über 40 Tage (erfunden), auf Wunsch auch für heute
+const TAPS = (today) => {
+  const K = ['tired', 'good', 'power', 'normal', 'exhausted', 'stressed'], log = [], answers = []
+  for (let i = 40; i >= (today ? 0 : 1); i--) for (const h of [7, 13, 19]) {
+    const t = i ? new Date(new Date().setHours(h, 5, 0, 0) - i * 864e5).getTime() : Date.now() - (20 - h) * 9e5
+    log.push({ t, k: K[(i + h) % 6], g: K[(i + h + (i % 3 ? 0 : 1)) % 6], ...(h === 7 ? { b: 1 } : {}) })
+    if (h === 19) for (const [j, q] of ['pain', 'stress', 'sore', 'mood'].entries()) { const v = (i + j) % 4; answers.push({ t: t + 6e4, q, v, ...(q === 'pain' && v ? { at: i % 3 ? 'knee-l' : 'lowback', on: 'run' } : {}) }) }
+  }
+  return { log, answers, skips: {}, said: { 't-sum': 1 } }
+}
 // Einzelheiten und Sekundenwerte einer Einheit (erfunden): mit Pause, Puls-Aussetzer und Hügeln
-const DETAIL = (id) => ({ ...A.find((a) => a.id === id), icu_rolling_ftp: 213, coasting_time: 420, max_speed: 14.2, gap: 3.2, total_elevation_loss: 128, min_altitude: 48, max_altitude: 1161, icu_joules: 684000, icu_joules_above_ftp: 9000, icu_max_wbal_depletion: 6300, icu_rolling_w_prime: 18000, icu_pm_ftp: 184, icu_pm_p_max: 550, strain_score: 52, ss_cp: 46, ss_w_prime: 5, ss_p_max: 1, carbs_used: 114, icu_hrr: { hrr: 21, start_bpm: 173 }, icu_power_hr_z2: 1.35, icu_power_hr_z2_mins: 31, average_stride: 0.71, lthr: 169, icu_weight: 84, icu_ctl: 15.2, icu_atl: 14.8, average_weather_temp: 26.4, average_feels_like: 29, average_wind_speed: 5.2, headwind_percent: 44, average_temp: 23.4, avg_lr_balance: 51.2, device_name: 'GARMIN INSTINCT3_SOLAR_50MM', gear: { id: 'g1', name: 'Laufschuh Langstrecke mit langem Namen' }, icu_intervals: [1, 2, 3, 4].flatMap((k) => [{ type: 'WORK', moving_time: 240, average_watts: 240 - k * 6, average_heartrate: 158 + k, average_speed: 3.9 - k * 0.1 }, { type: 'RECOVERY', moving_time: 120, average_watts: 110, average_speed: 2 }]) })
-const STREAMS = (id) => { const run = A.find((a) => a.id === id)?.type === 'Run'; const T = Array.from({ length: run ? 1900 : 3600 }, (_, i) => i + (i > 900 ? 200 : 0)); let d = 0; const v = T.map((_, i) => (run ? 3.1 : 8.2) + Math.sin(i / 90) * (run ? 0.4 : 1.6)); return [['time', T], ['velocity_smooth', v], ['distance', v.map((x) => (d += x))], ['altitude', T.map((_, i) => 60 + 25 * Math.sin(i / 300))], ['cadence', T.map((_, i) => (run ? 81 : 62 + 25 * Math.abs(Math.sin(i / 700))))], ['heartrate', T.map((_, i) => (i > 1200 && i < 1500 ? 60 : Math.round(120 + 28 * (1 - Math.exp(-i / 200)) + 6 * Math.sin(i / 120))))], ...(run ? [] : [['watts', T.map((_, i) => Math.round(185 + 30 * Math.sin(i / 80)))]])].map(([type, data]) => ({ type, data })) }
+const DETAIL = (id) => ({ ...A.find((a) => a.id === id), icu_rolling_ftp: 213, coasting_time: 420, max_speed: 14.2, gap: 3.2, total_elevation_loss: 128, min_altitude: 48, max_altitude: 1161, icu_joules: 684000, icu_joules_above_ftp: 9000, icu_max_wbal_depletion: 6300, icu_rolling_w_prime: 18000, icu_pm_ftp: 184, icu_pm_p_max: 550, strain_score: 52, ss_cp: 46, ss_w_prime: 5, ss_p_max: 1, carbs_used: 114, icu_hrr: { hrr: 21, start_bpm: 173 }, icu_power_hr_z2: 1.35, icu_power_hr_z2_mins: 31, average_stride: 0.71, lthr: 169, icu_weight: 84, icu_ctl: 15.2, icu_atl: 14.8, average_weather_temp: 26.4, average_feels_like: 29, average_wind_speed: 9.2, prevailing_wind_deg: 250, headwind_percent: 52, average_temp: 23.4, avg_lr_balance: 51.2, device_name: 'GARMIN INSTINCT3_SOLAR_50MM', gear: { id: 'g1', name: 'Laufschuh Langstrecke mit langem Namen' }, icu_intervals: [1, 2, 3, 4].flatMap((k) => [{ type: 'WORK', moving_time: 240, average_watts: 240 - k * 6, average_heartrate: 158 + k, average_speed: 3.9 - k * 0.1 }, { type: 'RECOVERY', moving_time: 120, average_watts: 110, average_speed: 2 }]) })
+const STREAMS = (id) => { const run = A.find((a) => a.id === id)?.type === 'Run'; const T = Array.from({ length: run ? 1900 : 3600 }, (_, i) => i + (i > 900 ? 200 : 0)); let d = 0; const v = T.map((_, i) => (run ? 3.1 : 8.2) + Math.sin(i / 90) * (run ? 0.4 : 1.6)); const la = T.map((_, i) => 50.9 + 0.06 * Math.sin(i / 600)), lo = T.map((_, i) => 6.9 + 0.09 * Math.cos(i / 500)); return [['time', T], ['velocity_smooth', v], ['distance', v.map((x) => (d += x))], ['altitude', T.map((_, i) => 60 + 25 * Math.sin(i / 300))], ['cadence', T.map((_, i) => (run ? 81 : 62 + 25 * Math.abs(Math.sin(i / 700))))], ['heartrate', T.map((_, i) => (i > 1200 && i < 1500 ? 60 : Math.round(120 + 28 * (1 - Math.exp(-i / 200)) + 6 * Math.sin(i / 120))))], ...(run ? [] : [['watts', T.map((_, i) => Math.round(185 + 30 * Math.sin(i / 80)))]])].map(([type, data]) => ({ type, data })).concat({ type: 'latlng', data: la, data2: lo }) }
+// Schlafzeiten aus Health Connect (erfunden): wechselnde Bettzeiten, ein Nickerchen, eine Nacht ohne Messung
+const SLEEPS = Array.from({ length: 28 }, (_, i) => i).filter((i) => i !== 5).map((i) => { const start = (1380 + (i % 3) * 55) % 1440, end = 400 + (i % 3) * 70; return { date: iso(i), startMin: start, endMin: end, min: ((end - start + 1440) % 1440) - 20, ...(i % 4 === 0 ? { napMin: 40, napCount: 1, naps: [[840, 880]] } : {}) } }).reverse()
 const SIZES = [
   { w: 344, z: 1.16, nokey: true }, { w: 411, z: 1.16, nokey: true },
   { w: 344, z: 1.16 }, { w: 360, z: 1 }, { w: 390, z: 1 }, { w: 390, z: 1.16 }, { w: 320, z: 1 }, { w: 884, z: 1 },
 ]
-const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness']
-const SUBS = { Training: ['Übersicht', 'Laufen', 'Rad', 'Kraft'], Fitness: ['Stand', 'Rekorde', 'Körper'] }
+// Kacheln+Hintergrund+Schrift: Designs mit eigener Schrift auf den engsten Größen, dazu Mischungen
+// (Schwarz/Höhenlinien unterscheiden sich nur in Farben)
+const COMBOS = {
+  344: ['cartoon', 'arcade'],
+  320: ['cartoon', 'arcade', 'window'],
+  360: ['cartoon+window+round', 'light+cartoon+sport'],
+  390: ['light'],
+}
+const TABS = ['Heute', 'Schlaf', 'Erholung', 'Training', 'Fitness', 'Bericht', 'Gefühl'].filter((t) => !process.env.TAB || t === process.env.TAB)
+const SUBS = { Training: ['Übersicht', 'Laufen', 'Rad', 'Kraft'], Fitness: ['Stand', 'Rekorde', 'Körper'], Bericht: ['30 Tage', 'Dein Jahr'], Gefühl: ['Jetzt', 'Eintragen', 'Muster', 'Über dich'] }
 const SETTINGS = ['Ich', 'Aussehen', 'Extras', 'System']
 
-const audit = () => {
+const audit = (el0) => {
   const vw = document.documentElement.clientWidth
   const out = []
   const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity !== 0 }
@@ -36,15 +72,34 @@ const audit = () => {
   const clipped = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'hidden' || o === 'clip') && p.getBoundingClientRect().right <= vw + 1) return true } return false }
   const name = (el) => (el.innerText || el.getAttribute('aria-label') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 50)
   const hiddenAnc = (el) => el.closest('[aria-hidden="true"], svg, .recharts-wrapper, [data-layout-skip], .sr-only')
-  const root = document.querySelector('[role="dialog"]:not([aria-hidden="true"])') || document.body
+  const root = (el0 instanceof Element && el0) || document.querySelector('[role="dialog"]:not([aria-hidden="true"])') || document.body
   const els = [...root.querySelectorAll('*')].filter((e) => vis(e) && !hiddenAnc(e))
   for (const el of els) {
     const r = el.getBoundingClientRect()
     if (r.right > vw + 1 && !inScroller(el) && r.left < vw && !clipped(el)) out.push({ kind: 'ragt raus', el: name(el), px: Math.round(r.right - vw) })
     const cs = getComputedStyle(el)
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+    if (own && parseFloat(cs.fontSize) < 11.9) out.push({ kind: 'Schrift zu klein', el: name(el), px: parseFloat(cs.fontSize) })
     if (own && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2 && !inScroller(el)) out.push({ kind: 'abgeschnitten', el: name(el), px: el.scrollWidth - el.clientWidth })
   }
+  // Schrift auf eigener Fläche: Farbe muss sich klar abheben (sonst weiß auf weiß)
+  const cx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+  const rgba = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data] }
+  const lum = (c) => { const [r, g, b] = c.map((x) => { const v = x / 255; return v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  for (const el of els) {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue
+    const cs = getComputedStyle(el)
+    const bg = rgba(cs.backgroundColor)
+    if (bg[3] < 250 || cs.backgroundImage !== 'none' || el.closest(':disabled')) continue
+    const [x, y] = [lum(bg), lum(rgba(cs.color))]
+    const k = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+    if (k < 2.5) out.push({ kind: 'kaum lesbar', el: name(el), px: Math.round(k * 10) / 10 })
+  }
+  const rings = els.filter((e) => e.matches('[data-ring]')).map((e) => e.getBoundingClientRect())
+  rings.forEach((a, i) => rings.slice(i + 1).forEach((b) => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push({ kind: 'Ringe überlappen', el: `${Math.round(a.width)} px breit` }) }))
+  for (const e of els) if (e.childElementCount === 0 && /[^.]\.\.(\s|$)/.test(e.textContent)) out.push({ kind: 'Doppelter Punkt', el: e.textContent.slice(-60) })
+  // Beschriftung breiter als ihr Knopf (overflow visible, fällt oben nicht auf)
+  for (const e of els) if (e.matches('button, [role="tab"]') && e.childElementCount === 0 && e.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(e); const t = rg.getBoundingClientRect(), k = e.getBoundingClientRect(); if (t.left < k.left - 0.5 || t.right > k.right + 0.5) out.push({ kind: 'Text breiter als Knopf', el: name(e), px: Math.round(t.width - k.width) }) }
   // Text-Überlappung: Textknoten-Rechtecke gegeneinander
   const boxes = []
   const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
@@ -82,18 +137,39 @@ const audit = () => {
 
 const b = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined })
 const report = []
-for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SIZES) for (const theme of ['dark', 'light']) {
-  if (theme === 'light' && w !== 390) continue
+for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SIZES) for (const theme of ['dark', ...((!nokey && COMBOS[w]) || [])]) {
+  if (process.env.THEME && process.env.THEME !== theme) continue
   const p = await b.newPage({ viewport: { width: w, height: 900 }, hasTouch: true, isMobile: w < 700, deviceScaleFactor: 1 })
-  const PC = { list: ['42d', '90d', '1y', 'all'].map((id, k) => ({ id, label: id, secs: [5, 60, 300, 1200, 3600], watts: [850, 330, 255, 205, 175].map((w, i) => Math.round(w * (0.8 + k * 0.07 - (i === 0 ? 0.05 : 0)))), activity_id: Array(5).fill('a1'), powerModels: [{ criticalPower: 210, wPrime: 15800, ftp: 205 }] })) }
-  const PA = { list: ['90d', '1y', 'all'].map((id, k) => ({ id, label: id, distance: [1000, 5000, 10000, 21097.5], values: [250, 1400, 2950, 6600].map((t) => Math.round(t * (1.08 - k * 0.04))), activity_id: Array(4).fill('a0') })) }
+  const PC = { list: ['42d', '90d', 's1', 's0', '1y', 'all'].map((id, k) => ({ id, label: id, start_date_local: '2026-01-01T00:00:00', end_date_local: '2026-12-31T00:00:00', watts_per_kg: [850, 330, 255, 205, 175].map((w) => (w * (0.8 + k * 0.05)) / 84), secs: [5, 60, 300, 1200, 3600], watts: [850, 330, 255, 205, 175].map((w, i) => Math.round(w * (0.8 + k * 0.05 - (i === 0 ? 0.05 : 0)))), activity_id: Array(5).fill('a1'), powerModels: [{ type: 'MS_2P', ftp: 1 }, { type: 'FFT_CURVES', criticalPower: 210, wPrime: 15800, ftp: 180 + k * 10 }] })) }
+  const PA = { list: ['90d', '1y', 'all'].map((id, k) => ({ id, label: id, distance: [400, 800, 1000, 5000, 10000, 21097.5], values: [92, 195, 250, 1400, 2950, 6600].map((t) => Math.round(t * (1.08 - k * 0.04))), activity_id: Array(6).fill(k ? 'a3' : 'a0') })) }
   const GEAR = [{ id: 'g1', name: 'Laufschuh Langstrecke mit langem Namen', type: 'Shoes', distance: 680000, time: 250000, retired: false }, { id: 'g2', name: 'Rennrad', type: 'Bike', distance: 8200000, retired: false }]
   const SS = [{ types: ['Ride', 'VirtualRide'], ftp: 250, lthr: 165, max_hr: 190 }, { types: ['Run'], threshold_pace: 3.2, lthr: 170, max_hr: 190 }]
-  await p.route('https://intervals.icu/**', (r) => { const u = r.request().url(); r.fulfill({ json: /\/activity\/[^/?]+\/streams/.test(u) ? STREAMS(/activity\/([^/?]+)/.exec(u)[1]) : /\/activity\//.test(u) ? DETAIL(/activity\/([^/?]+)/.exec(u)[1]) : u.includes('wellness') ? W : u.includes('activities') ? A : u.includes('power-curves') ? PC : u.includes('pace-curves') ? PA : u.includes('/gear') ? GEAR : u.includes('sport-settings') ? SS : { icu_date_of_birth: '1992-05-01', sex: 'M', icu_weight: 77 } }) })
-  await p.route(/open-meteo/, (r) => r.fulfill({ json: {} }))
-  await p.addInitScript(([z, theme, nokey]) => { localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme }, version: 1 })); localStorage.setItem('fh-tour-v1', '1'); localStorage.setItem('fh-extras', JSON.stringify({ state: { briefSeen: new Date().toLocaleDateString('sv') }, version: 2 })) }, [z, theme, nokey])
+  await p.route('https://intervals.icu/**', (r) => { const u = r.request().url(); r.fulfill({ json: /\/activity\/[^/?]+\/streams/.test(u) ? STREAMS(/activity\/([^/?]+)/.exec(u)[1]) : /\/activity\//.test(u) ? DETAIL(/activity\/([^/?]+)/.exec(u)[1]) : u.includes('wellness') ? W : u.includes('activities') ? A : u.includes('power-curves') ? PC : u.includes('pace-curves') ? PA : u.includes('/gear') ? GEAR : u.includes('sport-settings') ? SS : { icu_date_of_birth: '1992-05-01', sex: 'M', icu_weight: 77, height: 1.76 } }) })
+  await p.route(/open-meteo/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: WX }))
+  // Update-Blatt: erfundene neue Version mit kurzen und sehr langen Einträgen
+  await p.route(/github/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { version: 'abcdef1', date: new Date().toISOString(), checksum: 'x', size: 860226, commits: [{ h: 'abcdef123456', p: [], t: ['Kurzer Punkt', 'Backup-Export mit Labor/Impfungen über Teilen-Menü, Morgen-Abruf nach Nachtdienst, Trainingsbelastungsauswertung', 'Zahlen hinter jeder Aussage'] }] } }))
+  // VO2max: Einheiten mit sauberem Puls (Zahl und Vergleich); ohne sie setzt der Puls in allen Sekundenwerten aus (Leerstand)
+  if (!nokey && theme !== 'window' && theme !== 'light' && !(w === 344 && theme === 'dark')) await p.addInitScript((m) => localStorage.setItem('fh-vo2', JSON.stringify({ state: { m }, version: 2 })), Object.fromEntries(A.map((a) => [a.id, { hr: 145, x: a.type === 'Run' ? 3.1 : 200 }])))
+  await p.addInitScript(([z, combo, nokey, sleeps, feels, place, taps]) => { if (taps) localStorage.setItem('fh-feel', JSON.stringify({ state: taps, version: 1 })); const [theme, bg = 'same', font = 'same'] = combo.split('+'); localStorage.setItem('fh-settings', JSON.stringify({ state: { apiKey: nokey ? '' : 'test', athleteId: '0', manual: { name: 'Fabian' }, textScale: z, theme, bg, font }, version: 1 })); localStorage.setItem('fh-tour-v1', '1'); if (sleeps || z !== 1) localStorage.setItem('fh-health', JSON.stringify({ state: { ...(sleeps ? { sleeps, lastSleep: sleeps.at(-1), hoursAt: Date.now(), hours: Object.fromEntries(Array.from({ length: 30 }, (_, i) => { const st = Array.from({ length: 24 }, (_, h) => (h < 7 || h > 22 ? 0 : 120 + 260 * ((h * 7 + i * 5) % 6))); return [new Date(Date.now() - i * 864e5).toLocaleDateString('sv'), { steps: st, hr: st.map((x, h) => Math.round(66 + x / 120 + ((h * 5 + i * 3) % 7) + (i < 2 && h === 10 ? 26 : 0))) }] })) } : {}), ...(z !== 1 ? { enabled: true, pulseOut: true, pulseAt: Date.now(), pulseError: 'Keine Verbindung, die App versucht es später noch einmal.', lastSync: Date.now(), probe: { flightsClimbed: 90, steps: 200 }, daily: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), { floors: Math.round(9 + 6 * Math.sin(i)), steps: 9000 }])) } : {}) }, version: 1 })); localStorage.setItem('fh-extras', JSON.stringify({ state: { briefSeen: new Date().toLocaleDateString('sv'), place }, version: 2 })); localStorage.setItem('fh-journal', JSON.stringify({ state: { entries: feels }, version: 1 })) }, [z, theme, nokey, w === 360 ? null : SLEEPS, FEELS(w !== 390), w === 360 ? null : { name: 'Bad Neuenahr-Ahrweiler, Rheinland-Pfalz', lat: 50.54, lon: 7.11 }, w === 360 ? null : TAPS(w !== 390)])
+  if (process.env.PERF) {
+    for (const r of await perf(p, URL0, TABS)) {
+      console.log(`${r.bad ? '✗' : '✓'} ${r.where.padEnd(10)} ${r.kind.padEnd(24)} ${String(r.val).padStart(5)} ${r.unit.padEnd(2)} (höchstens ${r.max})`)
+      if (r.bad) report.push({ w, z, theme, where: r.where, kind: 'läuft nicht flüssig', el: `${r.kind} ${r.val} ${r.unit}` })
+    }
+    await p.close()
+    continue
+  }
   console.log("▶", w, z, theme, nokey ? "ohne Key" : ""); await p.goto(URL0); await p.waitForTimeout(2000)
+  // alle kleinen i der sichtbaren Seite bzw. des offenen Blatts umschalten
+  const toggleInfo = (on) => p.evaluate((on) => { const root = document.querySelector('[role="dialog"]:not([aria-hidden="true"])') || document; const l = [...root.querySelectorAll(`[data-i][aria-expanded="${!on}"]`)].filter((e) => e.checkVisibility({ visibilityProperty: true })); l.forEach((e) => e.click()); return l.length }, on)
   const check = async (where) => {
+    await pass(where)
+    const n = await toggleInfo(true)
+    if (!n) return
+    await pass(`${where} › i offen`)
+    if ((await toggleInfo(false)) !== n) report.push({ w, z, theme, where, kind: 'Erklärung öffnet sich nicht', el: `${n} i` })
+  }
+  const pass = async (where) => {
     await p.waitForTimeout(700)
     // ganze Seite durchlaufen, damit verzögert gerenderte Abschnitte geprüft werden
     for (let y = 0; y < 8; y++) {
@@ -123,9 +199,13 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     await loc.first().click()
     const dlg = p.locator('[role="dialog"]').first()
     await dlg.waitFor({ timeout: 3000 }).catch(() => {})
+    if (!views.length) await check(where)
     for (const v of views) {
       await dlg.getByRole('tab', { name: v, exact: true }).click({ timeout: 3000 }).catch(() => report.push({ w, z, theme, where, kind: 'Unterreiter fehlt', el: v }))
       await check(`${where} › ${v}`)
+      // jeder Zeitraum im Verlauf: Zahlen, Achse und Hinweis dürfen sich nirgends überlagern
+      const spans = v === 'Verlauf' ? await dlg.getByRole('radiogroup', { name: 'Zeitraum' }).getByRole('radio').all() : []
+      for (const r of spans) { await r.click(); await p.waitForTimeout(120); for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${where} › ${v} › ${await r.textContent()}`, ...x }) }
       const rows = dlg.locator('[data-value]')
       for (let i = 0, n = await rows.count(); i < n; i++) {
         await rows.nth(i).click()
@@ -145,15 +225,144 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       seen.add(k)
       await checkSheet(`Wert ${k}`, p.locator(`[data-analysis="${k}"]:visible`), ['Analyse', 'Verlauf', 'Muster'])
     }
+    // Jahressummen: Rad, Laufen und Schritte nacheinander auf der Karte
+    const way = p.locator('[data-journey]:visible')
+    if (t === 'Bericht › Dein Jahr' && (await way.count()) !== 3) report.push({ w, z, theme, where: t, kind: 'Jahressummen fehlen', el: t })
+    for (let i = 0, n = await way.count(); i < n; i++) {
+      await way.nth(i).click()
+      // Symbol auf der Karte antippen: der Fakt darf nichts sprengen
+      const cv = p.locator('[data-way]:visible')
+      await p.locator('[data-way][data-spots]:visible').waitFor({ timeout: 5000 }).catch(() => {})
+      const [x, y] = ((await cv.getAttribute('data-spots')) || '').split(' ')[0].split(',').map(Number)
+      if (y) await cv.click({ position: { x, y } })
+      await p.locator('[data-sight]:visible').waitFor({ timeout: 2000 }).catch(() => {})
+      if (!y || !(await p.locator('[data-sight]:visible').count())) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, kind: 'Sehenswürdigkeit fehlt', el: 'Karte' })
+      for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, ...x })
+    }
+    if (await p.locator('[data-kcal]:visible').count()) await checkSheet('Kalorien', p.locator('[data-kcal]:visible'), [])
+    // Wissenskarte: Blatt mit Quelle öffnen (auf jeder Seite außer Bericht und Gefühl Pflicht)
+    if (!t.startsWith('Bericht') && t !== 'Gefühl') await checkSheet(`Wissen ${t}`, p.locator('[data-fact]:visible'), [])
+    const inf = p.locator('[data-info]:visible')
+    for (let i = 0, n = await inf.count(); i < n; i++) await checkSheet(`Erklärung ${await inf.nth(i).getAttribute('data-info')}`, inf.nth(i), [])
   }
   for (const t of TABS) {
-    await p.getByRole('tab', { name: t, exact: true }).first().click().catch(() => {})
-    console.log("  ", t); await check(t); await checkMore(t); if (!nokey) await checkAnalyses(t)
+    await p.getByRole('tab', { name: t, exact: true }).first().click({ timeout: 5000 }).catch(() => report.push({ w, z, theme, where: t, kind: 'Reiter fehlt', el: t }))
+    // sieben Symbole: jedes groß genug zum Tippen
+    for (const q of await p.locator('nav [role="tab"]').evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((r) => [r.width, r.height]))) if (q[0] < (w < 344 ? 40 : 44) || q[1] < 48) report.push({ w, z, theme, where: t, kind: 'Reiter zu schmal', el: `${Math.round(q[0])} × ${Math.round(q[1])}` })
+    console.log("  ", t); await check(t)
+    // die drei Alltagskarten müssen auf der Startseite stehen 
+    if (t === 'Heute' && !nokey) for (const k of ['outdoor', 'yearago', 'feel']) if (!(await p.locator(`[data-${k}]`).count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: k })
+    // Gefühl: zweimal tippen gibt zwei Einträge, danach ist kein Knopf mehr markiert, Löschen entfernt genau einen
+    if (t === 'Heute' && !nokey) {
+      const card = p.locator('[data-feel]:visible').first(), rows = () => p.evaluate(() => JSON.parse(localStorage.getItem('fh-feel'))?.state.log.length ?? 0)
+      const bad = (el) => report.push({ w, z, theme, where: t, kind: 'Gefühl tippen', el })
+      const n0 = await rows()
+      await card.locator('[data-feel-pick="tired"]').click()
+      if (!(await card.getByRole('status').innerText()).includes('gespeichert')) bad('keine Bestätigung')
+      for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Gefühl getippt`, ...x })
+      await card.locator('[data-feel-pick="good"]').click()
+      if ((await rows()) !== n0 + 2) bad('zwei Tipps, nicht zwei Einträge')
+      await p.waitForTimeout(2900)
+      if (await card.locator('[data-feel-pick][aria-pressed="true"]').count()) bad('Auswahl bleibt markiert')
+      await card.getByRole('button', { name: /löschen$/ }).first().click()
+      if ((await rows()) !== n0 + 1) bad('Löschen wirkt nicht')
+      await check(`${t} › Gefühl`)
+    }
+    // Dienste im Vergleich: jede Zeile aufgeklappt prüfen
+    const duty = p.locator('[data-duty]:visible')
+    if (t === 'Erholung' && !nokey && !(await duty.count())) report.push({ w, z, theme, where: t, kind: 'Dienstvergleich fehlt', el: t })
+    for (let i = 0, n = await duty.count(); i < n; i++) {
+      await duty.nth(i).click()
+      for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Dienst ${i + 1}`, ...x })
+    }
+    // Energiekurve und Dauertempo müssen gezeichnet sein
+    if (t === 'Erholung' && !nokey && !(await p.locator('[data-energy] svg').count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: 'Energie im Tagesverlauf' })
+    await checkMore(t); if (!nokey) await checkAnalyses(t)
+    // Bericht: jede Aussage aufgeklappt prüfen
+    if (t === 'Bericht' && !nokey) {
+      const rows = p.locator('[data-value]:visible')
+      const n = await rows.count()
+      if (!n) report.push({ w, z, theme, where: t, kind: 'Bericht ohne Aussagen', el: t })
+      for (let i = 0; i < n; i++) {
+        await rows.nth(i).click()
+        for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Zeile ${i + 1}`, ...x })
+      }
+      // Frag deine Daten: Summe, Rangliste, Balken und nicht verstandenes Wort
+      const card = p.locator('[data-ask]:visible').first()
+      for (const [q, ok] of [['Wie viele Kilometer bin ich dieses Jahr Rad gefahren?', true], ['Was waren meine längsten Fahrten?', true], ['In welchem Monat bin ich am meisten gelaufen?', true], ['Wie viel bin ich an Weihnachten gefahren?', false]]) {
+        await card.getByRole('textbox').fill(q, { timeout: 3000 }).catch(() => {})
+        await card.getByRole('button', { name: 'Antwort zeigen' }).click({ timeout: 3000 }).catch(() => {})
+        const live = card.locator('[aria-live]')
+        if (!(await live.count()) || !!(await live.getByRole('button', { name: /^Ohne/ }).count()) === ok) report.push({ w, z, theme, where: t, kind: 'Frage falsch beantwortet', el: q })
+        for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › ${q}`, ...x })
+      }
+    }
+    if (t === 'Fitness' && !nokey) {
+      const s = p.locator('[data-whatif]:visible input[type="range"]').first()
+      if (!(await s.count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: 'Was wäre, wenn' })
+      else for (const k of ['Home', 'End']) { await s.press(k); for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Was wäre, wenn ${k}`, ...x }) }
+    }
     for (const s of SUBS[t] ?? []) {
       const ok = await p.getByRole('tab', { name: s, exact: true }).first().click({ timeout: 1500 }).then(() => true).catch(() => false)
       if (!ok && !nokey) report.push({ w, z, theme, where: t, kind: 'Unterreiter fehlt', el: s })
       if (ok && s !== SUBS[t][0]) { await check(`${t} › ${s}`); await checkMore(`${t} › ${s}`) }
+      if (ok && s === 'Dein Jahr' && !nokey) await checkAnalyses(`${t} › ${s}`)
+      // Gefühl: jedes Thema öffnen, Schmerz bis zur Körperfigur; danach jede Zeile und jeden Dienst
+      if (ok && t === 'Gefühl' && !nokey) {
+        const bad = (kind, el) => report.push({ w, z, theme, where: `${t} › ${s}`, kind, el })
+        const see = async (k) => { for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › ${s} › ${k}`, ...x }) }
+        if (s === 'Eintragen') {
+          const topics = p.locator('[data-topic]:visible')
+          const ids = await topics.evaluateAll((l) => l.map((e) => e.getAttribute('data-topic')))
+          if (ids.length !== 9) bad('Themen fehlen', String(ids.length))
+          for (const id of ids) { await p.locator(`[data-topic="${id}"]:visible`).click(); await see(id) }
+          await p.locator('[data-topic="pain"]:visible').click()
+          await p.locator('li:has([data-topic="pain"]) [data-answer="2"]:visible').click()
+          await p.locator('[data-body]:visible').waitFor({ timeout: 2000 }).catch(() => bad('Körperfigur fehlt', 'Schmerz'))
+          await see('Körper')
+          await p.locator('[data-spot="knee-l"]:visible').first().click().catch(() => bad('Stelle nicht tippbar', 'Knie'))
+          await see('Anlass')
+          await p.getByRole('button', { name: 'Beim Laufen', exact: true }).first().click({ timeout: 2000 }).catch(() => bad('Anlass fehlt', 'Laufen'))
+        }
+        if (s === 'Jetzt') {
+          const f = p.locator('main [data-value]:visible')
+          for (let i = 0, n = await f.count(); i < n; i++) { await f.nth(i).click(); await see(i + 1) }
+        }
+        if (s === 'Muster') {
+          for (const loc of [p.locator('main [data-value]:visible'), p.getByRole('radiogroup', { name: 'Dienst' }).getByRole('radio')]) for (let i = 0, n = await loc.count(); i < n; i++) { await loc.nth(i).click(); await see(i + 1) }
+        }
+        if (s === 'Über dich' && !(await p.locator('[data-know]:visible').count())) bad('Profil ohne Aussagen', 'Über dich')
+        if (s === 'Über dich') {
+          if ((await p.locator('[data-big]:visible').count()) !== 5) bad('Fünf Fragen fehlen', 'Über dich')
+          const f = p.locator('main [data-value]:visible')
+          for (let i = 0, n = await f.count(); i < n; i++) { await f.nth(i).click(); await see(i + 1) }
+        }
+      }
+      // Stabi-Ablauf: jede Übung einmal zeigen, dann der Abschluss
+      if (ok && s === 'Kraft') {
+        for (const f of ['Knie', 'Hüfte', 'Schulter']) {
+          await p.getByRole('radio', { name: f, exact: true }).first().click({ timeout: 3000 }).catch(() => report.push({ w, z, theme, where: t, kind: 'Schwerpunkt fehlt', el: f }))
+          const rows = p.locator('main li button[aria-expanded="false"]:visible')
+          while (await rows.count()) await rows.first().click()
+          await check(`${t} › ${s} › ${f}`)
+          await p.getByRole('button', { name: '15 Minuten starten' }).click({ timeout: 3000 }).catch(() => report.push({ w, z, theme, where: t, kind: 'Stabi startet nicht', el: f }))
+          const dlg = p.getByRole('dialog', { name: 'Stabi-Routine' })
+          for (let i = 0; i < 19 && (await dlg.count()); i++) {
+            for (const x of await dlg.evaluate(audit)) report.push({ w, z, theme, where: `Stabi › ${f} ${i + 1}`, ...x })
+            const next = dlg.getByRole('button', { name: 'Nächste Übung' })
+            if (await next.count()) await next.click()
+          }
+          await p.keyboard.press('Escape')
+        }
+      }
     }
+  }
+  // Schlaf an einem Tag mit Nachtdienst: statt „Heute Nacht“ steht dort der Fahrplan
+  if (!nokey && TABS.includes('Schlaf')) {
+    await p.goto(URL0.replace(/\?.*|$/, '?shifts=night')); await p.waitForTimeout(1500)
+    await p.getByRole('tab', { name: 'Schlaf', exact: true }).first().click()
+    await check('Schlaf › Nachtdienst')
+    if (!(await p.locator('[data-nightroute]').count())) report.push({ w, z, theme, where: 'Schlaf', kind: 'Karte fehlt', el: 'Fahrplan für die Nacht' })
   }
   await p.getByRole('button', { name: 'Einstellungen' }).first().click().catch(() => {})
   await p.waitForTimeout(600)
@@ -161,14 +370,21 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     await p.getByRole('button', { name: s, exact: true }).first().click().catch(() => {})
     await check(`Einstellungen › ${s}`)
   }
+  await p.getByRole('button', { name: 'Nach Update suchen' }).click().catch(() => {})
+  const upd = p.getByRole('dialog', { name: 'App-Update' })
+  if (await upd.getByRole('button', { name: 'Installieren' }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false)) {
+    await p.waitForTimeout(500)
+    // nur das Blatt prüfen (die Einstellungen liegen dahinter)
+    for (const x of await upd.evaluate(audit)) report.push({ w, z, theme, where: 'App-Update', ...x })
+  } else report.push({ w, z, theme, where: 'Einstellungen › System', kind: 'Update-Blatt fehlt', el: 'App-Update' })
   await p.close()
 }
 await b.close()
 const uniq = [...new Map(report.map((r) => [`${r.w}/${r.z}/${r.theme}|${r.where}|${r.kind}|${r.el}`, r])).values()]
 const fs = await import('fs')
-fs.writeFileSync(`/tmp/layout-report${process.env.ONLY ?? ''}.json`, JSON.stringify(uniq, null, 1))
+fs.writeFileSync(`/tmp/${process.env.PERF ? 'perf' : 'layout'}-report${process.env.ONLY ?? ''}.json`, JSON.stringify(uniq, null, 1))
 const by = {}
-for (const r of uniq) (by[`${r.kind} · ${r.el}`] ??= []).push(`${r.where} @${r.w}${r.z !== 1 ? '×' + r.z : ''}${r.theme === 'light' ? ' hell' : ''}`)
+for (const r of uniq) (by[`${r.kind} · ${r.el}`] ??= []).push(`${r.where} @${r.w}${r.z !== 1 ? '×' + r.z : ''}${r.theme === 'dark' ? '' : ' ' + r.theme}`)
 for (const [k, v] of Object.entries(by)) console.log(`${k}\n    ${[...new Set(v)].slice(0, 6).join(' | ')}${v.length > 6 ? ` (+${v.length - 6})` : ''}`)
 console.log(`\n${uniq.length} Befunde`)
 process.exit(uniq.length ? 1 : 0)

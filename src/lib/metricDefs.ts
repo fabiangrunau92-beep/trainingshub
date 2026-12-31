@@ -2,7 +2,7 @@ import type { DailyRow } from '../api/queries'
 import { colors } from '../theme/tokens'
 import { hm } from './format'
 
-export type MetricId = 'recovery' | 'hrv' | 'rhr' | 'sleepH' | 'sleepPct' | 'sleepScore' | 'strain' | 'load' | 'steps' | 'weight' | 'ctl' | 'tsb' | 'atl' | 'eftp' | 'rampRate' | 'avgSleepingHR' | 'respiration' | 'spO2' | 'vo2max' | 'bodyFat'
+export type MetricId = 'recovery' | 'hrv' | 'rhr' | 'sleepH' | 'sleepPct' | 'sleepScore' | 'strain' | 'load' | 'steps' | 'weight' | 'ctl' | 'tsb' | 'atl' | 'eftp' | 'rampRate' | 'avgSleepingHR' | 'respiration' | 'spO2' | 'vo2max' | 'bodyFat' | 'floors'
 
 export interface MetricDef {
   id: MetricId
@@ -16,7 +16,7 @@ export interface MetricDef {
   get: (r: DailyRow) => number | null
   fmt: (v: number) => string
   /** Quelle in einem Wort */
-  src: 'Intervals' | 'Berechnet' | 'Schätzung'
+  src: 'Intervals' | 'Berechnet' | 'Schätzung' | 'Uhr'
 }
 
 const d1 = (v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE')
@@ -39,10 +39,11 @@ export const METRICS: Record<MetricId, MetricDef> = {
   eftp: { id: 'eftp', label: 'Schwelle (eFTP)', unit: 'W', color: colors.strain, agg: 'avg', better: 'up', get: (r) => r.eftp ?? null, fmt: d0, src: 'Intervals' },
   rampRate: { id: 'rampRate', label: 'Anstieg der Fitness', unit: 'pro Woche', color: colors.strain2, agg: 'avg', better: null, get: (r) => r.rampRate ?? null, fmt: d1, src: 'Intervals' },
   avgSleepingHR: { id: 'avgSleepingHR', label: 'Puls im Schlaf', unit: 'bpm', color: colors.sleep, agg: 'avg', better: 'down', get: (r) => r.avgSleepingHR ?? null, fmt: d0, src: 'Intervals' },
-  respiration: { id: 'respiration', label: 'Atemfrequenz', unit: '/min', color: colors.strain2, agg: 'avg', better: null, get: (r) => r.respiration ?? null, fmt: d1, src: 'Intervals' },
-  spO2: { id: 'spO2', label: 'Sauerstoffsättigung', unit: '%', color: colors.sleep, agg: 'avg', better: 'up', get: (r) => r.spO2 ?? null, fmt: d0, src: 'Intervals' },
+  respiration: { id: 'respiration', label: 'Atemfrequenz', unit: '/min', color: colors.strain2, agg: 'avg', better: null, get: (r) => r.respiration ?? null, fmt: d1, src: 'Uhr' },
+  spO2: { id: 'spO2', label: 'Sauerstoffsättigung', unit: '%', color: colors.sleep, agg: 'avg', better: 'up', get: (r) => r.spO2 ?? null, fmt: d0, src: 'Uhr' },
   vo2max: { id: 'vo2max', label: 'VO2max', unit: '', color: colors.recGreen, agg: 'avg', better: 'up', get: (r) => r.vo2max ?? null, fmt: d1, src: 'Intervals' },
   bodyFat: { id: 'bodyFat', label: 'Körperfett', unit: '%', color: colors.text, agg: 'avg', better: 'down', get: (r) => r.bodyFat ?? null, fmt: d1, src: 'Intervals' },
+  floors: { id: 'floors', label: 'Etagen', unit: '', color: colors.strain, agg: 'avg', better: 'up', get: (r) => r.floors ?? null, fmt: d0, src: 'Uhr' },
 }
 
 export interface PeriodStat {

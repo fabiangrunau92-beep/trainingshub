@@ -25,8 +25,6 @@ interface NotifyState {
   /** Ruhezeit: keine Hinweise zwischen (außer Bettzeit) */
   quietFrom: string
   quietTo: string
-  /** genaue Uhrzeit (Android „Wecker & Erinnerungen“) */
-  exact: boolean
   set: (p: Partial<Omit<NotifyState, 'set' | 'toggle'>>) => void
   toggle: (k: NotifyKind, v: boolean) => void
 }
@@ -40,7 +38,6 @@ export const useNotify = create<NotifyState>()(
       morningDelay: 20,
       quietFrom: '22:30',
       quietTo: '06:00',
-      exact: false,
       set: (p) => set(p),
       toggle: (k, v) => set((s) => ({ kinds: { ...s.kinds, [k]: v } })),
     }),
