@@ -20,13 +20,12 @@ import { SLEEP_BASE_H } from '../utils/biometricsEngine'
 import { DayChart } from '../components/DayChart'
 import { SleepPerfCard, SleepRhythmCard } from '../components/SleepRhythm'
 import { SleepPlanCard } from '../components/SleepPlan'
-import { Sleep24Card } from '../components/Sleep24Card'
 import { PINK, useTonight } from '../lib/useTonight'
 import { Card } from '../components/Card'
 import { Aurora } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { Segmented } from '../components/Segmented'
-import { hm, hoursDe } from '../lib/format'
+import { hm } from '../lib/format'
 import { useUi } from '../store/uiStore'
 import { alpha, colors, ui } from '../theme/tokens'
 
@@ -149,13 +148,6 @@ function SleepDay() {
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length / 3600 : null
   })()
 
-  const rows = m
-    ? [
-        ['Grundbedarf', m.need.baseH],
-        ['Belastung gestern', m.need.strainH],
-      ]
-    : []
-
   const versesOn = useSettings((s) => s.verses)
   const nv = wisdomFor(isoDay(date), ['night', 'rest'])
   return (
@@ -202,29 +194,6 @@ function SleepDay() {
         />
       </Card>
           ) },
-          { id: 'need', ch: 'night', title: 'So entsteht dein Bedarf', hint: 'Grundbedarf und Belastung', more: true, node: (
-      <Card title="Bedarf letzte Nacht" onClick={() => openInfo('sleep')} help="sleep">
-        {m ? (
-          <>
-            <ul className="space-y-1.5 text-sm">
-              {rows.map(([t, h]) => (
-                <li key={t as string} className="flex justify-between">
-                  <span className="text-label">{t}</span>
-                  <span className="num">+ {hoursDe(h as number)}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-2 flex justify-between border-t border-line pt-2 text-sm font-semibold">
-              <span>Gesamt{m.need.totalH >= 10 ? ' (max.)' : ''}</span>
-              <span className="num">{hoursDe(m.need.totalH)}</span>
-            </div>
-          </>
-        ) : (
-          <p className="text-sm text-label">Keine Daten.</p>
-        )}
-      </Card>
-          ) },
-          { id: 'day24', ch: 'night', title: 'Schlaf in 24 Stunden', hint: 'mit Nickerchen', more: true, node: <Sleep24Card /> },
           { id: 'plan', ch: 'tonight', title: 'Heute Nacht', node: <SleepPlanCard /> },
           { id: 'advice', ch: 'tonight', title: 'Verbessern', node: <PageAdvice id="sleep" /> },
           bank && bank.measured > 0 && { id: 'bank', ch: 'account', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
