@@ -1,17 +1,16 @@
 /**
- * Bericht in Worten: ein Fließtext wie von einem Trainer (coach) und 1–2 Sätze je Wert (note).
- * Feste Regeln, keine KI. Der Text übersetzt die Zahlen, statt sie zu wiederholen, und sagt nur, was die Werte hergeben:
- * fehlt ein Vergleich, fehlt auch der Satz dazu. Schwellen: Schlaf ab 20 min unter dem Ziel, Fitness ab 7 Punkten pro Woche
- * zu schnell (wie utils/insights), Schritte ab 8.000 (Paluch 2022, Saint-Maurice 2020; lib/facts).
+ * Bericht: 1–2 Sätze je Wert (note) und gemeinsame Bausteine für den Coach (utils/coachReport).
+ * Feste Regeln, keine KI. Der Text übersetzt die Zahlen, statt sie zu wiederholen, und sagt nur, was die Werte hergeben.
+ * Schwellen: Schlaf ab 20 min unter dem Ziel, Fitness ab 7 Punkten pro Woche zu schnell (wie utils/insights),
+ * Schritte ab 8.000 (Paluch 2022, Saint-Maurice 2020; lib/facts).
  */
-import { dm, hmH, type Metric, type MetricKey, type Report } from './report'
+import { dm, hmH, type Metric } from './report'
 
 const NUM = ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf']
-const word = (n: number) => NUM[n] ?? String(n)
-const BY: Record<string, string> = { Radfahren: 'auf dem Rad', Laufen: 'beim Laufen', Kraft: 'beim Krafttraining', 'Gehen und Wandern': 'beim Gehen und Wandern' }
-const STEPS_GOOD = 8000
+export const word = (n: number) => NUM[n] ?? String(n)
+export const STEPS_GOOD = 8000
 const FAST_WEEK = 7
-const LACK_H = 1 / 3
+export const LACK_H = 1 / 3
 
 const known = (m: Metric) => m.points.flatMap((p) => (p.v ? [p.v] : []))
 const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
@@ -35,8 +34,8 @@ export function longestGap(m: Metric): number {
 const perWeek = (m: Metric) => ((m.count ?? 0) / m.points.length) * 7
 /** Veränderung der Fitness in den letzten 7 Tagen */
 const lastWeek = (m: Metric) => { const l = known(m); return l.length > 7 ? l[l.length - 1] - l[l.length - 8] : 0 }
-const lack = (m: Metric) => (m.goal ?? 0) - mean(known(m))
-const missing = (h: number) => { const t = spoken(h); return `${t.endsWith('Stunden') ? 'fehlen' : 'fehlt'} dir ${t.startsWith('über') ? '' : 'etwa '}${t} zu deinem Ziel` }
+export const lack = (m: Metric) => (m.goal ?? 0) - mean(known(m))
+export const missing = (h: number) => { const t = spoken(h); return `${t.endsWith('Stunden') ? 'fehlen' : 'fehlt'} dir ${t.startsWith('über') ? '' : 'etwa '}${t} zu deinem Ziel` }
 
 /** 1–2 Sätze unter jedem Wert: was die Zahl bedeutet, ohne den Text oben zu wiederholen */
 export function note(m: Metric): string {
@@ -94,73 +93,9 @@ function sign(m: Metric | undefined, good: 'up' | 'down'): Sign {
   return m.trend === 'same' || m.verdict === 'same' ? 'calm' : null
 }
 
-/**
- * Fließtext in höchstens drei kurzen Absätzen mit rotem Faden: Training und Fitness, wie der Körper es verkraftet, ein Rat.
- * Gewicht und Einzelheiten stehen nur unten beim Wert. now = Zeitraum endet heute (sonst kein Rat);
- * paused = krank, verletzt oder im Urlaub: dann kein Rat zum Training.
- */
-export function coach(r: Report, now: boolean, paused = false): string[] {
-  const by = new Map<MetricKey, Metric>(r.metrics.map((m) => [m.id, m]))
-  const [train, ctl, steps, sleep, hrv, rhr] = (['train', 'ctl', 'steps', 'sleep', 'hrv', 'rhr'] as const).map((k) => by.get(k))
-  const du = (verb: string) => (now ? `Du ${verb} zuletzt` : `In diesen 30 Tagen ${verb} du`)
-  const fit = ctl?.verdict
-  const walk = steps ? mean(known(steps)) : null
-  const out: string[] = []
-
-  // Training und Fitness
-  const a: string[] = []
-  const gap = train?.count ? longestGap(train) : 0
-  if (train?.pair) {
-    const [h, p] = train.pair
-    const x = p > 0 ? h / p : 0
-    /** Satz zur Fitness anhängen, passend zur Veränderung des Trainings */
-    const add = (first: string, t: { better: string; same: string; worse: string }) => a.push(fit === 'better' || fit === 'same' || fit === 'worse' ? `${first}${t[fit]}` : `${first}.`)
-    const back = '. Deine Fitness ist dadurch gesunken, aber das holst du wieder auf.'
-    if (!h) add(`${du('hast')} Trainingspause gemacht`, { better: '.', same: ', deine Fitness hat sich trotzdem gehalten.', worse: back })
-    else if (!p) add(`${du('bist')} wieder ins Training eingestiegen`, { better: ', und deine Fitness steigt schon.', same: '.', worse: '.' })
-    else if (train.verdict === 'better') add(`${du('hast')} ${x >= 2 ? 'viel' : x >= 1.3 ? 'deutlich' : 'etwas'} mehr trainiert`, { better: ', und das zahlt sich aus: Deine Fitness steigt.', same: ', und deine Fitness hält sich.', worse: ', nur deine Fitness hinkt noch etwas hinterher.' })
-    else if (train.verdict === 'same') add(`${du('hast')} so viel trainiert wie davor`, { better: ', und deine Fitness ist trotzdem gestiegen.', same: ', und deine Fitness hält sich.', worse: ', nur deine Fitness ist etwas gesunken.' })
-    else add(`${du('hast')} ${x < 0.6 ? 'deutlich' : 'etwas'} weniger trainiert`, { better: ', und deine Fitness ist trotzdem gestiegen.', same: ', und deine Fitness hat sich trotzdem gehalten.', worse: back })
-    if (h) {
-      const w = Math.round(perWeek(train))
-      const main = train.main && BY[train.main]
-      a.push(`Du warst ${w < 1 ? 'seltener als einmal' : w === 1 ? 'etwa einmal' : `etwa ${word(w)}mal`} pro Woche dran${main ? `, vor allem ${main}` : ''}${gap >= 7 ? `, einmal mit ${word(gap)} Tagen Pause` : walk != null && walk >= STEPS_GOOD ? ', und auch im Alltag bist du viel zu Fuß unterwegs' : ''}.`)
-    }
-  } else if (fit === 'better') a.push('Deine Fitness ist gestiegen.')
-  if (a.length) out.push(a.join(' '))
-
-  // Erholung und Schlaf: hängen zusammen, deshalb ein Gedanke
-  const b: string[] = []
+/** HRV und Ruhepuls nach Richtung: auffällig, gut, ruhig */
+export function signs(hrv: Metric | undefined, rhr: Metric | undefined) {
   const s: [string, Sign][] = [['HRV', sign(hrv, 'up')], ['Ruhepuls', sign(rhr, 'down')]]
-  const names = (k: Sign) => s.filter((n) => n[1] === k).map((n) => n[0])
-  const [bad, good, calm] = [names('bad'), names('good'), names('calm')]
-  const shows = (l: string[]) => (l.length === 2 ? 'zeigen HRV und Ruhepuls' : l[0] === 'HRV' ? 'zeigt die HRV' : 'zeigt der Ruhepuls')
-  const d = sleep ? lack(sleep) : 0
-  const short = d >= LACK_H
-  const miss = `pro Nacht ${missing(d)}${sleep?.verdict === 'better' ? ', immerhin weniger als davor' : ''}.`
-  const warn = bad.length > 0 && !good.length
-  if (warn) {
-    b.push(`Dein Körper hat ${now ? 'gerade ' : ''}mehr zu tun als sonst, das ${shows(bad)}.`)
-    b.push(short ? `Ein Grund kann der Schlaf sein, denn ${miss}` : sleep ? 'Am Schlaf liegt es eher nicht, vielleicht am Training, an Stress oder einem Infekt.' : 'Das kann am Training liegen, an Stress oder einem Infekt.')
-  } else {
-    if (bad.length) b.push('HRV und Ruhepuls zeigen gerade in verschiedene Richtungen.')
-    else if (good.length) b.push(`Dein Körper erholt sich gut, das ${shows(good)}.`)
-    else if (calm.length) b.push(`Dein Körper ${out.length ? 'kommt damit gut zurecht' : 'ist im Gleichgewicht'}, das ${shows(calm)}.`)
-    if (short) b.push(`${b.length && !bad.length ? 'Nur beim' : 'Beim'} Schlaf ist noch Luft: ${miss[0].toUpperCase()}${miss.slice(1)}`)
-    else if (sleep) b.push(b.length && !bad.length ? 'Auch dein Schlaf passt.' : 'Dein Schlaf passt.')
-  }
-  if (b.length) out.push(b.join(' '))
-
-  // genau ein Rat, der wichtigste zuerst
-  if (now && !paused && (out.length || walk != null)) {
-    const tip =
-      warn ? 'Nimm ein paar Tage Tempo raus, bis sich die Werte beruhigt haben.'
-      : ctl && lastWeek(ctl) > FAST_WEEK ? 'Bleib erst mal auf diesem Niveau und pack nicht noch mehr drauf, denn deine Fitness steigt gerade sehr schnell.'
-      : short ? 'Geh an freien Tagen etwas früher ins Bett, dann verarbeitet dein Körper das Training besser.'
-      : gap >= 7 ? 'Halte die Pausen kürzer, schon eine lockere kurze Einheit zwischendurch hilft.'
-      : walk != null && walk < 5000 ? 'Geh im Alltag öfter zu Fuß, da ist für dich gerade am meisten drin.'
-      : train?.count ? 'Mach genau so weiter, denn Dranbleiben bringt mehr als einzelne harte Tage.' : null
-    if (tip) out.push(`Mein Rat: ${tip}`)
-  }
-  return out
+  const of = (k: Sign) => s.filter((n) => n[1] === k).map((n) => n[0])
+  return { bad: of('bad'), good: of('good'), calm: of('calm') }
 }

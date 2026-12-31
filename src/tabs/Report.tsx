@@ -9,15 +9,22 @@ import { JourneyCard } from '../components/JourneyCard'
 import { Sections } from '../components/Sections'
 import { Sparkline } from '../components/Sparkline'
 import { SubTabs } from '../components/SubTabs'
+import { CoachNow, CoachTips, CoachWay, CoachWeek } from '../components/CoachReport'
 import { AskCard } from '../components/extras/AskCard'
+import { useStop } from '../components/extras/hooks'
 import { useKcalOf } from '../components/extras/kcalHooks'
 import { typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
-import { useExtras, type PhaseKind } from '../store/extrasStore'
+import { useExtras } from '../store/extrasStore'
+import { covered, useShifts } from '../store/shiftStore'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 import { alpha, colors, fadeY } from '../theme/tokens'
-import { coach, note } from '../utils/reportCoach'
+import { addDaysIso } from '../utils/biometricsEngine'
+import { coachReport } from '../utils/coachReport'
+import { nb } from '../utils/nb'
+import { note } from '../utils/reportCoach'
+import { shiftOn } from '../utils/shifts'
 import { d0, dm, fmtOf, report, REPORT_ROWS, type Metric, type MetricKey, type Verdict } from '../utils/report'
 
 const LOOK: Record<MetricKey, { icon: LucideIcon; color: string; minSpan: number }> = {
@@ -37,11 +44,16 @@ const GROUPS: { id: string; title: string; q: string; ids: MetricKey[] }[] = [
   { id: 'body', title: 'Körper', q: 'Was macht dein Gewicht?', ids: ['weight'] },
 ]
 
-const CHAPTERS = [{ id: 'sum', title: 'Wie liefen die letzten 30 Tage?' }, ...GROUPS.map((g) => ({ id: g.id, title: g.q })), { id: 'ask', title: 'Was möchtest du wissen?' }]
+const CHAPTERS = [
+  { id: 'now', title: 'Wie fit bist du gerade?' },
+  { id: 'week', title: 'Was war in den letzten sieben Tagen?' },
+  { id: 'way', title: 'Wohin geht es?' },
+  { id: 'tips', title: 'Was bringt dich weiter?' },
+  { id: 'sum', title: 'Wie liefen die letzten 30 Tage?' },
+  ...GROUPS.map((g) => ({ id: g.id, title: g.q })),
+  { id: 'ask', title: 'Was möchtest du wissen?' },
+]
 const SUMMARY: [Verdict, string, string][] = [['better', '▲', 'Besser'], ['worse', '▼', 'Schlechter'], ['changed', '◆', 'Verändert'], ['same', '●', 'Gleich'], ['none', '○', 'Ohne Vergleich']]
-
-/** Phasen, in denen ein Rat zum Training nicht passt */
-const PAUSED: PhaseKind[] = ['sick', 'injured', 'vacation', 'rest']
 
 /** kleine Vorschau des Verlaufs in der Zeile */
 function Mini({ m, color }: { m: Metric; color: string }) {
@@ -177,7 +189,7 @@ function Row({ m, open, toggle }: { m: Metric; open: boolean; toggle: () => void
   )
 }
 
-/** Letzte 30 Tage: immer die letzten 30 Tage bis zum gewählten Tag gegen die 30 Tage davor. Erst der Text des Trainers, dann je Wert eine Zeile mit 1–2 Sätzen, Einzelheiten auf Tippen. */
+/** Letzte 30 Tage: immer die letzten 30 Tage bis zum gewählten Tag gegen die 30 Tage davor. Erst der Coach (Stand, Woche, Ausblick, Tipps), dann der Monat und je Wert eine Zeile mit 1–2 Sätzen. */
 function MonthReport() {
   const date = useUi((s) => s.date)
   const { data } = useIntervals()
@@ -185,12 +197,21 @@ function MonthReport() {
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? 8
   const kcalOf = useKcalOf(REPORT_ROWS)
   const phase = useExtras((s) => s.phase?.kind)
+  const goals = useExtras((s) => s.goals)
+  const shifts = useShifts((s) => s.shifts)
+  const stop = useStop(date)
+  const now = isTodaySelected(date)
   const [open, setOpen] = useState<MetricKey | null>(null)
   const end = isoDay(date)
   const r = useMemo(() => (data ? report(end, isTodaySelected(date) ? end : '', rows, data.activities, goal, kcalOf) : null), [data, date, end, rows, goal, kcalOf])
+  const c = useMemo(() => {
+    if (!r || !data) return null
+    // nächster dienstfreier Tag der kommenden Woche, nur wenn der Kalender ihn abdeckt
+    const free = shifts.length ? (Array.from({ length: 7 }, (_, i) => addDaysIso(end, i)).find((d) => covered(d) && !shiftOn(shifts, d)) ?? null) : null
+    return coachReport({ report: r, rows, acts: data.activities, days: data.wellness, day: end, now, phase, stop, goals, free })
+  }, [r, data, rows, end, now, phase, stop, goals, shifts])
   if (!r) return null
   if (!r.metrics.length) return <p className="card p-4 text-sm text-label">Für diese 30 Tage liegen noch keine Daten vor.</p>
-  const words = coach(r, isTodaySelected(date), !!phase && PAUSED.includes(phase))
   const sum = SUMMARY.map(([v, sign, t]) => ({ v, sign, t, names: r.metrics.filter((m) => m.verdict === v).map((m) => m.title) })).filter((x) => x.names.length)
   return (
     <Sections
@@ -198,6 +219,10 @@ function MonthReport() {
       title="Bericht"
       chapters={CHAPTERS}
       items={[
+        c && { id: 'now', ch: 'now', title: 'Dein Stand', node: <CoachNow c={c} day={end} /> },
+        c && { id: 'week', ch: 'week', title: 'Deine Woche', node: <CoachWeek text={c.week.text} days={c.week.days} goal={goal} /> },
+        c?.way && { id: 'way', ch: 'way', title: 'Dein Weg', node: <CoachWay way={c.way} day={end} /> },
+        !!c?.tips.length && { id: 'tips', ch: 'tips', title: 'Tipps', node: <CoachTips tips={c.tips} /> },
         {
           id: 'sum',
           ch: 'sum',
@@ -207,18 +232,7 @@ function MonthReport() {
               <h2 className="label">
                 {dm(r.from)} bis {dm(r.to)}
               </h2>
-              <div className="mt-2 space-y-2.5 text-[15px] leading-relaxed">
-                {words.map((t, i) => {
-                  // hervorgehoben: der erste Satz und „Mein Rat:“
-                  const [, strong, rest] = (i ? /^(Mein Rat:)?(.*)$/ : /^(.*?\.)( .*)?$/).exec(t) ?? ['', '', t]
-                  return (
-                    <p key={t}>
-                      {strong && <strong className="font-bold">{strong}</strong>}
-                      {rest}
-                    </p>
-                  )
-                })}
-              </div>
+              {c?.month && <p className="mt-2 text-[15px] leading-relaxed">{nb(c.month)}</p>}
               <dl className="mt-4 space-y-2 border-t border-line pt-3">
                 {sum.map((x) => (
                   <div key={x.v} className="flex gap-2 text-[14px] leading-snug">
