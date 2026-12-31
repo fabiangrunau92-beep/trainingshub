@@ -54,20 +54,22 @@ public class SyncTest {
     }
 
     void handle(Socket s) throws Exception {
-        BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+        BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.ISO_8859_1));
         String line = r.readLine();
         int len = 0;
         for (String h; !(h = r.readLine()).isEmpty(); ) if (h.toLowerCase(Locale.US).startsWith("content-length:")) len = Integer.parseInt(h.substring(15).trim());
         char[] b = new char[len];
         for (int n = 0; n < len; ) n += r.read(b, n, len - n);
+        // Content-Length zählt Bytes, nicht Zeichen
+        String in = new String(new String(b).getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
         String m = line.split(" ")[0], p = line.split(" ")[1];
         calls.add(m + " " + p.split("\\?")[0]);
         String out = "{}";
         if (p.startsWith("/custom-item")) {
-            if (m.equals("POST")) items.put(new JSONObject(new String(b)));
+            if (m.equals("POST")) items.put(new JSONObject(in));
             out = items.toString();
         } else if (m.equals("PUT")) {
-            JSONArray a = new JSONArray(new String(b));
+            JSONArray a = new JSONArray(in);
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i), d = days.computeIfAbsent(o.getString("id"), k -> new JSONObject());
                 for (Iterator<String> k = o.keys(); k.hasNext(); ) {
