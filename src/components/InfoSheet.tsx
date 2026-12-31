@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useEffect, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
 import { useBody, useDayMetrics, useHealthspan, useIntervals, useReadiness } from '../api/queries'
-import { normVo2 } from '../utils/fitness'
+import { athleteRank, peers } from '../utils/vo2train'
 import { LEVEL_LABEL, type Readiness } from '../utils/readiness'
 import { QUALITY_LABEL, SOURCE_LABEL, type QualityInfo, type Source } from '../utils/quality'
 import { de1, hm, hoursDe } from '../lib/format'
@@ -15,6 +15,7 @@ import type { BodyMetrics } from '../api/queries'
 import { AgeBadge, BatteryScene, FlameScene, HeartScene, MoonScene, SummitScene } from './Illustrations'
 import { InfoLine } from './Info'
 import { Sheet } from './Sheet'
+import { Vo2Compare } from './Vo2Compare'
 
 interface Info {
   title: string
@@ -29,6 +30,7 @@ interface Info {
   quality?: QualityInfo
 }
 
+const dmy = (iso: string) => iso.split('-').reverse().join('.')
 const f0 = (v: number | null | undefined, u = '') => (v == null ? '–' : `${Math.round(v)}${u}`)
 const zTxt = (z: number | null) => (z == null ? '–' : `${z >= 0 ? '+' : '−'}${de1(Math.abs(z))} σ`)
 
@@ -212,12 +214,12 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ? [
               ['Echtes Alter', `${hs.age} Jahre`],
               ['Unterschied', `${de1(Math.abs(hs.ageDelta))} Jahre ${hs.ageDelta <= 0 ? 'jünger' : 'älter'}`],
-              ['VO2max', b?.vo2.list.some((e) => e.key === 'watch') ? `${de1(b.vo2.best ?? 0)} ml/kg/min von der Uhr` : 'aus der Radleistung geschätzt'],
+              ['VO2max', b?.vo2.list.some((e) => e.key === 'watch') ? `${de1(b.vo2.best ?? 0)} ml/kg/min von der Uhr` : b?.vo2Train ? `${f0(b.vo2Train.value)}, geschätzt` : 'grob geschätzt'],
             ]
           : [['Es fehlt', b?.missing.join(', ') || 'Daten']],
         text: [
           'Schätzung, kein biologisches Alter. Überall in der App dieselbe Rechnung: Schlaf, Regelmäßigkeit, Schritte, lockeres und hartes Ausdauertraining, Krafttraining, VO2max, Ruhepuls und fettfreie Masse der letzten Monate, gewichtet nach großen Bevölkerungsstudien zur Lebenserwartung.',
-          'Der Ruhepuls zählt nur einmal: Fehlt eine VO2max von der Uhr, wird sie aus der Radleistung geschätzt, nicht aus dem Puls.',
+          'Der Ruhepuls zählt nur einmal: Fehlt eine VO2max von der Uhr, wird sie aus deinen Einheiten geschätzt, nicht aus dem Ruhepuls allein.',
         ],
       }
     case 'readiness':
@@ -240,21 +242,37 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
       }
     case 'vo2': {
       const v = b?.vo2
-      const watch = v?.list.some((e) => e.key === 'watch')
-      const norm = b?.age ? normVo2(b.age, b.sex) : null
+      const way = v?.list[0]?.key
+      const t = b?.vo2Train
+      const old = b?.vo2Watch
+      const all = peers(v?.best ?? null, b?.age ?? null, b?.sex ?? 'M')
+      const rank = b && athleteRank(v?.best ?? null, b.age, b.sex, t?.way ?? 'ride')
       return {
-        source: watch ? 'I' : 'S',
+        source: way === 'watch' ? 'I' : 'S',
         title: 'VO₂max',
         art: <HeartScene color={colors.strain2} />,
         value: f0(v?.best),
         unit: 'ml/kg/min',
         color: colors.strain2,
-        facts: [...(v?.list ?? []).map((e): [string, string] => [e.name, de1(e.value)]), ...(norm ? [['Schnitt in deinem Alter', `${f0(norm.mean)} ± ${f0(norm.sd)}`] as [string, string]] : [])],
+        facts: [
+          ...(way === 'train' && t ? [['Wahrscheinlich zwischen', `${f0(t.value - t.half)} und ${f0(t.value + t.half)}`], ['Grundlage', `${t.n} Einheiten in 6 Wochen`]] as [string, string][] : (v?.list ?? []).map((e): [string, string] => [e.name, de1(e.value)])),
+          ...(old && way !== 'watch' ? [[`Letzter Uhrwert (${dmy(old.date)})`, f0(old.value)] as [string, string]] : []),
+        ],
         text: [
           'Die VO₂max sagt, wie viel Sauerstoff dein Körper bei voller Belastung aufnehmen kann. Je höher, desto besser die Ausdauer.',
-          watch ? 'Der Wert kommt von deiner Uhr.' : `Deine Uhr liefert keinen Wert an Intervals, deshalb rechnet die App selbst${(v?.list.length ?? 0) > 1 ? ' und nimmt die Mitte aus beiden Wegen' : ''}${(v?.list.length ?? 0) > 1 ? ` (${v!.list.map((e) => Math.round(e.value)).join(' und ')})` : ''}. Das ist eine grobe Einordnung, genau misst nur ein Labor. Aussagekräftiger als die Zahl ist ihr Verlauf.`,
-          ...(watch ? [] : (v?.list ?? []).map((e) => `${e.name}: ${e.formula}.`)),
-          'Die Kurve zeigt nur Tage, die auf demselben Weg berechnet sind. Der Schnitt in deinem Alter stammt aus der norwegischen HUNT-Studie.',
+          ...(way === 'watch'
+            ? [v!.list[0].name === 'Aus dem Labor' ? 'Das ist dein Laborwert aus den Einstellungen.' : `Der Wert kommt von deiner Uhr, zuletzt am ${dmy(old!.date)}. Nach 30 Tagen ohne neuen Uhrwert rechnet die App selbst.`]
+            : way === 'train' && t
+              ? [
+                  'Die App rechnet aus Watt und Gewicht oder aus dem Lauftempo aus, wie viel Sauerstoff eine Einheit gebraucht hat, und teilt das durch die Auslastung deines Herzens. Es zählt die Mitte aus den letzten Einheiten. Aussetzer beim Puls werden herausgerechnet.',
+                  t.cal
+                    ? `Das Ergebnis ist an ${t.cal} Tagen mit den Werten deiner früheren Uhr abgeglichen. Im Rückblick auf 2026 lag die Rechnung im Schnitt 3 Punkte neben der Uhr, meist höchstens 5.`
+                    : 'Ohne Werte einer Uhr zum Abgleichen kann eine solche Schätzung um rund 10 Punkte danebenliegen.',
+                  'Genau misst nur ein Labor. Ein neuer Pulsgurt, ein anderer Wattmesser oder ein Infekt verschieben den Wert ebenfalls.',
+                ]
+              : ['Für eine Schätzung aus Einheiten braucht es drei Läufe oder Radfahrten mit Puls in 6 Wochen. Bis dahin ist der Wert nur eine grobe Einordnung.', ...(v?.list ?? []).map((e) => `${e.name}: ${e.formula}.`)]),
+          ...(rank ? [`Verglichen wird mit ${rank.n.toLocaleString('de-DE')} ${rank.way === 'ride' ? 'Radsportlern' : 'Läufern'}${b!.sex === 'F' ? ' (Frauen)' : ''}, deren VO₂max im Labor gemessen wurde (Wiecha 2023). ${b!.sex === 'M' ? 'Sie waren im Schnitt 36 bis 37 Jahre alt. ' : ''}Nach einzelnen Jahrgängen getrennt gibt die Studie die Werte nicht an.`] : []),
+          ...(all ? [`Die Werte für alle ${b!.sex === 'M' ? 'Männer' : 'Frauen'} zwischen ${all.from} und ${all.from + 9} stammen von gesunden Menschen in den USA, gemessen auf dem Laufband (FRIEND 2015). Auf dem Rad fallen Werte meist etwas niedriger aus.`] : []),
         ],
         tab: 'age',
       }
@@ -305,6 +323,8 @@ export function InfoSheet() {
     if (info && ANALYSIS[info] && !direct) openAnalysis(ANALYSIS[info]!)
   }, [info, direct, openAnalysis])
   const i = info && !(ANALYSIS[info] && !direct) ? build(info, m, b, r, hs, dupes) : null
+  const rank = b && athleteRank(b.vo2.best, b.age, b.sex, b.vo2Train?.way ?? 'ride')
+  const all = b && peers(b.vo2.best, b.age, b.sex)
   const src = i && `${SOURCE_LABEL[i.source]}${i.quality && i.quality.level !== 'high' ? ` · Daten ${QUALITY_LABEL[i.quality.level].toLowerCase()}` : ''}`
   return (
     <Sheet open={!!i} onClose={() => openInfo(null)} title={i?.title ?? ''}>
@@ -323,6 +343,7 @@ export function InfoSheet() {
               <EnergyCourse date={date} full />
             </div>
           )}
+          {info === 'vo2' && b?.vo2.best != null && (rank || all) && <Vo2Compare value={b.vo2.best} half={b.vo2.list[0].key === 'train' ? (b.vo2Train?.half ?? null) : null} rank={rank} all={all} sex={b.sex} />}
           {i.facts.length > 0 && (
             <dl className="mb-4 divide-y divide-line rounded-lg border border-line">
               {i.facts.map(([k, v]) => {

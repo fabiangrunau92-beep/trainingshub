@@ -21,6 +21,8 @@ import { usualWake } from '../utils/sleepPlan'
 import { activityLoad, addDaysIso, SLEEP_BASE_H, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 import { league, type League } from '../utils/rank'
 import { fitnessParts, matches, pointsOf, recoveryParts, rideParts, runParts, sleepParts, standing, trainingParts, type Domain, type Match, type Row as LRow, type Standing } from '../utils/leagues'
+import { calibrateVo2, points, vo2Train, WATCH_FRESH, type Cal, type Point, type Vo2Train } from '../utils/vo2train'
+import { useVo2Store } from '../store/vo2Store'
 import { fitnessAge, fitnessPoints, lastWeight, vo2Estimates, type FitnessAge, type FitnessPoints } from '../utils/fitness'
 import { readiness, type Readiness } from '../utils/readiness'
 import { analyseStreams } from '../utils/streamAnalysis'
@@ -175,6 +177,10 @@ export interface BodyMetrics {
   age: number | null
   sex: 'M' | 'F'
   vo2: ReturnType<typeof vo2Estimates>
+  /** Schätzung aus Einheiten mit Spanne, auch wenn ein Uhrwert gilt */
+  vo2Train: Vo2Train | null
+  /** letzter Uhrwert, auch wenn er veraltet ist */
+  vo2Watch: { value: number; date: string; fresh: boolean } | null
   fitAge: FitnessAge | null
   energy: number | null
   points: FitnessPoints | null
@@ -193,15 +199,36 @@ type Prof = ReturnType<typeof useProfile>['data']
 type Manual = ReturnType<typeof useSettings.getState>['manual']
 const maxHrOf = (data: IntervalsData, prof: Prof, manual: Manual) => manual.maxHr ?? prof?.maxHr ?? (Math.max(0, ...data.activities.map((a) => a.maxHr ?? 0)) || null)
 
-/** VO2max an einem Tag: Uhr, sonst aus eFTP und Gewicht sowie Puls (Ruhepuls = Ø 7 Tage, stabiler als Einzelwert) */
+/** Punkte und Eichung für die VO2max aus Einheiten, einmal je Datenstand */
+let vo2Memo: { k: unknown[]; v: { pts: Point[]; cal: Cal } } | null = null
+function vo2Base(data: IntervalsData, prof: Prof, manual: Manual, maxHr: number | null) {
+  const checked = useVo2Store.getState().m
+  const k = [data, prof, manual, maxHr, checked]
+  if (vo2Memo && k.every((x, i) => x === vo2Memo!.k[i])) return vo2Memo.v
+  const pts = points({ acts: data.activities, wellness: data.wellness, maxHr, checked, weight: (d) => lastWeight(data.wellness, d) ?? prof?.weight ?? manual.weight ?? null })
+  const v = { pts, cal: calibrateVo2(pts, data.wellness) }
+  vo2Memo = { k, v }
+  return v
+}
+
+/** letzter Uhrwert bis zu einem Tag */
+const watchAt = (data: IntervalsData, day: string) => {
+  const w = data.wellness.findLast((x) => x.date <= day && x.vo2max != null)
+  return w ? { value: w.vo2max as number, date: w.date, fresh: w.date > addDaysIso(day, -WATCH_FRESH) } : null
+}
+
+/** VO2max an einem Tag: Labor, aktueller Uhrwert, sonst aus den eigenen Einheiten, sonst grob aus eFTP und Puls */
 function vo2At(data: IntervalsData, prof: Prof, manual: Manual, sex: 'M' | 'F', weight: number | null, maxHr: number | null, day: string) {
   const from = addDaysIso(day, -7)
   const rhrs = data.wellness.filter((w) => w.date <= day && w.date > from && w.restingHR != null).map((w) => w.restingHR as number)
-  const measured = manual.vo2maxLab ?? data.wellness.findLast((w) => w.date <= day && w.vo2max != null)?.vo2max ?? null
+  const watch = watchAt(data, day)
+  const base = vo2Base(data, prof, manual, maxHr)
+  const train = vo2Train(base.pts, base.cal, day)
+  const measured = manual.vo2maxLab ?? (watch?.fresh ? watch.value : null)
   // eigene Angabe vor der Schätzung von Intervals
   const eftp = manual.ftp ?? data.wellness.findLast((w) => w.date <= day && w.eftp != null)?.eftp ?? null
-  const vo2 = vo2Estimates({ sex, weight, ftp: eftp ?? prof?.ftp ?? null, ftpLabel: eftp != null && !manual.ftp ? 'eFTP' : 'FTP', lab: manual.vo2maxLab != null, maxHr, restingHR: rhrs.length ? rhrs.reduce((a, b) => a + b, 0) / rhrs.length : null, measured })
-  return { eftp, vo2 }
+  const vo2 = vo2Estimates({ sex, weight, ftp: eftp ?? prof?.ftp ?? null, ftpLabel: eftp != null && !manual.ftp ? 'eFTP' : 'FTP', lab: manual.vo2maxLab != null, maxHr, restingHR: rhrs.length ? rhrs.reduce((a, b) => a + b, 0) / rhrs.length : null, measured, train: train?.value })
+  return { eftp, vo2, train, watch }
 }
 
 /** Verlauf der VO2max; nur Tage, an denen sie auf demselben Weg entsteht wie heute (sonst sähe ein Wechsel wie ein Sprung aus) */
@@ -209,19 +236,20 @@ export function useVo2Series(date: Date, days: number): DayPoint[] {
   const { data } = useIntervals()
   const { data: prof } = useProfile()
   const manual = useSettings((s) => s.manual)
+  const checked = useVo2Store((s) => s.m)
   const end = isoDay(date)
   return useMemo(() => {
     if (!data) return []
     const maxHr = maxHrOf(data, prof, manual)
-    const at = (d: string) => vo2At(data, prof, manual, manual.sex ?? prof?.sex ?? 'M', lastWeight(data.wellness, d) ?? prof?.weight ?? manual.weight ?? null, maxHr, d).vo2
-    const way = (v: ReturnType<typeof at>) => v.list.map((e) => e.key).join()
+    const at = (d: string) => vo2At(data, prof, manual, manual.sex ?? prof?.sex ?? 'M', lastWeight(data.wellness, d) ?? prof?.weight ?? manual.weight ?? null, maxHr, d)
+    const way = ({ vo2: v }: ReturnType<typeof at>) => v.list.map((e) => e.key).join()
     const now = way(at(end))
     return Array.from({ length: days }, (_, i) => {
       const d = addDaysIso(end, i - days + 1)
       const v = at(d)
-      return { date: d, v: way(v) === now ? v.best : null }
+      return { date: d, v: now === 'train' ? (v.train?.value ?? null) : way(v) === now ? v.vo2.best : null }
     })
-  }, [data, prof, manual, end, days])
+  }, [data, prof, manual, end, days, checked]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Körperwerte: Gewicht, VO2max, Fitness-Alter, Energie-Akku, Fitnesspunkte */
@@ -230,6 +258,7 @@ export function useBody(date: Date): BodyMetrics | null {
   const { data: prof } = useProfile()
   const manual = useSettings((s) => s.manual)
   const m = useDayMetrics(date)
+  const checked = useVo2Store((s) => s.m)
   const day = isoDay(date)
   const q = useEnergyInput(day, m, isToday(date), null)
   return useMemo(() => {
@@ -237,7 +266,7 @@ export function useBody(date: Date): BodyMetrics | null {
     const weight = lastWeight(data.wellness, day) ?? prof?.weight ?? manual.weight ?? null
     const age = ageOn(day, manual.birthYear, prof)
     const sex = manual.sex ?? prof?.sex ?? 'M'
-    const { eftp, vo2 } = vo2At(data, prof, manual, sex, weight, maxHrOf(data, prof, manual), day)
+    const { eftp, vo2, train, watch } = vo2At(data, prof, manual, sex, weight, maxHrOf(data, prof, manual), day)
     const missing = [!age && 'Geburtsjahr', vo2.best == null && 'VO2max-Grundlage (FTP + Gewicht oder HFmax)'].filter(Boolean) as string[]
     const w = data.wellness.find((x) => x.date === day)
     return {
@@ -245,6 +274,8 @@ export function useBody(date: Date): BodyMetrics | null {
       age,
       sex,
       vo2,
+      vo2Train: train,
+      vo2Watch: watch,
       fitAge: fitnessAge(vo2.best, age, sex),
       energy: q && energyRun(q.input).value,
       points: fitnessPoints(data.wellness, day, data.activities.filter((a) => a.date <= day && a.date > addDaysIso(day, -7)).reduce((t, a) => t + (a.load ?? 0), 0)),
@@ -257,7 +288,7 @@ export function useBody(date: Date): BodyMetrics | null {
       sleepQuality: w?.sleepQuality ?? null,
       missing,
     }
-  }, [data, prof, manual, m, day, q])
+  }, [data, prof, manual, m, day, q, checked]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 const STRENGTH = /^(WeightTraining|Workout|Crossfit|Pilates)$/i
@@ -266,11 +297,13 @@ const STRENGTH = /^(WeightTraining|Workout|Crossfit|Pilates)$/i
 export function useHealthspan(date: Date): (HealthspanResult & { age: number; sex: 'M' | 'F' }) | null {
   const { data } = useIntervals()
   const body = useBody(date)
+  const { data: prof } = useProfile()
   const manual = useSettings((s) => s.manual)
   const end = isoDay(date)
   return useMemo(() => {
     if (!data || !body || body.age == null) return null
     const wByDate = new Map(data.wellness.map((w) => [w.date, w]))
+    const base = vo2Base(data, prof, manual, maxHrOf(data, prof, manual))
     const days: HealthDay[] = []
     for (let i = MAX_WINDOW - 1; i >= 0; i--) {
       const d = addDaysIso(end, -i)
@@ -297,16 +330,17 @@ export function useHealthspan(date: Date): (HealthspanResult & { age: number; se
         zone13Min: z13,
         zone45Min: z45,
         strengthMin: str,
-        vo2max: w?.vo2max ?? null,
+        // Tage ohne Uhrwert mit der Schätzung aus Einheiten (auf die Uhr geeicht), sonst zählte monatelang der alte Uhrwert
+        vo2max: w?.vo2max ?? vo2Train(base.pts, base.cal, d)?.value ?? null,
         rhr: w?.restingHR ?? null,
         lbm: w?.bodyFat != null ? 100 - w.bodyFat : null,
       })
     }
     // Ruhepuls zählt im Fitness-Alter schon direkt → keine VO2max-Schätzung aus dem Ruhepuls (Uth) dazu
-    const vo2NoRhr = body.vo2.list.find((e) => e.key === 'watch') ?? body.vo2.list.find((e) => e.key === 'ftp')
+    const vo2NoRhr = body.vo2.list.find((e) => e.key !== 'uth')
     const fallback = { vo2max: vo2NoRhr?.value ?? null, lbm: manual.bodyFat != null ? 100 - manual.bodyFat : null }
     return { ...computeHealthspan(days, body.age, body.sex, fallback), age: body.age, sex: body.sex }
-  }, [data, body, manual.bodyFat, end])
+  }, [data, body, prof, manual, end])
 }
 
 /** Zonen-Einstellungen aus Intervals.icu für eine Sportart (Ride, Run, …) */
@@ -524,11 +558,14 @@ export function useLeague(date: Date): { now: League | null; before: League | nu
       const last = <K extends keyof WellnessDay>(k: K) => [...data.wellness].reverse().find((w) => w.date <= d && w[k] != null)?.[k] ?? null
       const weight = lastWeight(data.wellness, d) ?? prof?.weight ?? manual.weight ?? null
       const eftp = manual.ftp ?? (last('eftp') as number | null) ?? prof?.ftp ?? null
-      const vo2 = manual.vo2maxLab ?? (last('vo2max') as number | null)
-      return { l: league({ wkg: eftp && weight ? eftp / weight : null, ctl: last('ctl') as number | null, vo2, sex, age: ageOn(d, manual.birthYear, prof) }), vo2 }
+      const w = watchAt(data, d)
+      return { wkg: eftp && weight ? eftp / weight : null, ctl: last('ctl') as number | null, vo2: manual.vo2maxLab ?? (w?.fresh ? w.value : null), sex, age: ageOn(d, manual.birthYear, prof) } as const
     }
     const now = at(day)
-    return { now: now.l, before: at(addDaysIso(day, -28)).l, measuredVo2: now.vo2 }
+    const was = at(addDaysIso(day, -28))
+    // nur vergleichen, was an beiden Tagen da ist: sonst sähe ein ausgelaufener Uhrwert wie ein Sprung aus
+    const both = now.vo2 != null && was.vo2 != null
+    return { now: league({ ...now, vo2: both ? now.vo2 : null }), before: league({ ...was, vo2: both ? was.vo2 : null }), measuredVo2: now.vo2 }
   }, [data, prof, manual, day])
 }
 

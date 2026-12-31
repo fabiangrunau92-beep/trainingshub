@@ -21,6 +21,7 @@ import { usePulseShare } from './native/pulseShare'
 import { useAutoRefresh } from './native/autoRefresh'
 import { useShiftSync } from './native/shiftSync'
 import { useCalibration } from './native/calibSync'
+import { useVo2Sync } from './native/vo2Sync'
 import { useLumoBodySync } from './store/lumoStore'
 import { useRestPhonePause } from './components/extras/RestDay'
 import { LumoSplash } from './components/lumo/LumoSplash'
@@ -82,6 +83,7 @@ export default function App() {
   usePulseShare()
   useShiftSync()
   useCalibration()
+  useVo2Sync()
   useLumoBodySync()
   useRestPhonePause()
   const tab = useUi((s) => s.tab)
