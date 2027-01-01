@@ -6,6 +6,8 @@ import type { Shift } from '../utils/shifts'
 interface ShiftState {
   /** erkannte Dienste, bis 180 Tage zurück (für den Vergleich nach Nachtdiensten) */
   shifts: Shift[]
+  /** ältere Dienste, nur aufbewahrt */
+  old?: Shift[]
   /** Zeitraum, den der Kalender abgedeckt hat (lokale Tage) */
   from: string | null
   to: string | null
@@ -36,7 +38,9 @@ export const useShifts = create<ShiftState>()(
           const keep = s.shifts.filter((x) => (x.day < from || x.day > to) && x.day >= cut)
           // schließt der neue Zeitraum nicht an, gilt die Lücke als unbekannt, nicht als frei
           const joined = s.from && s.to && s.from < from && s.to >= addDaysIso(from, -1)
-          return { shifts: [...keep, ...fresh].sort((a, b) => a.start - b.start), from: joined ? s.from : from, to, at }
+          const seen = new Set(s.old?.map((x) => x.start))
+          const old = [...(s.old ?? []), ...s.shifts.filter((x) => x.day < cut && x.day < from && !seen.has(x.start))]
+          return { old, shifts: [...keep, ...fresh].sort((a, b) => a.start - b.start), from: joined ? s.from : from, to, at }
         }),
     }),
     { name: 'fh-shifts', version: 1 },

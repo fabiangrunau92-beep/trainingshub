@@ -8,8 +8,8 @@ import { emptyEntry, useJournal } from './journalStore'
 
 /** So lange ersetzt eine neue Antwort auf dieselbe Frage die letzte (vertippt) */
 const FIX_MS = 2 * 60000
-/** ältere Eingaben fallen weg, damit der Gerätespeicher nicht vollläuft (≈ 60 Byte je Eingabe) */
-const MAX = 12000
+/** Notbremse für den Gerätespeicher (≈ 60 Byte je Eingabe); reicht bei fünf Eingaben am Tag über zehn Jahre */
+const MAX = 20000
 
 interface FeelState {
   log: Tap[]

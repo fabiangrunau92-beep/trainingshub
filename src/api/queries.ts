@@ -3,6 +3,7 @@ import { energyRun } from '../utils/energyDay'
 import { windEffect, type WindEffect } from '../utils/wind'
 import type { DayPoint } from '../utils/dayChart'
 import { markHrIssues, withRunEf } from '../utils/hrQuality'
+import { detailOf, redoActs, streamsOf } from './actArchive'
 import { cachePersister, idb } from '../lib/cacheStore'
 import { defaultShouldDehydrateQuery, QueryClient, useQuery, type Query } from '@tanstack/react-query'
 import { isToday } from 'date-fns'
@@ -31,7 +32,7 @@ import { readiness, type Readiness } from '../utils/readiness'
 import { analyseStreams } from '../utils/streamAnalysis'
 import { insights, type Insight } from '../utils/insights'
 import { computeHealthspan, consistencyProxy, dayValues, isValidDay, MAX_WINDOW, reserveMinutes, type HealthDay, type HealthspanResult } from '../utils/healthspan'
-import { fetchActivityDetail, fetchGear, fetchIntervals, fetchPaceCurves, fetchPowerCurves, fetchProfile, fetchRoute, fetchStreams, fetchWindTrack, IntervalsError, isoDay, putWellness, type ActivityDetail, type IntervalsData, type SportZones } from './intervals'
+import { fetchGear, fetchIntervals, fetchPaceCurves, fetchPowerCurves, fetchProfile, fetchRoute, fetchWindTrack, IntervalsError, isoDay, putWellness, type ActivityDetail, type IntervalsData, type SportZones } from './intervals'
 
 const WEEK = 7 * 86400000
 
@@ -49,9 +50,10 @@ export const queryClient = new QueryClient({
 })
 
 export const persister = cachePersister(idb, () => localStorage)
-export const persistMaxAge = WEEK
+/** Die Historie läuft auf dem Gerät nie ab, auch wenn die App lange zu war; andere Abfragen nach einer Woche */
+export const persistMaxAge = Infinity
 /** Aufzeichnungen sind groß (Sekundenwerte): nur im Arbeitsspeicher, nicht im Gerätespeicher */
-export const dehydrateOptions = { shouldDehydrateQuery: (q: Query) => defaultShouldDehydrateQuery(q) && q.queryKey[0] !== 'streams' && q.queryKey[0] !== 'actdetail' && q.queryKey[0] !== 'windtrack' }
+export const dehydrateOptions = { shouldDehydrateQuery: (q: Query) => defaultShouldDehydrateQuery(q) && (q.queryKey[0] === 'intervals' || Date.now() - q.state.dataUpdatedAt < WEEK) && q.queryKey[0] !== 'streams' && q.queryKey[0] !== 'actdetail' && q.queryKey[0] !== 'windtrack' }
 
 /** Rohdaten – Auto-Sync beim Start, da persistierter Cache als stale gilt */
 export function useIntervals() {
@@ -67,6 +69,7 @@ export function useIntervals() {
     enabled: !!key,
     // bei Rückkehr in die App holt native/autoRefresh diese Daten, sonst liefen zwei Abrufe zugleich
     refetchOnWindowFocus: false,
+    gcTime: Infinity,
     select,
   })
 }
@@ -512,12 +515,14 @@ export function useRoute(id: string | null) {
   })
 }
 
-/** Alle Einzelwerte einer Einheit, erst beim Öffnen geladen */
+const dateOfAct = (id: string) => queryClient.getQueriesData<IntervalsData>({ queryKey: ['intervals'] }).flatMap(([, d]) => d?.activities ?? []).find((a) => a.id === id)?.date
+
+/** Alle Einzelwerte einer Einheit, erst beim Öffnen geladen, danach vom Gerät */
 export function useActivityDetail(id: string | null) {
   const key = useSettings((s) => s.apiKey)
   return useQuery({
     queryKey: ['actdetail', id],
-    queryFn: ({ signal }) => fetchActivityDetail(key, id as string, signal),
+    queryFn: ({ signal }) => detailOf(key, id as string, dateOfAct(id as string), signal),
     enabled: !!key && !!id && !isOwn({ id }),
     staleTime: 3600000,
     gcTime: 3600000,
@@ -553,7 +558,7 @@ export function useStreams(id: string | null) {
   return useQuery({
     queryKey: ['streams', id],
     queryFn: async ({ signal }) => {
-      const raw = await fetchStreams(key, id as string, signal)
+      const raw = await streamsOf(key, id as string, dateOfAct(id as string), signal)
       return raw ? analyseStreams(raw) : null
     },
     enabled: !!key && !!id && !isOwn({ id }),
@@ -568,6 +573,7 @@ export function useStreams(id: string | null) {
  * damit ohne Netz nichts verloren geht.
  */
 export function reloadAll(): Promise<void> {
+  redoActs()
   queryClient.setQueriesData<IntervalsData>({ queryKey: ['intervals'] }, (d) => d && { ...d, fullAt: undefined })
   return queryClient.invalidateQueries()
 }

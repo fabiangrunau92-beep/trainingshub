@@ -62,3 +62,15 @@ describe('Historie inkrementell', () => {
     expect(String(f.mock.calls[0][0])).toMatch(/oldest=2010-01-01/)
   })
 })
+
+describe('gespeicherte Historie', () => {
+  const prev = { wellness: [{ date: '2016-05-01', hrv: 44 }], activities: Array.from({ length: 30 }, (_, i) => ({ id: `${i}`, date: '2016-05-01', start: `2016-05-01T08:00:${10 + i}`, type: 'Run' })), fetchedAt: 1 } as never
+  const answer = (a: unknown[]) => vi.stubGlobal('fetch', async (u: string) => new Response(JSON.stringify(u.includes('wellness') ? [{ id: '2026-05-01', hrv: 50 }] : a)))
+  it('fehlende Tage bleiben, eine leere Antwort löscht keine Einheiten', async () => {
+    answer([{ id: 'n', start_date_local: '2026-05-01T08:00:00', type: 'Run' }])
+    expect((await fetchIntervals('k', '0', undefined, prev)).wellness.map((w) => w.date)).toEqual(['2016-05-01', '2026-05-01'])
+    answer([])
+    await expect(fetchIntervals('k', '0', undefined, prev)).rejects.toThrow('Historie fehlt')
+    vi.unstubAllGlobals()
+  })
+})

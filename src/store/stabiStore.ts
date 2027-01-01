@@ -16,7 +16,8 @@ export interface StabiDone {
   part?: true
 }
 
-const MAX = 1000
+/** reicht für zehn Jahre, auch täglich */
+const MAX = 4000
 export const PER_WEEK = [2, 3, 4] as const
 
 interface StabiState {

@@ -29,6 +29,9 @@ import { useLumoBodySync } from './store/lumoStore'
 import { useRestPhonePause } from './components/extras/RestDay'
 import { LumoSplash } from './components/lumo/LumoSplash'
 import { initNative } from './native/native'
+import { useActSync } from './api/actArchive'
+import { keepForever } from './lib/archive'
+import { startHealthArchive } from './lib/healthArchive'
 import { autoBackup } from './native/backup'
 import { backupStale, useBackup } from './store/securityStore'
 import { useHome } from './store/homeStore'
@@ -87,6 +90,7 @@ export default function App() {
   useShiftSync()
   useCalibration()
   useVo2Sync()
+  useActSync(useIntervals().data?.activities)
   useLumoBodySync()
   useRestPhonePause()
   const tab = useUi((s) => s.tab)
@@ -126,6 +130,8 @@ export default function App() {
   useEffect(() => {
     void initUpdater(useUi.getState().notify)
     void initNative()
+    keepForever()
+    void startHealthArchive()
   }, [])
   // Backup einmal am Tag, auch wenn Android die App tagelang im Speicher hält
   const today = useToday()

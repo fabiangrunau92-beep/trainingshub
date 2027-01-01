@@ -1,6 +1,7 @@
 /** VO2max und Warnung bei Pulsausfall: neue Einheiten einmal sekundengenau laden und Puls-Aussetzer suchen, im Leerlauf und nacheinander */
 import { useEffect } from 'react'
-import { fetchStreams, IntervalsError, isoDay } from '../api/intervals'
+import { streamsOf } from '../api/actArchive'
+import { IntervalsError, isoDay } from '../api/intervals'
 import { useIntervals } from '../api/queries'
 import { useSettings } from '../store/settingsStore'
 import { useVo2Store } from '../store/vo2Store'
@@ -36,7 +37,7 @@ export function useVo2Sync() {
       }
       for (const a of todo) {
         try {
-          const raw = await fetchStreams(key, a.id, c.signal)
+          const raw = await streamsOf(key, a.id, a.date, c.signal)
           if (raw) {
             if (needVo2(a)) got[a.id] = checkStream(raw, usable(a)!)
             if (needGap(a)) gaps[a.id] = hrGap(raw)

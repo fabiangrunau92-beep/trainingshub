@@ -43,6 +43,8 @@ interface ExtrasState {
   setPhase: (p: Phase | null) => void
   /** letzte beendete Krankheitsphase, für den lockeren Wiedereinstieg im Wochenplan */
   sick: { end: string; days: number } | null
+  /** alle beendeten Phasen (krank, verletzt, Urlaub …), nur aufbewahrt */
+  phases: (Phase & { end: string })[]
   /** Ruhetag 0 = So … 6 = Sa, null = aus */
   restDay: number | null
   setRestDay: (d: number | null) => void
@@ -70,12 +72,15 @@ export const useExtras = create<ExtrasState>()(
       stopChallenge: (id) => set((s) => ({ challenges: s.challenges.filter((c) => c.id !== id) })),
       phase: null,
       setPhase: (phase) => set((s) => {
-        if (s.phase?.kind !== 'sick' || phase?.kind === 'sick') return { phase }
-        const end = localDay(Date.now()), days = Math.round((Date.parse(end) - Date.parse(s.phase.since)) / 864e5)
+        const day = localDay(Date.now())
+        const phases = s.phase && s.phase.kind !== 'normal' && s.phase.kind !== phase?.kind && s.phase.since < day ? [...s.phases, { ...s.phase, end: day }] : s.phases
+        if (s.phase?.kind !== 'sick' || phase?.kind === 'sick') return { phase, phases }
+        const end = day, days = Math.round((Date.parse(end) - Date.parse(s.phase.since)) / 864e5)
         // am selben Tag wieder ausgeschaltet: vertippt
-        return { phase, sick: days > 0 ? { end, days } : s.sick }
+        return { phase, phases, sick: days > 0 ? { end, days } : s.sick }
       }),
       sick: null,
+      phases: [],
       restDay: null,
       setRestDay: (restDay) => set({ restDay }),
       place: null,

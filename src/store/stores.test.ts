@@ -27,10 +27,10 @@ describe('Gefühl und Journal', () => {
   })
 })
 it('Stabi: Zähler läuft über den gespeicherten Verlauf hinaus', () => {
-  useStabi.setState({ done: Array(1000).fill({ date: D, focus: 'hip' }), total: undefined })
+  useStabi.setState({ done: Array(4000).fill({ date: D, focus: 'hip' }), total: undefined })
   useStabi.getState().add({ date: D, focus: 'hip' })
   useStabi.getState().add({ date: D, focus: 'hip', part: true })
-  expect([useStabi.getState().done.length, useStabi.getState().total]).toEqual([1000, 1001])
+  expect([useStabi.getState().done.length, useStabi.getState().total]).toEqual([4000, 4001])
 })
 it('Link beim Kaltstart kommt an, sobald die Seite da ist, und nur einmal', () => {
   const fn = vi.fn()

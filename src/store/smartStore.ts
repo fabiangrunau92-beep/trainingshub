@@ -24,6 +24,8 @@ interface Vaccine {
 interface SmartState {
   /** Koffein-Einnahmen (ms, mg), nur letzte 36 h */
   caffeine: { t: number; mg: number }[]
+  /** ältere Einnahmen [ms, mg], nur aufbewahrt */
+  caffeineLog: [number, number][]
   addCoffee: (mg?: number) => void
   undoCoffee: () => void
   /** frei belegbare Datenfelder field1–4 */
@@ -46,7 +48,11 @@ export const useSmart = create<SmartState>()(
   persist(
     (set) => ({
       caffeine: [],
-      addCoffee: (mg = 80) => set((s) => ({ caffeine: [...s.caffeine.filter((d) => Date.now() - d.t < 36 * 3600000), { t: Date.now(), mg }] })),
+      caffeineLog: [],
+      addCoffee: (mg = 80) => set((s) => {
+        const now = Date.now(), old = (d: { t: number }) => now - d.t >= 36 * 3600000
+        return { caffeine: [...s.caffeine.filter((d) => !old(d)), { t: now, mg }], caffeineLog: [...s.caffeineLog, ...s.caffeine.filter(old).map((d): [number, number] => [d.t, d.mg])] }
+      }),
       undoCoffee: () => set((s) => ({ caffeine: s.caffeine.slice(0, -1) })),
       fields: { field1: 'hrv', field2: 'stress', field3: 'kmWeek', field4: 'acwr' },
       setField: (slot, m) => set((s) => ({ fields: { ...s.fields, [slot]: m } })),

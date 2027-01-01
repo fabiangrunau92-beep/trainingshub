@@ -52,7 +52,12 @@ async function timed<T>(ms: number, signal: AbortSignal | undefined, run: (s: Ab
 
 const get = <T>(key: string, path: string, signal?: AbortSignal, ms = TIMEOUT_MS) => timed(ms, signal, (s) => load<T>(key, path, s))
 
-async function load<T>(key: string, path: string, signal: AbortSignal): Promise<T> {
+/** Antwort als Text, zum unveränderten Speichern */
+export const fetchText = (key: string, path: string, signal?: AbortSignal) => timed(TIMEOUT_MS, signal, async (s) => (await request(key, path, s)).text())
+
+const load = async <T>(key: string, path: string, signal: AbortSignal) => (await (await request(key, path, signal)).json()) as T
+
+async function request(key: string, path: string, signal: AbortSignal): Promise<Response> {
   if (!key) throw new IntervalsError('nokey')
   const r = await fetch(API + path, {
     headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), Accept: 'application/json' },
@@ -61,7 +66,7 @@ async function load<T>(key: string, path: string, signal: AbortSignal): Promise<
   if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')
   if (r.status === 429) throw new IntervalsError('rate')
   if (!r.ok) throw new IntervalsError('http', 'HTTP ' + r.status)
-  return (await r.json()) as T
+  return r
 }
 
 /* --------------------------- Null-tolerantes Mapping --------------------------- */
@@ -250,9 +255,14 @@ export async function fetchIntervals(key: string, athleteId: string, signal?: Ab
   const na = a.map(toActivity).filter((x): x is Activity => x != null)
   const keepW = inc && prev ? prev.wellness.filter((x) => x.date < oldest) : []
   const keepA = inc && prev ? prev.activities.filter((x) => x.date < oldest) : []
+  // liefert Intervals beim vollen Abruf plötzlich keine Einheiten mehr, ist das eine Störung und kein Löschen
+  if (!inc && prev && prev.activities.length > 20 && !na.length) throw new IntervalsError('http', 'Historie fehlt')
+  // Tageswerte löscht man in Intervals nicht: Fehlt ein Tag auf einmal, bleibt der gespeicherte
+  const got = new Set(nw.map((x) => x.date))
+  const lost = prev ? prev.wellness.filter((x) => x.date >= oldest && !got.has(x.date)) : []
   const u = uniqueActivities([...keepA, ...na])
   return {
-    wellness: uniqueDays([...keepW, ...nw]),
+    wellness: uniqueDays([...keepW, ...lost, ...nw]),
     activities: u.kept,
     hidden: [...(inc ? (prev?.hidden ?? []).filter((x) => x.slice(0, 10) < oldest) : []), ...hiddenStrava(na, u.kept)].sort(),
     removed: mergeRemoved(inc ? prev?.removed?.filter((x) => x.date < oldest) : [], u.removed),
@@ -544,19 +554,14 @@ export function toDetail(r: Raw): ActivityDetail {
   }
 }
 
-export async function fetchActivityDetail(key: string, id: string, signal?: AbortSignal): Promise<ActivityDetail> {
-  return toDetail(await get<Raw>(key, `activity/${id}?intervals=true`, signal))
-}
-
 export const STREAM_TYPES = ['time', 'watts', 'heartrate', 'cadence', 'velocity_smooth', 'distance', 'altitude'] as const
 export type RawStreams = Partial<Record<(typeof STREAM_TYPES)[number], (number | null)[]>>
 
 /** Aufzeichnung einer Einheit (Sekundenwerte); null, wenn es keine gibt */
-export async function fetchStreams(key: string, id: string, signal?: AbortSignal): Promise<RawStreams | null> {
-  const raw = await get<{ type: string; data?: unknown[] }[]>(key, `activity/${id}/streams.json?types=${STREAM_TYPES.join(',')}`, signal)
+export function streamsFrom(raw: unknown): RawStreams | null {
   if (!Array.isArray(raw)) return null
   const out: RawStreams = {}
-  for (const x of raw) if ((STREAM_TYPES as readonly string[]).includes(x.type) && Array.isArray(x.data)) out[x.type as keyof RawStreams] = x.data.map(n)
+  for (const x of raw as { type: string; data?: unknown[] }[]) if ((STREAM_TYPES as readonly string[]).includes(x.type) && Array.isArray(x.data)) out[x.type as keyof RawStreams] = x.data.map(n)
   return out.time?.length ? out : null
 }
 

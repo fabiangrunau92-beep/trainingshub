@@ -13,7 +13,9 @@ Grundregeln: Intervals-Werte werden übernommen, nicht neu berechnet (CTL, ATL, 
 | Aktivitäten `athlete/0/activities` | type, moving_time, distance, icu_training_load, icu_hr_zone_times, icu_hr_zones, icu_zone_times, icu_power_zones, icu_ftp, average_heartrate, max_heartrate, calories, icu_weighted_avg_watts (NP), icu_average_watts, icu_intensity (IF %), icu_efficiency_factor, total_elevation_gain, average_speed |
 | Profil `athlete/0`, `sport-settings` | Geburtsdatum, Geschlecht, Gewicht, Größe, FTP, LTHR, HFmax, hr_zones/names, power_zones/names |
 
-Abfrage: einmal 365 Tage, Cache 7 Tage im Gerät (react-query Persister). Keine weiteren Abfragen für neue Metriken.
+Abfrage: einmal täglich die ganze Historie ab 2010, sonst die letzten 14 Tage. Auf dem Gerät läuft nichts ab (IndexedDB):
+`fh-cache` Tageswerte und Einheiten aus Intervals, `fh-archive` Tages-, Stunden- und Schlafwerte aus Health Connect samt
+Sekundenwerten und Einzelheiten jeder Einheit (src/lib/archive.ts). Rechenfenster der Metriken bleiben davon unberührt.
 
 ## Metriken
 

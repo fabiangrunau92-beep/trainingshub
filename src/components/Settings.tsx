@@ -2,9 +2,9 @@ import { useShallow } from 'zustand/react/shallow'
 import { WidgetSettings } from '../widgets/WidgetSettings'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Download, Dumbbell, RefreshCw, Upload, User, Target, Link2, Palette, Smartphone, Hand, Database, Sparkles, Gauge, Moon, Bell, ShieldCheck, Info as InfoI, type LucideIcon } from 'lucide-react'
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
-import { queryClient, reloadAll, useProfile } from '../api/queries'
+import { queryClient, reloadAll, useIntervals, useProfile } from '../api/queries'
 import { useBack } from '../lib/back'
 import { useClockNow, useToday } from '../lib/clock'
 import { tick } from '../lib/haptics'
@@ -26,6 +26,9 @@ import { GearSettings } from './extras/GearSettings'
 import { WakeSettings } from './SleepPlan'
 import { openUi } from '../native/bus'
 import { isNative } from '../native/native'
+import { useActArchive } from '../api/actArchive'
+import { dayKeys } from '../lib/archive'
+import { useHealth } from '../store/healthStore'
 import { backupStale, useBackup } from '../store/securityStore'
 import { useUi } from '../store/uiStore'
 import { alpha, colors, easeOutExpo } from '../theme/tokens'
@@ -134,6 +137,31 @@ function NumField({ k, placeholder, manual, setManual, step = 'decimal' }: { k: 
 const avatarHue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 200)
 
 /** wann zuletzt gesichert wurde und ob es gerade nicht klappt (nur in der App, der Browser sichert nicht selbst) */
+/** Was dauerhaft auf dem Gerät liegt */
+function StorageRow() {
+  const { have, total } = useActArchive()
+  const days = useIntervals().data?.wellness
+  const { enabled, hist } = useHealth()
+  const [s, setS] = useState<{ hc: string | null; mb: number } | null>(null)
+  useEffect(() => {
+    void Promise.all([dayKeys().catch(() => []), navigator.storage?.estimate?.().catch(() => null)]).then(([k, e]) => setS({ hc: k[0] ?? null, mb: (e?.usage ?? 0) / 1e6 }))
+  }, [have])
+  const de = (d: string) => `${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)}`
+  const first = days?.find((d) => d.sleepSecs != null || d.restingHR != null || d.hrv != null || d.weight != null || d.steps != null)?.date
+  const lines = [
+    first && `Intervals: Tageswerte ab ${de(first)}`,
+    have != null && total > 0 && `Trainings mit Sekundenwerten: ${have} von ${total}${have < total ? ' (Rest kommt im WLAN)' : ''}`,
+    s?.hc && `Health Connect: ab ${de(s.hc)}`,
+    enabled && hist?.access === 'denied' && 'Ältere Werte aus Health Connect: unter Verbindung „Abgleichen“ tippen und freigeben',
+    enabled && hist?.access === 'ok' && !hist.done && (hist.error ? `Ältere Werte nicht lesbar: ${hist.error}` : 'Ältere Werte aus Health Connect werden geholt'),
+  ].filter((x): x is string => !!x)
+  return (
+    <Row label="Gespeicherte Daten" hint={<>{lines.map((l) => <span key={l} className="block [overflow-wrap:anywhere]">{l}</span>)}<span className="block">Bleibt dauerhaft auf dem Handy, ohne Ablaufdatum</span></>}>
+      <span className="num text-sm whitespace-nowrap text-label">{s ? `${s.mb < 10 ? s.mb.toFixed(1).replace('.', ',') : Math.round(s.mb)} MB` : '…'}</span>
+    </Row>
+  )
+}
+
 function BackupState() {
   const b = useBackup()
   const now = useClockNow().getTime()
@@ -178,12 +206,13 @@ export function SettingsPage() {
     }
   }
   const writeAndReload = async (stores: Record<string, string>) => {
-    const { writeStores } = await import('../native/backup')
+    const { restoreDays, writeStores } = await import('../native/backup')
     notify('Backup wird wiederhergestellt …')
+    const rest = await restoreDays(stores)
     // erst direkt vor dem Neuladen schreiben, damit offene Seiten nichts überschreiben
     setTimeout(() => {
       try {
-        writeStores(stores)
+        writeStores(rest)
       } catch {
         return notify('Zu wenig Speicherplatz, es wurde nichts geändert')
       }
@@ -469,6 +498,7 @@ export function SettingsPage() {
             </Section>
 
             <Section title="Daten">
+              <StorageRow />
               <Row label="Backup exportieren" hint="Alles inkl. Labor und Impfungen, z. B. in Google Drive. Nicht verschlüsselt, ohne API-Key" onClick={() => void exportJson()}>
                 <Download size={18} className="text-label" />
               </Row>

@@ -4,6 +4,7 @@ import { useHealth, type SleepSession } from '../store/healthStore'
 import { useClockNow } from '../lib/clock'
 import { localDay } from '../utils/shifts'
 import { isNative } from './native'
+import { importHistory } from './healthHistory'
 import { sendPulse } from './pulseShare'
 import { probeHealth, readDaily, readHours, readSleeps } from './health'
 
@@ -21,12 +22,14 @@ export async function syncHours(days: number) {
 export async function syncHealth(): Promise<number> {
   const h = useHealth.getState()
   // der erste Tag des Schlafabrufs ist angeschnitten, Tageswerte beginnen um Mitternacht
-  const from = localDay(Date.now() - 30 * 86400000)
+  // lange nicht geöffnet: die ganze Zeit seit dem letzten Abgleich mitlesen, sonst bliebe eine Lücke
+  const back = h.lastSync ? Math.min(365, Math.max(30, Math.ceil((Date.now() - h.lastSync) / 86400000) + 2)) : 30
+  const from = localDay(Date.now() - back * 86400000)
   // Schlaf nicht freigegeben: die anderen Werte trotzdem holen
   let l: SleepSession[] | null = null
   let why: unknown
   try {
-    l = await readSleeps(30)
+    l = await readSleeps(back)
     h.setSleeps(l, from)
   } catch (e) {
     why = e
@@ -36,10 +39,11 @@ export async function syncHealth(): Promise<number> {
   // gar nichts lesbar: kein erfolgreicher Abgleich
   if (!l && Object.values(probe).every((n) => n < 0)) throw why
   // einmal weiter zurück: bis Januar 2027 standen Tagessummen je nach Uhrzeit des Abgleichs auf dem falschen Tag
-  h.setDaily(await readDaily(h.dailyV >= DAILY_V ? 30 : 60), '')
+  h.setDaily(await readDaily(h.dailyV >= DAILY_V ? back : Math.max(60, back)), '')
   useHealth.setState({ dailyV: DAILY_V })
-  await syncHours(30)
+  await syncHours(back)
   h.setSync(Date.now())
+  void importHistory()
   return l?.length ?? 0
 }
 
@@ -65,9 +69,14 @@ export function useHealthAutoSync() {
       if (enabled && isNative() && document.visibilityState === 'visible' && Date.now() - hoursAt > 10 * 60000) void syncHours(Object.keys(useHealth.getState().hours).length ? 1 : 30).catch(() => undefined)
     }
     const t = setTimeout(go, 3000)
+    const hist = () => void importHistory()
+    const t2 = setTimeout(hist, 30000)
+    document.addEventListener('visibilitychange', hist)
     document.addEventListener('visibilitychange', go)
     return () => {
       clearTimeout(t)
+      clearTimeout(t2)
+      document.removeEventListener('visibilitychange', hist)
       document.removeEventListener('visibilitychange', go)
     }
   }, [])

@@ -17,14 +17,14 @@ export async function healthAvailable(): Promise<boolean> {
 
 export async function connectHealth(): Promise<boolean> {
   const { Health } = await import('@capgo/capacitor-health')
-  await Health.requestAuthorization({ read: ['sleep', 'heartRate', 'restingHeartRate', 'heartRateVariability', 'steps', 'weight', 'respiratoryRate', 'oxygenSaturation', 'flightsClimbed', 'calories'], write: [] })
+  // samt Werten aus der Zeit vor der Freigabe, sonst gibt Health Connect nur die letzten 30 Tage her
+  await Health.requestAuthorization({ read: [...ALL_TYPES], write: [], requestHistoryAccess: true })
   return true
 }
 
 /** Schlafsitzungen der letzten 30 Tage → je Tag Hauptschlaf + Nickerchen (utils/sleep24) */
-export async function readSleeps(days = 30): Promise<SleepSession[]> {
+export async function readSleeps(days = 30, end = new Date()): Promise<SleepSession[]> {
   const { Health } = await import('@capgo/capacitor-health')
-  const end = new Date()
   const start = new Date(end.getTime() - days * 86400000)
   const { samples } = await Health.readSamples({ dataType: 'sleep', startDate: start.toISOString(), endDate: end.toISOString(), limit: 3000 })
   const segs = samples
@@ -47,15 +47,33 @@ export const PROBE_TYPES = [
   ['oxygenSaturation', 'Sauerstoff'],
   ['calories', 'Aktive Kalorien'],
 ] as const
-export type ProbeType = (typeof PROBE_TYPES)[number][0]
+/** werden mitgelesen und gespeichert, sobald eine App sie schreibt; im Datencheck nur sichtbar, wenn etwas ankommt */
+export const MORE_TYPES = [
+  ['distance', 'Strecke'],
+  ['totalCalories', 'Kalorien gesamt'],
+  ['basalCalories', 'Grundumsatz'],
+  ['vo2Max', 'VO2max'],
+  ['bodyFat', 'Körperfett'],
+  ['bloodPressure', 'Blutdruck'],
+  ['bloodGlucose', 'Blutzucker'],
+  ['bodyTemperature', 'Körpertemperatur'],
+  ['basalBodyTemperature', 'Basaltemperatur'],
+  ['height', 'Größe'],
+  ['dietaryWater', 'Getrunken'],
+  ['dietaryEnergyConsumed', 'Gegessen'],
+  ['dietaryProtein', 'Eiweiß'],
+  ['mindfulness', 'Achtsamkeit'],
+] as const
+export const ALL_TYPES = [...PROBE_TYPES, ...MORE_TYPES].flatMap(([t]) => (t === 'stages' ? [] : [t]))
+export type ProbeType = (typeof PROBE_TYPES)[number][0] | (typeof MORE_TYPES)[number][0]
+type Read = Exclude<ProbeType, 'stages'>
 
 export async function probeHealth(days = 7): Promise<Partial<Record<ProbeType, number>>> {
   const { Health } = await import('@capgo/capacitor-health')
   const end = new Date()
   const start = new Date(end.getTime() - days * 86400000)
   const out: Partial<Record<ProbeType, number>> = {}
-  for (const [t] of PROBE_TYPES) {
-    if (t === 'stages') continue // steckt in den Schlafdaten
+  for (const t of ALL_TYPES) {
     try {
       // Puls kommt als Serien mit tausenden Einzelwerten → nur wenige Datensätze lesen (sonst Speicherüberlauf, App stürzt ab)
       const { samples } = await Health.readSamples({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), limit: t === 'heartRate' ? 3 : 200 })
@@ -82,6 +100,31 @@ export interface HcDay {
   hrMin?: number
   /** aktive Kalorien */
   kcal?: number
+  hrMax?: number
+  hrAvg?: number
+  /** Strecke (m) */
+  dist?: number
+  kcalAll?: number
+  /** Grundumsatz (kcal/Tag) */
+  bmr?: number
+  vo2?: number
+  /** Körperfett (%) */
+  fat?: number
+  sys?: number
+  dia?: number
+  /** Blutzucker (mg/dL) */
+  glucose?: number
+  temp?: number
+  tempBasal?: number
+  /** Größe (cm) */
+  height?: number
+  /** Getrunken (Liter) */
+  water?: number
+  /** Gegessen (kcal) und Eiweiß (g) */
+  eaten?: number
+  protein?: number
+  /** Achtsamkeit (min) */
+  calm?: number
 }
 
 const dayOf = (iso: string) => {
@@ -127,69 +170,119 @@ export function daySpans(end: Date, days: number): [Date, Date][] {
   return out.reverse()
 }
 
-export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
+export interface DailyOpts {
+  /** Ende des Zeitraums (Mitternacht), sonst jetzt */
+  end?: Date
+  /** nur diese Typen */
+  only?: ReadonlySet<string>
+  /** Lesefehler weitergeben, damit beim Nachholen keine Lücke als „keine Werte“ durchgeht */
+  strict?: boolean
+}
+
+export async function readDaily(days = 30, o: DailyOpts = {}): Promise<Record<string, HcDay>> {
   const { Health } = await import('@capgo/capacitor-health')
-  const end = new Date()
+  const end = o.end ?? new Date()
   const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - days)
   const out: Record<string, HcDay> = {}
-  type Read = Exclude<ProbeType, 'stages'>
+  const on = (t: Read) => !o.only || o.only.has(t)
   const get = async (t: Read) => {
-    const limit = t === 'flightsClimbed' ? 10000 : 2000
+    if (!on(t)) return []
+    // beim Nachholen alles (0 = ohne Grenze), die Zeiträume sind dort kurz
+    const limit = o.strict ? 0 : t === 'flightsClimbed' ? 10000 : 2000
     const read = async (from: Date) => (await Health.readSamples({ dataType: t, startDate: from.toISOString(), endDate: end.toISOString(), limit, ascending: true })).samples
     try {
       const l = await read(start)
-      if (l.length < limit) return l
+      if (!limit || l.length < limit) return l
       // Health Connect liest vom ältesten Tag an und hört an der Grenze auf: die neuesten Tage fehlen dann, also eigens holen
       const recent = await read(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 4))
       return joinReads(l, recent)
-    } catch {
+    } catch (e) {
+      if (o.strict) throw e
       return []
     }
   }
-  const acc = (t: Read, key: keyof HcDay, how: 'sum' | 'avg' | 'last' | 'min') => {
-    return get(t).then((l) => {
-      const by = new Map<string, typeof l>()
-      for (const s of l) {
-        const d = dayOf(t === 'oxygenSaturation' || t === 'respiratoryRate' || t === 'heartRateVariability' || t === 'restingHeartRate' ? s.endDate : s.startDate)
-        by.set(d, [...(by.get(d) ?? []), s])
-      }
-      for (const [d, all] of by) {
-        // schreiben mehrere Apps denselben Wert, zählt je Tag nur die mit den meisten Messungen
-        const v = mainSource(all).map((s) => s.value)
-        const r = how === 'sum' ? v.reduce((a, b) => a + b, 0) : how === 'avg' ? v.reduce((a, b) => a + b, 0) / v.length : how === 'min' ? Math.min(...v) : v.at(-1)!
-        ;(out[d] ??= {})[key] = Math.round(r * 10) / 10
-      }
-    })
+  const AT_END = new Set<Read>(['oxygenSaturation', 'respiratoryRate', 'heartRateVariability', 'restingHeartRate'])
+  const put = (l: Awaited<ReturnType<typeof get>>, t: Read, key: keyof HcDay, how: 'sum' | 'avg' | 'last', of: (s: (typeof l)[number]) => number | undefined = (s) => s.value) => {
+    const by = new Map<string, typeof l>()
+    for (const s of l) {
+      const d = dayOf(AT_END.has(t) ? s.endDate : s.startDate)
+      const day = by.get(d)
+      if (day) day.push(s)
+      else by.set(d, [s])
+    }
+    for (const [d, all] of by) {
+      // schreiben mehrere Apps denselben Wert, zählt je Tag nur die mit den meisten Messungen
+      const v = mainSource(all).map(of).filter((x): x is number => x != null)
+      if (!v.length) continue
+      const r = how === 'last' ? v.at(-1)! : v.reduce((a, b) => a + b, 0) / (how === 'avg' ? v.length : 1)
+      ;(out[d] ??= {})[key] = Math.round(r * 10) / 10
+    }
   }
+  const acc = async (t: Read, key: keyof HcDay, how: 'sum' | 'avg' | 'last') => put(await get(t), t, key, how)
   // Schritte und Puls: von Health Connect pro Tag zusammengefasst (Rohdaten wären zu groß → Absturz)
-  const agg = async (t: 'steps' | 'heartRate' | 'calories', key: keyof HcDay, how: 'sum' | 'min') => {
-    const by = new Map<string, number>()
+  const agg = async (t: Read, want: [key: keyof HcDay, how: 'sum' | 'min' | 'max' | 'average'][], digits = 0) => {
+    if (!on(t)) return
+    const by = new Map<string, number[]>()
     for (const [a, z] of daySpans(end, days)) {
       try {
-        const { samples } = await Health.queryAggregated({ dataType: t, startDate: a.toISOString(), endDate: z.toISOString(), bucket: 'day', aggregation: how })
+        const { samples } = await Health.queryAggregated({ dataType: t, startDate: a.toISOString(), endDate: z.toISOString(), bucket: 'day', aggregation: want.length > 1 ? want.map(([, how]) => how) : want[0][1] })
         for (const s of samples) {
-          const v = s.values?.[how] ?? s.value
-          if (!Number.isFinite(v) || v <= 0) continue
           // ein Tag mit 25 Stunden kommt in zwei Stücken
           const d = dayOf(s.startDate)
           const old = by.get(d)
-          by.set(d, old == null ? v : how === 'sum' ? old + v : Math.min(old, v))
+          by.set(d, want.map(([, how], i) => {
+            const v = s.values?.[how] ?? (i ? NaN : s.value)
+            if (!Number.isFinite(v) || v <= 0) return old?.[i] ?? NaN
+            const was = old?.[i]
+            if (was == null || Number.isNaN(was)) return v
+            return how === 'sum' ? was + v : how === 'min' ? Math.min(was, v) : how === 'max' ? Math.max(was, v) : was
+          }))
         }
-      } catch {
+      } catch (e) {
+        if (o.strict) throw e
         /* Typ nicht freigegeben oder Zeitraum nicht lesbar */
       }
     }
-    for (const [d, v] of by) (out[d] ??= {})[key] = Math.round(v)
+    const f = 10 ** digits
+    for (const [d, l] of by) want.forEach(([key], i) => { if (!Number.isNaN(l[i])) (out[d] ??= {})[key] = Math.round(l[i] * f) / f })
   }
-  await agg('steps', 'steps', 'sum')
-  await agg('heartRate', 'hrMin', 'min')
+  await agg('steps', [['steps', 'sum']])
+  await agg('heartRate', [['hrMin', 'min'], ['hrMax', 'max'], ['hrAvg', 'average']])
   await acc('flightsClimbed', 'floors', 'sum')
-  await agg('calories', 'kcal', 'sum')
+  await agg('calories', [['kcal', 'sum']])
   await acc('restingHeartRate', 'rhr', 'avg')
   await acc('heartRateVariability', 'hrv', 'avg')
   await acc('oxygenSaturation', 'spo2', 'avg')
   await acc('respiratoryRate', 'resp', 'avg')
   await acc('weight', 'weight', 'last')
+  await agg('distance', [['dist', 'sum']])
+  await acc('totalCalories', 'kcalAll', 'sum')
+  await acc('basalCalories', 'bmr', 'last')
+  await acc('vo2Max', 'vo2', 'last')
+  await acc('bodyFat', 'fat', 'last')
+  const bp = await get('bloodPressure')
+  put(bp, 'bloodPressure', 'sys', 'avg', (s) => s.systolic)
+  put(bp, 'bloodPressure', 'dia', 'avg', (s) => s.diastolic)
+  await acc('bloodGlucose', 'glucose', 'avg')
+  await acc('bodyTemperature', 'temp', 'avg')
+  await acc('basalBodyTemperature', 'tempBasal', 'avg')
+  await acc('height', 'height', 'last')
+  await agg('dietaryWater', [['water', 'sum']], 2)
+  await agg('dietaryEnergyConsumed', [['eaten', 'sum']])
+  await agg('dietaryProtein', [['protein', 'sum']])
+  await acc('mindfulness', 'calm', 'sum')
+  return out
+}
+
+/** Zeitpunkt des ältesten lesbaren Werts je Typ (ms) */
+export async function firstSamples(types: readonly string[]): Promise<Record<string, number>> {
+  const { Health } = await import('@capgo/capacitor-health')
+  const out: Record<string, number> = {}
+  for (const t of ALL_TYPES) {
+    if (!types.includes(t)) continue
+    const { samples } = await Health.readSamples({ dataType: t, startDate: '2000-01-01T00:00:00.000Z', endDate: new Date().toISOString(), limit: 1, ascending: true })
+    if (samples[0]) out[t] = Date.parse(samples[0].startDate)
+  }
   return out
 }
 
@@ -205,10 +298,12 @@ const why = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 120)
  * Puls, Schritte und HRV je Stunde ab 0 Uhr vor `days` Tagen. In Stücken von höchstens 7 Tagen, die neuesten zuerst:
  * Scheitert ein großes Stück, sind heute und gestern trotzdem da. Liefert Health Connect keinen zusammengefassten Puls,
  * werden heute und gestern aus den Einzelwerten gelesen (in 3-Stunden-Stücken, sonst reicht der Speicher nicht).
+ * `past`: früherer Zeitraum bis zu dieser Mitternacht, nur diese Typen; Lesefehler brechen dann ab.
  */
-export async function readHours(days: number): Promise<HoursRead> {
+export async function readHours(days: number, past?: { end: Date; only: ReadonlySet<string> }): Promise<HoursRead> {
   const { Health } = await import('@capgo/capacitor-health')
-  const end = new Date()
+  const end = past?.end ?? new Date()
+  const on = (t: Read) => !past || past.only.has(t)
   const midnight = (back: number) => new Date(end.getFullYear(), end.getMonth(), end.getDate() - back)
   const out: HoursByDay = {}
   let hrError: string | null = null
@@ -217,32 +312,35 @@ export async function readHours(days: number): Promise<HoursRead> {
   for (let b = 1; b < days; b += 7) parts.push([midnight(Math.min(days, b + 7)), midnight(b)])
   for (const [a, z] of parts) {
     const span = { startDate: a.toISOString(), endDate: z.toISOString() }
-    try {
+    if (on('heartRate')) try {
       const { samples } = await Health.queryAggregated({ dataType: 'heartRate', ...span, bucket: 'hour', aggregation: 'average' })
       for (const s of samples) {
         const v = s.values?.average ?? s.value
         if (Number.isFinite(v) && v > 0) put(s.startDate, (d, h) => (d.hr[h] = Math.round(v)))
       }
     } catch (e) {
+      if (past) throw e
       hrError ??= why(e)
     }
-    try {
+    if (on('steps')) try {
       const { samples } = await Health.queryAggregated({ dataType: 'steps', ...span, bucket: 'hour', aggregation: 'sum' })
       for (const s of samples) {
         const v = s.values?.sum ?? s.value
         if (Number.isFinite(v) && v >= 0) put(s.startDate, (d, h) => (d.steps[h] = Math.round(v)))
       }
-    } catch {
+    } catch (e) {
+      if (past) throw e
       /* Typ nicht freigegeben */
     }
-    try {
-      const { samples } = await Health.readSamples({ dataType: 'heartRateVariability', ...span, limit: 2000, ascending: true })
+    if (on('heartRateVariability')) try {
+      const { samples } = await Health.readSamples({ dataType: 'heartRateVariability', ...span, limit: past ? 0 : 2000, ascending: true })
       for (const [k, v] of hourMeans(samples)) put(k, (d, h) => ((d.hrv ??= Array(24).fill(null))[h] = v))
-    } catch {
+    } catch (e) {
+      if (past) throw e
       /* Typ nicht freigegeben */
     }
   }
-  if (!Object.values(out).some((d) => d.hr.some((v) => v != null))) {
+  if (!past && !Object.values(out).some((d) => d.hr.some((v) => v != null))) {
     try {
       for (let t = midnight(1).getTime(); t < end.getTime(); t += 3 * 3600000) {
         const { samples } = await Health.readSamples({ dataType: 'heartRate', startDate: new Date(t).toISOString(), endDate: new Date(Math.min(end.getTime(), t + 3 * 3600000)).toISOString(), limit: 400, ascending: true })

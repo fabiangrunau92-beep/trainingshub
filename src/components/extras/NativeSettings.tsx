@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { BatteryCharging, Bell, BellRing, HeartPulse, Lock } from 'lucide-react'
 import { tick } from '../../lib/haptics'
-import { connectHealth, healthAvailable, PROBE_TYPES } from '../../native/health'
+import { connectHealth, healthAvailable, MORE_TYPES, PROBE_TYPES } from '../../native/health'
 import { sendPulse, setPulseWorker } from '../../native/pulseShare'
 import { InfoButton, InfoPanel } from '../Info'
 import { syncHealth, syncHours } from '../../native/healthSync'
@@ -124,7 +124,7 @@ export function HealthConnectRow() {
   const perHour = (k: 'hr' | 'steps' | 'hrv') => Object.entries(h.hours).filter(([d]) => d > localDay(Date.now() - 7 * 864e5)).reduce((n, [, x]) => n + (x[k]?.slice(8, 22).filter((v) => (k === 'steps' ? !!v : v != null)).length ?? 0), 0)
   const none = probed && PROBE_TYPES.every(([k]) => (h.probe[k] ?? 0) <= 0)
   // der Datencheck einer älteren Version kennt manche Zeilen noch nicht
-  const types = PROBE_TYPES.filter(([k]) => h.probe[k] != null)
+  const types = [...PROBE_TYPES.filter(([k]) => h.probe[k] != null), ...MORE_TYPES.filter(([k]) => (h.probe[k] ?? 0) > 0)]
   return (
     <div>
       <Line t="Health Connect" d={avail === false ? 'auf diesem Gerät nicht verfügbar (nur in der App)' : h.enabled ? `verbunden · Abgleich ${agoTxt}` : 'Schlafzeiten, Puls, HRV vom Handy (Zepp, Samsung …)'}>
@@ -135,7 +135,7 @@ export function HealthConnectRow() {
             onClick={async () => {
               tick()
               // auch später dazugekommene Datentypen (z. B. Etagen) einmal zur Freigabe anbieten
-              if (!h.enabled || PROBE_TYPES.some(([k]) => (h.probe[k] ?? -1) < 0)) {
+              if (!h.enabled || h.hist?.access === 'denied' || MORE_TYPES.some(([k]) => h.probe[k] == null) || PROBE_TYPES.some(([k]) => (h.probe[k] ?? -1) < 0)) {
                 try {
                   await connectHealth()
                   h.setEnabled(true)

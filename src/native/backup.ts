@@ -6,6 +6,7 @@
 import { isoDay } from '../api/intervals'
 import { DEFAULT_PREFS, homeChapter, type HomePrefs, type WidgetItem } from '../store/homeStore'
 import type { JournalEntry } from '../store/journalStore'
+import { ARCHIVE_KEY, exportDays, parseDays, putDays } from '../lib/archive'
 import { isNative } from './native'
 
 const SKIP = new Set(['fh-query-cache'])
@@ -57,7 +58,7 @@ export async function autoBackup(secret: string, last: number, done: (t: number)
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
     const day = isoDay(new Date())
-    const data = await encrypt(snapshot(), secret)
+    const data = await encrypt({ ...snapshot(), ...(await exportDays()) }, secret)
     await Filesystem.writeFile({ path: `FitnessHub/backup-${day}.fhb`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
     ok = true
     done(Date.now())
@@ -108,6 +109,7 @@ export function readExport(d: { stores?: unknown }, apiKey: string): Record<stri
       const j: unknown = JSON.parse(v)
       if (!isObj(j) || !isObj(j.state)) throw new Error(`${k} beschädigt`)
     }
+    if (k === ARCHIVE_KEY) parseDays(v)
     out[k] = v
   }
   if (!Object.keys(out).length) throw new Error('leerer Export')
@@ -151,6 +153,12 @@ export function readLegacy(d: unknown) {
   }
 }
 
+/** Tageswerte aus dem Backup in den dauerhaften Speicher legen; gibt die übrigen Speicher zurück */
+export async function restoreDays({ [ARCHIVE_KEY]: days, ...rest }: Record<string, string>): Promise<Record<string, string>> {
+  if (days) await putDays(parseDays(days))
+  return rest
+}
+
 /** Schreibt alle Speicher oder keinen: Reicht der Platz nicht, steht danach wieder der alte Stand da */
 export function writeStores(stores: Record<string, string>, to: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage) {
   const list = Object.entries(stores).filter(([k, v]) => k.startsWith('fh-') && typeof v === 'string')
@@ -166,7 +174,7 @@ export function writeStores(stores: Record<string, string>, to: Pick<Storage, 'g
 
 /** Android: Teilen-Menü (z. B. Google Drive); Browser: Download */
 export async function saveExport(): Promise<void> {
-  const text = JSON.stringify(buildExport(snapshot()), null, 2)
+  const text = JSON.stringify(buildExport({ ...snapshot(), ...(await exportDays()) }), null, 2)
   const name = `fitness-hub-backup-${new Date().toLocaleDateString('sv')}.json`
   if (isNative()) {
     const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')])
