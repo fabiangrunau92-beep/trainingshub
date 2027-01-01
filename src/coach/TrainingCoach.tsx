@@ -25,7 +25,7 @@ export function TrainingCoach() {
   // dieselbe Rechnung wie bei der Belastungsquote, damit sich die Texte der Seite nicht widersprechen
   const wRel = a?.weekRel != null ? Math.round(a.weekRel * 100) : null
   const s2 = wRel == null ? 'Für einen Vergleich gibt es noch zu wenig Training.' : Math.abs(wRel) < 10 ? 'In den letzten 7 Tagen hast du so viel trainiert wie sonst' : `In den letzten 7 Tagen hast du ${Math.abs(wRel)} % ${wRel > 0 ? 'mehr' : 'weniger'} trainiert als sonst`
-  const s3 = tsb == null ? '' : tsb < -25 ? 'bist jetzt sehr müde, Erholung hat also Vorrang' : tsb > 5 ? 'bist frisch und belastbar' : 'bist weder besonders müde noch besonders frisch'
+  const s3 = tsb == null ? '' : tsb < -25 ? 'bist rechnerisch stark ermüdet, ein paar ruhige Tage wären sinnvoll' : tsb > 5 ? 'bist rechnerisch ausgeruht' : 'bist rechnerisch weder müde noch besonders ausgeruht'
   const say = `${s2}${wRel == null ? (s3 ? ` Du ${s3}.` : '') : s3 ? ` und ${s3}.` : '.'}${stop ? ` ${stop}` : ''}`
   const mood = a?.zone === 'danger' ? 'tired' : tsb != null && tsb > 5 ? 'cheer' : 'happy'
   return (

@@ -132,7 +132,7 @@ export function workoutMore(f: Finding, i: InsightInput): More | undefined {
       })
     }
     case 'hrr':
-      return pack({ rows: [...row('Puls am Höhepunkt', d?.hrrFrom, (v) => `${d0(v)} bpm`), ...(d?.hrrFrom && d.hrr ? row('Eine Minute später', d.hrrFrom - d.hrr, (v) => `${d0(v)} bpm`) : [])], note: 'Der schnelle Abfall in der ersten Minute kommt vom Erholungsnerv (Vagus). Vergleichbar ist er nur, wenn du nach der Belastung wirklich locker machst.' })
+      return pack({ rows: [...row('Puls am Höhepunkt', d?.hrrFrom, (v) => `${d0(v)} bpm`), ...(d?.hrrFrom && d.hrr ? row('Eine Minute später', d.hrrFrom - d.hrr, (v) => `${d0(v)} bpm`) : [])], note: 'Der schnelle Abfall in der ersten Minute hängt vor allem mit dem Vagusnerv zusammen. Vergleichbar ist er nur, wenn du nach der Belastung wirklich locker machst.' })
     case 'ef':
       return pack({ rows: [...row('Diese Einheit', a.ef, d2), ...row('Schnitt zuletzt', avgPrev((x) => (x.hrIssue ? null : x.ef)), d2)], hist: hist((x) => (x.hrIssue ? null : x.ef)), note: `${ride ? 'Gewichtete Leistung geteilt durch Puls' : 'Meter pro Minute geteilt durch Puls'}. Steigt der Wert über Wochen bei ähnlichen Einheiten, wächst deine Ausdauer.` })
     case 'cad':

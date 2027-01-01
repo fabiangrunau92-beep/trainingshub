@@ -7,7 +7,7 @@
 import { atLeast, type Claim } from './claim'
 import type { Picture } from './coachEngine'
 
-export type Problem = 'cause' | 'diagnosis' | 'overconfident' | 'missing' | 'outlier' | 'device' | 'plateau' | 'load'
+export type Problem = 'cause' | 'diagnosis' | 'overconfident' | 'missing' | 'outlier' | 'device' | 'plateau' | 'load' | 'state'
 export interface Hit { kind: Problem; sentence: string }
 /** was der Prüfer über die Lage wissen muss */
 export interface Ground { claims: Claim[]; missing: string[] }
@@ -28,6 +28,10 @@ const TREND = words(String.raw`seit (Tagen|Wochen|einigen)|Trend|wird schlechter
 const STALL = words(String.raw`Stillstand|Plateau|steht still|stagnier\p{L}*|auf der Stelle|geht es nicht voran`)
 const MODEL = words(String.raw`CTL|ATL|TSB|Fitnesspunkte|Trainingslast|Belastung|Last|Formwert`, false)
 const STATE = words(String.raw`erholt|ausgeruht|frisch|müde|erschöpft|übermüdet`)
+/** Zustand des Körpers als Tatsache, obwohl die App nur Werte kennt */
+const BEING = words(String.raw`du (?:bist|warst|hast dich) (?:\p{L}+ ){0,3}?(?:erholt|ausgeruht|frisch|belastbar|müde|erschöpft|bereit)|bist du (?:\p{L}+ ){0,3}?(?:erholt|ausgeruht|frisch|müde|erschöpft)|(?:erholt|ausgeruht|müde|erschöpft) bist du|dein Körper (?:ist|hat|braucht|konnte|erholt|kennt)`)
+const NERVES = words(String.raw`\p{L}* ?Nervensystem\p{L}*`)
+const SAID = words(String.raw`Messwerten|rechnerisch|errechnet\p{L}*|Erholungswert|Schlafmodell|Schätzung|fühlst|angegeben|getippt`)
 const NOW = words('heute|liegt|ist'), PAST = words('gestern|davor|drei Tagen|drei Morgen')
 const SHIFTED = words('niedriger|höher|besser|schlechter|gestiegen|gesunken'), USUAL = words('als sonst|als üblich|als zuvor|deutlich|klar')
 const COMPUTED = words(String.raw`errechnet\p{L}*|Modell|ich`)
@@ -55,6 +59,7 @@ export function inspect(text: string, g: Ground): Hit[] {
       if (c.length && c.every((x) => x.issues.includes('device')) && !/vergleich/i.test(text)) add('device')
     }
     if (STALL.test(s) && !NEG.test(s) && !of('flat').some((c) => atLeast(c.level, 'emerging'))) add('plateau')
+    if (NERVES.test(s) || (BEING.test(s) && !SAID.test(s) && !HEDGE.test(s))) add('state')
     // aus einem Lastwert folgt kein Zustand des Körpers
     if (MODEL.test(s) && STATE.test(s) && !HEDGE.test(s) && !COMPUTED.test(s)) add('load')
   }

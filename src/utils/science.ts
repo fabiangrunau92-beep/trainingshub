@@ -206,7 +206,7 @@ export function autoRest(o: { daily: number[]; zone: AcwrZone | null; tsb: numbe
   // Tagschlaf nach Nachtdienst ist kürzer und flacher; Training verschiebt den Schlaf weiter (Åkerstedt 2003)
   if (o.afterNight) return { rest: true, why: 'Hol nach dem Nachtdienst heute lieber Schlaf nach, mehr als ein lockerer Spaziergang sollte es nicht sein.', streak }
   if (o.zone === 'danger' && o.level === 'reduced') return { rest: true, why: 'Die Last ist zuletzt stark gestiegen und dein Erholungswert ist nur mittelmäßig.', streak }
-  if (o.tsb != null && o.tsb < -30) return { rest: true, why: `Du bist vom Training sehr müde (Form −${Math.abs(Math.round(o.tsb))}).`, streak }
+  if (o.tsb != null && o.tsb < -30) return { rest: true, why: `Rechnerisch bist du vom Training sehr müde (Form −${Math.abs(Math.round(o.tsb))}).`, streak }
   if (o.level === 'rest' || (o.readiness != null && o.readiness < 33)) return { rest: true, why: 'Dein Körper braucht heute Erholung.', streak }
   if (streak >= 6) return { rest: true, why: `Du hast ${streak} Tage am Stück trainiert, und mindestens ein freier Tag pro Woche ist eine gute Faustregel.`, streak }
   return { rest: false, why: '', streak }

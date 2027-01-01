@@ -40,7 +40,7 @@ const LOOK: Record<MetricKey, { icon: LucideIcon; color: string; minSpan: number
 const TONE: Record<Verdict, string> = { better: colors.recGreen, worse: colors.recRed, changed: colors.strain2, same: colors.label, none: colors.label }
 const GROUPS: { id: string; title: string; q: string; ids: MetricKey[] }[] = [
   { id: 'move', title: 'Bewegung', q: 'Wie viel hast du dich bewegt?', ids: ['train', 'ctl', 'steps', 'kcal'] },
-  { id: 'rest', title: 'Schlaf und Erholung', q: 'Hast du dich gut erholt?', ids: ['sleep', 'hrv', 'rhr'] },
+  { id: 'rest', title: 'Schlaf und Erholung', q: 'Wie waren Schlaf und Erholungswerte?', ids: ['sleep', 'hrv', 'rhr'] },
   { id: 'body', title: 'Körper', q: 'Was macht dein Gewicht?', ids: ['weight'] },
 ]
 

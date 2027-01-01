@@ -98,7 +98,7 @@ const ACWR_TIP = {
   restart: 'Nach wenig Training wirkt jede Einheit groß. Langsam steigern.',
 }
 const REC_T = (p: number | null) => (p == null ? 'Keine Daten' : p >= 67 ? 'Grün' : p >= 34 ? 'Gelb' : 'Rot')
-const REC_TIP = (p: number | null, hour: number) => (p == null ? 'Noch keine Erholungsdaten für heute.' : hour >= 20 ? (p >= 67 ? 'Gut erholt durch den Tag. Eine ruhige Nacht hält dich dort.' : 'Heute kein Training mehr, eine lange Nacht hilft jetzt am meisten.') : p >= 67 ? 'Gut erholt. Heute geht auch etwas Intensives.' : p >= 34 ? 'Mittel erholt. Lieber locker oder moderat trainieren.' : 'Wenig erholt. Heute Erholung vor Leistung.')
+const REC_TIP = (p: number | null, hour: number) => (p == null ? 'Noch keine Erholungsdaten für heute.' : hour >= 20 ? (p >= 67 ? 'Erholungswert war hoch. Eine ruhige Nacht passt jetzt.' : 'Heute kein Training mehr, eine lange Nacht ist jetzt sinnvoller.') : p >= 67 ? 'Hoher Erholungswert. Heute passt auch etwas Intensives.' : p >= 34 ? 'Mittlerer Erholungswert. Lieber locker oder moderat trainieren.' : 'Niedriger Erholungswert. Heute lieber ruhig machen.')
 const hrvT = (d: WidgetData) => (d.m?.hrvTrend ? (d.m.hrvTrend.status === 'below' ? { t: 'unter Normal', color: C.red } : d.m.hrvTrend.status === 'above' ? { t: 'über Normal', color: C.green } : { t: 'im Normalbereich', color: C.green }) : undefined)
 const sleepH = (d: WidgetData) => (d.m?.sleepSecs != null ? d.m.sleepSecs / 3600 : null)
 const avgN = (v: (number | null)[]) => {
@@ -237,7 +237,7 @@ export const KINDS: Kind[] = [
   },
   {
     id: 'hrv', title: 'HRV-Trend', group: 'Körper', sizes: ['small', 'medium', 'large'],
-    build: (d) => ({ accent: C.green, label: 'HRV', time: d.time, big: r0(d.m?.hrv), unit: 'ms', status: hrvT(d), insight: d.m?.hrvTrend?.status === 'below' ? 'Dein 7-Tage-Schnitt liegt unter deinem Normalbereich, oft durch Stress oder Müdigkeit.' : d.m?.hrvTrend ? `Dein 7-Tage-Schnitt liegt ${d.m.hrvTrend.status === 'above' ? 'über deinem' : 'in deinem'} Normalbereich.` : 'Für deinen Normalbereich fehlen noch Werte.', chart: { v: d.hrv7, color: C.green, kind: 'line', labels: [d.days[0], 'heute'] } }),
+    build: (d) => ({ accent: C.green, label: 'HRV', time: d.time, big: r0(d.m?.hrv), unit: 'ms', status: hrvT(d), insight: d.m?.hrvTrend?.status === 'below' ? 'Dein 7-Tage-Schnitt liegt unter deinem Normalbereich, das kann an Stress oder Müdigkeit liegen.' : d.m?.hrvTrend ? `Dein 7-Tage-Schnitt liegt ${d.m.hrvTrend.status === 'above' ? 'über deinem' : 'in deinem'} Normalbereich.` : 'Für deinen Normalbereich fehlen noch Werte.', chart: { v: d.hrv7, color: C.green, kind: 'line', labels: [d.days[0], 'heute'] } }),
   },
   {
     id: 'rhr', title: 'Ruhepuls', group: 'Körper', sizes: ['small', 'medium'],
@@ -247,7 +247,7 @@ export const KINDS: Kind[] = [
       const diff = d.m?.restingHR != null && a != null ? Math.round(d.m.restingHR - a) : null
       const up = diff != null && diff >= 2 && z != null && z <= -1
       const low = diff != null && diff <= -2 && z != null && z >= 1
-      return { accent: C.red, label: 'Ruhepuls', time: d.time, big: r0(d.m?.restingHR), unit: 'bpm', status: diff == null ? undefined : { t: up ? `+${diff} über Schnitt` : low ? `${diff} unter Schnitt` : 'normal', color: up ? C.pink : C.green }, insight: diff == null ? 'Zum Vergleichen fehlen noch Werte.' : up ? 'Erhöht: Dahinter können Infekt, Stress oder zu wenig Erholung stecken.' : low ? 'Niedriger als sonst, das spricht für gute Erholung.' : 'Im Normalbereich deiner letzten 30 Tage.', chart: { v: d.rhr7, color: C.red, kind: 'line', labels: [d.days[0], 'heute'] } }
+      return { accent: C.red, label: 'Ruhepuls', time: d.time, big: r0(d.m?.restingHR), unit: 'bpm', status: diff == null ? undefined : { t: up ? `+${diff} über Schnitt` : low ? `${diff} unter Schnitt` : 'normal', color: up ? C.pink : C.green }, insight: diff == null ? 'Zum Vergleichen fehlen noch Werte.' : up ? 'Erhöht: Dahinter können Infekt, Stress oder zu wenig Erholung stecken.' : low ? 'Niedriger als sonst, das ist meist ein gutes Zeichen.' : 'Im Normalbereich deiner letzten 30 Tage.', chart: { v: d.rhr7, color: C.red, kind: 'line', labels: [d.days[0], 'heute'] } }
     },
   },
   {

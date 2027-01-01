@@ -35,16 +35,16 @@ export function suggest(o: { level: ReadinessLevel | null; score: number | null;
   const tsb = o.tsb ?? 0
   const of = (kind: 'easy' | 'endurance' | 'tempo' | 'intervals', minutes: number) => { const w = workout(kind, sp, minutes)!; return { kind, sport: sp, title: w.title, minutes, intensity: w.intensity, steps: w.steps } }
   if (o.level === 'rest' || (o.score != null && o.score < 30) || tsb < -30) {
-    return { kind: 'rest', sport: null, title: 'Ruhetag', minutes: 30, intensity: 'sehr locker', why: 'Bereitschaft niedrig bzw. Form tief im Minus – heute zählt die Erholung.', steps: '- 30m Z1' + hr }
+    return { kind: 'rest', sport: null, title: 'Ruhetag', minutes: 30, intensity: 'sehr locker', why: 'Bereitschaft niedrig bzw. Form tief im Minus – heute passt Ruhe besser.', steps: '- 30m Z1' + hr }
   }
   if (o.level === 'reduced' || tsb < -20) {
-    return { ...of('easy', round5(base * 0.8)), why: 'Reduzierte Bereitschaft: Durchblutung fördern, keine neue Ermüdung.' }
+    return { ...of('easy', round5(base * 0.8)), why: 'Reduzierte Bereitschaft: Heute besser nur locker bewegen.' }
   }
   // ohne Werte von heute Morgen keine harte Einheit vorschlagen
   if (o.level == null) return { ...of('endurance', round5(base)), why: 'Deine Werte von heute Morgen fehlen. Mit einer lockeren Einheit machst du nichts falsch.' }
   const recentHard = o.hardDaysAgo != null && o.hardDaysAgo < 2
   // Dauer nie kürzer als die Bausteine zusammen (Einrollen, Intervalle, Ausrollen)
-  if (o.level === 'high' && !recentHard && tsb > -15) return { ...of('intervals', Math.max(sp === 'ride' ? 65 : 45, round5(base))), why: 'Hohe Bereitschaft und frische Form – ideal für einen Qualitätsreiz.' }
+  if (o.level === 'high' && !recentHard && tsb > -15) return { ...of('intervals', Math.max(sp === 'ride' ? 65 : 45, round5(base))), why: 'Hohe Bereitschaft und hohe Form, das passt gut für eine harte Einheit.' }
   if (!recentHard && tsb > -10) return { ...of('tempo', Math.max(sp === 'ride' ? 70 : 50, round5(base * 1.1))), why: sp === 'ride' ? 'Normale Bereitschaft: kontrollierter Reiz knapp unter der Schwelle.' : 'Normale Bereitschaft: kontrollierter Tempo-Reiz.' }
   return { ...of('endurance', round5(base * 1.2)), why: recentHard ? 'Harte Einheit liegt kurz zurück – Grundlage baut weiter auf, ohne zu überladen.' : 'Grundlage ist der größte Hebel für deine Fitness (80 % locker).' }
 }

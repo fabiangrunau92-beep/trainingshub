@@ -38,7 +38,7 @@ const POOL: Record<HeroKey, Scene[]> = {
 }
 
 const BUBBLE = {
-  danger: ['Rot! Heute locker – die Last ist zu schnell gestiegen.', 'Ampel rot. Ich nehm die Hängematte, du auch?', 'Stopp! Mehr Last als dein Körper gewohnt ist.'],
+  danger: ['Rot! Heute locker – die Last ist zu schnell gestiegen.', 'Ampel rot. Ich nehm die Hängematte, du auch?', 'Stopp! Mehr Last, als du gewohnt bist.'],
   high: ['Gelb: Last steigt flott. Lieber ruhig dosieren.', 'Achtung, Ampel gelb. Heute kein Heldentum.'],
   sick: ['Tee, Decke, Ruhe. Training kann warten.', 'Krank ist Pause. Ich halte die Couch warm.'],
   record: ['Neuer Bestwert! Ich hab’s gesehen.', 'Das war stark heute.'],

@@ -153,7 +153,7 @@ export function report(end: string, today: string, rows: DailyRow[], acts: Activ
     metrics.push({
       id: 'ctl', title: 'Fitness', value: d0(c1), unit: 'Punkte', before: c0 == null ? null : d0(c0), verdict: d == null ? 'none' : same ? 'same' : d > 0 ? 'better' : 'worse',
       chip: d == null ? '' : same ? 'gleich' : `${arrow(d)} ${d0(Math.abs(d))}`,
-      text: d == null ? 'Noch kein Vergleich: kein Wert von vor 30 Tagen.' : same ? 'Du hältst deinen Stand von vor 30 Tagen.' : d > 0 ? 'Höher als vor 30 Tagen, dein Training wirkt.' : 'Niedriger als vor 30 Tagen, weil du weniger trainiert hast als gewohnt.',
+      text: d == null ? 'Noch kein Vergleich: kein Wert von vor 30 Tagen.' : same ? 'Du hältst deinen Stand von vor 30 Tagen.' : d > 0 ? 'Höher als vor 30 Tagen, dein Training wirkt.' : 'Niedriger als vor 30 Tagen, du hast also weniger trainiert als gewohnt.',
       points: dates.map((date) => ({ date, v: by.get(date)?.ctl ?? null })), chart: 'line',
       facts: [['Höchster Stand', d0(Math.max(...c))], ['Niedrigster Stand', d0(Math.min(...c))]],
     })

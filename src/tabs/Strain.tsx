@@ -115,7 +115,7 @@ const T_STR: FactTopic[] = ['strength']
 const CHAPTERS = [
   { id: 'today', title: 'Was ist heute drin?' },
   { id: 'week', title: 'Wie läuft deine Woche?' },
-  { id: 'duty', title: 'Passt das zu deinem Dienst?', lead: 'Dienst und Training belasten denselben Körper.' },
+  { id: 'duty', title: 'Passt das zu deinem Dienst?', lead: 'Dienst und Training zählen hier zusammen.' },
   { id: 'recent', title: 'Was hast du zuletzt trainiert?' },
   { id: 'effect', title: 'Macht dich das fitter?', lead: 'Training hebt die Fitness langsam und die Ermüdung schnell. Die Form ist der Unterschied.' },
   { id: 'care', title: 'Was hält dich gesund?' },

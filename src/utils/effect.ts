@@ -91,8 +91,8 @@ export function trainingEffect(acts: Activity[], well: WellnessDay[], today: str
 
 export const VERDICT_TEXT: Record<Verdict, string> = {
   wirkt: 'Es wirkt: Du trainierst mehr und leistest bei gleichem Puls mehr.',
-  stillstand: 'Mehr Training, aber gleiche Leistung bei gleichem Puls. Ein Stillstand – mehr Abwechslung (ruhige Grundlage plus wenige harte Einheiten) oder mehr Erholung kann helfen.',
-  sinkt: 'Mehr Training, aber weniger Leistung bei gleichem Puls. Das passt oft zu Ermüdung – Erholung und Schlaf prüfen.',
+  stillstand: 'Mehr Training, aber gleiche Leistung bei gleichem Puls. Warum, lässt sich daraus nicht sagen. Mehr Abwechslung oder ein paar ruhigere Tage wären einen Versuch wert.',
+  sinkt: 'Mehr Training, aber weniger Leistung bei gleichem Puls. Das kann an Ermüdung liegen, aber auch an Wetter oder Strecke. Achte auf Schlaf und ruhige Tage.',
   effizienter: 'Effizienter geworden, ohne mehr zu trainieren.',
   weniger: 'Weniger Training und etwas weniger Leistung – normal nach einer ruhigeren Phase.',
   schwächer: 'Gleich viel Training, aber weniger Leistung bei gleichem Puls. Hitze, Müdigkeit oder ein Infekt können das auslösen. Achte ein paar Tage auf Schlaf und lockeres Training.',

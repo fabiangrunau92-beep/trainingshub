@@ -64,7 +64,7 @@ export function HcCard() {
     ['HRV (Uhr)', d.hrv != null ? `${Math.round(d.hrv)} ms` : '–', v.base.hrv != null ? `Ø ${Math.round(v.base.hrv)}` : null],
     ['Ruhepuls (Uhr)', d.rhr != null ? `${Math.round(d.rhr)} bpm` : '–', v.base.rhr != null ? `Ø ${Math.round(v.base.rhr)}` : null],
   ]
-  const hint = v.respUp != null && v.respUp >= 1 ? `Atemfrequenz ${f1(v.respUp)} über deinem Schnitt. Das kann ein früher Hinweis auf einen Infekt sein. Heute lieber locker.` : v.spo2Low ? 'Sauerstoff in der Nacht unter 94 %. In der Höhe oder bei Erkältung möglich, Uhren messen das ungenau. Bleibt es so, ärztlich abklären.' : null
+  const hint = v.respUp != null && v.respUp >= 1 ? `Atemfrequenz ${f1(v.respUp)} über deinem Schnitt. Das kann an einem Infekt liegen, aber auch an der Messung. Heute lieber locker.` : v.spo2Low ? 'Sauerstoff in der Nacht unter 94 %. In der Höhe oder bei Erkältung möglich, Uhren messen das ungenau. Bleibt es so, ärztlich abklären.' : null
   return (
     <Card title="Vom Handy · Health Connect">
       {hint && <p className="mb-3 rounded-md bg-rec-yellow/15 p-2.5 text-sm text-rec-yellow">{hint}</p>}

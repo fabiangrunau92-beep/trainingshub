@@ -109,7 +109,7 @@ export function planGoal(kind: EventKind, date: string, today: string, ctl: numb
     text = 'Ziel-Fitness erreicht – jetzt halten und frisch ankommen.'
   } else if (need > 7) {
     status = 'steep'
-    text = `Nötig wären +${f1(need)} pro Woche – mehr als sicher (≤ 7). Ziel anpassen oder Termin verschieben.`
+    text = `Nötig wären +${f1(need)} pro Woche – mehr als die übliche Faustregel (≤ 7). Ziel anpassen oder Termin verschieben.`
   } else if (recent >= need * 0.9) {
     status = 'ok'
     text = `Im Plan: +${f1(recent)} pro Woche, nötig +${f1(need)}.`

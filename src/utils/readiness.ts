@@ -36,7 +36,7 @@ export interface Readiness {
 export const READINESS_WEIGHTS = { recovery: 0.65, form: 0.35 } as const
 
 export const LEVEL_LABEL: Record<ReadinessLevel, string> = {
-  high: 'Bereit für intensive Belastung',
+  high: 'Auch intensive Belastung passt',
   normal: 'Normale Bereitschaft',
   reduced: 'Reduzierte Bereitschaft',
   rest: 'Regeneration empfohlen',

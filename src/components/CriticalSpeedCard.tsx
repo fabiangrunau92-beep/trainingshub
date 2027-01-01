@@ -34,7 +34,7 @@ export function CriticalSpeedCard() {
       )}
       <p data-tempo className={`text-[13.5px] leading-snug ${c ? 'mt-2' : ''}`}>
         {now
-          ? `Bis zu diesem Tempo bleibt die Belastung im Gleichgewicht, darüber wirst du schnell müde.${rank}`
+          ? `Dieses Tempo kannst du nach der Schätzung lange halten, darüber wirst du deutlich schneller müde.${rank}`
           : `In den letzten 90 Tagen war kein Lauf über 3 oder 5\u00a0km hart genug, deshalb gibt es gerade keinen aktuellen Wert. Dafür braucht es einen zügigen Lauf ab 3\u00a0km mit einem Puls von im Schnitt mindestens ${need}.`}
       </p>
       {!today && <p className="mt-2 text-[12px] text-label">Stand heute, nicht vom gewählten Tag.</p>}

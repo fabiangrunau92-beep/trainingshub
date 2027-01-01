@@ -24,7 +24,7 @@ describe('Fitness und Form', () => {
   it('Sätze passen zur Lage', () => {
     const drop = fitnessTake(pts(180, (i) => (i < 90 ? [35 + i / 3.6, 60] : [60 - (i - 90) * 0.53, 6])), 37, 45, true)!
     expect(drop.chip).toBe('Fitness sinkt')
-    expect(drop.text[1]).toContain('wenig Training')
+    expect(drop.text[1]).toContain('wenig trainiert')
     const up = fitnessTake(pts(90, (i) => [30 + i / 3, 45 + i / 3]), 500, 50, true)!
     expect(up.chip).toBe('Im Aufbau')
     const risk = fitnessTake(pts(90, (i) => [30 + i / 4, 60 + i / 2]), 900, 50, true)!

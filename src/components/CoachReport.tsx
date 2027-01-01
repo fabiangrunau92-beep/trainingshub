@@ -124,7 +124,7 @@ export function CoachWay({ way, day }: { way: Way; day: string }) {
     { c: colors.label, t: 'weiter wie zuletzt', dash: true },
   ]
   return (
-    <Card title="Dein Weg" info={<p>Gerechnet aus deiner Last der letzten vier Wochen und der Länge deiner üblichen Einheiten, ohne Krafttraining. Die Punkte zeigen, wie viel Training dein Körper gewohnt ist, nicht wie schnell du wirst. Es ist eine Rechnung, keine Vorhersage.</p>}>
+    <Card title="Dein Weg" info={<p>Gerechnet aus deiner Last der letzten vier Wochen und der Länge deiner üblichen Einheiten, ohne Krafttraining. Die Punkte zeigen, wie viel Training du gewohnt bist, nicht wie schnell du wirst. Es ist eine Rechnung, keine Vorhersage.</p>}>
       <p className={BODY}>{nb(way.text)}</p>
       <div className="mt-4 flex gap-2">
         <div className="min-w-0 flex-1">

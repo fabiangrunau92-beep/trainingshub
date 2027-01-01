@@ -55,8 +55,8 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['Basis', m?.hrvBase ? `${m.hrvBase.n} Vortage${m.hrvBase.building ? ' (im Aufbau)' : ''}` : 'zu wenig Daten'],
         ],
         text: [
-          'Die Erholung zeigt, wie bereit dein Körper heute für Belastung ist. Sie vergleicht HRV und Ruhepuls von heute mit deinem eigenen 30-Tage-Normal und bezieht den Schlaf ein.',
-          'Grün (67–99 %): bereit für harte Einheiten. Gelb (34–66 %): moderat trainieren. Rot (1–33 %): Erholung vorziehen.',
+          'Der Erholungswert ist eine Schätzung, wie gut heute Belastung passt. Er vergleicht HRV und Ruhepuls von heute mit deinem eigenen 30-Tage-Normal und bezieht den Schlaf ein.',
+          'Grün (67–99 %): auch harte Einheiten passen. Gelb (34–66 %): eher moderat trainieren. Rot (1–33 %): eher ruhig machen. Die Grenzen sind Regeln dieser App. Solche Gesamtwerte sind wissenschaftlich kaum geprüft (Doherty 2025), dein Gefühl zählt deshalb mehr.',
           `Gewichtung${m?.factors.length ? ` an diesem Tag: ${m.factors.map((f) => `${f.label} ${Math.round(f.weight * 100)} %`).join(', ')}` : ': HRV 50 %, Ruhepuls 35 %, Schlaf 15 %'}. Höhere HRV und niedrigerer Ruhepuls als normal heben den Wert.`,
         ],
         tab: 'recovery',
@@ -119,8 +119,8 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['7-Tage-Schnitt', m?.hrvTrend ? `${f0(m.hrvTrend.avg7)} ms (${m.hrvTrend.status === 'below' ? 'unter' : m.hrvTrend.status === 'above' ? 'über' : 'im'} Normalbereich ${f0(m.hrvTrend.low)}–${f0(m.hrvTrend.high)})` : 'braucht mehr Messtage'],
         ],
         text: [
-          `Die HRV misst, wie stark die Abstände zwischen deinen Herzschlägen in Ruhe schwanken (${m?.hrvMethod === 'sdnn' ? 'SDNN' : 'rMSSD'}, von deiner Uhr). Ein ausgeruhtes Nervensystem schwankt mehr.`,
-          'Wichtig ist nicht der absolute Wert, sondern der Vergleich mit deinem eigenen Normal. Deutlich unter Normal deutet auf Stress, Krankheit, Alkohol oder zu wenig Erholung hin.',
+          `Die HRV misst, wie stark die Abstände zwischen deinen Herzschlägen in Ruhe schwanken (${m?.hrvMethod === 'sdnn' ? 'SDNN' : 'rMSSD'}, von deiner Uhr). Eine höhere HRV ist meist ein gutes Zeichen, sie kann nach sehr viel Training aber auch steigen (Le Meur 2013).`,
+          'Wichtig ist nicht der absolute Wert, sondern der Vergleich mit deinem eigenen Normal. Liegt sie mehrere Tage deutlich darunter, können zum Beispiel Stress, Krankheit, Alkohol oder viel Training dahinterstecken.',
           `Der 7-Tage-Schnitt (aus ln ${m?.hrvMethod === 'sdnn' ? 'SDNN' : 'rMSSD'}) ist aussagekräftiger als ein einzelner Tag. Der Normalbereich ist dein 30-Tage-Mittel ± 0,5 Standardabweichungen; Ausreißer werden vorher entfernt.`,
         ],
         tab: 'recovery',
@@ -138,8 +138,8 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['Abweichung', zTxt(m?.rhrZ ?? null)],
         ],
         text: [
-          'Dein Puls in Ruhe, so wie ihn die Uhr misst. Ein Wert über deinem Normal kann von Ermüdung, einem beginnenden Infekt, Hitze oder späten Mahlzeiten kommen.',
-          'Langfristig sinkt der Ruhepuls mit besserer Ausdauer.',
+          'Dein Puls in Ruhe, so wie ihn die Uhr misst. Ein Wert über deinem Normal kann von Ermüdung, einem beginnenden Infekt, Hitze oder Alkohol kommen.',
+          'Langfristig sinkt der Ruhepuls oft mit besserer Ausdauer.',
         ],
         tab: 'recovery',
       }
@@ -152,7 +152,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         unit: '/min',
         color: colors.strain2,
         facts: [],
-        text: ['Atemzüge pro Minute im Schlaf. Der Wert ist bei dir meist sehr stabil. Ein deutlicher Anstieg kann ein frühes Zeichen für einen Infekt sein.'],
+        text: ['Atemzüge pro Minute im Schlaf. Der Wert ist bei dir meist sehr stabil. Ein deutlicher Anstieg kann viele Gründe haben, auch einen Infekt oder einen Messfehler.'],
         tab: 'recovery',
       }
     case 'spo2':

@@ -44,10 +44,10 @@ export function WeekStory() {
       out.push(Math.abs(d) < 10 ? 'Das ist etwa so viel wie in der gleichen Zeit letzte Woche.' : d > 0 ? `Das sind ${d} % mehr als im gleichen Zeitraum letzte Woche.` : `Das sind ${-d} % weniger als im gleichen Zeitraum letzte Woche.`)
     }
     if (top && acts.length > 1) out.push(`Am meisten gefordert hat dich „${top.name || typeDe(top.type)}“ am ${WD[new Date(top.date + 'T12:00:00').getDay()]} mit ${hm(top.durationSec)} h.`)
-    if (rec != null) out.push(`Deine Erholung lag im Schnitt bei ${Math.round(rec)} %${recP != null ? (Math.abs(rec - recP) < 3 ? ', so wie in der Vorwoche' : rec > recP ? `, ${Math.round(rec - recP)} Punkte besser als in der Vorwoche` : `, ${Math.round(recP - rec)} Punkte schwächer als in der Vorwoche`) : ''}.`)
+    if (rec != null) out.push(`Dein Erholungswert lag im Schnitt bei ${Math.round(rec)} %${recP != null ? (Math.abs(rec - recP) < 3 ? ', so wie in der Vorwoche' : rec > recP ? `, ${Math.round(rec - recP)} Punkte besser als in der Vorwoche` : `, ${Math.round(recP - rec)} Punkte schwächer als in der Vorwoche`) : ''}.`)
     if (sl != null) out.push(`Geschlafen hast du im Schnitt ${hm(sl * 3600)} h.`)
     if (ctl0 != null && ctl1 != null && Math.abs(ctl1 - ctl0) >= 0.5) out.push(`Deine Fitness ist um ${de1(Math.abs(ctl1 - ctl0))} Punkte ${ctl1 > ctl0 ? 'gestiegen' : 'gesunken'}.`)
-    const fazit = !acts.length ? 'Auch Pausen gehören dazu.' : rec != null && rec < 40 && hp > 0 && h > hp ? 'Das war viel Training bei wenig Erholung, plane in den nächsten Tagen also Ruhe ein.' : rec != null && rec >= 60 ? 'Training und Erholung passen gut zusammen.' : ''
+    const fazit = !acts.length ? 'Auch Pausen gehören dazu.' : rec != null && rec < 40 && hp > 0 && h > hp ? 'Das war mehr Training als sonst bei niedrigem Erholungswert. In den nächsten Tagen wäre etwas Ruhe sinnvoll.' : rec != null && rec >= 60 ? 'Du hast trainiert, und dein Erholungswert ist dabei gut geblieben.' : ''
     return { out, fazit }
   }, [all, rows, end])
   return (
