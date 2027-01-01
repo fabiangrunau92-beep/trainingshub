@@ -77,8 +77,8 @@ const SAY: Record<FindingId, Line> = {
         ? ['Dein Erholungswert ist heute etwas besser als in den letzten Wochen.', 'Für deine Verhältnisse ist der Erholungswert heute ganz gut, ganz oben liegt er nicht.']
         : ['Dein Erholungswert ist heute ungefähr so wie meistens.', 'Beim Erholungswert sehe ich heute nichts Besonderes, weder nach oben noch nach unten.']
   },
-  recovered: () => ['Dein Erholungswert ist heute gut.', 'Nach deinen Messwerten bist du heute gut erholt. Entscheidend ist, ob es sich auch so anfühlt.', 'Dein Erholungswert ist heute hoch. Fühlst du dich trotzdem müde, zählt das mehr.'],
-  lowrec: (f) => [`Dein Erholungswert ist heute niedrig.${f.v.night ? ' Nach einem Nachtdienst ist das nicht ungewöhnlich.' : ''}`, `Nach deinen Messwerten bist du heute nicht gut erholt.${f.v.night ? ' Der Nachtdienst kann dazu beitragen.' : ''}`, 'Ich würde heute Tempo rausnehmen, denn dein Erholungswert ist niedrig.'],
+  recovered: () => ['Dein Erholungswert ist heute gut.', 'Dein Erholungswert ist heute hoch. Entscheidend ist, ob es sich auch so anfühlt.', 'Dein Erholungswert ist heute hoch. Fühlst du dich trotzdem müde, zählt das mehr.'],
+  lowrec: (f) => [`Dein Erholungswert ist heute niedrig.${f.v.night ? ' Nach einem Nachtdienst ist das nicht ungewöhnlich.' : ''}`, `Dein Erholungswert liegt heute im unteren Bereich.${f.v.night ? ' Der Nachtdienst kann dazu beitragen.' : ''}`, 'Ich würde heute Tempo rausnehmen, denn dein Erholungswert ist niedrig.'],
   night1: (f) => [
     `Die letzte Nacht war mit ${d1(f.v.h as number)} Stunden kurz${f.v.prevShort ? ', und die davor auch schon' : f.v.week ? ', insgesamt schläfst du diese Woche aber genug' : ''}.${f.v.prevShort ? ' Wird die nächste wieder so kurz, würde ich das Training anpassen.' : ''}`,
     `Du hast nur ${d1(f.v.h as number)} Stunden geschlafen.${f.v.week ? ' Der Rest der Woche war in Ordnung, deshalb ändere ich erst einmal nichts.' : f.v.prevShort ? ' Das ist die zweite kurze Nacht hintereinander.' : ''}`,
@@ -352,7 +352,9 @@ function draft(p: Picture, w: WeekPlan): Brief {
   // ein zweiter Gedanke, der etwas Neues sagt; zwei Warnungen zum selben Thema wären doppelt
   const rest = top.filter((x) => x !== warn && !used.includes(x.id) && x.w >= (warn ? 62 : 48) && (!warn || x.area !== warn.area) && !(x.id === 'chance' && !isHardKind(t.kind)) && !(t.why === 'night' && x.id === 'nightahead')
     // Stillstand ist keine Nachricht für jeden Tag
-    && !(x.id === 'flat' && dayNo(p.day) % 4))
+    && !(x.id === 'flat' && dayNo(p.day) % 4)
+    // die neue Uhr ist nach drei Tagen bekannt, der Hinweis steht weiter unter „Mehr dazu“
+    && !(x.id === 'device' && (x.v.days as number) > 3))
   const second = rest.length ? (rest[0].w >= 70 ? rest[0] : rest[dayNo(p.day) % Math.min(2, rest.length)]) : null
   if (second) text.push(note(second))
   const r = reviewText(w)

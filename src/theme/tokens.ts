@@ -8,6 +8,8 @@ export const colors = {
   label: 'var(--color-label)',
   recGreen: 'var(--color-rec-green)',
   recYellow: 'var(--color-rec-yellow)',
+  /** Schein und Coach-Reiter: im Dunkeln Pink, sonst Gelb */
+  glow: 'var(--glow)',
   recRed: 'var(--color-rec-red)',
   strain: 'var(--color-strain)',
   strain2: 'var(--color-strain-2)',

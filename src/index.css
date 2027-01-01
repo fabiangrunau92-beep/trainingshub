@@ -122,7 +122,7 @@
   --radius-card: 10px;
   --ring-ink: transparent;
   --ring-band: rgba(255, 255, 255, 0.55);
-  --page: radial-gradient(90% 50% at 15% -10%, #1C3466 0%, transparent 60%), radial-gradient(70% 40% at 100% 105%, #2A1F55 0%, transparent 60%);
+  --page: radial-gradient(90% 50% at 15% -10%, #1C3466 0%, transparent 60%), radial-gradient(70% 40% at 100% 105%, #451F52 0%, transparent 60%);
 }
 
 [data-theme='light'] {
@@ -846,6 +846,19 @@ html[data-veil] main { filter: blur(12px); }
 }
 body:is([data-theme='cartoon'], [data-theme='window'], [data-theme='arcade']) .tab-light {
   display: none;
+}
+/* Farbe des Scheins und des Coach-Reiters */
+:root { --glow: var(--color-rec-yellow); }
+body:is([data-theme='dark'], [data-theme='black']) { --glow: #EE62BE; }
+/* Dunkel und Schwarz: überall derselbe Schein in Pink (Fabian 01.01.2027), Grün bleibt den Werten vorbehalten */
+body:is([data-theme='dark'], [data-theme='black']) .tab-light {
+  background: radial-gradient(85% 100% at 78% 0%, color-mix(in srgb, var(--glow) 24%, transparent), transparent 72%);
+}
+.hero-light {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 20%, transparent), color-mix(in srgb, var(--tint) 4%, transparent));
+}
+body:is([data-theme='dark'], [data-theme='black']) .hero-light[data-calm] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--glow) 24%, transparent), rgba(150, 90, 220, 0.06));
 }
 
 /* derselbe Schein oben im Blatt, in der Farbe des geöffneten Werts */

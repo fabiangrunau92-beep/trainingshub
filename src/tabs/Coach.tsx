@@ -1,5 +1,5 @@
 import { ChevronDown, MessageCircle } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import { AboutMe } from '../coach/AboutMe'
 import type { Area, Finding } from '../coach/coachEngine'
 import { useCoachNow, type CoachNow } from '../coach/coachNow'
@@ -20,7 +20,7 @@ import { useHour } from '../lib/clock'
 import { tick } from '../lib/haptics'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
-import { alpha, colors } from '../theme/tokens'
+import { colors } from '../theme/tokens'
 import { nb } from '../utils/nb'
 
 const TONE = { good: colors.recGreen, info: colors.strain2, warn: colors.recYellow }
@@ -75,7 +75,7 @@ function Hero({ now }: { now: CoachNow }) {
   const c = warn ? colors.recYellow : colors.recGreen
   return (
     <section className="card overflow-hidden">
-      <div className="flex items-end gap-2 px-4 pt-4" style={{ background: `linear-gradient(180deg, ${alpha(c, 20)}, ${alpha(c, 4)})` }}>
+      <div className="hero-light flex items-end gap-2 px-4 pt-4" data-calm={warn ? undefined : ''} style={{ '--tint': c } as CSSProperties}>
         <div className="min-w-0 flex-1 self-center pb-4">
           <div className="flex items-center"><p className="text-[13px] text-label">{greeting(hour, name || null).replace(/\.$/, '')}</p><InfoButton of="Einschätzung" open={info} id={id} onClick={() => setInfo(!info)} /></div>
           <p className="headline text-[22px] leading-tight font-bold">{b.head}</p>

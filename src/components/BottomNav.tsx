@@ -39,7 +39,7 @@ const G: Record<TabId, React.ReactNode> = {
 /** sieben Symbole; ausgeschrieben steht nur der offene Reiter, sonst wäre es auf schmalen Handys zu eng */
 const TABS: { id: TabId; label: string; color: string }[] = [
   { id: 'overview', label: 'Heute', color: colors.text },
-  { id: 'coach', label: 'Coach', color: colors.recYellow },
+  { id: 'coach', label: 'Coach', color: colors.glow },
   { id: 'sleep', label: 'Schlaf', color: colors.sleep },
   { id: 'recovery', label: 'Erholung', color: colors.recGreen },
   { id: 'strain', label: 'Training', color: colors.strain },

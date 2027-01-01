@@ -143,7 +143,7 @@ const audit = (el0) => {
 
 const b = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined })
 const report = []
-for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SIZES) for (const theme of ['dark', ...((!nokey && COMBOS[w]) || [])]) {
+for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SIZES) for (const theme of process.env.COMBO ? [process.env.COMBO] : ['dark', ...((!nokey && COMBOS[w]) || [])]) {
   if (process.env.THEME && process.env.THEME !== theme) continue
   const p = await b.newPage({ viewport: { width: w, height: 900 }, hasTouch: true, isMobile: w < 700, deviceScaleFactor: 1 })
   p.setDefaultTimeout(10000) // ein fehlendes Element soll schnell auffallen, nicht minutenlang warten
@@ -303,6 +303,19 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     await look('werte')
     const e = await p.evaluate(() => JSON.parse(localStorage.getItem('fh-journal'))?.state.entries[new Date().toLocaleDateString('sv')])
     if (!e?.shown?.length || Object.values(e.asked).join() !== '1') bad('Antwort nicht gespeichert')
+  }
+  // SEITEN=Ordner: nur Bilder jeder Seite in voller Länge, keine Prüfung
+  if (process.env.SEITEN) {
+    await p.setViewportSize({ width: w, height: +process.env.HOCH || 2400 })
+    for (const t of TABS) {
+      await p.getByRole('tab', { name: t, exact: true }).first().click()
+      for (const s of SUBS[t] ?? ['']) {
+        if (s) await p.getByRole('tab', { name: s, exact: true }).first().click().catch(() => {})
+        await p.waitForTimeout(1500)
+        await p.screenshot({ path: `${process.env.SEITEN}/${t}${s && '-' + s.replace(/\W/g, '')}-${theme.split('+')[0]}.jpg`, type: 'jpeg', quality: 70 })
+      }
+    }
+    await p.close(); continue
   }
   if (process.env.TAB === 'Morgen') { await morning(); await p.close(); continue }
   for (const t of TABS) {

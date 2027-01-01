@@ -72,7 +72,7 @@ const INTRO: Partial<Record<TabId, [string, string]>> = {
 }
 
 /** Licht hinter dem Seitenkopf in der Farbe des offenen Reiters */
-const TAB_LIGHT: Record<TabId, string> = { overview: colors.strain, sleep: colors.indigo, recovery: colors.recGreen, strain: colors.strain, age: colors.strain2, report: colors.violet, coach: colors.recYellow }
+const TAB_LIGHT: Record<TabId, string> = { overview: colors.strain, sleep: colors.indigo, recovery: colors.recGreen, strain: colors.strain, age: colors.strain2, report: colors.violet, coach: colors.glow }
 
 /** Geräuschwort im Comic-Design */
 const BANG: Partial<Record<TabId, string>> = { sleep: 'Zzzz!', recovery: 'Ahhh!', strain: 'Wumm!', age: 'Zack!', report: 'Tadaa!', coach: 'Los!' }
