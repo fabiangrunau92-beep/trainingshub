@@ -17,6 +17,7 @@ import android.health.connect.datatypes.Record;
 import android.health.connect.datatypes.RestingHeartRateRecord;
 import android.health.connect.datatypes.SleepSessionRecord;
 import android.health.connect.datatypes.SleepSessionRecord.StageType;
+import android.health.connect.datatypes.StepsRecord;
 import android.os.Build;
 import android.os.OutcomeReceiver;
 import java.time.Duration;
@@ -42,7 +43,8 @@ final class Health {
     static final String SLEEP = "android.permission.health.READ_SLEEP";
     static final String RHR = "android.permission.health.READ_RESTING_HEART_RATE";
     static final String HRV = "android.permission.health.READ_HEART_RATE_VARIABILITY";
-    static final String[] READ = { HEART, SLEEP, RHR, HRV };
+    static final String STEPS = "android.permission.health.READ_STEPS";
+    static final String[] READ = { HEART, SLEEP, RHR, HRV, STEPS };
     private static final String ZEPP = "com.huami.watch.hmwatchmanager";
 
     static boolean has(Context c, String p) {
@@ -142,6 +144,33 @@ final class Health {
             m.computeIfAbsent(t.toLocalDate().toString(), k -> new Integer[24])[t.getHour()] = v.intValue();
             lastPulse = r.getStartTime();
         }
+    }
+
+    /** Schritte je Stunde ab dem Tag, nur von Zepp: Das Handy zählt selbst mit und käme sonst als fremde Reihe dazu */
+    Map<String, Integer[]> steps(LocalDate from) throws Exception {
+        Map<String, Integer[]> m = new TreeMap<>();
+        if (!has(c, STEPS)) return m;
+        AggregateRecordsRequest<Long> q = new AggregateRecordsRequest.Builder<Long>(
+            new TimeInstantRangeFilter.Builder().setStartTime(from.atStartOfDay(zone).toInstant()).setEndTime(Instant.now()).build())
+            .addAggregationType(StepsRecord.STEPS_COUNT_TOTAL).addDataOriginsFilter(stepsFrom()).build();
+        CompletableFuture<List<AggregateRecordsGroupedByDurationResponse<Long>>> f = new CompletableFuture<>();
+        hc.aggregateGroupByDuration(q, Duration.ofHours(1), Runnable::run, to(f));
+        for (AggregateRecordsGroupedByDurationResponse<Long> r : f.get(60, TimeUnit.SECONDS)) {
+            Long v = r.get(StepsRecord.STEPS_COUNT_TOTAL);
+            if (v == null || v <= 0) continue;
+            ZonedDateTime t = r.getStartTime().atZone(zone);
+            Integer[] h = m.computeIfAbsent(t.toLocalDate().toString(), k -> new Integer[24]);
+            // bei der Zeitumstellung kommt eine Stunde doppelt vor
+            h[t.getHour()] = (h[t.getHour()] == null ? 0 : h[t.getHour()]) + v.intValue();
+        }
+        return m;
+    }
+
+    /** nur der Test im Emulator setzt hier die eigene App ein */
+    static String stepsApp = ZEPP;
+
+    private static DataOrigin stepsFrom() {
+        return new DataOrigin.Builder().setPackageName(stepsApp).build();
     }
 
     /** Zeitpunkt des neuesten Pulswerts nach `from`, 0 = keiner */

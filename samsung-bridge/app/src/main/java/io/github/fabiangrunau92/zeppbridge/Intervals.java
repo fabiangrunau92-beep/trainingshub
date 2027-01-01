@@ -66,19 +66,19 @@ final class Intervals {
         call("PUT", "/wellness-bulk", days.toString());
     }
 
-    /** eigenes privates Feld für den Puls anlegen, falls es fehlt (gleiches Feld wie in Fitness Hub) */
-    void ensurePulseField() throws Exception {
+    /** eigenes privates Textfeld anlegen, falls es fehlt (gleiche Felder wie in Fitness Hub) */
+    void ensureField(String code, String name, String what) throws Exception {
         JSONArray l = new JSONArray(call("GET", "/custom-item", null));
         for (int i = 0; i < l.length(); i++) {
             JSONObject o = l.getJSONObject(i), k = o.optJSONObject("content");
-            if ("INPUT_FIELD".equals(o.optString("type")) && k != null && Rules.PULSE.equals(k.optString("code"))) return;
+            if ("INPUT_FIELD".equals(o.optString("type")) && k != null && code.equals(k.optString("code"))) return;
         }
         call("POST", "/custom-item", new JSONObject()
             .put("type", "INPUT_FIELD")
             .put("visibility", "PRIVATE")
-            .put("name", "Puls je Stunde (Fitness Hub)")
-            .put("description", "Überträgt den Puls je Stunde auf dein anderes Handy. Bitte nicht von Hand ändern.")
-            .put("content", new JSONObject().put("code", Rules.PULSE).put("type", "text"))
+            .put("name", name + " je Stunde (Fitness Hub)")
+            .put("description", "Überträgt " + what + " je Stunde auf dein anderes Handy. Bitte nicht von Hand ändern.")
+            .put("content", new JSONObject().put("code", code).put("type", "text"))
             .toString());
     }
 }

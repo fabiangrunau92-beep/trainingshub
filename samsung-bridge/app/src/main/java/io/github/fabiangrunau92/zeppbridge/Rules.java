@@ -100,5 +100,31 @@ final class Rules {
         return s.toString();
     }
 
+    // Schritte je Stunde, gleiches Format wie src/utils/stepCode.ts in Fitness Hub: 24 × 4 Hexadezimalziffern
+
+    static final String STEPS = "FhSchritte";
+
+    static String encodeSteps(Integer[] h) {
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < 24; i++) s.append(h[i] != null && h[i] > 0 && h[i] <= 30000 ? String.format(Locale.US, "%04x", h[i]) : "----");
+        return s.toString();
+    }
+
+    static String mergeSteps(String own, String there) {
+        if (there == null || !there.matches("(?:[0-9a-f]{4}|----){24}")) return own;
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < 96; i += 4) {
+            String o = own.substring(i, i + 4);
+            s.append(o.equals("----") ? there.substring(i, i + 4) : o);
+        }
+        return s.toString();
+    }
+
+    static int sum(Integer[] h) {
+        int n = 0;
+        if (h != null) for (Integer v : h) if (v != null) n += v;
+        return n;
+    }
+
     private Rules() {}
 }

@@ -129,6 +129,9 @@ public class MainActivity extends Activity {
         JSONObject ms = st.optJSONObject("metrics");
         if (ms != null) {
             row(c, "Puls je Stunde", st.has("pulseAt") ? "bis " + new SimpleDateFormat("H", Locale.GERMANY).format(new Date(st.optLong("pulseAt"))) + " Uhr" : "kein Puls in Health Connect", st.has("pulseAt"));
+            int n = st.optInt("steps");
+            boolean may = Health.has(this, Health.STEPS);
+            row(c, "Schritte heute", n > 0 ? String.format(Locale.GERMANY, "%,d", n) : may ? "heute noch keine von Zepp in Health Connect" : "noch nicht freigegeben, siehe Schritt 2", n > 0);
             for (Rules.Metric m : Rules.Metric.values()) metric(c, m, ms.optJSONObject(m.name()), st.optBoolean("asleep"));
             row(c, "Schlaf von Zepp angekommen", st.has("sleepAt") ? when(st.optLong("sleepAt")) : "heute noch nicht", st.has("sleepAt"));
         }
@@ -192,7 +195,7 @@ public class MainActivity extends Activity {
         for (String p : Health.READ) if (Health.has(this, p)) n++;
         LinearLayout c = step("2", "Health Connect freigeben", n == Health.READ.length);
         if (n == Health.READ.length) return;
-        text(c, n > 0 ? n + " von 4 Werten sind frei." : "Nur lesen: Puls, Schlaf, Ruhepuls und HRV.", 15, DIM, false);
+        text(c, n > 0 ? n + " von " + Health.READ.length + " Werten sind frei." : "Nur lesen: Puls, Schlaf, Ruhepuls, HRV und Schritte.", 15, DIM, false);
         button(c, "Freigeben", v -> requestPermissions(Health.READ, 1));
         button(c, "Health Connect öffnen", v -> open(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS")));
     }

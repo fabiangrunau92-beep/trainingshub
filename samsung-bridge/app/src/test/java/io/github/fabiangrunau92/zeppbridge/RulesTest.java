@@ -44,6 +44,19 @@ public class RulesTest {
     }
 
     @Test
+    public void schritteFormatWieFitnessHub() {
+        Integer[] h = new Integer[24];
+        h[8] = 1234;
+        h[9] = 0;
+        String s = Rules.encodeSteps(h);
+        assertEquals("----".repeat(8) + "04d2" + "----".repeat(15), s);
+        assertEquals(1234, Rules.sum(h));
+        assertEquals(0, Rules.sum(null));
+        assertEquals("----".repeat(7) + "000a04d2" + "----".repeat(15), Rules.mergeSteps(s, "----".repeat(7) + "000a0001" + "----".repeat(15)));
+        assertEquals(s, Rules.mergeSteps(s, "Unsinn"));
+    }
+
+    @Test
     public void pulsFormatWieFitnessHub() {
         Integer[] h = new Integer[24];
         h[0] = 48;

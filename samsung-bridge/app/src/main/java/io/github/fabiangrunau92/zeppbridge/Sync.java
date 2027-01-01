@@ -43,7 +43,7 @@ final class Sync {
             } catch (Intervals.Refused e) {
                 st.put("error", e.getMessage());
                 // Feld beim nächsten Mal neu prüfen
-                sp.edit().remove("field").apply();
+                sp.edit().remove("field").remove("fieldSteps").apply();
             } catch (IOException e) {
                 st.put("error", "Keine Verbindung zu Intervals, nächster Versuch später.");
             } catch (Exception e) {
@@ -78,6 +78,7 @@ final class Sync {
         LocalDate today = LocalDate.now();
         boolean first = !sp.getBoolean("first", false);
         Map<String, Integer[]> pulse = h.pulse(today.minusDays(first ? FIRST - 1 : NEXT - 1));
+        Map<String, Integer[]> steps = h.steps(today.minusDays(NEXT - 1));
         Map<String, EnumMap<Rules.Metric, Double>> days = h.days(today.minusDays(COMPARE - 1));
         if (h.sleepArrived != null) st.put("sleepAt", h.sleepArrived.toEpochMilli());
         if (h.lastPulse != null) st.put("pulseAt", h.lastPulse.toEpochMilli());
@@ -92,6 +93,13 @@ final class Sync {
             String old = o == null ? null : o.optString(Rules.PULSE, "");
             String s = Rules.merge(Rules.encode(e.getValue()), old);
             if (!Rules.empty(s) && !s.equals(old)) body(put, e.getKey()).put(Rules.PULSE, s);
+        }
+
+        for (Map.Entry<String, Integer[]> e : steps.entrySet()) {
+            JSONObject o = there.get(e.getKey());
+            String old = o == null ? null : o.optString(Rules.STEPS, "");
+            String s = Rules.mergeSteps(Rules.encodeSteps(e.getValue()), old);
+            if (!Rules.empty(s) && !s.equals(old)) body(put, e.getKey()).put(Rules.STEPS, s);
         }
 
         JSONObject ms = new JSONObject();
@@ -124,15 +132,20 @@ final class Sync {
 
         int sent = 0;
         if (!put.isEmpty()) {
-            boolean withPulse = false;
+            boolean withPulse = false, withSteps = false;
             JSONArray a = new JSONArray();
             for (Map.Entry<String, JSONObject> e : put.entrySet()) {
                 withPulse |= e.getValue().has(Rules.PULSE);
+                withSteps |= e.getValue().has(Rules.STEPS);
                 a.put(e.getValue());
             }
             if (withPulse && !sp.getBoolean("field", false)) {
-                iv.ensurePulseField();
+                iv.ensureField(Rules.PULSE, "Puls", "den Puls");
                 sp.edit().putBoolean("field", true).apply();
+            }
+            if (withSteps && !sp.getBoolean("fieldSteps", false)) {
+                iv.ensureField(Rules.STEPS, "Schritte", "die Schritte");
+                sp.edit().putBoolean("fieldSteps", true).apply();
             }
             iv.put(a);
             // erst was Intervals wirklich hat, gilt als übertragen
@@ -142,6 +155,10 @@ final class Sync {
                 if (b.has(Rules.PULSE) && (got == null || !b.getString(Rules.PULSE).equals(got.optString(Rules.PULSE)))) {
                     sp.edit().remove("field").apply();
                     throw new IllegalStateException("Intervals hat den Puls nicht gespeichert.");
+                }
+                if (b.has(Rules.STEPS) && (got == null || !b.getString(Rules.STEPS).equals(got.optString(Rules.STEPS)))) {
+                    sp.edit().remove("fieldSteps").apply();
+                    throw new IllegalStateException("Intervals hat die Schritte nicht gespeichert.");
                 }
                 for (Rules.Metric m : Rules.Metric.values()) if (b.has(m.field)) {
                     if (!Rules.same(num(got, m.field), num(b, m.field))) throw new IllegalStateException("Intervals hat " + m.label + " nicht gespeichert.");
@@ -163,7 +180,7 @@ final class Sync {
         // Protokoll: wann der Schlaf von heute zum ersten Mal da war
         if (h.sleepArrived != null && !today.toString().equals(sp.getString("seenDay", ""))) ed.putString("seenDay", today.toString()).putLong("seenAt", Instant.now().toEpochMilli());
         ed.apply();
-        st.put("asleep", h.asleep).put("metrics", ms).put("sent", sent).put("pulseDays", pulse.size());
+        st.put("asleep", h.asleep).put("metrics", ms).put("sent", sent).put("pulseDays", pulse.size()).put("steps", Rules.sum(steps.get(today.toString())));
     }
 
     private static JSONObject body(Map<String, JSONObject> m, String d) throws org.json.JSONException {

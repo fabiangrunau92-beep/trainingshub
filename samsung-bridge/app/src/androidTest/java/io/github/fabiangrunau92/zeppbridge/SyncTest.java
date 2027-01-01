@@ -34,7 +34,7 @@ public class SyncTest {
     @Before
     public void server() throws Exception {
         String pkg = c.getPackageName();
-        for (String t : new String[] { "HEART_RATE", "SLEEP", "RESTING_HEART_RATE", "HEART_RATE_VARIABILITY" })
+        for (String t : new String[] { "HEART_RATE", "SLEEP", "RESTING_HEART_RATE", "HEART_RATE_VARIABILITY", "STEPS" })
             for (String rw : new String[] { "READ_", "WRITE_" })
                 InstrumentationRegistry.getInstrumentation().getUiAutomation().grantRuntimePermission(pkg, "android.permission.health." + rw + t);
         srv = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
@@ -45,6 +45,7 @@ public class SyncTest {
             } catch (Exception ignored) {
             }
         }).start();
+        Health.stepsApp = pkg;
         Sync.prefs(c).edit().clear().putString("key", "test").commit();
     }
 
@@ -114,6 +115,8 @@ public class SyncTest {
             // Intervals: heute leer, gestern Ruhepuls von Zepp leicht anders, HRV überall deutlich anders gemessen
             if (i > 0) days.put(d, new JSONObject().put("id", d).put("sleepSecs", 27000).put("restingHR", 51 + i).put("hrv", 60 + i));
         }
+        Instant st = now.minusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.HOURS);
+        l.add(new StepsRecord.Builder(meta, st, st.plusSeconds(60), 1234).build());
         // Health Connect kennt die eben erteilte Freigabe manchmal erst nach ein paar Sekunden
         for (int n = 0; ; n++) try {
             insert(l);
@@ -144,7 +147,10 @@ public class SyncTest {
         int h = now.minusSeconds(3600).atZone(z).getHour();
         assertEquals("3c", d.getString("FhPuls").substring(h * 2, h * 2 + 2));
         assertEquals("Zepp-Wert bleibt", 52, days.get(y).getInt("restingHR"));
-        assertEquals(1, items.length());
+        assertTrue(d.getString("FhSchritte"), d.getString("FhSchritte").contains("04d2"));
+        assertEquals(96, d.getString("FhSchritte").length());
+        assertFalse("das Feld von Zepp bleibt unberührt", d.has("steps"));
+        assertEquals(2, items.length());
         assertEquals("FhPuls", items.getJSONObject(0).getJSONObject("content").getString("code"));
 
         calls.clear();
