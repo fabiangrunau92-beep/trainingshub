@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { has } from './coachEngine'
+import { rested } from './performance'
 import { rideGoal, rideText } from './rideGoal'
 import { isHardKind } from './sessions'
 import { act, back, DAY, regular, shift, world } from './testData'
+import { reviewText } from './voice'
 import type { Planned } from './weekPlan'
 
 const w1 = (k: number) => 50 + 4 * Math.sin(k * 1.7), w2 = (k: number) => 52 + 1.5 * Math.sin(k * 1.7)
@@ -184,5 +186,46 @@ describe('Am Rad besser werden', () => {
     const g = rideGoal(w.acts, well, w.plan, DAY)!
     expect(g).toMatchObject({ ftp: 231, delta: 6 })
     expect(rideText(g)[0]).toBe('Deine geschätzte Schwelle ist in sechs Wochen um 6 Watt gestiegen.')
+  })
+})
+
+describe('Vorschläge aus der zweiten KI-Runde', () => {
+  const at = (h: number) => new Date(`${DAY}T09:00:00`).getTime() - h * 36e5
+  it('Krankheitsanzeichen: heute nichts Hartes; nach Fieber 48 Stunden frei', () => {
+    const base = world({ train: (k) => (k === 1 ? [] : regular(k)) })
+    const cold = world({ train: (k) => (k === 1 ? [] : regular(k)), answers: [{ t: at(1), q: 'ill', v: 1 }] })
+    expect(isHardKind(base.plan.days[0].kind) || !isHardKind(cold.plan.days[0].kind)).toBe(true)
+    expect(isHardKind(cold.plan.days[0].kind)).toBe(false)
+    const fever = world({ answers: [{ t: at(1), q: 'ill', v: 3 }] })
+    expect(fever.plan.days.slice(0, 3).every((d) => d.kind === 'rest' && d.why !== 'filler')).toBe(true)
+  })
+  it('nach einer Krankheitsphase so lange locker, wie sie dauerte', () => {
+    const x = world({ sick: { end: back(1), days: 5 } })
+    expect(x.plan).toMatchObject({ period: 'restart', reason: 'sick', hard: 0 })
+    expect(world({ sick: { end: back(6), days: 5 } }).plan.reason).not.toBe('sick')
+  })
+  it('nach drei Dienstnächten bleibt auch der erste freie Tag ohne harte Einheit', () => {
+    const x = world({ shifts: [3, 2, 1].map((k) => shift(back(k), 'nacht')) })
+    expect(x.plan.days[0].kind).toBe('rest')
+    expect(isHardKind(x.plan.days[1].kind)).toBe(false)
+  })
+  it('drei kurze Nächte: heute nichts Hartes', () => {
+    const x = world({ sleep: (k) => (k < 3 ? 6 : 8) })
+    expect(x.ids).toContain('nights')
+    expect(isHardKind(x.plan.days[0].kind)).toBe(false)
+  })
+  it('sieht eine niedrige HRV auch ohne Ruhepuls', () => {
+    const x = world({ hrv: (k) => (k < 1 ? 38 : w1(k)), rhr: (k) => (k < 1 ? null : w2(k)) })
+    expect(x.ids).toContain('hrvlow')
+  })
+  it('Kraft geplant, gelaufen: nicht als erledigt werten', () => {
+    const planned: Record<string, Planned> = { [back(1)]: { kind: 'strength', sport: 'strength', minutes: 30, title: 'Krafttraining', load: 15 } }
+    const x = world({ train: (k) => (k === 1 ? [act(back(1), 'Run', 25)] : regular(k)), planned })
+    expect(x.plan.review[0].state).toBe('swapped')
+    expect(reviewText(x.plan)).toContain('Kraft geplant')
+  })
+  it('Leistungsvergleich ohne Einheiten nach der Dienstnacht', () => {
+    const a = [act(back(1), 'Run', 30), act(back(2), 'Run', 30)]
+    expect(rested(a, [shift(back(2), 'nacht')]).map((x) => x.date)).toEqual([back(2)])
   })
 })

@@ -15,7 +15,7 @@ import { autoRest, closedDays, ewmaAcwr } from '../utils/science'
 import { dutyForm } from '../utils/duty'
 import { nightEndingOn, type Shift, type ShiftKind } from '../utils/shifts'
 import { sleepBank } from '../utils/sleepBank'
-import { analyse, withPlan } from './coachEngine'
+import { analyse, strainOf, withPlan } from './coachEngine'
 import type { DialogInput } from './dialog'
 import { learn, merge, rules } from './learn'
 import { targets } from './sessions'
@@ -63,6 +63,7 @@ export interface World {
   chat: ChatMsg[]
   /** Fitnesspunkte zu Beginn */
   ctl0: number
+  sick?: { end: string; days: number } | null
 }
 /** Mo Kraft, Di Rad locker, Do hart, Sa lang: vier Tage die Woche */
 export const regular = (k: number): Activity[] => {
@@ -100,7 +101,7 @@ export function world(o: Partial<World> = {}) {
   const big = bigQuestions({ today: DAY, acts, rows, shifts: w.shifts, answers: w.answers, moods: [] })
   const insights = merge([], learn({ day: DAY, acts, rows, notes: w.notes, big }), DAY)
   const p0 = analyse({ day: DAY, now, rows, acts, metrics: (d) => dayOf(data, d), readiness: rd, limits, stop, balance: days.length > 7 ? sleepBank(days, acts, DAY, 7, 8).balanceH : null, sleepGoal: 8, shifts: w.shifts, phase: w.phase, goals: w.goals, answers: w.answers, tap: w.tap, missing: [!last.hrv && 'HRV', !last.rhr && 'Ruhepuls', !last.sleepH && 'Schlaf'].filter(Boolean) as string[], insights })
-  const plan = weekPlan({ day: DAY, acts, rows, readiness: p0.feelsOff && rd?.level !== 'rest' ? 'reduced' : rd?.level ?? null, rest, limits, stop, late: w.hour >= 20, shifts: w.shifts, covered: () => w.covered, wakeMin: 420, bedMin: 1380, sleepH: 8, goals: w.goals, phase: w.phase ? { kind: w.phase, since: DAY } : null, pain: p0.pain && p0.pain.max >= 2 ? (p0.pain.on === 'run' || p0.pain.on === 'ride' ? p0.pain.on : 'all') : null, edits: w.edits, planned: w.planned, ...rules(insights, w.banned) })
+  const plan = weekPlan({ day: DAY, acts, rows, readiness: p0.feelsOff && rd?.level !== 'rest' ? 'reduced' : rd?.level ?? null, rest, limits, stop, late: w.hour >= 20, shifts: w.shifts, covered: () => w.covered, wakeMin: 420, bedMin: 1380, sleepH: 8, goals: w.goals, phase: w.phase ? { kind: w.phase, since: DAY } : null, pain: p0.pain && p0.pain.max >= 2 ? (p0.pain.on === 'run' || p0.pain.on === 'ride' ? p0.pain.on : 'all') : null, ...strainOf(p0, w.answers, now), sick: w.sick, edits: w.edits, planned: w.planned, ...rules(insights, w.banned) })
   const p = withPlan(p0, plan)
   const dialog: DialogInput = { p, w: plan, insights, planned: w.planned, chat: w.chat, data, targets: (d) => targets(d.kind, d.sport, { acts, day: DAY, run: null, ride: null, eftp: 225 }) }
   return { p, plan, data, rows, acts, insights, dialog, limits, ids: p.findings.map((f) => f.id) }

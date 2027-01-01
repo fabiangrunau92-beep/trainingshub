@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Extra } from '../lib/lumoOutfit'
+import { localDay } from '../utils/shifts'
 
 export interface Goal {
   id?: string
@@ -41,6 +42,8 @@ interface ExtrasState {
   /** aktuelle Lebensphase (krank, Urlaub …) */
   phase: Phase | null
   setPhase: (p: Phase | null) => void
+  /** letzte beendete Krankheitsphase, für den lockeren Wiedereinstieg im Wochenplan */
+  sick: { end: string; days: number } | null
   /** Ruhetag 0 = So … 6 = Sa, null = aus */
   restDay: number | null
   setRestDay: (d: number | null) => void
@@ -70,7 +73,13 @@ export const useExtras = create<ExtrasState>()(
       startChallenge: (id, start) => set((s) => ({ challenges: [...s.challenges.filter((c) => c.id !== id), { id, start }] })),
       stopChallenge: (id) => set((s) => ({ challenges: s.challenges.filter((c) => c.id !== id) })),
       phase: null,
-      setPhase: (phase) => set({ phase }),
+      setPhase: (phase) => set((s) => {
+        if (s.phase?.kind !== 'sick' || phase?.kind === 'sick') return { phase }
+        const end = localDay(Date.now()), days = Math.round((Date.parse(end) - Date.parse(s.phase.since)) / 864e5)
+        // am selben Tag wieder ausgeschaltet: vertippt
+        return { phase, sick: days > 0 ? { end, days } : s.sick }
+      }),
+      sick: null,
       restDay: null,
       setRestDay: (restDay) => set({ restDay }),
       wardrobe: null,

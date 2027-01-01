@@ -138,6 +138,9 @@ export function links(o: BrainInput, targets: Target[] = ['recovery', 'hrv', 'rh
   const sig = signals(o)
   const by = new Map(sig.map((s) => [s.key, s]))
   const out: Link[] = []
+  // Nachtdienst verkürzt den Schlaf und verschiebt die Messung: sonst sähe er wie eine Wirkung des Schlafs aus
+  const nights = new Set((o.shifts ?? []).filter((s) => s.kind === 'nacht').map((s) => s.day))
+  const night = o.rows.map((_, i) => +(i > 0 && nights.has(o.rows[i - 1].date)))
   for (const target of targets) {
     const y = relative(o.rows, target)
     for (const s of sig) {
@@ -149,6 +152,8 @@ export function links(o: BrainInput, targets: Target[] = ['recovery', 'hrv', 'rh
       const ones = x.filter((v) => v > 0).length
       if (s.bin ? Math.min(ones, x.length - ones) < LINK_GROUP : new Set(x).size < 5) continue
       const C = [...ctrl.map((c) => idx.map((i) => c[i]!)), idx.map((i) => y[i - 1]!)]
+      const nn = idx.reduce((a, i) => a + night[i], 0)
+      if (s.key !== 'nacht' && nn >= 3 && nn <= idx.length - 3) C.push(idx.map((i) => night[i]))
       const ry = residual(idx.map((i) => y[i]!), C)
       const rx = residual(x, C)
       const r = pearson(rx, ry)

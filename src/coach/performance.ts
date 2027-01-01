@@ -9,6 +9,7 @@
 import { addDaysIso, type Activity } from '../utils/biometricsEngine'
 import { effOf, groupOf, type EffGroup } from '../utils/effect'
 import { buckets, distribution, zonesOf, type Distribution } from '../utils/load'
+import { nightEndingOn, type Shift } from '../utils/shifts'
 import { SPORT_RE } from '../utils/sport'
 
 export const NOW_DAYS = 42
@@ -46,6 +47,9 @@ export interface PerfTrend {
   /** Standardfehler des Unterschieds */
   se: number | null
 }
+
+/** ohne Einheiten am Tag nach einer Dienstnacht: müde gegen ausgeruht wäre kein fairer Vergleich */
+export const rested = (acts: Activity[], shifts: Shift[]) => (shifts.length ? acts.filter((a) => !nightEndingOn(shifts, a.date)) : acts)
 
 export function perfTrend(acts: Activity[], day: string, group: EffGroup): PerfTrend {
   const from = addDaysIso(day, -NOW_DAYS), back = addDaysIso(from, -BEFORE_DAYS)

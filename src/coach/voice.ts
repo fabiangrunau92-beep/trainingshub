@@ -54,7 +54,7 @@ const SAY: Record<FindingId, Line> = {
   device: (f) => [`Seit ${f.v.days === 1 ? 'einem Tag' : `${word(f.v.days as number)} Tagen`} läuft eine neue Messreihe, vermutlich nach einem Uhrenwechsel oder einer Lücke. Alte und neue Werte lassen sich nicht direkt vergleichen, deshalb bin ich bei HRV und Ruhepuls vorsichtig.`],
   pain: (f) => (f.v.at === 'chest'
     ? ['Du hast Schmerzen in der Brust angegeben. Mach damit keinen Sport und lass es ärztlich abklären. Bei Druck, Atemnot oder Ausstrahlung in Arm, Rücken oder Kiefer ruf sofort die 112.']
-    : [`Du hast Schmerzen angegeben (${spotName(f.v.at as string)})${(f.v.days as number) >= 3 ? `, und das an ${f.v.days} der letzten sieben Tage` : ''}. Darauf nehme ich im Plan Rücksicht.`]),
+    : [`Du hast Schmerzen angegeben (${spotName(f.v.at as string)})${(f.v.days as number) >= 3 ? `, und das an ${f.v.days} der letzten sieben Tage` : ''}. Darauf nehme ich im Plan Rücksicht.${(f.v.days as number) >= 3 ? ' Wenn es so bleibt, lass die Stelle ärztlich ansehen.' : ''}`]),
   ill: () => ['Du hast Krankheitsanzeichen angegeben. Dann hat Training gerade keinen Vorrang.', 'Du hast angegeben, dass du dich angeschlagen fühlst. Heute würde ich nichts erzwingen.'],
   feels: (f) => [`Du hast heute ${f.v.what} angegeben. Das zählt für mich mehr als gute Messwerte.`, `Du hast heute ${f.v.what} angegeben, deshalb plane ich nichts Hartes.`],
   signs3: () => [
@@ -240,7 +240,8 @@ export function whyDay(d: PlanDay, w: WeekPlan): string {
     case 'easyafter': return 'Am Tag nach viel Last bleibt es locker, damit der Reiz wirken kann.'
     case 'easybefore': return 'Locker, damit du für die harte Einheit am nächsten Tag frisch bist.'
     case 'easyform': return 'Hier war etwas Hartes möglich, aber die Ermüdung wäre bis dahin rechnerisch zu hoch. Deshalb bleibt es locker.'
-    case 'restart': return 'Nach der Pause zählt erst einmal, wieder regelmäßig loszulegen.'
+    case 'ill': return 'Du hast Fieber angegeben. Danach bleiben mindestens 48 Stunden frei, erst dann geht es locker weiter.'
+    case 'restart': return w.reason === 'sick' ? 'Nach der Krankheit bleibt es erst einmal locker.' : 'Nach der Pause zählt erst einmal, wieder regelmäßig loszulegen.'
     case 'regen': return 'Diese Woche ist bewusst leichter, du bewegst dich nur zum Erholen.'
     case 'strength': return 'Kraft machst du auch sonst, hier stört sie keine harte Einheit.'
     case 'easy': return 'Lockere Zeit ist die Grundlage für alles andere.'
@@ -250,6 +251,7 @@ export function whyDay(d: PlanDay, w: WeekPlan): string {
 
 const REASON: Record<WeekPlan['reason'], string> = {
   phase: 'So hast du es eingestellt.',
+  sick: 'Du warst krank, deshalb geht es einige Tage nur locker los.',
   gap: 'Zuletzt war wenig Training dabei, deshalb fange ich klein an.',
   weeks: 'Nach mehreren vollen Wochen ist jetzt weniger mehr.',
   event: 'Das richtet sich nach deinem nächsten Ziel.',
@@ -286,6 +288,7 @@ export function reviewText(w: WeekPlan): string | null {
   }
   if (r.state === 'more') return `${cap(t)} war deutlich mehr, als geplant war. Das ist in den nächsten Tagen schon eingerechnet.`
   if (r.state === 'extra') return `${cap(t)} war eigentlich Pause, du hast aber kräftig trainiert. Das ist in den nächsten Tagen schon eingerechnet.`
+  if (r.state === 'swapped' && !isHardKind(r.plan.kind)) return r.plan.sport === 'strength' ? `${cap(t)} war Kraft geplant, geworden ist es Ausdauer. Nachholen musst du das nicht.` : `${cap(t)} war Ausdauer geplant, geworden ist es Kraft. Das ist in Ordnung, der Plan läuft weiter.`
   if (r.state === 'swapped') return `${cap(t)} war etwas Hartes geplant, geworden ist es eine lockere Einheit. ${next ? `Der harte Reiz kommt ${rel(next.date, w.from)}.` : 'Das ist in Ordnung, einen Ersatz braucht es nicht.'}`
   return `${cap(t)} ist die Einheit kürzer ausgefallen als geplant. Das gleiche ich nicht aus, der Plan bleibt.`
 }

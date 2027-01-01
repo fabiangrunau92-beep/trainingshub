@@ -9,7 +9,7 @@ import { Card } from '../Card'
 import { Segmented } from '../Segmented'
 
 const pc = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1).replace('.', ',')} %`
-const TONE: Record<Verdict, string> = { wirkt: colors.recGreen, effizienter: colors.recGreen, gleich: colors.label, stillstand: colors.recYellow, sinkt: colors.recRed, weniger: colors.label, schwächer: colors.recYellow }
+const TONE: Record<Verdict, string> = { wirkt: colors.recGreen, effizienter: colors.recGreen, gleich: colors.label, stillstand: colors.recYellow, sinkt: colors.recRed, weniger: colors.label, schwächer: colors.recYellow, offen: colors.label }
 
 /** Wirkt dein Training? Fitnesspunkte (Belastung) gegen Leistung bei gleichem Puls */
 export function EffectCard() {
@@ -33,13 +33,13 @@ export function EffectCard() {
         {r.rows.map((x) => (
           <div key={x.group} className="rounded-md bg-line/50 px-1 py-1.5">
             <p className="text-[12px] text-label">{GROUP_LABEL[x.group]}</p>
-            <p className="num text-xl" style={{ color: x.effChange >= 0.02 ? colors.recGreen : x.effChange <= -0.02 ? colors.recRed : undefined }}>{pc(x.effChange)}</p>
+            <p className="num text-xl" style={{ color: !x.clear ? undefined : x.effChange >= 0.02 ? colors.recGreen : x.effChange <= -0.02 ? colors.recRed : undefined }}>{pc(x.effChange)}</p>
             <p className="text-[12px] text-label">bei gleichem Puls</p>
           </div>
         ))}
       </div>
       <p className="mt-2.5 border-l-2 pl-2.5 text-[13px] leading-snug" style={{ borderColor: r.verdict ? TONE[r.verdict] : colors.label }}>
-        {r.verdict ? VERDICT_TEXT[r.verdict] : `Für einen fairen Vergleich brauche ich je mindestens 3 Einheiten ab 20 Minuten in den letzten ${weeks} Wochen und den ${weeks} Wochen davor.`}
+        {r.verdict ? VERDICT_TEXT[r.verdict] : `Für einen fairen Vergleich brauche ich je mindestens 4 Einheiten ab 20 Minuten in den letzten ${weeks} Wochen und den ${weeks} Wochen davor.`}
       </p>
       <p className="mt-1.5 text-[12px] leading-snug text-label">
         Verglichen werden die letzten {weeks} Wochen mit den {weeks} davor. Rad: Watt je Herzschlag aus Intervals, Laufen: Meter je Herzschlag. Einheiten mit Brustgurt-Aussetzern zählen nicht.
