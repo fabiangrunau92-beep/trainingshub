@@ -27,7 +27,7 @@ final class Sync {
     /** Ergebnis steht in den Einstellungen der App („status“), damit auch Läufe im Hintergrund sichtbar sind */
     static synchronized boolean run(Context c) {
         SharedPreferences sp = prefs(c);
-        String key = sp.getString("key", "");
+        String key = Secret.get(c);
         if (key.isEmpty()) return false;
         boolean ok = false;
         try {

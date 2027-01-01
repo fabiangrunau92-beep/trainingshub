@@ -2,14 +2,14 @@ name: Zepp-Brücke (Samsung)
 
 on:
   push:
-    branches: [zepp-bruecke]
+    branches: [zepp-bruecke, zepp-bruecke-signatur]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: zepp-bruecke
+  group: ${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -22,10 +22,25 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Signaturschlüssel
+        env:
+          B64: ${{ secrets.FH_KEYSTORE_B64 }}
+        run: |
+          [ -n "$B64" ] || { echo "::error::Secret FH_KEYSTORE_B64 fehlt"; exit 1; }
+          echo "$B64" | base64 -d > "$RUNNER_TEMP/fitnesshub.jks"
+          echo "FH_KEYSTORE=$RUNNER_TEMP/fitnesshub.jks" >> "$GITHUB_ENV"
       - name: Bauen und Regeln testen
+        env:
+          FH_KEYSTORE_PASSWORD: ${{ secrets.FH_KEYSTORE_PASSWORD }}
         run: |
           chmod +x android/gradlew
           android/gradlew -p samsung-bridge testDebugUnitTest assembleRelease assembleDebug assembleDebugAndroidTest --no-daemon
+      - name: Signatur prüfen
+        run: |
+          IST=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs samsung-bridge/app/build/outputs/apk/release/app-release.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          SOLL=$(cat samsung-bridge/signatur-sha256.txt)
+          echo "ist $IST, soll $SOLL"
+          [ "$IST" = "$SOLL" ] || { echo "::error::falscher Signaturschlüssel"; exit 1; }
       - name: Rechte prüfen
         run: |
           P=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump permissions samsung-bridge/app/build/outputs/apk/release/app-release.apk)
@@ -49,9 +64,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete test-zepp-bruecke --cleanup-tag -y || true
-          gh release create test-zepp-bruecke bridge-out/* --target "$GITHUB_SHA" --prerelease --title "Emulator-Test Zepp-Brücke" --notes "${GITHUB_SHA::7}" || true
+          gh release delete "test-$GITHUB_REF_NAME" --cleanup-tag -y || true
+          gh release create "test-$GITHUB_REF_NAME" bridge-out/* --target "$GITHUB_SHA" --prerelease --title "Emulator-Test Zepp-Brücke" --notes "${GITHUB_SHA::7}" || true
       - name: Veröffentlichen
+        if: github.ref_name == 'zepp-bruecke'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

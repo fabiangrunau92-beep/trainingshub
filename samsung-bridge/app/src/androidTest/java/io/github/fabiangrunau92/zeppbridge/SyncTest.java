@@ -126,6 +126,10 @@ public class SyncTest {
         insert(List.of(new HeartRateRecord.Builder(meta, p, p.plusSeconds(60), List.of(new HeartRateRecord.HeartRateSample(60, p))).build()));
         boolean ok = Sync.run(c);
         assertTrue(Sync.prefs(c).getString("status", "") + calls, ok);
+        // die lesbare Ablage einer früheren Fassung ist übernommen und weg
+        assertEquals("test", Secret.get(c));
+        assertFalse(Sync.prefs(c).contains("key"));
+        assertFalse(Sync.prefs(c).getString("keyEnc", "test").contains("test"));
         JSONObject d = days.get(t);
         assertEquals("Wachzeit zählt nicht", 27000, d.getInt("sleepSecs"));
         assertEquals(50, d.getInt("restingHR"));

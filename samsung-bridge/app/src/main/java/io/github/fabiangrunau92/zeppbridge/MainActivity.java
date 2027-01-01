@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
     }
 
     private String key() {
-        return Sync.prefs(this).getString("key", "");
+        return Secret.get(this);
     }
 
     private boolean ready() {
@@ -157,12 +157,13 @@ public class MainActivity extends Activity {
         LinearLayout c = step("1", "API-Schlüssel von Intervals", !key().isEmpty());
         if (!key().isEmpty()) {
             button(c, "Schlüssel ändern", v -> {
-                Sync.prefs(this).edit().remove("key").remove("field").remove("status").apply();
+                Secret.clear(this);
+                Sync.prefs(this).edit().remove("field").remove("status").apply();
                 draw();
             });
             return;
         }
-        text(c, "Auf intervals.icu unter Settings › Developer Settings kopieren und hier einfügen. Er bleibt auf diesem Handy.", 15, DIM, false);
+        text(c, "Auf intervals.icu unter Settings › Developer Settings kopieren und hier einfügen. Er bleibt verschlüsselt auf diesem Handy.", 15, DIM, false);
         EditText e = new EditText(this);
         e.setHint("API-Schlüssel");
         e.setHintTextColor(DIM);
@@ -174,7 +175,12 @@ public class MainActivity extends Activity {
         button(c, "Speichern", v -> {
             String k = e.getText().toString().trim();
             if (k.isEmpty()) return;
-            Sync.prefs(this).edit().putString("key", k).apply();
+            try {
+                Secret.put(this, k);
+            } catch (Exception x) {
+                android.widget.Toast.makeText(this, "Der Schlüssel ließ sich nicht speichern.", android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
             e.setText("");
             e.clearFocus();
             onResume();

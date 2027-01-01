@@ -11,7 +11,7 @@ android {
         versionName = '1.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
     }
-    // gleicher fester Schlüssel wie Fitness Hub → neue Fassungen ohne Deinstallation
+    // Veröffentlicht wird mit Fabians eigenem Schlüssel (GitHub-Secrets, gleicher wie Fitness Hub), sonst mit dem Testschlüssel
     signingConfigs {
         fixed {
             storeFile = file('../../android/app/fitnesshub-debug.keystore')
@@ -19,10 +19,18 @@ android {
             keyAlias = 'androiddebugkey'
             keyPassword = 'android'
         }
+        if (System.getenv('FH_KEYSTORE')) {
+            own {
+                storeFile = file(System.getenv('FH_KEYSTORE'))
+                storePassword = System.getenv('FH_KEYSTORE_PASSWORD')
+                keyAlias = 'fitnesshub'
+                keyPassword = System.getenv('FH_KEYSTORE_PASSWORD')
+            }
+        }
     }
     buildTypes {
         debug { signingConfig = signingConfigs.fixed }
-        release { signingConfig = signingConfigs.fixed; minifyEnabled = false }
+        release { signingConfig = System.getenv('FH_KEYSTORE') ? signingConfigs.own : signingConfigs.fixed; minifyEnabled = false }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
