@@ -531,7 +531,11 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     const dlg = p.getByRole('dialog', { name: 'Coach' })
     await shot('gespraech0'); await audited('Gespräch leer')
     for (const q of ['Plane meine Woche.', 'Warum?', 'Warum bin ich heute so müde?', 'Woher weißt du das?', 'Mach es morgen kürzer']) {
-      await dlg.getByRole('textbox').fill(q); await dlg.getByRole('button', { name: 'Senden' }).click(); await p.waitForTimeout(150); await audited(`Gespräch „${q}“`)
+      await dlg.getByRole('textbox').fill(q); await dlg.getByRole('button', { name: 'Senden' }).click()
+      await dlg.locator('[data-typing]').waitFor({ timeout: 2000 }).catch(() => bad('Schreibanimation fehlt', q))
+      await p.waitForTimeout(1200); await shot('schreibt'); await audited(`Gespräch schreibt „${q}“`)
+      await dlg.locator('[data-typing]').waitFor({ state: 'detached', timeout: 5000 }).catch(() => bad('Schreibanimation endet nicht', q))
+      await p.waitForTimeout(350); await audited(`Gespräch „${q}“`)
     }
     if ((await p.evaluate(() => JSON.parse(localStorage.getItem('fh-coach'))?.state.chat.length)) !== 10) bad('Gespräch nicht gespeichert', 'Chat')
     await shot('gespraech')

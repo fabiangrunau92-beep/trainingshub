@@ -1,5 +1,5 @@
 // oxlint-disable react/only-export-components -- Gespräch und seine Starter gehören zusammen
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowUp, ChevronLeft } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
@@ -15,6 +15,7 @@ import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
 import { easeOutExpo } from '../theme/tokens'
 import { nb } from '../utils/nb'
+import { PAUSE, typed, typeMs } from './typing'
 import { useCoachNow, type CoachNow } from './coachNow'
 import { reply, STARTERS, type Action } from './dialog'
 import { runAction } from './useCoachEngine'
@@ -73,6 +74,12 @@ function Chat({ now }: { now: CoachNow | null }) {
   const [used, setUsed] = useState(0)
   const end = useRef<HTMLDivElement>(null)
   const clock = useClockNow()
+  // letzte Antwort schreibt sich Wort für Wort; ältere und wieder geöffnete stehen sofort da
+  const tail = chat.at(-1)
+  const calm = useSettings((s) => s.reduceMotion)
+  const still = useReducedMotion()
+  const [done, setDone] = useState(() => (tail && Date.now() - tail.t > typeMs(tail.text) ? tail.t : 0))
+  const typing = !calm && !still && tail?.by === 'coach' && done !== tail.t
   const today = isoDay(useToday())
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [chat.length])
   const x = last && chat.at(-1)?.t === last.t ? last.x : null
@@ -110,12 +117,14 @@ function Chat({ now }: { now: CoachNow | null }) {
             return (
               <div key={`${m.t}${m.by}`}>
                 {first && <p className="mb-3 text-center text-[12px] text-label">{d === today ? 'Heute' : new Date(m.t).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>}
-                <Bubble you={m.by === 'you'} data={m.data}>{nb(m.text)}</Bubble>
+                <Bubble you={m.by === 'you'} data={m.data} typing={typing && m === tail}>{typing && m === tail ? <Typed t={m.t} text={nb(m.text)} onDone={setDone} /> : nb(m.text)}</Bubble>
               </div>
             )
           })}
+          <div className={`space-y-3 transition-opacity duration-300 ${typing ? 'opacity-0' : ''}`} inert={typing}>
           {x?.actions && used !== last?.t && <div className="flex flex-wrap gap-2">{x.actions.map((a) => <button key={a.t} type="button" onClick={() => act(a)} className={`${btn} border-text!`}>{a.t}</button>)}</div>}
           {now && <Starters list={x && used !== last?.t ? x.next : chat.length ? STARTERS.slice(clock.getHours() < 12 ? 0 : 1, 4) : STARTERS} onPick={send} />}
+          </div>
           {!now && <p className="text-sm text-label">Ich lade noch deine Daten.</p>}
           <div ref={end} />
         </div>
@@ -130,14 +139,36 @@ function Chat({ now }: { now: CoachNow | null }) {
   )
 }
 
-function Bubble({ you, data, children }: { you: boolean; data?: string[]; children: ReactNode }) {
+/** Der ganze Text liegt schon unsichtbar da: nichts springt, und Vorlesehilfen lesen ihn in einem Stück. Tippen zeigt ihn sofort. */
+function Typed({ t, text, onDone }: { t: number; text: string; onDone: (t: number) => void }) {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    let id = 0
+    const step = () => {
+      const gone = Date.now() - t
+      if (gone >= typeMs(text) || gone < -1000) return onDone(t)
+      setN(typed(text, gone))
+      id = requestAnimationFrame(step)
+    }
+    id = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(id)
+  }, [t, text, onDone])
+  return (
+    <div className="relative" data-typing onClick={() => onDone(t)}>
+      {!n && <span aria-hidden="true" className="absolute top-0 left-0 flex h-[1.6em] items-center gap-1">{[0, 1, 2].map((i) => <span key={i} className="type-dot size-1.5 rounded-full bg-label" style={{ animationDelay: `${i * (PAUSE / 4)}ms` }} />)}</span>}
+      {text.slice(0, n)}<span className="opacity-0">{text.slice(n)}</span>
+    </div>
+  )
+}
+
+function Bubble({ you, data, typing, children }: { you: boolean; data?: string[]; typing?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   if (you) return <div className="ml-auto w-fit max-w-[85%] rounded-lg bg-line px-3 py-2 text-[15px] leading-relaxed">{children}</div>
   return (
     <div className="max-w-[94%]">
       <div className="text-[15px] leading-relaxed">{children}</div>
-      {!!data?.length && <div className="-ml-3.5 flex"><InfoButton of="Datengrundlage dieser Antwort" open={open} id={id} onClick={() => setOpen(!open)} className="mt-0! mb-0!" /></div>}
+      {!!data?.length && <div className={`-ml-3.5 flex ${typing ? 'invisible' : ''}`}><InfoButton of="Datengrundlage dieser Antwort" open={open} id={id} onClick={() => setOpen(!open)} className="mt-0! mb-0!" /></div>}
       {open && <InfoPanel id={id}>{[...new Set(data)].map((x) => <p key={x}>{nb(x)}</p>)}</InfoPanel>}
     </div>
   )

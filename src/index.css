@@ -978,6 +978,20 @@ html[data-font='standard'] .num:is(.text-2xl, .text-3xl, .text-4xl, .text-6xl) {
   letter-spacing: -0.02em;
 }
 
+.type-dot {
+  animation: type-dot 1s ease-in-out infinite;
+}
+@keyframes type-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
 html[data-calm] :is(.info-in, .draw, .seg-on, .nav-on, .skeleton) {
   animation: none;
 }
