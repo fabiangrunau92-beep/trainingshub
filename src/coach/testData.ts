@@ -108,6 +108,6 @@ export function world(o: Partial<World> = {}) {
   const plan = weekPlan({ day: DAY, acts, rows, readiness: p0.feelsOff && rd?.level !== 'rest' ? 'reduced' : rd?.level ?? null, rest, limits, stop, late: w.hour >= 20, shifts: w.shifts, covered: () => w.covered, wakeMin: 420, bedMin: 1380, sleepH: 8, goals: w.goals, phase: w.phase ? { kind: w.phase, since: DAY } : null, pain: p0.pain && p0.pain.max >= 2 ? (p0.pain.on === 'run' || p0.pain.on === 'ride' ? p0.pain.on : 'all') : null, ...strainOf(p0, w.answers, now), sick: w.sick, edits: w.edits, planned: w.planned, ...rules(insights, w.banned) })
   const p = withPlan(p0, plan)
   const stab = planStab({ day: DAY, days: plan.days, done: [], per: 3, phase: w.phase ?? null, main: 'hip' })
-  const dialog: DialogInput = { p, w: plan, stab, insights, planned: w.planned, chat: w.chat, data, rows, limits, targets: (d) => targets(d.kind, d.sport, { acts, day: DAY, run: null, ride: null, eftp: 225 }) }
+  const dialog: DialogInput = { p, w: plan, stab, insights, planned: w.planned, chat: w.chat, data, rows, shifts: w.shifts, limits, targets: (d) => targets(d.kind, d.sport, { acts, day: DAY, run: null, ride: null, eftp: 225 }) }
   return { p, plan, data, rows, acts, insights, dialog, limits, ids: p.findings.map((f) => f.id) }
 }

@@ -34,7 +34,7 @@ export class Ev {
 /** Zahlen im Text, die niemand eingetragen hat */
 export const untraced = (text: string, seen: Set<string>): string[] => (text.match(/\d[\d.:,]*\d|\d/g) ?? []).filter((x) => !seen.has(x) && ![...seen].some((s) => s.replace(/\.$/, '') === x))
 
-type Key = 'steps' | 'floors' | 'sleep' | 'hrv' | 'rhr' | 'recovery' | 'strain' | 'weight' | 'ctl' | 'eftp' | 'km' | 'h' | 'n' | 'elev' | 'kcal'
+export type Key = 'steps' | 'floors' | 'sleep' | 'hrv' | 'rhr' | 'recovery' | 'strain' | 'weight' | 'ctl' | 'eftp' | 'km' | 'h' | 'n' | 'elev' | 'kcal'
 type Sport = 'run' | 'ride' | 'strength' | null
 interface Metric {
   re: RegExp
@@ -110,7 +110,7 @@ const series = (c: Ctx, k: Key, sport: Sport): Map<string, number> => {
 }
 const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
 /** eigener Rahmen aus den 30 Tagen vor `day`; Uhrwerte nur aus derselben Messreihe */
-function usual(c: Ctx, k: Key, sport: Sport, day: string): { mean: number; sd: number; n: number } | null {
+export function usual(c: Ctx, k: Key, sport: Sport, day: string): { mean: number; sd: number; n: number } | null {
   const s = series(c, k, sport), era = new Map((c.rows ?? []).map((r) => [r.date, r.era ?? 0])), e = era.get(day) ?? 0
   const l = Array.from({ length: 30 }, (_, i) => addDaysIso(day, -i - 1)).filter((d) => !METRICS[k].day || (era.get(d) ?? 0) === e).map((d) => s.get(d)).filter((v): v is number => v != null)
   if (l.length < 7) return null
@@ -118,7 +118,7 @@ function usual(c: Ctx, k: Key, sport: Sport, day: string): { mean: number; sd: n
   return { mean: m, sd: Math.sqrt(mean(l.map((x) => (x - m) ** 2))), n: l.length }
 }
 /** −1 klar darunter, 0 im üblichen Bereich, 1 klar darüber */
-const place = (k: Key, v: number, u: { mean: number; sd: number }) => (Math.abs(v - u.mean) < Math.max(u.sd, Math.abs(u.mean) * METRICS[k].min) ? 0 : v > u.mean ? 1 : -1)
+export const place = (k: Key, v: number, u: { mean: number; sd: number }) => (Math.abs(v - u.mean) < Math.max(u.sd, Math.abs(u.mean) * METRICS[k].min) ? 0 : v > u.mean ? 1 : -1)
 
 const unit = (k: Key, t: string) => (t === '1' ? METRICS[k].unit.replace('Schritte', 'Schritt').replace('Etagen', 'Etage').replace('Einheiten', 'Einheit').replace('Punkte', 'Punkt') : METRICS[k].unit)
 function dayName(d: string, day: string, e: Ev): string {
