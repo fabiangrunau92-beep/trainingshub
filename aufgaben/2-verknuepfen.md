@@ -1,0 +1,2 @@
+Aufgabe 2: Verknüpfe die Werte besser.
+Lies den Code der Auswertungen. Welche Zusammenhänge zwischen Schlaf, HRV, Ruhepuls, Last, Dienst, Wetter, Gefühl und Leistung fehlen, obwohl die Daten da sind? Wo zählt die App dasselbe Signal doppelt oder zieht einen Schluss, den die Daten nicht tragen? Nenne die 6 wichtigsten Punkte. Je Punkt: Werte, Rechenweg, ab wie vielen Tagen er etwas sagt, wie man Zufall ausschließt und welche Entscheidung sich dadurch ändert. Höchstens 900 Wörter.

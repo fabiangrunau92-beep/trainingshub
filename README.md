@@ -1,7 +1,7 @@
 # KI-Ideenrunde
 
 Dieser Branch enthält nicht die App, sondern eine Ideenrunde mit mehreren kostenlosen KI-Modellen über OpenRouter.
-Ein Push auf diesen Branch startet sie. Thema und Vorgaben stehen in `auftrag.md`.
+Ein Push auf diesen Branch startet sie. Vorgaben stehen in `auftrag.md`, die Aufgaben in `aufgaben/`.
 
 1. Jedes Modell liest Teile des öffentlichen App-Codes (Branch `fitness-hub-v3`) und schlägt Ideen vor.
 2. Jedes Modell bewertet die Ideen aller anderen.

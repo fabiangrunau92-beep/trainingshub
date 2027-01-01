@@ -1,0 +1,2 @@
+Aufgabe 3: Gleiche mit anderen Apps ab.
+Vergleiche mit Apps, die du sicher kennst, zum Beispiel WHOOP, Oura, Garmin Connect, Strava, TrainingPeaks, Intervals.icu, Runna, Athlytic, Bevel. Welche Funktionen dort sind wirklich nützlich, fehlen hier und gehen mit den vorhandenen Daten? Nenne die 6 besten. Je Funktion: App, was sie dort tut, wie sicher du dir bist, wie man sie hier passend umsetzt, was man bewusst weglässt. Höchstens 900 Wörter.
