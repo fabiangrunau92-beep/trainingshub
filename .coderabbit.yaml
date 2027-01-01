@@ -1,0 +1,11 @@
+language: "de-DE"
+reviews:
+  profile: "assertive"
+  poem: false
+  path_instructions:
+    - path: "**"
+      instructions: >
+        Android-App (Capacitor, React, TypeScript). Der ganze Code im Diff ist zu pruefen.
+        Wichtig sind echte Fehler: falsche Formeln und Einheiten, Datum und Zeitzone,
+        fehlende Werte (null, NaN, leere Listen), Wettlaeufe, Datenverlust, Sicherheit.
+        Keine Stilhinweise, keine Vorschlaege fuer Kommentare oder Docstrings.
