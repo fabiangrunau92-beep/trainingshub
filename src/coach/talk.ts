@@ -15,6 +15,7 @@ import { SPORT_RE } from '../utils/sport'
 import { has, type FindingId } from './coachEngine'
 import { aboutDay, big, change, dayIn, f0, f1, improve, join, progress, recovery, rhr, sensible, strained, tell, today, top, v, week, why, type Ctx, type Intent, type Reply } from './dialog'
 import { isCardio, isHard, isSession } from './performance'
+import { allToday, weekCompare } from './values'
 import { isHardKind, minFor, type PlanKind } from './sessions'
 import { brakeText, brief, explain, rel, reviewText, say, sessionWord, whyDay } from './voice'
 import { HARD_GAP, MAX_RUN, type PlanDay } from './weekPlan'
@@ -153,7 +154,15 @@ const TERMS: [RegExp, string, string[]?][] = [
 
 export const MORE: Intent[] = [
   { id: 'dizzy', re: / (schwindel\w*|schwindlig|benommen|herz (stolpert|rast|setzt aus|stolpern)|herzstolpern|herzaussetzer) /, go: () => r('chest', 'Dann heute bitte kein Training. Kommen Druck in der Brust, Atemnot oder Ohnmacht dazu, ruf die 112. Auch wenn es wieder weggeht, lass es ärztlich abklären, bevor du wieder anstrengend trainierst.', []) },
+  { id: 'headache', re: / (kopfschmerz\w*|kopfweh|kopf tut weh|migraene) /, go: () => r('sick', 'Dann heute nichts Hartes. Woher die Kopfschmerzen kommen, kann ich nicht beurteilen. Sind sie plötzlich und sehr stark oder kommen Fieber, ein steifer Nacken, Sehstörungen, Lähmungen oder ein Sturz dazu, hol sofort ärztliche Hilfe, im Notfall über die 112.', ['Ich bin krank', 'Was soll ich heute trainieren?']) },
   { id: 'meds', re: / (medikament\w*|tabletten|antibiotik\w*|betablocker|blutdrucksenker|operation|operiert|impfung|geimpft|schwanger\w*) /, go: () => r('sick', 'Ob du damit trainieren kannst, gehört in ärztliche Hände oder in die Apotheke, das kann ich nicht beurteilen. Bis das geklärt ist, würde ich nichts Anstrengendes machen.', ['Lieber frei.', 'Plane meine Woche.'], ['keine Daten, das ist eine medizinische Frage']) },
+  { id: 'mydata', re: / (meine|alle|die) (\w+ )?(werte|daten|messwerte) /, not: / (warum|wieso|falsch|stimm\w*|normal|gut|schlecht|woher|erklaer\w*|bedeut\w*|gestern|letzte\w*|loesch\w*|speicher\w*) /, go: allToday },
+  { id: 'weekcmp', re: / vergleich\w* .*woche| (besser|schlechter|anders) als (letzte\w*|vorige\w*|in der letzten) woche | (diese|dieser) woche (mit|gegen|und) (der )?(letzte\w*|vorige\w*) /, go: weekCompare },
+  { id: 'pulsehigh', re: / mein puls (\w+ ){0,3}(hoch|hoeher|erhoeht|niedrig) /, not: / (beim|im|waehrend) /, go: rhr },
+  { id: 'stresslevel', re: / (wie (viel|hoch|stark|war)|zeig\w*) (\w+ ){0,2}stress\w* /, go: () => r('none', 'Den Stress schätzt die App aus Puls und Schritten. Die Kurve steht im Reiter Erholung unter „Stress im Tagesverlauf“. Hier im Gespräch habe ich diesen Wert nicht.', ['Ich bin gestresst', 'Wie ist meine Erholung?']) },
+  { id: 'adhere', re: / (halte|hielt|halt) ich .*plan |an den plan gehalten/, go: (c) => { const l = c.w.review; return r('week', !l.length ? 'Aus den letzten drei Tagen habe ich keinen gespeicherten Plan zum Vergleichen.' : reviewText(c.w) ?? 'In den letzten drei Tagen hast du es so gemacht, wie es geplant war.', ['Plane meine Woche.', 'Und morgen?'], ['gespeicherter Plan der letzten drei Tage gegen deine Einheiten']) } },
+  { id: 'enoughmin', re: / (reichen|reicht|genug|genuegt|genuegen|bringen) /, go: (c) => { const m = minutesIn(c.s), d = c.w.days[0]; return !m ? null : r('today', join(['Auch kurze Einheiten zählen, wenn du sie regelmäßig machst.', d.done ? 'Für heute hast du schon trainiert.' : d.kind === 'rest' ? 'Heute ist sowieso Pause geplant.' : m >= d.minutes ? `Für heute sind ${f0(d.minutes)} Minuten geplant, das reicht also.` : `Geplant sind heute ${f0(d.minutes)} Minuten. Ich kann die Einheit kürzen.`]), ['Mach es kürzer.', 'Was soll ich heute trainieren?'], [RULE, 'Wochenplan']) } },
+  { id: 'recoverhow', re: / (was|wie) .*(gut fuer|hilft|foerder\w*|unterstuetz\w*|schneller|besser) .*(regeneration|erholung|erholen|regenerier\w*) /, not: / (warum|wieso|meine erholung) /, go: (c) => r('recovery', join(['Am wichtigsten sind genug Schlaf und lockere Tage nach harten. Das kannst du selbst steuern.', c.p.sleep.d7 != null && (c.p.sleep.d7 < c.p.sleep.goal - 0.5 ? `Beim Schlaf ist bei dir noch Luft: zuletzt ${f1(c.p.sleep.d7)} Stunden im Schnitt, dein Ziel sind ${f1(c.p.sleep.goal)}.` : 'Beim Schlaf bist du zurzeit nah an deinem Ziel.'), 'Alkohol am Abend stört den Schlaf. Dehnen und Ähnliches kannst du machen, wenn es dir guttut, nötig ist es nicht.']), ['Wann soll ich ins Bett?', 'Was bringt Dehnen?', 'Plane meine Woche.'], [RULE, cite(fact('ebrahim13')), cite(fact('herbert11')), 'Schlafdauer der letzten sieben Nächte']) },
   { id: 'whyplan', re: / (warum|wieso|weshalb) .*(pause|ruhetag|frei|kraft|hart|locker|intervalle|rad|laufen) /, not: / (muede|puls|hrv|schneller|besser|langsam|schlecht|schwer|trainieren|trainiere|soll|werde|bin|brauche|bringt|wichtig|gestern) /, go: (c) => { const d = c.w.days.find((x) => x.date === dayIn(c.s, c.p.day)); if (!d || d.done) return null; const rest = / (pause|ruhetag|frei) /.test(c.s), q = aboutDay(c, d.date); return rest && d.kind !== 'rest' ? { ...q, text: `${big(rel(d.date, c.p.day))} ist gar keine Pause geplant. ${q.text}` } : { ...q, text: whyDay(d, c.w) || q.text } } },
   { id: 'toohard', re: / (trainiere|trainier|mache|mach|fahre|laufe) ich (\w+ )?zu (hart|viel|intensiv|locker|wenig hart) /, go: (c) => { const h = c.p.habit; if (/ viel /.test(c.s)) return strained(c); return h.zoned ? r('improve', `In den letzten sechs Wochen waren es im Schnitt ${f1(h.hardWeek)} harte Einheiten pro Woche. Ein bis zwei gelten als üblich. ${c.p.brakes[0] ? brakeText(c.p.brakes[0]) : 'Das passt also zusammen, ändern würde ich daran nichts.'}`, ['Warum?', 'Plane meine Woche.'], ['Zonenzeiten der letzten sechs Wochen', RULE]) : r('improve', 'Dafür fehlen mir bei zu vielen Einheiten die Zonenzeiten. Als Faustregel gilt: Ein bis zwei harte Einheiten pro Woche, der Rest so locker, dass du reden kannst.', ['Plane meine Woche.'], [RULE]) } },
   /* ---------------- kurze Nachfragen ---------------- */
@@ -215,7 +224,7 @@ export const MORE: Intent[] = [
 
   /* ---------------- besser werden, dranbleiben ---------------- */
   { id: 'goal', re: / (mein|meinem|meinen|meiner|das|am|ans|dem) (ziel|ziele|wettkampf|rennen)|(ziel|ziele) (erreichen|schaffen)|im zeitplan /, not: / (halbmarathon|marathon|10 km|5 km|ultra) /, go: (c) => { const g = c.w.goal, f = has(c.p, 'goal'); return g ? r(f ? 'f:goal' : 'none', join([f ? tell(c, f) : g.plan.text, g.plan.weeks > 1 && `Bis dahin ${Math.round(g.plan.weeks) === 1 ? 'ist es noch eine Woche' : `sind es noch rund ${word(Math.round(g.plan.weeks))} Wochen`}.`]), ['Plane meine Woche.', 'Analysiere meine Fortschritte.'], f?.data ?? ['Fitnesspunkte gegen den Erfahrungswert für dieses Ziel (Faustregel)']) : r('none', 'Ein Ziel hast du bei mir noch nicht eingetragen. Unter Fitness, Ziele kannst du eins mit Datum anlegen, dann richte ich den Plan danach aus.', ['Analysiere meine Fortschritte.', 'Was sollte ich verbessern?']) } },
-  { id: 'getbetter', re: / wie (werde|kann|komme|schaffe|verbesser\w*|laufe|steiger\w*) ich .*(schneller|besser|fitter|staerker|ausdauer|kondition|weiter|laenger|mehr km|form)/, not: / (hrv|ruhepuls|schlaf\w*|schlafen|erholung|ftp|schwelle|erholen|einschlafen) /, go: (c) => {
+  { id: 'getbetter', re: / (will|moechte) .*(besser|schneller|fitter|staerker|ausdauernder) (werden|sein)| wie (werde|kann|komme|schaffe|verbesser\w*|laufe|steiger\w*) ich .*(schneller|besser|fitter|staerker|ausdauer|kondition|weiter|laenger|mehr km|form)/, not: / (hrv|ruhepuls|schlaf\w*|schlafen|erholung|ftp|schwelle|erholen|einschlafen) /, go: (c) => {
     if (has(c.p, 'gap')) return improve(c)
     const sp = sportIn(c.s), b = c.p.brakes[0]
     return r('improve', join([b ? `Bei dir würde ich hier anfangen: ${brakeText(b)}` : 'Einen groben Fehler sehe ich in deinem Training nicht, jetzt zählen Geduld und Regelmäßigkeit.', / (weiter|laenger|mehr km) /.test(c.s) && sp === 'run' ? 'Verlängere deinen längsten Lauf in kleinen Schritten, höchstens um 10 % gegenüber dem längsten der letzten 30 Tage.' : 'Bewährt hat sich viel lockeres Training, dazu ein bis zwei harte Einheiten und eine lange pro Woche.', sp === 'ride' && nextHard(c)?.sport === 'ride' && `Die nächste harte Fahrt plane ich ${rel(nextHard(c)!.date, c.p.day)}.`]), ['Plane meine Woche.', 'Analysiere meine Fortschritte.', 'Warum?'], ['Training der letzten zwölf Wochen', 'Silva Oliveira 2024, doi 10.1007/s40279-024-02034-z', ...(sp === 'run' ? ['Schuster Brandt Frandsen 2025, doi 10.1136/bjsports-2024-109380'] : [])])
@@ -287,33 +296,4 @@ export function study(c: Ctx): Reply | null {
   const f = l[0]
   if (!f || (seen(f) && l.length > 1)) return null
   return r('study', join([v(c, 'study', ['Dazu kenne ich eine Studie.', 'Dazu habe ich etwas Geprüftes.', 'Das ist untersucht worden.']), f.t, 'Ob das bei dir genauso ist, lässt sich daraus nicht sicher ablesen.']), [`Mehr über ${key === 'kirsch' ? 'Kirschen' : 'Training'}`, ...SKY].slice(1), [cite(f), ...(f.src!.how ? [f.src!.how] : [])])
-}
-
-/* ------------------------------ Umgangssprache und Tippfehler ------------------------------ */
-
-const SLANG: [RegExp, string][] = [[/^ (?:dann )?lieber (morgen|uebermorgen|am \w+tag) $/, ' verschieb es auf $1 '], [/ (bock) /g, ' lust '], [/ (kp|ka|keine ahnung) /g, ' '], [/ (wieviel) /g, ' wie viel '], [/ (gehts) /g, ' geht es '], [/ (grad|grade|jz|jetz) /g, ' '], [/ (nen|ne|nem) (?!$)/g, ' eine '], [/ (radln|radeln|biken) /g, ' radfahren '], [/ (joggn) /g, ' joggen '], [/ (trainiern|trainirn) /g, ' trainieren '], [/ (std) /g, ' stunden ']]
-export const plain = (s: string) => SLANG.reduce((t, [a, b]) => t.replace(a, b), s)
-
-/** nur lange, eindeutige Wörter; alltägliche Nachbarwörter stehen in KEEP */
-const VOCAB: Record<string, string> = Object.fromEntries(['Training', 'trainieren', 'Erholung', 'Ruhepuls', 'Schlaf', 'schlafen', 'geschlafen', 'Muskelkater', 'Wochenplan', 'Fortschritte', 'verbessern', 'Schwelle', 'Radfahren', 'Intervalle', 'Nachtdienst', 'Wochenende', 'übermorgen', 'übertrainiert', 'Krafttraining', 'Wettkampf', 'pausieren', 'Ruhetag', 'erkältet', 'Schmerzen', 'Tageslimit', 'Halbmarathon', 'Marathon', 'kürzer', 'lockerer', 'verschieben', 'Fitness', 'analysiere', 'Tageslast', 'Motivation', 'gelaufen', 'gefahren'].map((w) => [normalize(w).trim(), w]))
-const KEEP = new Set(['schaffen', 'schlagen', 'schlafend', 'scherzen', 'gekauft', 'geladen', 'gefallen', 'gefahr', 'gefahren', 'erholen', 'schlaff', 'passieren', 'trainierte', 'trainiert', 'trainiere', 'verbessere', 'geschaffen', 'schnelle', 'stelle', 'schwellen', 'verschoben', 'analysieren', 'wochenenden', 'wochenplaene', 'intervall', 'kuerzen', 'locker', 'fortschritt', 'laufen', 'schlafe', 'schlafen', 'schlau', 'scharf'])
-/** Abstand höchstens eins: ein Buchstabe falsch, zu viel, zu wenig oder zwei vertauscht */
-export function near(a: string, b: string): boolean {
-  if (a === b || Math.abs(a.length - b.length) > 1) return false
-  let i = 0
-  while (i < a.length && a[i] === b[i]) i++
-  const x = a.slice(i), y = b.slice(i)
-  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2))
-}
-/** zweiter Versuch mit berichtigten Wörtern; nennt, was geändert wurde */
-export function fixTypos(s: string): { s: string; words: string[] } | null {
-  const words: string[] = []
-  const out = s.split(' ').map((t) => {
-    if (t.length < 5 || KEEP.has(t) || VOCAB[t]) return t
-    const hit = Object.keys(VOCAB).filter((w) => w[0] === t[0] && near(t, w))
-    if (hit.length !== 1) return t
-    words.push(VOCAB[hit[0]])
-    return hit[0]
-  }).join(' ')
-  return words.length ? { s: out, words } : null
 }

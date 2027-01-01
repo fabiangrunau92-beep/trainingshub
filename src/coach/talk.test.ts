@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { FACTS } from '../lib/facts'
 import type { ChatMsg } from '../store/coachStore'
 import { answer, reply, type Reply } from './dialog'
-import { cite, fixTypos, minutesIn, near } from './talk'
+import { LEXICON, makeFixer, plain } from './lang'
+import { cite, minutesIn } from './talk'
 import { act, back, DAY, regular, shift, world, type World } from './testData'
 import { groundOf, inspect } from './validate'
 
@@ -74,10 +75,13 @@ describe('Gespräch', () => {
     expect(c.text).not.toBe(d.text)
   })
   it('schlägt eine eben gestellte Frage nicht noch einmal vor', () => expect(talk({}, 'Plane meine Woche.', 'Was ist mein Limit heute?')[1].next).not.toContain('Plane meine Woche.'))
-  it('versteht Tippfehler und sagt, was gemeint war', () => {
-    expect(talk({}, 'Wie ist mein Shclaf?')[0].text).toMatch(/^Ich nehme an, du meinst „Schlaf“\./)
-    expect(near('erholng', 'erholung')).toBe(true)
-    for (const t of [' ich bin zu hause ', ' wir schaffen das ', ' das war ein scherz ', ' ich will etwas kaufen ', ' meine leute kochen ']) expect(fixTypos(t), t).toBeNull()
+  it('versteht Tippfehler, lässt richtige Wörter aber in Ruhe', () => {
+    expect(talk({}, 'Wie ist mein Shclaf?')[0].topic).toBe(talk({}, 'Wie ist mein Schlaf?')[0].topic)
+    const f = makeFixer([]), fix = (t: string) => f.fix(plain(t)).s
+    expect(fix(' wievile schrite gerstern ')).toBe(' wie viele schritte gestern ')
+    expect(fix(' trainirt erholunk kilomter ')).toBe(' trainiert erholung kilometer ')
+    for (const t of [' ich bin zu hause ', ' wir schaffen das ', ' das war ein scherz ', ' ich will etwas kaufen ', ' meine leute kochen ', ' der hund war im garten ']) expect(f.fix(t).words, t).toEqual([])
+    for (const w of LEXICON) expect(f.fix(` ${w} `).s).toBe(` ${w} `)
   })
   it('liest die verfügbare Zeit', () => {
     expect([' ich habe 45 minuten zeit ', ' nur eine halbe stunde ', ' anderthalb stunden ', ' zwei stunden ', ' eine stunde ', ' keine zeit '].map(minutesIn)).toEqual([45, 30, 90, 120, 60, null])

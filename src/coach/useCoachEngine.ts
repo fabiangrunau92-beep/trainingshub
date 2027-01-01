@@ -79,7 +79,7 @@ function useCompute(): CoachNow | null {
     const eftp = rows.findLast((r) => r.eftp != null)?.eftp ?? null
     const main = mainFocus(data.activities, day)
     const stab = planStab({ day, days: w.days, done: stabi, per: stabPer, phase: k?.kind ?? null, ill: st.ill || !!st.feverTill, late: hour >= LATE, main: main === 'knee' ? 'knee' : 'hip' })
-    return { p: withPlan(p0, w), w, stab, insights: live, data, limits, bed: toClock(t.b.bedMin), targets: (d) => targets(d.kind, d.sport, { acts: data.activities, day, run, ride, eftp }), weather: (d) => weatherNote(hours, d) }
+    return { p: withPlan(p0, w), w, stab, insights: live, data, rows, limits, bed: toClock(t.b.bedMin), targets: (d) => targets(d.kind, d.sport, { acts: data.activities, day, run, ride, eftp }), weather: (d) => weatherNote(hours, d) }
   }, [data, rows, rd, rest, limits, stop, t, missing, shifts, from, to, granted, wake, goalH, goals, phase, sick, answers, tap, edits, pastKey, live, banned, run, ride, hours, day, hour, gaps, stabi, stabPer])
 }
 

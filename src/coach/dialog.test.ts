@@ -70,7 +70,8 @@ describe('Gespräch', () => {
     for (const q of ['Bin ich übertrainiert?', 'Was läuft gut?', 'Warum bin ich so müde?', 'Wie ist meine Erholung?']) expect(talk(none, q)[0].text).toContain('noch nicht beurteilen')
   })
   it('beantwortet Zählfragen aus den Daten und rät bei Unbekanntem nicht', () => {
-    expect(talk({}, 'Wie viele Kilometer bin ich in den letzten 30 Tagen gelaufen?')[0].topic).toBe('ask')
+    expect(talk({}, 'Wie viele Kilometer bin ich in den letzten 30 Tagen gelaufen?')[0].topic).toMatch(/^v:km\.run:/)
+    expect(talk({}, 'Was ist mein längster Lauf?')[0].topic).toBe('ask')
     expect(talk({}, 'Wer gewinnt die Wahl?')[0].text).toMatch(/nicht verstanden|keine gute Antwort/)
   })
   it('findet den gemeinten Tag', () => {

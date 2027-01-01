@@ -8,6 +8,7 @@
  */
 import type { Stab } from './stability'
 import type { IntervalsData } from '../api/intervals'
+import type { DailyRow } from '../api/queries'
 import type { ChatMsg } from '../store/coachStore'
 import { addDaysIso, type Activity } from '../utils/biometricsEngine'
 import { ask, normalize } from '../utils/ask'
@@ -19,8 +20,10 @@ import { has, type Draft, type Finding, type FindingId, type Picture } from './c
 import type { Insight } from './learn'
 import { isHardKind, type Targets } from './sessions'
 import { SOURCES } from './sources'
-import { fixTypos, MORE, plain, study } from './talk'
-import { groundOf, guard } from './validate'
+import { makeFixer, plain, wordsOf } from './lang'
+import { MORE, study } from './talk'
+import { lookup, untraced } from './values'
+import { groundOf, guard, sentences } from './validate'
 import { brakeText, certainty, explain, proof, factors, pick, periodText, rel, reviewText, say, sessionWord, lateLine, START, todayLine, weekday, weekText, whyDay } from './voice'
 import type { EditKind, PlanDay, Planned, WeekPlan } from './weekPlan'
 
@@ -37,6 +40,8 @@ export interface Reply {
   /** passende nächste Fragen */
   next: string[]
   actions?: Action[]
+  /** Zahlen mit Herkunft; steht im Text eine andere, fällt der Satz weg */
+  seen?: Set<string>
 }
 
 export interface DialogInput {
@@ -46,6 +51,8 @@ export interface DialogInput {
   planned: Record<string, Planned>
   chat: ChatMsg[]
   data: IntervalsData | null
+  /** Tageszeilen wie auf der Startseite, Schritte auch aus Health Connect */
+  rows?: DailyRow[]
   /** Bereiche für die heutige Einheit */
   targets: (d: PlanDay) => Targets
   /** Becken, Fuß und Stabi in dieser Woche */
@@ -319,9 +326,9 @@ const INTENTS: Intent[] = [
   { id: 'zones', re: / zone (1|2|3|4|5|eins|zwei|drei|vier|fuenf) /, not: / (wie oft|wie viel\w*|wie lange) /, go: (c) => ({ topic: 'none', text: / zone (1|eins) /.test(c.s) ? 'Zone 1 ist ganz lockere Bewegung, zum Beispiel zum Ausrollen oder an müden Tagen.' : / zone (2|zwei) /.test(c.s) ? 'In Zone 2 kannst du dich noch in ganzen Sätzen unterhalten. Davon verträgst du viel, deshalb besteht Ausdauertraining meist zum größten Teil aus lockeren Einheiten wie diesen.' : / zone (3|drei) /.test(c.s) ? 'Zone 3 ist zügig, du sprichst nur noch in kurzen Sätzen. Sie macht müder als locker, ersetzt aber keine harten Intervalle.' : / zone (4|vier) /.test(c.s) ? 'Zone 4 liegt um deine Schwelle. Das hältst du nur begrenzt durch, deshalb trainiert man sie meist in Abschnitten.' : 'Zone 5 ist sehr hart und geht nur für wenige Minuten am Stück. Ein kleiner Anteil davon reicht.', data: ['allgemeines Trainingswissen, deine Grenzen stehen im Reiter Training'], next: ['Was soll ich heute trainieren?', 'Plane meine Woche.'] }) },
   { id: 'food', re: / (esse|essen|fruehstueck\w*|ernaehrung) /, not: / (wie viel\w* kalorien) /, go: () => ({ topic: 'none', text: 'Vor lockeren Einheiten unter einer Stunde brauchst du meist nichts Besonderes. Vor langen oder harten Einheiten helfen Kohlenhydrate, die du gut verträgst. Was dir bekommt, probierst du am besten im Training aus.', data: ['allgemeines Trainingswissen, nicht aus deinen Daten'], next: ['Was soll ich heute trainieren?'] }) },
   { id: 'weight', re: / (abnehmen|abzunehmen|gewicht verlieren|fett verlieren) /, go: () => ({ topic: 'none', text: 'Ausdauertraining allein führt im üblichen Umfang meist nur zu einer kleinen Abnahme, mitentscheidend ist das Essen. Für einen genauen Plan ist eine Ernährungsberatung die bessere Adresse als ich.', data: ['Swift 2014, doi 10.1016/j.pcad.2013.09.012'], next: ['Plane meine Woche.'] }) },
-  { id: 'lazy', re: / (faul|zu wenig training|zu wenig trainier\w*|trainiere ich genug) /, go: (c) => ({ topic: 'progress', text: `In ${c.p.habit.steady} der letzten 12 Wochen hast du mindestens zweimal trainiert, zuletzt im Schnitt ${f1(c.p.habit.hours[0])} Stunden pro Woche. ${c.p.habit.steady >= 9 ? 'Das ist regelmäßig und eine gute Grundlage. Ob es genug ist, hängt von deinem Ziel ab.' : 'Wenn du etwas ändern willst, dann zuerst das: lieber öfter kurz als selten lang.'}`, data: ['Training der letzten zwölf Wochen'], next: ['Was sollte ich verbessern?', 'Plane meine Woche.'] }) },
+  { id: 'lazy', re: / (faul|zu wenig training|zu wenig trainier\w*|trainiere ich (zu wenig|genug)) /, go: (c) => ({ topic: 'progress', text: `In ${c.p.habit.steady} der letzten 12 Wochen hast du mindestens zweimal trainiert, zuletzt im Schnitt ${f1(c.p.habit.hours[0])} Stunden pro Woche. ${c.p.habit.steady >= 9 ? 'Das ist regelmäßig und eine gute Grundlage. Ob es genug ist, hängt von deinem Ziel ab.' : 'Wenn du etwas ändern willst, dann zuerst das: lieber öfter kurz als selten lang.'}`, data: ['Training der letzten zwölf Wochen'], next: ['Was sollte ich verbessern?', 'Plane meine Woche.'] }) },
   { id: 'fresh', re: / (super|gut|top|fit|prima|ausgeruht|grossartig) /, not: / (nicht|genug|warum|wieso|wann|wie) /, go: (c) => { if (!/ (mir geht es|mir gehts|fuehle mich|fuehl mich|ich bin) /.test(c.s)) return null; const r = aboutDay(c, c.p.day), warn = top(c.p, 1, (f) => f.tone === 'warn' && f.w >= 80)[0]; return { ...r, text: join([v(c, 'joy', ['Das freut mich.', 'Schön zu hören.', 'Sehr gut.']), warn ? `Dein Gefühl sagt oft mehr als ein Messwert. Ganz ausblenden würde ich das hier trotzdem nicht. ${tell(c, warn)}` : r.text]), data: warn?.data ?? r.data } } },
-  { id: 'badrun', re: / (warum|wieso|weshalb) .*(schlecht|langsam|schwer|muehsam) (gelaufen|gefahren|trainiert) /, go: (c) => { const l = top(c.p, 2, (f) => f.area !== 'leistung' && f.area !== 'daten' && f.w >= 60 && f.tone !== 'good'); return { topic: l[0] ? `f:${l[0].id}` : 'tired', text: join([l.length ? 'Sicher sagen kann ich das nicht. Dazu passen würde:' : 'Das kann ich aus deinen Daten nicht erklären. An einzelnen Tagen spielen Wetter, Strecke, Essen und Stress mit, und einmal schlecht sagt noch wenig.', of(c, l).text]), data: of(c, l).data, next: ['Warum?', 'Wie ist meine Erholung?'] } } },
+  { id: 'badrun', re: / (warum|wieso|weshalb) .*(schlecht|langsam|schwer|muehsam) (gelaufen|gefahren|trainiert) | (warum|wieso|weshalb|woran) .*(training|einheit|lauf|fahrt) .*(schlecht|schwer|langsam|muehsam|mies|anstrengend|zaeh) /, go: (c) => { const l = top(c.p, 2, (f) => f.area !== 'leistung' && f.area !== 'daten' && f.w >= 60 && f.tone !== 'good'); return { topic: l[0] ? `f:${l[0].id}` : 'tired', text: join([l.length ? 'Sicher sagen kann ich das nicht. Dazu passen würde:' : 'Das kann ich aus deinen Daten nicht erklären. An einzelnen Tagen spielen Wetter, Strecke, Essen und Stress mit, und einmal schlecht sagt noch wenig.', of(c, l).text]), data: of(c, l).data, next: ['Warum?', 'Wie ist meine Erholung?'] } } },
   { id: 'unwell', re: / (nicht gut|schlecht|mies|elend|unwohl) /, go: (c) => { if (!/ (mir geht es|mir gehts|geht es mir|fuehle mich|fuehl mich|ich bin) /.test(c.s) || / (warum|wieso|wie|wann) /.test(c.s)) return null; const d = c.w.days[0]; return { topic: 'recovery', text: 'Dann geht das vor, egal was deine Werte sagen. Lass das Training heute weg oder geh nur kurz spazieren. Fühlst du dich krank, sag mir das, dann plane ich eine Pause ein. Bei starken oder ungewöhnlichen Beschwerden gehört das ärztlich abgeklärt.', data: [], next: ['Ich bin krank', 'Wie ist meine Erholung?'], ...(d.kind !== 'rest' && !d.done ? { actions: [{ t: 'Heute Pause eintragen', do: 'edit' as const, day: d.date, a: 'skip' as const }] } : {}) } } },
   { id: 'did', re: / (ich war|ich bin|ich habe|ich hab|war) (\w+ )*(heute|gerade|eben) .*(war laufen|laufen|gelaufen|rad|gefahren|trainiert|joggen) /, not: / (kein\w*|nicht|nie|muede|keine|warum|wieso|weshalb|wie|soll|kann|zeit|lust) /, go: (c) => c.p.today.length ? sensible(c) : { topic: 'session', text: 'Schön. Angekommen ist die Einheit bei mir noch nicht. Sobald sie in Intervals steht und die App sie geholt hat, rechne ich den Plan damit neu.', data: [], next: ['Und morgen?'] } },
   { id: 'intervalstoday', re: / (soll|kann|darf) ich .*(intervalle|hart|harte|vollgas|intensiv) /, go: (c) => { const d = c.w.days.find((x) => x.date === (dayIn(c.s, c.p.day) ?? c.p.day)) ?? c.w.days[0]; if (d.done) return aboutDay(c, d.date); if (isHardKind(d.kind)) return { ...aboutDay(c, d.date), text: `Ja, das passt. ${big(rel(d.date, c.p.day))} steht ohnehin ${sessionWord(d)} an. ${whyDay(d, c.w)}` }; const n = c.w.days.find((x) => isHardKind(x.kind) && !x.done); return { topic: `day:${d.date}`, text: join([`${big(rel(d.date, c.p.day))} würde ich es lassen.`, d.kind === 'rest' ? restWhy(d, c) : `Geplant ist etwas anderes: ${sessionWord(d)}.`, n ? `Die nächste harte Einheit habe ich für ${rel(n.date, c.p.day)} vorgesehen.` : 'In dieser Woche habe ich bewusst nichts Hartes geplant.']), data: ['Plan, Erholung und Tageslimits'], next: ['Warum?', 'Plane meine Woche.'] } } },
@@ -364,7 +371,7 @@ const INTENTS: Intent[] = [
   { id: 'hello', re: /^ (hallo|hi|hey|moin|servus|guten (morgen|tag|abend)|na)( \w+)? $/, go: (c) => { const f = top(c.p, 1, (x) => x.area !== 'daten')[0]; return { topic: f ? `f:${f.id}` : 'none', text: join([v(c, 'hi', ['Hallo!', 'Hi, schön, dass du da bist.', 'Hey!']), f ? tell(c, f) : 'Womit fangen wir an?']), data: f?.data ?? [], next: STARTERS.slice(0, 3) } } },
   { id: 'thanks', re: / (danke|dankeschoen|super|perfekt|alles klar|passt|ok|okay) $/, not: / (ist|sind|warum|wie|was|ob) /, go: (c) => ({ topic: 'none', text: v(c, 'th', ['Gern. Meld dich nach dem Training, wenn du magst.', 'Gern geschehen.', 'Dafür bin ich da.', 'Immer gern.']), data: [], next: ['Und morgen?'] }) },
   { id: 'who', re: / (wer bist du|bist du (\w+ )?(mensch|ki|echt|bot)|chatgpt|kuenstliche intelligenz) /, go: () => ({ topic: 'none', text: 'Ich bin der Coach in deiner App, kein Mensch und auch kein großes Sprachmodell. Ich rechne mit deinen Daten und formuliere daraus Antworten, alles auf deinem Handy.', data: [], next: STARTERS.slice(0, 3) }) },
-  { id: 'why', re: / (warum|wieso|weshalb|wie kommt das|erklaer\w*|genauer|mehr dazu) /, go: why },
+  { id: 'why', re: / (warum|wieso|weshalb|wie kommt das|erklaer\w*|genauer|mehr dazu) /, go: (c) => (c.s.trim().split(' ').length > 4 && !/ (das|dann|so) $/.test(c.s) ? null : why(c)) },
 ]
 
 const JUDGE = new Set(['lazy', 'badrun', 'overtrained', 'recovery', 'ftp', 'why-slow', 'progress', 'good', 'improve', 'sleep', 'tired', 'rhr', 'hrv', 'getbetter', 'amfit', 'pulsenormal', 'whenrested', 'sleptwell'])
@@ -372,7 +379,8 @@ const JUDGE = new Set(['lazy', 'badrun', 'overtrained', 'recovery', 'ftp', 'why-
 /** jede Antwort geht durch den Prüfer; Studientexte sind schon geprüft und bleiben im Wortlaut */
 export function reply(q: string, i: DialogInput): Reply {
   const r = answer(q, i), asked = new Set(i.chat.filter((m) => m.by === 'you').slice(-4).map((m) => normalize(m.text)).concat(normalize(q)))
-  return { ...r, text: r.topic === 'study' ? r.text : guard(r.text, groundOf(i.p)), next: r.next.filter((x) => !asked.has(normalize(x))) }
+  const text = r.seen ? sentences(r.text).filter((x) => !untraced(x, r.seen!).length).join(' ') || 'Dazu habe ich gerade keinen sicheren Wert.' : r.text
+  return { ...r, text: r.topic === 'study' ? text : guard(text, groundOf(i.p)), next: r.next.filter((x) => !asked.has(normalize(x))) }
 }
 
 /** nach diesen Themen zählt nur die erste Antwort */
@@ -396,13 +404,18 @@ export function answer(q: string, i: DialogInput): Reply {
 
 /** Reihenfolge: Sicherheit, Alltagsfragen (coach/talk), dann die übrigen Absichten */
 let order: Intent[] | null = null
-const intents = () => (order ??= (() => { const k = INTENTS.findIndex((x) => x.id === 'source'); return [...INTENTS.slice(0, k), ...MORE, ...INTENTS.slice(k)] })())
+const intents = () => (order ??= (() => { const k = INTENTS.findIndex((x) => x.id === 'source'), safe = MORE.filter((x) => SAFE.has(x.id)); return [...INTENTS.slice(0, k), ...safe, { id: 'value', re: /./, go: lookup }, ...MORE.filter((x) => !SAFE.has(x.id)), ...INTENTS.slice(k)] })())
+const SAFE = new Set(['dizzy', 'headache', 'meds'])
+let fixer: ReturnType<typeof makeFixer> | null = null
+/** kennt jedes Wort, das in einem Muster steht */
+const fixerOf = () => (fixer ??= makeFixer(intents().flatMap((x) => wordsOf(x.re))))
 
 function resolve(q: string, i: DialogInput): Reply | null {
-  const s0 = plain(normalize(q)), first = understand(s0, q, i)
-  if (first) return first
-  const fix = fixTypos(s0), again = fix && understand(fix.s, q, i)
-  return again ? { ...again, text: `Ich nehme an, du meinst „${fix.words.join('“ und „')}“. ${again.text}` } : null
+  const raw = plain(normalize(q)), fix = fixerOf().fix(raw)
+  const r = understand(plain(fix.s), q, i)
+  // ein Wort stark geändert: sagen, wie es verstanden wurde
+  const far = fix.words.filter((w) => w.far)
+  return r && far.length && !r.text.startsWith('Ich nehme an') ? { ...r, text: `Ich lese „${far.map((w) => w.from).join('“ und „')}“ als „${far.map((w) => w.to).join('“ und „')}“. ${r.text}` } : r ?? (fix.words.length ? understand(raw, q, i) : null)
 }
 
 function understand(s0: string, q: string, i: DialogInput): Reply | null {
@@ -423,7 +436,8 @@ function understand(s0: string, q: string, i: DialogInput): Reply | null {
   }
   // Zählen und Nachschlagen
   if (i.data) {
-    const a = ask(q, i.data, i.p.day)
+    const known = new Map((i.rows ?? []).map((r) => [r.date, r.steps]))
+    const a = ask(s.replace(/(\d)\.(\d)/g, '$1,$2'), { activities: i.data.activities, wellness: known.size ? i.data.wellness.map((w) => (known.get(w.date) != null ? { ...w, steps: known.get(w.date)! } : w)) : i.data.wellness }, i.p.day)
     if (a.ok) return { topic: 'ask', text: join([`${a.big}${a.unit ? ` ${a.unit}` : ''}${a.text ? '.' : ''}`, a.text, a.notes[0]]), data: [`So verstanden: ${a.understood.join(', ')}`], next: ['Woher weißt du das?', ...STARTERS.slice(0, 2)] }
     if (a.unknown && !study(c) && / (wie viel\w*|wie oft|wie lange|wie weit|wann|welche\w*|durchschnitt|schnitt|hoechste\w*|niedrigste\w*|laengste\w*|meiste\w*|summe) /.test(s)) return { topic: 'none', text: `${a.text} Zählfragen mit genau dieser Rückfrage beantwortet die Karte „Frag deine Daten“ im Bericht.`, data: [], next: STARTERS.slice(0, 3) }
   }
