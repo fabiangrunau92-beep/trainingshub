@@ -24,6 +24,7 @@ import { SOURCES } from './sources'
 import { makeFixer, plain, wordsOf } from './lang'
 import { MORE, study } from './talk'
 import { ABOUT, prefer, type Memo } from './about'
+import { FOLLOW, KNOW } from './knowledge'
 import { explainDay } from './session'
 import { lookup, untraced } from './values'
 import { groundOf, guard, sentences } from './validate'
@@ -418,7 +419,7 @@ export function answer(q: string, i: DialogInput): Reply {
 
 /** Reihenfolge: Sicherheit, Alltagsfragen (coach/talk), dann die übrigen Absichten */
 let order: Intent[] | null = null
-const intents = () => (order ??= (() => { const k = INTENTS.findIndex((x) => x.id === 'source'), safe = MORE.filter((x) => SAFE.has(x.id)); return [...INTENTS.slice(0, k), ...safe, ...ABOUT, { id: 'explain', re: /./, go: explainDay }, { id: 'value', re: /./, go: lookup }, ...MORE.filter((x) => !SAFE.has(x.id)), ...INTENTS.slice(k)] })())
+const intents = () => (order ??= (() => { const k = INTENTS.findIndex((x) => x.id === 'source'), safe = MORE.filter((x) => SAFE.has(x.id)); return [...INTENTS.slice(0, k), ...safe, ...ABOUT, FOLLOW, { id: 'explain', re: /./, go: explainDay }, { id: 'value', re: /./, go: lookup }, ...KNOW, ...MORE.filter((x) => !SAFE.has(x.id)), ...INTENTS.slice(k)] })())
 const SAFE = new Set(['dizzy', 'headache', 'meds'])
 let fixer: ReturnType<typeof makeFixer> | null = null
 /** kennt jedes Wort, das in einem Muster steht */
@@ -438,7 +439,7 @@ function understand(s0: string, q: string, i: DialogInput): Reply | null {
   const last = lastCoach(i.chat)?.topic ?? null
   const c: Ctx = { ...i, s, q, last }
   // reine Nachfrage: immer zum letzten Thema
-  if (/^ (und |aber |ja )?(warum|wieso|weshalb)( (ist|denkst|meinst|sagst|glaubst) (das|du|es)( (so|das))?| das| denn| nicht)? $/.test(s)) return explainDay(c) ?? why(c)
+  if (/^ (und |aber |ja )?(warum|wieso|weshalb)( (ist|denkst|meinst|sagst|glaubst) (das|du|es)( (so|das))?| das| denn| nicht)? $/.test(s)) return (FOLLOW.go(c, /^/.exec('')!) ?? explainDay(c) ?? why(c))
   const empty = !!has(i.p, 'nodata')
   for (const n of intents()) {
     const m = n.re.exec(s)

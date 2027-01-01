@@ -42,6 +42,10 @@ export const SOURCES = s({
   taper: { by: 'Bosquet 2007', doi: '10.1249/mss.0b013e31806010e0', says: 'Zwei Wochen mit 41 bis 60 % weniger Umfang vor dem Wettkampf brachten im Mittel den größten Gewinn.' },
   detrain: { by: 'Mujika 2000', doi: '10.2165/00007256-200030020-00002', says: 'Schon kurze Trainingspausen senken Anpassungen des Ausdauertrainings.' },
   food: { by: 'Thomas 2016', doi: '10.1249/MSS.0000000000000852', says: 'Gemeinsames Positionspapier zur Ernährung im Sport.' },
+  gastin: { by: 'Gastin 2001', doi: '10.2165/00007256-200131100-00003', says: 'Alle Wege der Energiegewinnung arbeiten bei fast jeder Belastung zusammen; bei maximaler Anstrengung liefern aerob und anaerob nach 1 bis 2 Minuten gleich viel.' },
+  seiler: { by: 'Seiler 2010', doi: '10.1123/ijspp.5.3.276', says: 'Ausdauersportler auf nationalem oder internationalem Niveau trainieren etwa 80 % der Einheiten locker und 20 % hart (beschreibende Studien).' },
+  molmen: { by: 'Mølmen 2019', doi: '10.2147/OAJSM.S180408', says: 'Blocktraining brachte im Mittel etwas mehr VO2max und Leistung als die übliche Mischung; kleine Studien mit meist geringer Qualität.' },
+  kiely: { by: 'Kiely 2018', doi: '10.1007/s40279-017-0823-y', says: 'Übersicht und Meinung: Die alten Annahmen hinter der Periodisierung sind nicht mehr gut begründet.' },
   weight: { by: 'Swift 2014', doi: '10.1016/j.pcad.2013.09.012', says: 'Ausdauertraining allein führt im üblichen Umfang meist nur zu kleiner Gewichtsabnahme.' },
 })
 export type SourceKey = keyof typeof SOURCES
