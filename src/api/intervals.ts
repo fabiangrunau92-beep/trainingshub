@@ -1,6 +1,7 @@
 import type { WindTrack } from '../utils/wind'
 import type { Activity, WellnessDay } from '../utils/biometricsEngine'
 import { decodePulse, PULSE_FIELD } from '../utils/pulseCode'
+import { daySteps, STEP_FIELD } from '../utils/stepCode'
 import { mergeRemoved, hiddenStrava, uniqueActivities, uniqueDays, type Removed } from '../utils/unique'
 
 const API = 'https://intervals.icu/api/v1/'
@@ -99,7 +100,7 @@ export function toWellness(r: Raw): WellnessDay | null {
     atl: n(r.atl),
     weight: n(r.weight),
     vo2max: n(r.vo2max),
-    steps: n(r.steps),
+    steps: daySteps(n(r.steps), r[STEP_FIELD]),
     // Feldname nicht am echten Konto geprüft (dort bisher leer); fehlt er, gelten die Etagen aus Health Connect
     floors: n(r.floorsClimbed),
     bodyFat: n(r.bodyFat),

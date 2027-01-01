@@ -76,14 +76,16 @@ function Strip({ name, value, color, list, strong }: { name: string; value: stri
 }
 
 /** Die letzten sieben Tage: drei Zeilen übereinander, damit man sieht, was zusammenfällt */
-export function CoachWeek({ text, days, goal }: { text: string; days: WeekDay[]; goal: number }) {
+export function CoachWeek({ text, days, goal, running }: { text: string; days: WeekDay[]; goal: number; /** der letzte Tag läuft noch */ running: boolean }) {
   const known = (k: 'steps' | 'sleep') => days.flatMap((d) => (d[k] != null ? [d[k]] : []))
   const avg = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
-  const steps = known('steps')
+  const whole = running ? days.slice(0, -1).flatMap((d) => (d.steps != null ? [d.steps] : [])) : []
+  // der laufende Tag würde den Schnitt drücken
+  const steps = whole.length ? whole : known('steps')
   const sleep = known('sleep')
   const min = days.reduce((s, d) => s + d.train, 0)
   return (
-    <Card title="Deine Woche" info={<p>Training zählt Aufnahmen ab 10 Minuten. Spaziergänge stecken in den Schritten. Kräftig gefärbt sind Tage ab {STEPS_GOOD.toLocaleString('de-DE')} Schritten und Nächte ab deinem Ziel von {hmH(goal)} Stunden.</p>}>
+    <Card title="Deine Woche" info={<p>Training zählt Aufnahmen ab 10 Minuten. Spaziergänge stecken in den Schritten. Der laufende Tag zählt noch nicht zum Schnitt der Schritte. Kräftig gefärbt sind Tage ab {STEPS_GOOD.toLocaleString('de-DE')} Schritten und Nächte ab deinem Ziel von {hmH(goal)} Stunden.</p>}>
       <p className={BODY}>{nb(text)}</p>
       <div className="mt-3 divide-y divide-line border-t border-line pt-1">
         <Strip name="Training" value={min ? `${hmH(min / 60)} h` : 'keins'} color={colors.strain} list={days.map((d) => d.train)} strong={() => true} />
