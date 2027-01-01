@@ -69,7 +69,7 @@ function StatTile({ id, len }: { id: MetricId; len: number }) {
   const good = delta == null || other || def.better == null || Math.abs(delta) < 1e-9 ? null : (delta > 0) === (def.better === 'up')
   return (
     <button type="button" onClick={() => open(id)} className="card p-3 text-left active:scale-[0.98] transition-transform">
-      <span className="label block truncate">{def.label}{def.agg === 'sum' ? ' Σ' : ' Ø'}</span>
+      <span className="label block leading-tight break-words hyphens-auto">{def.label}{def.agg === 'sum' ? ' Σ' : ' Ø'}</span>
       <span className="num text-xl">{st.value != null ? def.fmt(st.value) : '–'}</span>
       {def.unit && <span className="ml-1 text-xs text-label">{def.unit}</span>}
       <span className="block text-xs" style={{ color: good == null ? colors.label : good ? colors.recGreen : colors.recRed }}>
