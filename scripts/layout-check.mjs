@@ -146,6 +146,7 @@ const report = []
 for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SIZES) for (const theme of ['dark', ...((!nokey && COMBOS[w]) || [])]) {
   if (process.env.THEME && process.env.THEME !== theme) continue
   const p = await b.newPage({ viewport: { width: w, height: 900 }, hasTouch: true, isMobile: w < 700, deviceScaleFactor: 1 })
+  p.setDefaultTimeout(10000) // ein fehlendes Element soll schnell auffallen, nicht minutenlang warten
   const PC = { list: ['42d', '90d', 's1', 's0', '1y', 'all'].map((id, k) => ({ id, label: id, start_date_local: '2026-01-01T00:00:00', end_date_local: '2026-12-31T00:00:00', watts_per_kg: [850, 330, 255, 205, 175].map((w) => (w * (0.8 + k * 0.05)) / 84), secs: [5, 60, 300, 1200, 3600], watts: [850, 330, 255, 205, 175].map((w, i) => Math.round(w * (0.8 + k * 0.05 - (i === 0 ? 0.05 : 0)))), activity_id: Array(5).fill('a1'), powerModels: [{ type: 'MS_2P', ftp: 1 }, { type: 'FFT_CURVES', criticalPower: 210, wPrime: 15800, ftp: 180 + k * 10 }] })) }
   const PA = { list: ['90d', '1y', 'all'].map((id, k) => ({ id, label: id, distance: [400, 800, 1000, 5000, 10000, 21097.5], values: [92, 195, 250, 1400, 2950, 6600].map((t) => Math.round(t * (1.08 - k * 0.04))), activity_id: Array(6).fill(k ? 'a3' : 'a0') })) }
   const GEAR = [{ id: 'g1', name: 'Laufschuh Langstrecke mit langem Namen', type: 'Shoes', distance: 680000, time: 250000, retired: false }, { id: 'g2', name: 'Rennrad', type: 'Bike', distance: 8200000, retired: false }]
@@ -427,7 +428,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     await p.getByRole('button', { name: 'Coach fragen oder eintragen' }).click().catch(() => bad('Plus nicht erreichbar', 'Start')); await p.waitForTimeout(600); await shot('plus'); await audited('Plus-Menü')
     await p.getByRole('dialog').getByRole('button', { name: /^Coach fragen/ }).click().catch(() => bad('Coach fehlt im Plus', 'Start')); await p.waitForTimeout(700); await shot('plus-coach')
     if (!(await p.getByRole('dialog', { name: 'Coach' }).isVisible())) bad('Plus öffnet den Coach nicht', 'Start')
-    await p.goBack(); await p.waitForTimeout(600)
+    await p.keyboard.press('Escape'); await p.waitForTimeout(600)
     if (await p.getByRole('dialog').count()) bad('Zurück schließt den Coach nicht', 'Start')
     await p.locator('[data-coach]:visible').first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await shot('start-tag')
     await p.locator('[data-coach]:visible').first().click().catch(() => bad('Coach nicht erreichbar', 'Deine Woche'))
