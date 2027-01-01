@@ -74,7 +74,7 @@ export function actValues(a: Activity, all: Activity[], d?: ActivityDetail | nul
   if (load != null) add('Belastung', 'pts', 'Fitnesspunkte', load / 42, (v) => `+${d1(v)}`, 'So viel hebt diese Einheit deinen Fitnesswert (CTL). Ohne Training sinkt er täglich um gut 2 %.')
   if (a.trimp && !bad) add('Belastung', 'trimp', 'TRIMP', a.trimp, d0, 'Belastung allein aus dem Puls berechnet. Praktisch, wenn keine Watt gemessen werden.', (x) => x.trimp, 'weniger', 'mehr')
   if (d?.strainScore) add('Belastung', 'ss', 'Strain Score', d.strainScore, d0, 'Belastungswert von Intervals, der Ausdauer, Tempohärte und Sprint getrennt zählt.')
-  if (a.rpe) add('Belastung', 'rpe', 'Gefühlte Anstrengung', a.rpe, (v) => `${d0(v)} von 10`, 'Deine eigene Einschätzung. Liegt sie höher als sonst bei gleicher Last, ist das ein frühes Zeichen für Müdigkeit.', (x) => x.rpe)
+  if (a.rpe) add('Belastung', 'rpe', 'Gefühlte Anstrengung', a.rpe, (v) => `${d0(v)} von 10`, 'Deine eigene Einschätzung. Liegt sie höher als sonst bei gleicher Last, kann das ein Zeichen für Müdigkeit sein.', (x) => x.rpe)
   if (d?.compliance) add('Belastung', 'comp', 'Plan erfüllt', d.compliance, (v) => `${d0(v)} %`, 'Wie genau die Einheit zur geplanten Einheit in Intervals passt.')
 
   if (a.avgWatts) add('Leistung', 'watts', 'Durchschnitt', a.avgWatts, (v) => `${d0(v)} W`, 'Mittlere Leistung einschließlich der Rollphasen.', (x) => x.avgWatts, 'weniger', 'mehr')
@@ -88,13 +88,13 @@ export function actValues(a: Activity, all: Activity[], d?: ActivityDetail | nul
   if (d?.actEftp) add('Leistung', 'aeftp', 'Schwelle nur aus dieser Einheit', d.actEftp, (v) => `${d0(v)} W`, 'Liegt meist unter der echten Schwelle, weil nicht jede Einheit bis ans Limit geht.')
   if (d?.pmax) add('Leistung', 'pmax', 'Maximalleistung (Modell)', d.pmax, (v) => `${d0(v)} W`, 'Geschätzte Spitzenleistung für wenige Sekunden aus dieser Einheit.')
   if (d?.wbalDropKj) add('Leistung', 'wbal', 'Anaerobe Reserve verbraucht', d.wbalDropKj, (v) => `${d1(v)} kJ`, `Energie oberhalb der Schwelle am tiefsten Punkt${d.wPrimeKj ? `, von geschätzt ${d1(d.wPrimeKj)} kJ` : ''}. Unterhalb der Schwelle füllt sie sich wieder.`)
-  if (d?.workAboveFtpKj) add('Leistung', 'above', 'Arbeit über der Schwelle', d.workAboveFtpKj, (v) => `${d1(v)} kJ`, 'Je mehr davon, desto länger dauert die Erholung.')
+  if (d?.workAboveFtpKj) add('Leistung', 'above', 'Arbeit über der Schwelle', d.workAboveFtpKj, (v) => `${d1(v)} kJ`, 'Je mehr davon, desto eher passt danach ein lockerer Tag.')
 
   const hr = bad ? a.hrRaw : a
   const hrAbout = bad ? ' Das Signal war gestört, der Wert ist nicht zuverlässig.' : ''
   add('Puls', 'hr', 'Durchschnitt', hr?.avgHr, (v) => `${d0(v)} bpm`, `Mittlerer Puls der ganzen Einheit.${d?.lthr ? ` Dein Schwellenpuls liegt bei ${d0(d.lthr)}.` : ''}${cleanHr ? ` Ohne die Aussetzer des Signals waren es ${d0(cleanHr)}.` : ''}${hrAbout}`, bad ? undefined : (x) => x.avgHr)
   add('Puls', 'hrmax', 'Höchster Puls', hr?.maxHr, (v) => `${d0(v)} bpm`, `Spitzenwert dieser Einheit.${hrAbout}`, bad ? undefined : (x) => x.maxHr)
-  if (a.ef) add('Puls', 'ef', 'Effizienz', a.ef, d2, ride ? 'Gewichtete Leistung pro Herzschlag. Steigt sie über Wochen, wird deine Ausdauer besser.' : 'Meter pro Herzschlag. Steigt der Wert über Wochen, wird deine Ausdauer besser.', (x) => x.ef)
+  if (a.ef) add('Puls', 'ef', 'Effizienz', a.ef, d2, ride ? 'Gewichtete Leistung pro Herzschlag. Steigt sie über Wochen, wird deine Ausdauer besser.' : 'Meter pro Herzschlag. Steigt der Wert über Wochen, spricht das für bessere Ausdauer.', (x) => x.ef)
   if (a.decoupling != null) add('Puls', 'dec', 'Entkopplung', a.decoupling, (v) => `${d1(v)} %`, 'Wie stark der Puls in der zweiten Hälfte bei gleicher Leistung steigt. Unter 5 % gilt als stabil.', (x) => x.decoupling)
   if (d?.hrr) add('Puls', 'hrr', 'Puls-Erholung in 1 Minute', d.hrr, (v) => `${d0(v)} Schläge`, 'Abfall nach der härtesten Stelle. Über 25 ist gut, 12 oder weniger ist langsam.')
   if (d?.powerHrZ2) add('Puls', 'z2', 'Watt je Puls in Zone 2', d.powerHrZ2, d2, `Effizienz nur aus den ruhigen Abschnitten${d.powerHrZ2Min ? ` (${d0(d.powerHrZ2Min)} Minuten)` : ''}. Gut vergleichbar, weil Antritte nicht mitzählen.`)

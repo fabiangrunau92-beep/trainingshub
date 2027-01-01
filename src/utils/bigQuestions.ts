@@ -28,7 +28,7 @@ export interface Big {
 export const BIG: { id: BigId; q: string; ask: string; o: string[] }[] = [
   { id: 'sleep', q: 'Wie viel Schlaf brauchst du?', ask: 'Nach wie viel Schlaf fühlst du dich ausgeruht?', o: ['Unter 6 Stunden', '6 bis 7 Stunden', '7 bis 8 Stunden', 'Über 8 Stunden'] },
   { id: 'rest', q: 'Wie lange erholst du dich nach harten Einheiten?', ask: 'Wann fühlst du dich nach einer harten Einheit wieder frisch?', o: ['Am nächsten Tag', 'Nach 2 Tagen', 'Nach 3 Tagen', 'Später'] },
-  { id: 'duty', q: 'Welche Dienste kosten dich am meisten Erholung?', ask: 'Welcher Dienst strengt dich am meisten an?', o: ['Frühdienst', 'Spätdienst', 'Nachtdienst', 'Z-Dienst', 'Alle gleich'] },
+  { id: 'duty', q: 'Nach welchen Diensten ist dein Erholungswert am niedrigsten?', ask: 'Welcher Dienst strengt dich am meisten an?', o: ['Frühdienst', 'Spätdienst', 'Nachtdienst', 'Z-Dienst', 'Alle gleich'] },
   { id: 'week', q: 'Wie viel Training pro Woche verträgst du gut?', ask: 'Bei wie viel Training pro Woche fühlst du dich wohl?', o: ['Bis 3 Stunden', '3 bis 6 Stunden', '6 bis 9 Stunden', 'Über 9 Stunden'] },
   { id: 'signs', q: 'Woran erkennst du früh, dass es zu viel wird?', ask: 'Was merkst du zuerst, wenn es zu viel wird?', o: ['Schlechter Schlaf', 'Schwere Beine', 'Gereizt, lustlos', 'Hoher Puls'] },
 ]
@@ -154,7 +154,7 @@ function weekly(i: BigInput, body: Map<string, number>): Big {
   if (use.length < 3 * SIDE) return { id: 'week', state: 'open', base, rows: [], t: `${did}Ob dir das guttat, kann ich noch nicht sagen: Dafür brauche ich ${3 * SIDE} Wochen mit Training, HRV und Ruhepuls. Bisher sind es ${use.length}.` }
   const cut = Math.floor((use.length * 2) / 3), hi = use.slice(cut), lo = use.slice(0, cut)
   const rows: [string, string][] = [[`stärkste Wochen, im Schnitt ${hours(mean(hi.map((w) => w.h)))}`, sgn(mean(hi.map((w) => w.v!)))], [`übrige Wochen, im Schnitt ${hours(mean(lo.map((w) => w.h)))}`, sgn(mean(lo.map((w) => w.v!)))]]
-  if (tOf(hi.map((w) => w.v!), lo.map((w) => w.v!)) < -CLEAR) return { id: 'week', state: 'clear', base, rows, t: `Nach deinen stärksten Wochen mit im Schnitt ${hours(mean(hi.map((w) => w.h)))} sind HRV und Ruhepuls klar schlechter. Wochen um ${hours(mean(lo.map((w) => w.h)))} steckst du gut weg.` }
+  if (tOf(hi.map((w) => w.v!), lo.map((w) => w.v!)) < -CLEAR) return { id: 'week', state: 'clear', base, rows, t: `Nach deinen stärksten Wochen mit im Schnitt ${hours(mean(hi.map((w) => w.h)))} sind HRV und Ruhepuls klar schlechter. Nach Wochen um ${hours(mean(lo.map((w) => w.h)))} war das bisher nicht so.` }
   return { id: 'week', state: 'none', base, rows, t: `${did}Auch nach deinen stärksten Wochen sind HRV und Ruhepuls bisher nicht klar schlechter als sonst.` }
 }
 

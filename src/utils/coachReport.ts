@@ -155,11 +155,11 @@ export function coachReport(o: CoachInput): Coach | null {
     : phase === 'vacation' || phase === 'rest' ? 'Du machst gerade bewusst Pause.'
     : !last || since == null || since >= 30 ? 'Es ist gerade ruhig bei dir.'
     : since >= PAUSE ? pick('Zeit, wieder loszulegen.', 'Dein Training wartet auf dich.')
-    : tsb != null && tsb < -30 ? 'Dein Körper braucht jetzt eine Pause.'
-    : warn ? 'Dein Körper hat gerade viel zu tun.'
+    : tsb != null && tsb < -30 ? 'Ein paar ruhige Tage wären jetzt gut.'
+    : warn ? 'Lass es gerade etwas ruhiger angehen.'
     : returning ? pick('Du bist wieder dabei.', 'Du kommst gerade zurück.')
-    : moved && d14 > 0 ? pick('Du wirst gerade fitter.', 'Du bist auf einem guten Weg.')
-    : moved ? pick('Deine Fitness lässt gerade nach.', 'Du verlierst gerade etwas Fitness.')
+    : moved && d14 > 0 ? pick('Deine Fitnesspunkte steigen gerade.', 'Du trainierst gerade mehr als zuvor.')
+    : moved ? pick('Deine Fitnesspunkte gehen gerade zurück.', 'Du trainierst gerade weniger als zuvor.')
     : pick('Du hältst dein Niveau.', 'Du bist stabil unterwegs.')
 
   const sleep = by.get('sleep')
@@ -177,13 +177,13 @@ export function coachReport(o: CoachInput): Coach | null {
     // Tempo des Rückgangs in der Pause gegen das Tempo seither
     const was = c0 != null && g0 != null ? (g0 - c0) / Math.min(back.days, 14) : 0
     const is = c0 != null && ctl != null && span >= 5 ? (c0 - ctl) / span : null
-    const effect = is == null || was <= 0.05 ? '' : is <= -0.03 ? ', und deine Fitness steigt wieder' : is <= 0.03 ? ', und deine Fitness hält sich' : is < was * 0.6 ? ', und deine Fitness sinkt jetzt deutlich langsamer' : ''
+    const effect = is == null || was <= 0.05 ? '' : is <= -0.03 ? ', und deine Fitnesspunkte steigen wieder' : is <= 0.03 ? ', und deine Fitnesspunkte halten sich' : is < was * 0.6 ? ', und deine Fitnesspunkte sinken jetzt deutlich langsamer' : ''
     a.push(`Nach ${pauseWord(back.days)} Pause bist du seit dem ${dm(back.back)} zurück. Seitdem hast du ${did}${effect}.`)
-  } else if (since != null && since >= PAUSE && last) a.push(`Deine letzte Einheit ist ${since < 14 ? `${word(since)} Tage` : `${since % 7 ? 'gut ' : ''}${word(Math.floor(since / 7))} Wochen`} her${moved && d14 < 0 ? ', und das merkt man deiner Fitness langsam an' : ''}.`)
+  } else if (since != null && since >= PAUSE && last) a.push(`Deine letzte Einheit ist ${since < 14 ? `${word(since)} Tage` : `${since % 7 ? 'gut ' : ''}${word(Math.floor(since / 7))} Wochen`} her${moved && d14 < 0 ? ', und deine Fitnesspunkte sinken seitdem' : ''}.`)
   else if (month.length) {
     const w = (month.length / 30) * 7
     const often = w < 1.5 ? 'etwa einmal pro Woche' : `etwa ${word(Math.round(w))}mal pro Woche`
-    a.push(moved && d14 > 0 ? `Du trainierst ${often}, und das zahlt sich aus, denn deine Fitness ist in den letzten zwei Wochen gestiegen.` : moved ? `Du trainierst ${often}, das reicht aber gerade nicht ganz, um deinen Stand zu halten.` : `Du trainierst ${often} und hältst damit deinen Stand.`)
+    a.push(moved && d14 > 0 ? `Du trainierst ${often}, und deine Fitnesspunkte sind in den letzten zwei Wochen gestiegen.` : moved ? `Du trainierst ${often}, das reicht aber gerade nicht ganz, um deinen Stand zu halten.` : `Du trainierst ${often} und hältst damit deinen Stand.`)
   }
   if (ctl != null) {
     const rank = rankOf(ctl)
@@ -192,18 +192,18 @@ export function coachReport(o: CoachInput): Coach | null {
     const year = o.days.filter((x) => x.ctl != null && x.date <= day && x.date > addDaysIso(day, -365))
     const top = year.reduce<WellnessDay | null>((m, x) => (!m || x.ctl! > m.ctl! ? x : m), null)
     a.push(`Mit ${d0(ctl)} Fitnesspunkt${Math.round(ctl) === 1 ? '' : 'en'} bist du auf der Stufe „${rank.name}“${gap != null && gap > 0 && gap <= 5 ? `, bis „${next.name}“ ${gap === 1 ? 'fehlt nur einer' : `fehlen nur ${word(gap)}`}` : ''}.`)
-    if (top && year.length > 180 && top.date < addDaysIso(day, -14) && top.ctl! >= ctl * 1.25) a.push(`Im ${monthName(top.date, day)} waren es schon ${d0(top.ctl!)}, dein Körper kennt also deutlich mehr.`)
+    if (top && year.length > 180 && top.date < addDaysIso(day, -14) && top.ctl! >= ctl * 1.25) a.push(`Im ${monthName(top.date, day)} waren es schon ${d0(top.ctl!)}, damals hast du also deutlich mehr trainiert.`)
     else if (top && year.length > 180 && ctl >= top.ctl! - 0.5) a.push('Das ist dein bester Stand seit einem Jahr.')
   }
   const b: string[] = []
   const alsoTired = 'Dahinter können wenig Schlaf, Stress oder ein Infekt stecken.'
   if (rested === 'frisch')
-    b.push(warn ? `Vom Training her bist du ausgeruht, aber ${verb(bad, 'zeigt', 'zeigen')}, dass dein Körper mehr zu tun hat als sonst. ${alsoTired}` : good.length && !bad.length ? `Du bist ausgeruht, und ${verb(good, 'zeigt', 'zeigen')}, dass du dich gut erholst.` : calm.length && !bad.length ? `Du bist ausgeruht, und auch ${verb(calm, 'ist', 'sind')} ruhig.` : 'Vom Training her bist du ausgeruht.')
+    b.push(warn ? `Vom Training her bist du rechnerisch ausgeruht, aber ${verb(bad, 'ist', 'sind')} zuletzt schlechter als sonst. ${alsoTired}` : good.length && !bad.length ? `Vom Training her bist du rechnerisch ausgeruht, und ${verb(good, 'ist', 'sind')} zuletzt besser als sonst.` : calm.length && !bad.length ? `Vom Training her bist du rechnerisch ausgeruht, und ${verb(calm, 'ist', 'sind')} wie gewohnt.` : 'Vom Training her bist du rechnerisch ausgeruht.')
   else if (rested === 'müde')
-    b.push(warn ? `Das Training der letzten Tage steckt dir in den Knochen, und auch ${verb(bad, 'zeigt', 'zeigen')}, dass du Erholung brauchst.` : `Das Training der letzten Tage steckt dir noch in den Knochen${calm.length + good.length && !bad.length ? `, aber ${verb(good.length ? good : calm, 'passt', 'passen')}${tsb! < -30 ? '' : '. Das ist normal, wenn du aufbaust'}` : ''}.`)
-  else if (warn) b.push(`${cap(verb(bad, 'zeigt', 'zeigen'))}, dass dein Körper mehr zu tun hat als sonst. ${alsoTired}`)
-  else if (good.length && !bad.length) b.push(`Dein Körper erholt sich gut, das ${good.length === 2 ? 'zeigen' : 'zeigt'} ${pair(good)}.`)
-  else if (calm.length && !bad.length) b.push(`Training und Erholung halten sich die Waage, ${verb(calm, 'ist', 'sind')} ruhig.`)
+    b.push(warn ? `Nach dem Training der letzten Tage ist die errechnete Ermüdung hoch, und auch ${verb(bad, 'ist', 'sind')} zuletzt schlechter als sonst.` : `Nach dem Training der letzten Tage ist die errechnete Ermüdung hoch${calm.length + good.length && !bad.length ? `, aber ${verb(good.length ? good : calm, 'passt', 'passen')}${tsb! < -30 ? '' : '. Wenn du aufbaust, ist das üblich'}` : ''}.`)
+  else if (warn) b.push(`${cap(verb(bad, 'ist', 'sind'))} zuletzt schlechter als sonst. ${alsoTired}`)
+  else if (good.length && !bad.length) b.push(`${cap(verb(good, 'ist', 'sind'))} zuletzt besser als sonst, das ist meist ein gutes Zeichen.`)
+  else if (calm.length && !bad.length) b.push(`Dein Training liegt im gewohnten Rahmen, und ${verb(calm, 'ist', 'sind')} wie sonst auch.`)
   // die letzte Nacht gegen die eigenen Nächte derselben Uhr
   const era = row.get(day)?.era
   const night = now ? row.get(day)?.sleepH : null
@@ -211,7 +211,7 @@ export function coachReport(o: CoachInput): Coach | null {
   if (night && nights.length >= 6) {
     const d = night - mean(nights)
     shortNight = d <= -0.75
-    b.push(d >= 0.75 ? `Letzte Nacht hast du mit ${hmH(night)} Stunden länger geschlafen als sonst, das tut dir gut.` : d <= -0.75 ? `Die letzte Nacht war mit ${hmH(night)} Stunden aber kurz, geh den Tag also etwas ruhiger an.` : `Letzte Nacht waren es ${hmH(night)} Stunden Schlaf, etwa so viel wie sonst${short && night < 7 ? ' und auf Dauer zu wenig' : ''}.`)
+    b.push(d >= 0.75 ? `Letzte Nacht hast du mit ${hmH(night)} Stunden länger geschlafen als sonst.` : d <= -0.75 ? `Die letzte Nacht war mit ${hmH(night)} Stunden aber kurz, geh den Tag also etwas ruhiger an.` : `Letzte Nacht waren es ${hmH(night)} Stunden Schlaf, etwa so viel wie sonst${short && night < 7 ? ' und auf Dauer zu wenig' : ''}.`)
   }
 
   /* ---------- Die letzten sieben Tage ---------- */
@@ -253,7 +253,7 @@ export function coachReport(o: CoachInput): Coach | null {
     else if (same) e.push(`Unterm Strich hast du so viel trainiert wie in den 30 Tagen davor${lost ? ', obwohl eine Pause dabei war' : ''}.`)
     else e.push(`Unterm Strich hast du ${x < 0.6 ? 'deutlich' : 'etwas'} weniger trainiert als in den 30 Tagen davor${lost ? `, und das liegt vor allem an der Pause bis zum ${dm(back!.last)}` : ''}.`)
   }
-  if (sleep) e.push(short ? `Beim Schlaf ist noch Luft, denn pro Nacht ${missing(lack(sleep))}${sleep.verdict === 'better' ? ', immerhin weniger als davor' : ''}.` : 'Dein Schlaf passt, im Schnitt kommst du auf dein Ziel.')
+  if (sleep) e.push(short ? `Beim Schlaf ist noch Luft, denn pro Nacht ${missing(lack(sleep))}${sleep.verdict === 'better' ? ', immerhin weniger als davor' : ''}.` : 'Beim Schlaf kommst du im Schnitt auf dein Ziel.')
   const weight = by.get('weight')
   if (weight?.verdict === 'changed' && weight.trend) e.push(`Dein Gewicht ist dabei leicht ${weight.trend === 'up' ? 'gestiegen' : 'gesunken'}.`)
   else if (weight?.verdict === 'same') e.push('Dein Gewicht hält sich.')
@@ -285,11 +285,11 @@ export function coachReport(o: CoachInput): Coach | null {
     const t: string[] = []
     const next = RANKS.find((x) => x.min > Math.round(ctl))
     if (falls) {
-      t.push(`Machst du weiter wie in den letzten vier Wochen, sinkt deine Fitness bis ${monthEnd(day)} auf etwa ${points(end)}.`)
+      t.push(`Machst du weiter wie in den letzten vier Wochen, sinken deine Fitnesspunkte bis ${monthEnd(day)} auf etwa ${points(end)}.`)
       if (then && n && !holds) t.push(`Schon ${units(n)} pro Woche, so lang wie deine üblichen, bremsen das auf etwa ${d0(then[AHEAD])}.`)
       else if (then && n) t.push(Math.round(then[AHEAD]) > Math.round(ctl) ? `Mit ${units(n)} pro Woche, so lang wie deine üblichen, drehst du das um und kommst auf etwa ${d0(then[AHEAD])}.` : `Mit ${units(n)} pro Woche, so lang wie deine üblichen, hältst du deinen Stand.`)
     } else {
-      t.push(rises ? `Machst du so weiter, steigt deine Fitness bis ${monthEnd(day)} auf etwa ${points(end)}${next && Math.round(end) >= next.min ? `, und damit auf die Stufe „${next.name}“` : ''}.` : `Machst du so weiter wie zuletzt, bleibt deine Fitness in den nächsten vier Wochen etwa da, wo sie ist.`)
+      t.push(rises ? `Machst du so weiter, steigen deine Fitnesspunkte bis ${monthEnd(day)} auf etwa ${points(end)}${next && Math.round(end) >= next.min ? `, und damit auf die Stufe „${next.name}“` : ''}.` : `Machst du so weiter wie zuletzt, bleiben deine Fitnesspunkte in den nächsten vier Wochen etwa gleich.`)
       if (then && n) t.push(`Mit ${units(n)} pro Woche wären es etwa ${d0(then[AHEAD])}.`)
     }
     const goal = (o.goals ?? []).filter((g) => isEvent(g.kind) && g.kind !== 'fitness' && g.date > day).sort((x, y) => x.date.localeCompare(y.date))[0]
@@ -303,18 +303,18 @@ export function coachReport(o: CoachInput): Coach | null {
     const rest = warn || rested === 'müde' || !!o.stop
     if (warn) tips.push({ icon: 'rest', title: since != null && since >= 3 ? 'Lass es ruhig angehen' : 'Nimm Tempo raus', why: `Warte, bis sich ${pair(bad)} wieder beruhigt ${bad.length === 2 ? 'haben' : 'hat'}. Ein Spaziergang ist in Ordnung.` })
     else if (o.stop) tips.push({ icon: 'rest', title: 'Für heute reicht es', why: o.stop })
-    else if (rested === 'müde') tips.push({ icon: 'rest', title: 'Erst erholen, dann weiter', why: 'Ein lockerer Tag hilft dir jetzt mehr als die nächste harte Einheit.' })
+    else if (rested === 'müde') tips.push({ icon: 'rest', title: 'Erst erholen, dann weiter', why: 'Die errechnete Ermüdung ist hoch, ein lockerer Tag ist jetzt die vorsichtigere Wahl.' })
     if (last && since != null && since >= 3 && !rest) {
       const f = o.free ? between(day, o.free) : null
-      tips.push({ icon: 'go', title: 'Zeit für die nächste Einheit', why: join([`Deine letzte war ${when(last.date, day, now)}${rested === 'frisch' ? ', und du bist ausgeruht' : ''}. ${o.free && f != null && !(shortNight && f === 0) ? (f === 0 ? 'Heute hast du frei, das passt gut.' : f === 1 ? 'Morgen hast du frei, das würde gut passen.' : `Am ${weekday(o.free)} hast du frei, das würde gut passen.`) : shortNight ? 'Nach der kurzen Nacht reicht heute eine lockere halbe Stunde, sonst warte bis morgen.' : 'Eine lockere halbe Stunde reicht für den Anfang.'}`]) })
+      tips.push({ icon: 'go', title: 'Zeit für die nächste Einheit', why: join([`Deine letzte war ${when(last.date, day, now)}${''}. ${o.free && f != null && !(shortNight && f === 0) ? (f === 0 ? 'Heute hast du frei, das passt gut.' : f === 1 ? 'Morgen hast du frei, das würde gut passen.' : `Am ${weekday(o.free)} hast du frei, das würde gut passen.`) : shortNight ? 'Nach der kurzen Nacht reicht heute eine lockere halbe Stunde, sonst warte bis morgen.' : 'Eine lockere halbe Stunde reicht für den Anfang.'}`]) })
     }
-    if (need && !warn && rested !== 'müde') tips.push({ icon: 'rhythm', title: `Peile ${units(need.n)} pro Woche an`, why: need.holds ? 'So viel braucht es bei deiner üblichen Länge, damit deine Fitness nicht weiter sinkt.' : 'Das bremst den Rückgang spürbar und bleibt machbar. Taste dich langsam heran.' })
-    if (short) tips.push({ icon: 'sleep', title: 'Geh etwas früher ins Bett', why: 'Schlaf ist die Zeit, in der dein Körper das Training verarbeitet. Fang an freien Tagen damit an.' })
+    if (need && !warn && rested !== 'müde') tips.push({ icon: 'rhythm', title: `Peile ${units(need.n)} pro Woche an`, why: need.holds ? 'So viel braucht es bei deiner üblichen Länge, damit deine Fitnesspunkte nicht weiter sinken.' : 'Das bremst den Rückgang spürbar und bleibt machbar. Taste dich langsam heran.' })
+    if (short) tips.push({ icon: 'sleep', title: 'Geh etwas früher ins Bett', why: 'Im Schnitt erreichst du dein Schlafziel gerade nicht. Fang an freien Tagen damit an.' })
     const walk = by.get('steps')
     const v = walk ? mean(walk.points.flatMap((x) => (x.v ? [x.v] : []))) : null
     if (tips.length < 3 && v != null && v < 5000) tips.push({ icon: 'walk', title: 'Geh öfter zu Fuß', why: 'Bis etwa 8.000 Schritte am Tag lohnt sich laut Studien jedes bisschen mehr.' })
-    else if (tips.length < 3 && v != null && v >= STEPS_GOOD) tips.push({ icon: 'walk', title: 'Behalte deine Wege zu Fuß bei', why: `Im Schnitt sind das rund ${d0((v * 0.7) / 1000)} Kilometer am Tag, eine starke Basis für alles andere.` })
-    if (tips.length < 2 && month.length) tips.push({ icon: 'keep', title: 'Bleib bei deinem Rhythmus', why: 'Dranbleiben bringt mehr als einzelne harte Tage.' })
+    else if (tips.length < 3 && v != null && v >= STEPS_GOOD) tips.push({ icon: 'walk', title: 'Behalte deine Wege zu Fuß bei', why: `Im Schnitt sind das rund ${d0((v * 0.7) / 1000)} Kilometer am Tag, und das ist gut für die Gesundheit.` })
+    if (tips.length < 2 && month.length) tips.push({ icon: 'keep', title: 'Bleib bei deinem Rhythmus', why: 'Regelmäßig zu trainieren ist wichtiger als einzelne harte Tage.' })
   }
 
   if (!a.length && !b.length && !week.length && !full.length) return null

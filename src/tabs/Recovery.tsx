@@ -174,7 +174,7 @@ function RecoveryDay() {
 }
 
 const CHAPTERS = [
-  { id: 'now', title: 'Wie erholt bist du?' },
+  { id: 'now', title: 'Wie hoch ist dein Erholungswert?' },
   { id: 'why', title: 'Woran liegt das?', lead: 'Der Wert entsteht aus HRV, Ruhepuls und Schlaf, verglichen mit deinem Normalbereich.' },
   { id: 'do', title: 'Was heißt das für heute?' },
   { id: 'duty', title: 'Welche Rolle spielt der Dienst?' },

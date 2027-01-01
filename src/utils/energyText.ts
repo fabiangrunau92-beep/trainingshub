@@ -13,7 +13,7 @@ function cause(d: D): string | null {
   if (h) {
     const from = (h.t / 60) % 24
     const z = h.tension
-    if (z && z.z >= 1) return `Außerhalb des Trainings hat dich die Stunde von ${from} bis ${from + 1} Uhr am meisten gekostet, denn dein Puls lag mit ${Math.round(z.hr)} um ${Math.round(z.hr - z.expect)} Schläge höher, als deine Schritte erklären${h.stressed ? ', und du hast dich gestresst gefühlt' : ''}.`
+    if (z && z.z >= 1) return `Außerhalb des Trainings hat dich die Stunde von ${from} bis ${from + 1} Uhr nach dieser Schätzung am meisten gekostet, denn dein Puls lag mit ${Math.round(z.hr)} um ${Math.round(z.hr - z.expect)} Schläge höher, als deine Schritte erklären${h.stressed ? ', und du hast dich gestresst gefühlt' : ''}.`
     return `In der Stunde von ${from} bis ${from + 1} Uhr hast du „Gestresst“ eingetragen, deshalb fällt die Kurve dort stärker.`
   }
   const l = ([['dein Training', -d.parts.train], ['deine Schritte', -d.parts.steps], ['die wachen Stunden', -d.parts.awake]] as [string, number][]).sort((a, b) => b[1] - a[1])
@@ -36,7 +36,7 @@ export function energyText(d: D): string[] {
   if (d.tired) {
     const past = d.now == null || d.now > d.tired[0]
     const span = d.tired[1] < last.t ? `zwischen etwa ${at(d.tired[0])} und ${at(d.tired[1])} Uhr` : `ab etwa ${at(d.tired[0])} Uhr`
-    out.push(`Nach dem Schlafmodell ${past ? 'warst' : 'wirst'} du ${span} deutlich müde${past ? '' : ', plane dort eher Pausen als schwere Aufgaben'}.`)
+    out.push(`Nach dem Schlafmodell ${past ? 'warst' : 'wirst'} du ${span} wahrscheinlich deutlich müde${past ? '' : ', plane dort eher Pausen als schwere Aufgaben'}.`)
   }
   return out
 }

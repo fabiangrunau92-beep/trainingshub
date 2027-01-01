@@ -48,7 +48,7 @@ export function note(m: Metric): string {
       return `${w < 1 ? 'Das ist weniger als eine Einheit pro Woche' : `Das ${w === 1 ? 'ist' : 'sind'} etwa ${word(w)} Einheit${w === 1 ? '' : 'en'} pro Woche`}, ${gap <= 3 ? 'und lange Pausen gab es dabei keine.' : `die längste Pause dauerte ${word(gap)} Tage.`}`
     }
     case 'ctl':
-      return `So viel Training ist dein Körper gewohnt${
+      return `So viel Training bist du gewohnt${
         lastWeek(m) > FAST_WEEK ? '. Der Wert steigt gerade sehr schnell, also gönn dir auch ruhige Tage.'
         : m.verdict === 'better' ? ', und es ist mehr als vor einem Monat.'
         : m.verdict === 'worse' ? '. Mit regelmäßigen Einheiten geht es wieder nach oben.'
@@ -73,11 +73,11 @@ export function note(m: Metric): string {
       return `${a}, ${d >= LACK_H ? 'dafür' : 'und'} sind deine Nächte recht gleichmäßig lang.`
     }
     case 'hrv':
-      return `Eine höhere HRV als sonst spricht für gute Erholung${
-        m.trend === 'up' ? ', und zuletzt ist deine gestiegen.' : m.trend === 'down' ? '. Zuletzt lag deine niedriger, also gönn dir etwas Ruhe.' : m.trend === 'same' ? ', deine ist stabil geblieben.' : '. Für einen Trend braucht es noch ein paar Nächte.'}`
+      return `Eine höhere HRV als sonst ist meist ein gutes Zeichen${
+        m.trend === 'up' ? ', und zuletzt ist deine gestiegen.' : m.trend === 'down' ? '. Zuletzt lag deine niedriger, deshalb sind ein paar ruhigere Tage die vorsichtige Wahl.' : m.trend === 'same' ? ', deine ist stabil geblieben.' : '. Für einen Trend braucht es noch ein paar Nächte.'}`
     case 'rhr':
-      return `Je niedriger der Ruhepuls, desto ausgeruhter bist du meistens${
-        m.trend === 'down' ? ', und zuletzt ist deiner gesunken.' : m.trend === 'up' ? '. Zuletzt lag deiner höher, dahinter stecken oft Müdigkeit, Stress oder ein Infekt.' : m.trend === 'same' ? ', deiner ist stabil geblieben.' : '. Für einen Trend braucht es noch ein paar Nächte.'}`
+      return `Ein niedrigerer Ruhepuls als sonst ist meist ein gutes Zeichen${
+        m.trend === 'down' ? ', und zuletzt ist deiner gesunken.' : m.trend === 'up' ? '. Zuletzt lag deiner höher, dahinter können Müdigkeit, Stress, Wärme oder ein Infekt stecken.' : m.trend === 'same' ? ', deiner ist stabil geblieben.' : '. Für einen Trend braucht es noch ein paar Nächte.'}`
     case 'weight':
       return m.verdict === 'same' ? 'Dein Gewicht hält sich, kleine Sprünge von Tag zu Tag kommen meist vom Essen und Trinken.' : 'Achte hier auf den Schnitt, denn einzelne Tage schwanken durch Essen und Trinken.'
   }

@@ -45,7 +45,7 @@ export function insights(series: DayMetrics[], wellness: WellnessDay[]): Insight
       id: 'sleep-short',
       tone: 'warn',
       title: 'Drei Nächte unter deinem Schlafbedarf',
-      text: 'Du hast drei Nächte in Folge weniger als 85 % deines Bedarfs geschlafen. Die Schlafschuld drückt die Erholung; früher ins Bett zu gehen bringt am meisten.',
+      text: 'Du hast drei Nächte in Folge weniger als 85 % deines Bedarfs geschlafen. Früher ins Bett zu gehen wäre jetzt der einfachste Schritt.',
     })
   }
 
@@ -63,7 +63,7 @@ export function insights(series: DayMetrics[], wellness: WellnessDay[]): Insight
       id: 'ramp',
       tone: 'info',
       title: 'Fitness steigt sehr schnell',
-      text: `Deine Fitness (CTL) steigt um ${w0.rampRate.toFixed(1).replace('.', ',')} pro Woche. Über etwa 7 pro Woche wird es für viele schwer, die Erholung mitzuhalten.`,
+      text: `Deine Fitness (CTL) steigt um ${w0.rampRate.toFixed(1).replace('.', ',')} pro Woche. Über etwa 7 pro Woche gilt das nach einer Faustregel als schnell.`,
     })
   }
 
@@ -72,7 +72,7 @@ export function insights(series: DayMetrics[], wellness: WellnessDay[]): Insight
     out.push({
       id: 'fit-up',
       tone: 'good',
-      title: 'Fitness steigt, Erholung hält mit',
+      title: 'Fitness steigt, Erholungswert bleibt gut',
       text: 'Deine Fitness ist in den letzten 7 Tagen gestiegen, und die HRV bleibt in deinem Normalbereich. Die Belastung passt gerade gut zu dir.',
     })
   }

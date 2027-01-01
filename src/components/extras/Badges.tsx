@@ -84,8 +84,8 @@ export function useBadges(id: HeroKey): B[] {
       if (off >= 4) out.push({ t: `${off} Tage Pause`, tone: 'info' })
       const ctl = rows.map((r) => r.ctl).filter((x): x is number => x != null)
       if (ctl.length > 30 && last.ctl != null && last.ctl >= Math.max(...ctl) - 0.3) out.push({ t: 'Fitness-Hoch seit 90 Tagen', tone: 'good' })
-      if (last.tsb != null && last.tsb >= 10) out.push({ t: 'Frisch für Wettkampf', tone: 'good' })
-      else if (last.tsb != null && last.tsb <= -30) out.push({ t: 'Tief ermüdet', tone: 'bad' })
+      if (last.tsb != null && last.tsb >= 10) out.push({ t: 'Form hoch', tone: 'good' })
+      else if (last.tsb != null && last.tsb <= -30) out.push({ t: 'Form sehr tief', tone: 'bad' })
     }
     return out.slice(0, 3)
   }, [rows, id, a, t, goal, hc, st])

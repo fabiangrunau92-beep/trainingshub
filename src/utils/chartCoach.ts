@@ -28,7 +28,7 @@ const half = (h: number) => {
 
 /** Bereiche der Form wie in Intervals.icu (Faustregel, keine festen Grenzen des Körpers) */
 export const FORM_ZONES = [
-  { id: 'risk', name: 'Hohes Risiko', lo: -Infinity, hi: -30 },
+  { id: 'risk', name: 'Sehr tief', lo: -Infinity, hi: -30 },
   { id: 'build', name: 'Aufbau', lo: -30, hi: -10 },
   { id: 'hold', name: 'Ausgeglichen', lo: -10, hi: 5 },
   { id: 'fresh', name: 'Frisch', lo: 5, hi: 20 },
@@ -82,10 +82,10 @@ export function fitnessTake(all: FitPoint[], week: number, perHour: number | nul
   else text.push(`Deine Fitness hält sich seit ${span ? `dem ${span}` : 'vier Wochen'} bei rund ${c}.`)
 
   const falling = d28 < -1
-  if (z === 'rest' || z === 'fresh') text.push(falling ? `Mit einer Form von ${sgn(form)} bist du ausgeruht, das liegt aber an wenig Training und nicht an mehr Leistung.` : `Mit einer Form von ${sgn(form)} bist du ausgeruht und trotzdem gut im Training${advise ? ', das ist die beste Lage für eine harte Einheit oder einen Wettkampf' : ''}.`)
-  else if (z === 'hold') text.push(`Eine Form von ${sgn(form)} heißt, dass sich Belastung und Erholung ungefähr die Waage halten.`)
-  else if (z === 'build') text.push(`Mit einer Form von ${sgn(form)} bist du müde genug, dass dein Körper sich anpasst, solange Schlaf und Essen stimmen.`)
-  else text.push(`Eine Form von ${sgn(form)} ist sehr viel Ermüdung auf einmal, auf Dauer steigt damit das Risiko für Infekte und Verletzungen.`)
+  if (z === 'rest' || z === 'fresh') text.push(falling ? `Mit einer Form von ${sgn(form)} bist du rechnerisch ausgeruht, weil du zuletzt wenig trainiert hast. Über deine Leistung sagt das nichts.` : `Mit einer Form von ${sgn(form)} bist du rechnerisch ausgeruht und hast deine Fitnesspunkte trotzdem gehalten${advise ? ', das passt gut für eine harte Einheit oder einen Wettkampf' : ''}.`)
+  else if (z === 'hold') text.push(`Eine Form von ${sgn(form)} heißt, dass du zuletzt etwa so viel trainierst wie gewohnt.`)
+  else if (z === 'build') text.push(`Mit einer Form von ${sgn(form)} trainierst du gerade mehr als gewohnt. Nach der üblichen Faustregel ist das der Aufbaubereich.`)
+  else text.push(`Eine Form von ${sgn(form)} heißt, dass du viel mehr trainierst als gewohnt. Nach der üblichen Faustregel ist das auf Dauer zu viel.`)
 
   // Gleichgewicht der CTL-Formel: Wochenlast = 7 · CTL
   const hold = Math.round(7 * now.ctl)
@@ -96,15 +96,15 @@ export function fitnessTake(all: FitPoint[], week: number, perHour: number | nul
   }
 
   const tone: Tone = z === 'risk' ? 'bad' : falling && d28 < -step ? 'warn' : d28 > step || z === 'build' ? 'good' : 'ok'
-  const chip = z === 'risk' ? 'Stark ermüdet' : d28 > step ? 'Im Aufbau' : d28 < -step ? 'Fitness sinkt' : 'Stabil'
+  const chip = z === 'risk' ? 'Viel Last' : d28 > step ? 'Im Aufbau' : d28 < -step ? 'Fitness sinkt' : 'Stabil'
   const tip = !advise
     ? null
     : z === 'risk'
       ? 'Mach die nächsten Tage nur locker, bis die Form wieder über −30 liegt.'
       : z === 'build'
-        ? 'Lass auf jeden harten Tag einen lockeren folgen, dann bleibt es beim Aufbau.'
+        ? 'Lass auf jeden harten Tag einen lockeren folgen, das ist eine bewährte Faustregel.'
         : w < hold * 0.9
-          ? 'Eine lockere Einheit mehr in der Woche reicht als erster Schritt, denn nach ruhigen Wochen verträgt der Körper kleine Steigerungen am besten.'
+          ? 'Eine lockere Einheit mehr in der Woche reicht als erster Schritt. Nach ruhigen Wochen ist ein langsamer Aufbau die vorsichtigere Wahl.'
           : w > hold * 1.5
             ? 'Du steigerst gerade deutlich. Bleib ein paar Tage bei dieser Menge, bevor mehr dazukommt.'
             : 'So weitermachen. Wenn du mehr willst, verlängere zuerst eine lockere Einheit.'
@@ -137,8 +137,8 @@ export function zonesTake(d: Distribution, sport: Distribution, prev: Distributi
         : s.low >= 0.75
           ? 'Das ist eine ruhige Grundlage, harte Reize für die VO₂max fehlen aber fast ganz.'
           : s.high > s.mid
-            ? 'Der harte Anteil ist hoch, das macht schnell fit und schnell müde.'
-            : 'Viel Zeit liegt im mittleren Bereich. Der ermüdet spürbar, deshalb fehlt oft die Frische für echte Intervalle.',
+            ? 'Der harte Anteil ist hoch. Ob das bei dir mehr bringt als eine ruhigere Mischung, ist offen.'
+            : 'Viel Zeit liegt im mittleren Bereich. Klarer zwischen locker und hart zu trennen wäre einen Versuch wert, sicher besser ist es nicht.',
     )
     const dl = prev.model === 'zu wenig Daten' ? 0 : pc(sport.low) - pc(prev.low)
     if (Math.abs(dl) >= 8) text.push(`Im Zeitraum davor waren ${pc(prev.low)} % locker, du trainierst also ${dl > 0 ? 'ruhiger' : 'härter'} als vorher.`)
@@ -148,7 +148,7 @@ export function zonesTake(d: Distribution, sport: Distribution, prev: Distributi
   const tip = !advise
     ? null
     : perWeek < 3
-      ? `Du kommst gerade auf ${perWeek < 0.25 ? 'kaum' : `etwa ${half(perWeek)}`} Sport pro Woche. Da ist die Mischung noch zweitrangig, mehr regelmäßige lockere Zeit bringt dir jetzt am meisten.`
+      ? `Du kommst gerade auf ${perWeek < 0.25 ? 'kaum' : `etwa ${half(perWeek)}`} Sport pro Woche. Da ist die Mischung noch zweitrangig, mehr regelmäßige lockere Zeit ist der einfachste nächste Schritt.`
       : s.low < 0.7
         ? 'Fahr und lauf die lockeren Einheiten so ruhig, dass du dich dabei unterhalten kannst.'
         : s.high < 0.05

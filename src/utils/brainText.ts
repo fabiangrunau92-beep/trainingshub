@@ -39,7 +39,7 @@ export function expectedPoint(e: Expected): Point {
     title: 'Erwartet und gemessen',
     value: `${e.p} % → ${e.real} %`,
     tone: !out ? 'ok' : d > 0 ? 'good' : 'warn',
-    text: `Nach deinen Vortagen und der Schlafdauer waren etwa ${e.p} % zu erwarten. ${!out ? 'Die Messung passt also dazu.' : d > 0 ? 'Du bist deutlich besser erholt, als diese Daten erklären.' : 'Du bist deutlich schlechter erholt, als diese Daten erklären. Dahinter kann etwas stecken, das die App nicht kennt, zum Beispiel Stress, Alkohol oder ein Infekt.'}`,
+    text: `Nach deinen Vortagen und der Schlafdauer waren etwa ${e.p} % zu erwarten. ${!out ? 'Die Messung passt also dazu.' : d > 0 ? 'Dein Erholungswert ist deutlich höher, als diese Daten erklären.' : 'Dein Erholungswert ist deutlich niedriger, als diese Daten erklären. Dahinter kann etwas stecken, das die App nicht kennt, zum Beispiel Stress, Alkohol oder ein Infekt.'}`,
     more: { rows: [['Üblicher Bereich', `${e.low} bis ${e.high} %`], ...hit(e.check)], note: 'Gerechnet aus Erholung, Training und Schlaf der Tage davor und der Schlafdauer dieser Nacht. Im üblichen Bereich lagen 8 von 10 früheren Tagen.' },
   }
 }

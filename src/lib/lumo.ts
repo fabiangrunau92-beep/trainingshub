@@ -50,12 +50,12 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
     const debt = f.debtH ?? 0
     if (f.sleepH != null && f.sleepGoalH) {
       const diff = f.sleepH - f.sleepGoalH
-      if (diff >= -0.25) L.push(`Du hast ${hm(f.sleepH)} h geschlafen und dein Ziel erreicht, das ist die beste Grundlage für die Erholung.`)
+      if (diff >= -0.25) L.push(`Du hast ${hm(f.sleepH)} h geschlafen und dein Ziel erreicht, dabei würde ich bleiben.`)
       else L.push(`Du hast ${hm(f.sleepH)} h geschlafen, das sind ${hm(-diff)} h weniger als dein Ziel.`)
     } else L.push('Die letzte Nacht ist noch nicht übertragen. Sobald sie da ist, steht hier, wie gut du geschlafen hast.')
     // auf der Schlafseite hat das Schlafkonto ein eigenes Thema
     if (ctx !== 'sleep') {
-      if (debt >= 3) L.push(`Aus den letzten 7 Nächten fehlen dir ${hm(debt)} h Schlaf. Mehrere frühe Abende helfen mehr als einmal lange ausschlafen, weil sie die innere Uhr weniger verschieben.`)
+      if (debt >= 3) L.push(`Aus den letzten 7 Nächten fehlen dir ${hm(debt)} h Schlaf. Mehrere frühe Abende sind günstiger als einmal lange ausschlafen, denn sie verschieben die innere Uhr weniger.`)
       else if (debt >= 1) L.push(`Aus den letzten 7 Nächten fehlen dir nur ${hm(debt)} h Schlaf, das holst du mit etwas früheren Abenden schnell auf.`)
       else L.push('Dein Schlafkonto der letzten 7 Nächte ist ausgeglichen, regelmäßige Zeiten halten es stabil.')
     }
@@ -84,15 +84,15 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
   }
   // Erholung / Training / Start
   if (rec != null) {
-    if (rec >= 67) L.push(`Mit ${Math.round(rec)} % bist du gut erholt, dein Körper ist auch für intensives Training bereit.`)
-    else if (rec >= 34) L.push(`Mit ${Math.round(rec)} % bist du mittelmäßig erholt, lockeres bis moderates Training passt gut.`)
-    else L.push(`Mit ${Math.round(rec)} % bist du kaum erholt, deshalb bringt dir Ruhe heute mehr als intensives Training.`)
+    if (rec >= 67) L.push(`Mit ${Math.round(rec)} % ist dein Erholungswert hoch. Fühlst du dich auch so, passt intensives Training.`)
+    else if (rec >= 34) L.push(`Mit ${Math.round(rec)} % ist dein Erholungswert mittel, lockeres bis moderates Training passt gut.`)
+    else L.push(`Mit ${Math.round(rec)} % ist dein Erholungswert niedrig, deshalb würde ich es heute ruhig angehen.`)
   }
-  if (f.hrvDeltaPct != null && Math.abs(f.hrvDeltaPct) >= 5) L.push(`Deine HRV liegt ${Math.round(Math.abs(f.hrvDeltaPct))} % ${f.hrvDeltaPct > 0 ? 'über deinem Schnitt, ein gutes Zeichen für Anpassung' : 'unter deinem Schnitt, achte deshalb auf Schlaf, Stress und genug Trinken'}.`)
-  if (f.rhrDelta != null && f.rhrDelta >= 3) L.push(`Dein Ruhepuls liegt ${Math.round(f.rhrDelta)} Schläge über normal, das kann an Müdigkeit oder einem Infekt liegen.`)
+  if (f.hrvDeltaPct != null && Math.abs(f.hrvDeltaPct) >= 5) L.push(`Deine HRV liegt ${Math.round(Math.abs(f.hrvDeltaPct))} % ${f.hrvDeltaPct > 0 ? 'über deinem Schnitt, das ist meist ein gutes Zeichen' : 'unter deinem Schnitt, ein einzelner Tag sagt aber wenig'}.`)
+  if (f.rhrDelta != null && f.rhrDelta >= 3) L.push(`Dein Ruhepuls liegt ${Math.round(f.rhrDelta)} Schläge über normal, das kann zum Beispiel an Müdigkeit, Wärme oder einem Infekt liegen.`)
   if (f.acwr != null && (ctx === 'training' || ctx === 'home')) {
-    if (f.acwr > 1.5) L.push(`In den letzten 7 Tagen hast du deutlich mehr trainiert als gewohnt (Quote ${f1(f.acwr)}), mach die nächsten Tage deshalb weniger.`)
-    else if (f.acwr < 0.8 && f.acwr > 0) L.push(`Du trainierst gerade weniger als gewohnt (Quote ${f1(f.acwr)}), das hilft der Erholung, senkt auf Dauer aber die Fitness.`)
+    if (f.acwr > 1.5) L.push(`In den letzten 7 Tagen hast du deutlich mehr trainiert als gewohnt (Quote ${f1(f.acwr)}), ein paar ruhigere Tage wären jetzt vorsichtiger.`)
+    else if (f.acwr < 0.8 && f.acwr > 0) L.push(`Du trainierst gerade weniger als gewohnt (Quote ${f1(f.acwr)}), auf Dauer sinken damit deine Fitnesspunkte.`)
     else if (f.acwr > 0) L.push(`Du baust gleichmäßig auf, deine Belastungsquote liegt mit ${f1(f.acwr)} im grünen Bereich.`)
   }
   const low = rec != null && rec < 34

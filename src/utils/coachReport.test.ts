@@ -22,8 +22,8 @@ describe('Coach im Bericht', () => {
     const c = run(back, BACK)!
     expect(c.head).toMatch(/wieder dabei|gerade zurück/)
     expect(c.now[0]).toContain('Nach gut zwei Wochen Pause bist du seit dem 12.12. zurück. Seitdem hast du fünfmal auf dem Rad gesessen')
-    expect(c.now[0]).toContain('sinkt jetzt deutlich langsamer')
-    expect(c.now[1]).toMatch(/ausgeruht.*war mit 5:36 Stunden aber kurz/)
+    expect(c.now[0]).toContain('sinken jetzt deutlich langsamer')
+    expect(c.now[1]).toMatch(/rechnerisch ausgeruht.*war mit 5:36 Stunden aber kurz/)
     expect(c.week.text).toContain('Du warst einmal dran, am Samstag mit 42 Minuten auf dem Rad.')
     expect(c.week.text).toContain('am meisten am Montag mit 14.000 Schritten')
     expect(c.tips[0]).toMatchObject({ icon: 'go' })
@@ -51,13 +51,13 @@ describe('Coach im Bericht', () => {
   })
   it('steigende Fitness: kein Tipp zum Halten', () => {
     const c = run(rows((i) => ({ ctl: 25 - i * 0.3, tsb: -4 })), every(2, 60, 60))!
-    expect(c.head).toMatch(/fitter|guten Weg/)
-    expect(c.now[0]).toContain('das zahlt sich aus')
+    expect(c.head).toMatch(/Fitnesspunkte steigen|mehr als zuvor/)
+    expect(c.now[0]).toContain('deine Fitnesspunkte sind in den letzten zwei Wochen gestiegen')
     expect(c.tips.some((t) => t.icon === 'rhythm')).toBe(false)
   })
   it('Warnzeichen gehen vor: Tempo raus, keine Aufforderung zu trainieren', () => {
     const c = run(rows((i) => ({ ctl: 30, tsb: 5, hrv: 50 + (i % 3) - (i < 7 ? 12 : 0) })), every(5, 40, 60, 4))!
-    expect(c.now[1]).toContain('Die HRV zeigt, dass dein Körper mehr zu tun hat')
+    expect(c.now[1]).toContain('Die HRV ist zuletzt schlechter als sonst.')
     expect(c.tips[0].icon).toBe('rest')
     expect(c.tips.some((t) => t.icon === 'go')).toBe(false)
   })

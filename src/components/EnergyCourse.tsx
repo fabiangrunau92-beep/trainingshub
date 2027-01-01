@@ -184,7 +184,7 @@ function Costs({ d, a, b }: { d: EnergyDay; a: number; b: number }) {
 /** Wie die Schätzung entsteht, steht hinter dem i */
 export const ENERGY_INFO = [
   'Eigene Schätzung, keine Messung: Der Akku startet morgens mit deiner Erholung. Wache Zeit, Training, Schritte und ein Puls, der höher liegt, als deine Bewegung erklärt, ziehen genau in ihrer Stunde ab. Ein Nickerchen lädt etwas auf.',
-  'Stress selbst gibt deine Uhr nicht an die App weiter. Ein erhöhter Puls ohne Bewegung spricht für Anspannung, kann aber auch von Kaffee, Essen, Wärme oder einem Infekt kommen. Tippst du beim Coach „Gestresst“ ein, zählt diese Stunde sicher mit.',
+  'Stress selbst gibt deine Uhr nicht an die App weiter. Ein erhöhter Puls ohne Bewegung kann von Anspannung, aber auch von Kaffee, Essen, Wärme oder einem Infekt kommen. Tippst du beim Coach „Gestresst“ ein, zählt diese Stunde sicher mit.',
 ]
 
 /** Karte für die Seite Erholung; Tippen öffnet die Einzelheiten */

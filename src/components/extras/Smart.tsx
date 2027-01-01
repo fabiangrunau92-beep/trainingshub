@@ -117,7 +117,7 @@ function commuteLine(km: number, streak: number, week: number): string {
   if (streak >= 5) return `${streak} Arbeitstage in Folge zu Fuß. Der Roller staubt ein, du nicht.`
   if (week >= 3) return 'Diese Woche schon oft gelaufen statt gerollt. Das sind geschenkte Grundlagenkilometer.'
   if (km >= 100) return `${int(km)} km zur Arbeit gelaufen in diesem Jahr, ganz nebenbei.`
-  if (km > 0) return 'Jeder Fußweg zählt: lockere Zone-1-Minuten, die der Erholung kaum schaden.'
+  if (km > 0) return 'Jeder Fußweg zählt: lockere Zone-1-Minuten, die kaum belasten.'
   return 'Lauf mal zur Arbeit: Markier die Einheit in Intervals als „Commute“ oder trag deinen Arbeitsweg in den Einstellungen ein.'
 }
 export function CommuteCard() {
@@ -404,8 +404,8 @@ export function DurabilityCard() {
 /* ------------------------------ Was hat sich geändert (28 vs. 28 Tage) ------------------------------ */
 const TIP: Record<string, [string, string]> = {
   hrv: ['HRV steigt – Anpassung läuft.', 'HRV sinkt: Schlaf und Intensität prüfen.'],
-  rhr: ['Ruhepuls sinkt – Herz wird ökonomischer.', 'Ruhepuls steigt: Erholung oder Infekt?'],
-  sleep: ['Mehr Schlaf – gut für die Erholung.', 'Weniger Schlaf: Eine feste Bettzeit hilft.'],
+  rhr: ['Ruhepuls sinkt – Herz wird ökonomischer.', 'Ruhepuls steigt, beobachte ihn ein paar Tage.'],
+  sleep: ['Mehr Schlaf als davor.', 'Weniger Schlaf: Eine feste Bettzeit hilft.'],
   load: ['Mehr Trainingslast.', 'Weniger Last – gewollt?'],
   ctl: ['Fitness wächst.', 'Fitness sinkt.'],
   steps: ['Mehr Alltagsbewegung.', 'Weniger Schritte – Fußwege einbauen.'],

@@ -52,17 +52,17 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
     const e = a.eftp && a.ftp && a.np && sp === 'ride' && Math.abs(a.ftp - a.eftp) / a.eftp >= 0.05 ? a.np / a.eftp : null
     if (e != null) {
       kind = e >= 0.88 ? 'Intensive Einheit' : e >= 0.75 ? 'Zügige Ausdauer' : 'Ruhige Grundlage'
-      lines.push(`Gemessen an deiner geschätzten Schwelle von ${Math.round(a.eftp!)} W lag die Belastung bei ${Math.round(e * 100)} %. ${e >= 0.88 ? 'Das ist ein starker Reiz und braucht 1–2 Tage Erholung.' : e >= 0.75 ? 'Das ist zügig und ermüdet mehr als eine lockere Einheit.' : 'Das baut Grundlage auf, ohne viel Erholung zu brauchen.'}`)
+      lines.push(`Gemessen an deiner geschätzten Schwelle von ${Math.round(a.eftp!)} W lag die Belastung bei ${Math.round(e * 100)} %. ${e >= 0.88 ? 'Das war hart, danach passen ein bis zwei lockere Tage.' : e >= 0.75 ? 'Das war zügig, also mehr als eine lockere Einheit.' : 'Das war eine lockere Einheit für die Grundlage.'}`)
     } else {
     if (high >= 0.2) kind = 'Intensive Einheit'
     else if (low >= 0.8) kind = 'Ruhige Grundlage'
     else kind = 'Zügige Ausdauer'
     lines.push(
       high >= 0.2
-        ? `${Math.round(high * 100)} % der Zeit im harten Bereich (Zone 4 und höher): das setzt einen starken Reiz und braucht 1–2 Tage Erholung.`
+        ? `${Math.round(high * 100)} % der Zeit im harten Bereich (Zone 4 und höher): das war hart, danach passen ein bis zwei lockere Tage.`
         : low >= 0.8
-          ? `${Math.round(low * 100)} % der Zeit locker (Zone 1–2): genau so baut man Grundlage auf, ohne viel Erholung zu brauchen.`
-          : `Viel Zeit im mittleren Bereich (Zone 3). Das fühlt sich produktiv an, ermüdet aber mehr als lockere Einheiten.`,
+          ? `${Math.round(low * 100)} % der Zeit locker (Zone 1–2): so sieht eine typische Einheit für die Grundlage aus.`
+          : `Viel Zeit im mittleren Bereich (Zone 3). Das strengt mehr an als lockere Einheiten.`,
     )
     }
   }
@@ -141,7 +141,7 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
       lines.push(`Der Puls blieb über ${hm(a.durationSec!)} stabil (Entkopplung ${d.toFixed(1).replace('.', ',')} %): ein Zeichen für gute Ausdauer.`)
       better++
     } else if (d > 8) {
-      lines.push(`Der Puls stieg im Verlauf deutlich (Entkopplung ${d.toFixed(1).replace('.', ',')} %). Häufige Gründe: Hitze, zu wenig getrunken oder müde gestartet.`)
+      lines.push(`Der Puls stieg im Verlauf deutlich (Entkopplung ${d.toFixed(1).replace('.', ',')} %). Dahinter können Hitze, zu wenig Trinken oder Müdigkeit stecken.`)
       worse++
     }
   }

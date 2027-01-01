@@ -95,7 +95,7 @@ export const HOME_CHAPTERS: ChapterDef[] = [
   { id: 'now' },
   { id: 'help', title: 'Was hilft dir heute?' },
   { id: 'feel', title: 'Wie fühlst du dich?' },
-  { id: 'body', title: 'Was sagt dein Körper?' },
+  { id: 'body', title: 'Was sagen deine Messwerte?' },
   { id: 'night', title: 'Wie schläfst du?' },
   { id: 'done', title: 'Was hast du geschafft?' },
   { id: 'more', title: 'Gut zu wissen' },

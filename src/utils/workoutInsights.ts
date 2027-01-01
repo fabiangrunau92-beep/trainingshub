@@ -120,8 +120,8 @@ export function workoutInsights(i: InsightInput): Finding[] {
     const t = `Deine Einheiten und Ruhetage ergeben zusammen eine Grundlast von ${d0(ctl)} Punkten am Tag.`
     if (r >= 2.5) add('load', 'Belastung', 'Trainingsreiz', `Last ${d0(load)}`, 'warn', `${t} Diese Einheit war das ${d1(r)}-Fache davon, ein starker Reiz. Ein bis zwei ruhige Tage danach sind sinnvoll.`)
     else if (r >= 1.2) add('load', 'Belastung', 'Trainingsreiz', `Last ${d0(load)}`, 'good', `${t} Diese Einheit war das ${d1(r)}-Fache davon. Das reicht, um deine Fitness zu steigern, und ist in der Regel nach einem Tag verarbeitet.`)
-    else if (r >= 0.6) add('load', 'Belastung', 'Trainingsreiz', `Last ${d0(load)}`, 'ok', `${t} Diese Einheit lag etwa auf dieser Höhe. Sie hält deine Fitness, steigert sie aber kaum.`)
-    else add('load', 'Belastung', 'Trainingsreiz', `Last ${d0(load)}`, 'ok', `${t} Diese Einheit lag darunter und zählt als aktive Erholung.`)
+    else if (r >= 0.6) add('load', 'Belastung', 'Trainingsreiz', `Last ${d0(load)}`, 'ok', `${t} Diese Einheit lag etwa auf dieser Höhe. Damit bleiben deine Fitnesspunkte etwa gleich.`)
+    else add('load', 'Belastung', 'Trainingsreiz', `Last ${d0(load)}`, 'ok', `${t} Diese Einheit lag darunter, sie war also leichter als dein üblicher Tag.`)
   }
   if (gap) {
     add('ftp', 'Belastung', 'Intensität', `${d0(gap.ifNew * 100)} % der Schwelle`, gap.ifNew >= 0.88 ? 'warn' : 'ok',
@@ -173,12 +173,12 @@ export function workoutInsights(i: InsightInput): Finding[] {
     const r = ((y - x) / x) * 100
     const show = useW ? `${d0(x)} W, danach ${d0(y)} W` : `${paceOf(x)} /km, danach ${paceOf(y)} /km`
     add('halves', 'Leistung und Einteilung', 'Einteilung', `${sgn(r)} %`, r >= -4 ? 'good' : r < -10 ? 'warn' : 'ok',
-      `Erste Hälfte ${show}. ${Math.abs(r) <= 4 ? 'Beide Hälften waren fast gleich, sehr gut eingeteilt.' : r > 4 ? 'Du bist hinten raus stärker geworden, du hattest also noch Reserven.' : r < -10 ? 'Der Abfall ist deutlich. Beim nächsten Mal ruhiger beginnen, dann bleibt die Leistung länger stabil.' : 'Hinten raus wurdest du etwas langsamer, das ist bei lockerem Ausklang normal.'}`)
+      `Erste Hälfte ${show}. ${Math.abs(r) <= 4 ? 'Beide Hälften waren fast gleich, sehr gut eingeteilt.' : r > 4 ? 'Du bist hinten raus stärker geworden, du hattest wahrscheinlich noch Reserven.' : r < -10 ? 'Der Abfall ist deutlich. Beim nächsten Mal ruhiger beginnen, dann bleibt die Leistung länger stabil.' : 'Hinten raus wurdest du etwas langsamer, das ist bei lockerem Ausklang normal.'}`)
   }
   const vi = a.vi ?? (a.np && a.avgWatts ? a.np / a.avgWatts : null)
   if (ride && vi && vi >= 1) {
     add('vi', 'Leistung und Einteilung', 'Gleichmäßigkeit', d1(vi * 100 - 100) + ' % Schwankung', vi <= 1.06 ? 'good' : 'ok',
-      vi <= 1.06 ? 'Sehr gleichmäßig gefahren, die Beine mussten kaum Spitzen verkraften.' : vi <= 1.15 ? 'Leicht wechselnde Leistung, typisch für welliges Gelände oder Intervalle.' : 'Stark wechselnde Leistung mit vielen Antritten. Das ermüdet mehr, als die Durchschnittsleistung vermuten lässt.')
+      vi <= 1.06 ? 'Sehr gleichmäßig gefahren, die Beine mussten kaum Spitzen verkraften.' : vi <= 1.15 ? 'Leicht wechselnde Leistung, typisch für welliges Gelände oder Intervalle.' : 'Stark wechselnde Leistung mit vielen Antritten. Das strengt meist mehr an, als die Durchschnittsleistung vermuten lässt.')
   }
   if (foot && s && s.parts.length >= 3) {
     const full = s.parts.filter((p) => p.v && !p.label.endsWith('*') && !p.label.startsWith('ab'))
@@ -201,7 +201,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
       if (f && l && m) {
         const r = ((l - f) / f) * 100
         add('ivl', 'Leistung und Einteilung', 'Intervalle', `${like.length} × ${med >= 60 ? `${mmss(med)} min` : `${med} s`}`, r >= -5 ? 'good' : 'warn',
-          `Im Schnitt ${ride ? `${d0(m)} W` : `${paceOf(m)} /km`}, letzte Wiederholung ${sgn(r)} % gegenüber der ersten. ${r >= -5 ? 'Du hast die Leistung bis zum Schluss gehalten.' : 'Die letzten Wiederholungen fielen ab. Etwas weniger Intensität zu Beginn bringt mehr Trainingswirkung.'}`)
+          `Im Schnitt ${ride ? `${d0(m)} W` : `${paceOf(m)} /km`}, letzte Wiederholung ${sgn(r)} % gegenüber der ersten. ${r >= -5 ? 'Du hast die Leistung bis zum Schluss gehalten.' : 'Die letzten Wiederholungen fielen ab. Beginnst du etwas ruhiger, hältst du die Leistung eher bis zum Schluss.'}`)
       }
     }
   }
@@ -237,7 +237,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
   }
   if (hrAvg && d?.lthr) {
     const x = (hrAvg / d.lthr) * 100
-    add('hravg', 'Puls', 'Durchschnittspuls', `${d0(hrAvg)} bpm`, 'ok', `Das sind ${d0(x)} % deines Schwellenpulses von ${d0(d.lthr)}. ${strength ? 'Beim Krafttraining bestimmt die Kraft den Reiz, der Puls sagt darüber wenig.' : x < 80 ? 'Ein lockerer Bereich, gut für Erholung und Grundlage.' : x < 90 ? 'Der klassische Bereich für Grundlagenausdauer.' : x < 96 ? 'Zügig, auf Dauer anstrengend.' : 'Sehr hart, das hält man nur begrenzt durch.'}`)
+    add('hravg', 'Puls', 'Durchschnittspuls', `${d0(hrAvg)} bpm`, 'ok', `Das sind ${d0(x)} % deines Schwellenpulses von ${d0(d.lthr)}. ${strength ? 'Beim Krafttraining bestimmt die Kraft den Reiz, der Puls sagt darüber wenig.' : x < 80 ? 'Ein lockerer Bereich, gut für die Grundlage.' : x < 90 ? 'Der klassische Bereich für Grundlagenausdauer.' : x < 96 ? 'Zügig, auf Dauer anstrengend.' : 'Sehr hart, das hält man nur begrenzt durch.'}`)
   }
   if (!strength && !a.hrIssue && dur >= 1800) {
     const own = broken || a.decoupling == null
@@ -245,7 +245,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
     const uneven = s?.cv != null && s.cv > 0.3
     if (val != null && Math.abs(val) < 30 && !uneven)
       add('drift', 'Puls', 'Pulsdrift', `${d1(val)} %`, val < 5 ? 'good' : val <= 8 ? 'ok' : 'warn',
-        val < 5 ? `Puls und ${ride ? 'Leistung' : 'Tempo'} blieben im Gleichgewicht (unter 5 % gilt als stabil). Für diese Dauer reicht deine Grundlage.` : val <= 8 ? `Für dieselbe ${ride ? 'Leistung' : 'Geschwindigkeit'} brauchte dein Herz am Ende etwas mehr Schläge. Das ist bei dieser Dauer noch normal.` : `Dein Herz musste zum Ende deutlich mehr arbeiten. Häufige Gründe sind Wärme, zu wenig Trinken, Müdigkeit oder ein zu schneller Beginn.`)
+        val < 5 ? `Puls und ${ride ? 'Leistung' : 'Tempo'} blieben im Gleichgewicht (unter 5 % gilt als stabil). Für diese Dauer reicht deine Grundlage.` : val <= 8 ? `Für dieselbe ${ride ? 'Leistung' : 'Geschwindigkeit'} brauchte dein Herz am Ende etwas mehr Schläge. Das ist bei dieser Dauer noch normal.` : `Dein Herz musste zum Ende deutlich mehr arbeiten. Dahinter können Wärme, zu wenig Trinken, Müdigkeit oder ein zu schneller Beginn stecken.`)
   }
   if (!a.hrIssue && !broken && d?.hrr) {
     const x = d.hrr
@@ -255,7 +255,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
     const e = avgOf((x) => (x.hrIssue ? null : x.ef))
     if (e) {
       const r = ((a.ef - e) / e) * 100
-      add('ef', 'Puls', 'Effizienz', `${sgn(r)} %`, r >= 3 ? 'good' : r <= -5 ? 'warn' : 'ok', `${ride ? 'Leistung' : 'Meter'} pro Herzschlag im Vergleich zu deinen letzten Einheiten. ${r >= 3 ? 'Dein Herz arbeitet sparsamer als zuletzt.' : r <= -5 ? 'Dein Herz musste für dieselbe Arbeit mehr leisten, zum Beispiel durch Müdigkeit, Wärme oder einen harten Vortag.' : 'Alles im gewohnten Bereich.'}`)
+      add('ef', 'Puls', 'Effizienz', `${sgn(r)} %`, r >= 3 ? 'good' : r <= -5 ? 'warn' : 'ok', `${ride ? 'Leistung' : 'Meter'} pro Herzschlag im Vergleich zu deinen letzten Einheiten. ${r >= 3 ? 'Das ist mehr als zuletzt und kann für bessere Ausdauer sprechen.' : r <= -5 ? 'Dein Puls war für dieselbe Arbeit höher, das kann zum Beispiel an Müdigkeit, Wärme oder einem harten Vortag liegen.' : 'Alles im gewohnten Bereich.'}`)
     }
   }
 
@@ -271,7 +271,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
         ? `${cad >= 85 ? 'Ein runder, schneller Tritt schont die Muskeln.' : cad >= 75 ? 'Eine mittlere Trittfrequenz.' : 'Ein langsamer, kraftbetonter Tritt.'}${cmp}${low ? ` ${mins(s!.lowCadSec)} bist du mit hohem Druck und unter 65 Umdrehungen gefahren. Das trainiert die Kraftausdauer und belastet die Knie stärker.` : ''}`
         : `Schritte beider Beine pro Minute.${cmp}${cad < 160 ? ' Bei ruhigem Tempo ist eine niedrige Frequenz normal. Etwas kürzere, schnellere Schritte entlasten Knie und Hüfte.' : ''}`)
   }
-  if (run && d?.strideM) add('stride', 'Technik', 'Schrittlänge', `${d0(d.strideM * 100)} cm`, 'info', 'Die Schrittlänge wächst von allein mit dem Tempo. Absichtlich längere Schritte bremsen, weil der Fuß dann weit vor dem Körper aufsetzt.')
+  if (run && d?.strideM) add('stride', 'Technik', 'Schrittlänge', `${d0(d.strideM * 100)} cm`, 'info', 'Die Schrittlänge wächst von allein mit dem Tempo. Absichtlich längere Schritte können bremsen, denn der Fuß setzt dann weiter vor dem Körper auf.')
   if (ride && d && !d.indoor && d.coastingSec != null && dur >= 1800) {
     const x = (d.coastingSec / dur) * 100
     if (x >= 5) add('coast', 'Technik', 'Rollen ohne Treten', `${d0(x)} %`, 'info', `${mins(d.coastingSec)} hast du nicht getreten. ${x >= 20 ? 'Das ist viel, etwa durch Abfahrten, Stadtverkehr oder Windschatten. Der Trainingsreiz fällt kleiner aus, als die Fahrzeit vermuten lässt.' : 'Das ist draußen üblich.'}`)
@@ -293,7 +293,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
     if (i.tsbBefore != null) p.push(`Form ${sgn(i.tsbBefore)}`)
     const r = day.recovery
     add('state', 'Bedingungen', 'Ausgangslage', r != null ? `Erholung ${d0(r)} %` : p[0], r == null ? 'info' : r >= 67 ? 'good' : r >= 34 ? 'ok' : 'warn',
-      `${p.length ? `Vor der Einheit: ${p.join(', ')}. ` : ''}${r == null ? '' : r >= 67 ? 'Du bist gut erholt gestartet, eine harte Einheit passte an diesem Tag.' : r >= 34 ? 'Du bist mittelmäßig erholt gestartet. Ein etwas höherer Puls oder weniger Leistung wären damit erklärbar.' : 'Du bist müde gestartet. Schwächere Werte liegen dann eher an der Erholung als an der Fitness.'}`)
+      `${p.length ? `Vor der Einheit: ${p.join(', ')}. ` : ''}${r == null ? '' : r >= 67 ? 'Dein Erholungswert war hoch, eine harte Einheit passte an diesem Tag.' : r >= 34 ? 'Dein Erholungswert war mittel. Das kann einen etwas höheren Puls oder weniger Leistung miterklären.' : 'Dein Erholungswert war niedrig. Das kann schwächere Werte miterklären.'}`)
   }
   const temp = d && !d.indoor ? d.weatherTemp ?? null : null
   if (temp != null) {
@@ -326,7 +326,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
     }
     if (p.length) {
       const n = next.recovery != null ? `Erholung ${d0(next.recovery)} %` : p[0]
-      add('after', 'Wirkung danach', 'Am nächsten Morgen', n, bad > good ? 'warn' : good > bad ? 'good' : 'ok', `${p.join(' und ')}. ${bad > good ? 'Dein Körper hat mit der Belastung noch gearbeitet. Schlaf, Alkohol oder Stress können ebenfalls mitspielen.' : good > bad ? 'Du hast die Einheit gut verkraftet.' : 'Die Zeichen sind gemischt, also keine klare Nachwirkung.'}`)
+      add('after', 'Wirkung danach', 'Am nächsten Morgen', n, bad > good ? 'warn' : good > bad ? 'good' : 'ok', `${p.join(' und ')}. ${bad > good ? 'Das kann an der Einheit liegen, aber auch an Schlaf, Alkohol oder Stress.' : good > bad ? 'Eine Nachwirkung ist in diesen Werten nicht zu sehen.' : 'Die Zeichen sind gemischt, also keine klare Nachwirkung.'}`)
     }
   }
   return out
