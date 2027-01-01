@@ -70,7 +70,7 @@ export function MetricHistory({ id, rows, range, older, band, onDay }: { id: Met
       </div>
       <HistoryChart key={`${id}${range}`} slots={list} series={[s]} band={unit === 'day' && s.kind === 'line' ? band : null} sel={sel} onSel={(i) => setPick(list[i].from)} height={190} label={`${def.label} je ${PER[unit]}`} />
       <p className="mt-2 text-[12px] leading-snug text-label">
-        {nb(unit === 'day' ? 'Tippe auf einen Tag, um ihn auszuwählen.' : `${isBar(id) ? 'Jede Säule' : 'Jeder Punkt'} steht für ${unit === 'week' ? 'eine Woche' : unit === 'month' ? 'einen Monat' : unit === 'quarter' ? 'drei Monate' : 'ein Jahr'}, Antippen zeigt den Zeitraum.`)}
+        {nb(unit === 'day' ? 'Tippe auf einen Tag, um ihn auszuwählen.' : `${isBar(id) ? 'Jede Säule' : 'Jede Zahl'} steht für ${unit === 'week' ? 'eine Woche' : unit === 'month' ? 'einen Monat' : unit === 'quarter' ? 'drei Monate' : 'ein Jahr'}, Antippen zeigt den Zeitraum.`)}
         {list.some((x) => x.old) && ' Grau: mit einer früheren Uhr gemessen. Jede Uhr misst etwas anders.'}
       </p>
     </Card>

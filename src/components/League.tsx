@@ -5,7 +5,7 @@ import { Sheet } from './Sheet'
 import { useStandings, type DomainStanding } from '../api/queries'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
-import { LINE, alpha, colors, ui } from '../theme/tokens'
+import { LINE, MITER, alpha, colors, ui } from '../theme/tokens'
 import { DOMAIN_LABEL, LEAGUE_COLORS, tierMin, tierNames, TIERS, type Domain } from '../utils/leagues'
 
 const PINK = colors.recRed
@@ -180,10 +180,7 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
                 </g>
               )
             })}
-            <motion.path d={path} fill="none" stroke={c} strokeWidth={LINE} strokeLinejoin="miter" strokeMiterlimit={6} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
-            {hist.map((h, i) => (
-              <circle key={h.date} cx={x(i)} cy={y(h.score)} r={i === hist.length - 1 ? 3 : 1.7} fill={c} />
-            ))}
+            <motion.path d={path} fill="none" stroke={c} strokeWidth={LINE} strokeLinejoin="miter" strokeMiterlimit={MITER} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
             <text x={2} y={H + 11} fontSize="8" fill="var(--color-label)">{hist[0].date.slice(8, 10)}.{hist[0].date.slice(5, 7)}.</text>
             <text x={PW - 2} y={H + 11} fontSize="8" textAnchor="end" fill="var(--color-label)">heute · {f1(n.score)} Pkt.</text>
           </svg>

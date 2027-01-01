@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Area, ComposedChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useWide } from '../lib/useWide'
-import { colors } from '../theme/tokens'
+import { MITER, colors } from '../theme/tokens'
 import type { ChartRow, StreamInfo } from '../utils/streamAnalysis'
 import { paceOf } from '../utils/workoutInsights'
 import { TIP } from './chartTip'
@@ -56,7 +56,7 @@ export function WorkoutCurves({ s, foot, noHr }: { s: StreamInfo; foot: boolean;
                   <YAxis hide domain={[lo - pad, hi + pad]} allowDataOverflow />
                   <Tooltip {...TIP} labelFormatter={(x) => clock(Number(x))} formatter={(x) => [d.f(Number(x)), '']} separator="" />
                   <ReferenceLine y={m} stroke={colors.label} strokeDasharray="3 4" strokeOpacity={0.5} />
-                  <Area dataKey={d.k} stroke={d.c} strokeWidth={1.4} fill={`url(#${id}${d.k})`} isAnimationActive={false} connectNulls={false} baseValue={lo - pad} activeDot={{ r: 3.5, fill: d.c, stroke: colors.card, strokeWidth: 2 }} />
+                  <Area dataKey={d.k} stroke={d.c} strokeWidth={1.4} strokeLinejoin="miter" strokeMiterlimit={MITER} fill={`url(#${id}${d.k})`} isAnimationActive={false} connectNulls={false} baseValue={lo - pad} activeDot={false} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

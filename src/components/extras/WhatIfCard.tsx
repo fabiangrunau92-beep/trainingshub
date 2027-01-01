@@ -3,7 +3,7 @@ import { isoDay } from '../../api/intervals'
 import { useIntervals } from '../../api/queries'
 import { useExtras } from '../../store/extrasStore'
 import { useUi } from '../../store/uiStore'
-import { LINE, alpha, colors } from '../../theme/tokens'
+import { LINE, MITER, alpha, colors } from '../../theme/tokens'
 import { addDaysIso } from '../../utils/biometricsEngine'
 import { BACK, jump, lastAt, project, WEEKS, whatIfBase, type WhatIfBase } from '../../utils/whatIf'
 import { Card } from '../Card'
@@ -28,7 +28,7 @@ function Curve({ b, usual, then }: { b: WhatIfBase; usual: number[]; then: numbe
     let pen = false
     return vals.map((v, i) => (v == null ? ((pen = false), '') : `${pen ? 'L' : ((pen = true), 'M')}${x(from + i)} ${y(v)}`)).join('')
   }
-  const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'miter', strokeMiterlimit: 6, vectorEffect: 'non-scaling-stroke' } as const
+  const line = { fill: 'none', strokeLinejoin: 'miter', strokeMiterlimit: MITER, vectorEffect: 'non-scaling-stroke' } as const
   return (
     <div className="mt-4">
       <ChartBox h={112} label={`Fitnesspunkte: heute ${Math.round(b.ctl)}, in ${WEEKS} Wochen ${Math.round(then[WEEKS])}, weiter wie bisher ${Math.round(usual[WEEKS])}`}>
@@ -40,7 +40,6 @@ function Curve({ b, usual, then }: { b: WhatIfBase; usual: number[]; then: numbe
             <path d={path(b.past, 0)} stroke={colors.label} strokeWidth={LINE} {...line} />
             <path d={path(then, BACK)} stroke={colors.strain2} strokeWidth={2} {...line} />
           </svg>
-          <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${x(BACK)}%`, top: `${y(b.ctl)}%`, background: colors.text, boxShadow: '0 0 0 2px var(--color-card)' }} />
         </div>
       </ChartBox>
       <div className="relative mt-1 h-4 text-[12px] leading-tight text-label" aria-hidden>

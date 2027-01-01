@@ -7,7 +7,7 @@ import { CountUp } from '../components/CountUp'
 import { StrainRecoveryCard } from '../components/PairCharts'
 import { Card } from '../components/Card'
 import { useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { MITER, colors } from '../theme/tokens'
 
 const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
 const tip = TIP
@@ -44,7 +44,7 @@ export function Trends() {
               <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={24} />
               <YAxis {...axis} domain={['dataMin - 5', 'dataMax + 5']} />
               <Tooltip {...tip} formatter={(v) => [`${v} Punkte`, 'Fitness']} />
-              <Area dataKey="ctl" stroke={colors.strain2} strokeWidth={1.25} fill="url(#ctlg)" />
+              <Area dataKey="ctl" stroke={colors.strain2} strokeWidth={1.25} strokeLinejoin="miter" strokeMiterlimit={MITER} activeDot={false} fill="url(#ctlg)" />
             </AreaChart>
           </ResponsiveContainer>
         </ChartBox>

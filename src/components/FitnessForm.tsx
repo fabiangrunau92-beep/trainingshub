@@ -6,7 +6,7 @@ import { useWide } from '../lib/useWide'
 import { useWidth } from '../lib/useWidth'
 import { tick } from '../lib/haptics'
 import { isTodaySelected, useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { MITER, colors } from '../theme/tokens'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { fitLabels, zeroTicks } from '../utils/buckets'
 import { coast, fitnessTake, FORM_ZONES, formOf, formZone, type FitPoint, type FormZone } from '../utils/chartCoach'
@@ -77,7 +77,7 @@ function Chart({ p, cur, setCur }: { p: FitPoint[]; cur: number; setCur: (i: num
   const c = p[cur]
   const said = `${full(c.date)}: Fitness ${n0(c.ctl)}, Ermüdung ${n0(c.atl)}, Form ${n0(forms[cur])}`
   const scrub = useScrub(n, cur, setCur, (f) => Math.round(((f * w - L) / Math.max(1, w - L - R)) * (n - 1)), said)
-  const line = { fill: 'none', strokeLinejoin: 'miter' as const, strokeMiterlimit: 6 }
+  const line = { fill: 'none', strokeLinejoin: 'miter' as const, strokeMiterlimit: MITER }
   return (
     <div ref={ref} {...scrub} aria-label="Verlauf von Fitness, Ermüdung und Form" className="cursor-pointer touch-pan-y select-none">
       <svg viewBox={`0 0 ${w} ${bottom + 18}`} width="100%" className="draw num block" aria-hidden>
@@ -114,9 +114,6 @@ function Chart({ p, cur, setCur }: { p: FitPoint[]; cur: number; setCur: (i: num
           </g>
         ))}
         <line x1={x(cur)} x2={x(cur)} y1={4} y2={bottom} stroke={colors.text} strokeWidth={1} opacity={0.55} />
-        {c.atl != null && <circle cx={x(cur)} cy={y1(c.atl)} r={3.2} fill={colors.violet} stroke={colors.card} strokeWidth={1.5} />}
-        {c.ctl != null && <circle cx={x(cur)} cy={y1(c.ctl)} r={3.2} fill={colors.strain} stroke={colors.card} strokeWidth={1.5} />}
-        {forms[cur] != null && <circle cx={x(cur)} cy={y2(forms[cur]!)} r={3.2} fill={ZONE[formZone(forms[cur]!).id]} stroke={colors.card} strokeWidth={1.5} />}
         {labels.map((l, k) => show.has(k) && <text key={l.i} x={lx[k]} y={bottom + 14} textAnchor="middle" fontSize={12} fill={colors.label}>{l.t}</text>)}
       </svg>
     </div>

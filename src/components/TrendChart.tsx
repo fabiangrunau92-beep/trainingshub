@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { TIP } from './chartTip'
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { LINE, colors } from '../theme/tokens'
+import { LINE, MITER, colors } from '../theme/tokens'
 import { useWide } from '../lib/useWide'
 import { calmAxis } from '../utils/dayChart'
 
@@ -47,6 +47,11 @@ export function prepSeries<T extends TrendPoint>(data: T[], bridge = MAX_BRIDGE)
   return out
 }
 
+/** Wert ohne Nachbarn: kurzer Strich, sonst wäre er unsichtbar. Alle anderen Werte sind nur die Ecken der Linie. */
+function Alone({ cx, cy, stroke, payload }: { cx?: number; cy?: number | null; stroke?: string; payload?: TrendPoint }) {
+  return cx == null || cy == null ? null : <line x1={cx - 4} x2={cx + 4} y1={cy} y2={cy} stroke={payload?.old ? colors.label : stroke} strokeWidth={LINE} />
+}
+
 /** Linie mit optionalem Normalbereich (μ ± σ). Quermodus: Ø-Linie, 7-Tage-Schnitt, Hoch/Tief, feinere Achsen. Der angetippte Tag steht über dem Diagramm, damit nichts die Kurve verdeckt. */
 export function TrendChart({ data, color, unit, span, top, height = 160, bridge, onPick }: { data: TrendPoint[]; color: string; unit: string; /** kleinste gezeigte Spanne */ span: number; /** höchster möglicher Wert */ top?: number; height?: number; /** längste überbrückte Lücke in Punkten, bei Wochenwerten 0 */ bridge?: number; onPick?: (i: number) => void }) {
   const wide = useWide()
@@ -59,7 +64,8 @@ export function TrendChart({ data, color, unit, span, top, height = 160, bridge,
     const rows = src.map((x, i) => {
       const win = src.slice(Math.max(0, i - 6), i + 1).map((y) => y.value).filter((v): v is number => v != null)
       const o = !!x.old
-      return { ...x, now: o ? null : x.value, was: o ? x.value : null, lineNow: o ? null : x.line, lineWas: o ? x.line : null, ma: win.length >= 3 ? win.reduce((a, b) => a + b, 0) / win.length : null }
+      const near = [src[i - 1], src[i + 1]].some((q) => q?.line != null && !!q.old === o)
+      return { ...x, solo: near ? null : x.value, lineNow: o ? null : x.line, lineWas: o ? x.line : null, ma: win.length >= 3 ? win.reduce((a, b) => a + b, 0) / win.length : null }
     })
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length
     const iMax = src.findIndex((x) => x.value === Math.max(...vals))
@@ -68,8 +74,6 @@ export function TrendChart({ data, color, unit, span, top, height = 160, bridge,
     return { rows, axis: calmAxis([...vals, ...src.flatMap((x) => x.band ?? [])], span, top), mean, max: src[iMax], min: src[iMin], pMax: pos(iMax) ?? ('top' as const), pMin: pos(iMin) ?? ('bottom' as const), skip: data.length - src.length }
   }, [data, span, top, bridge])
   if (!d) return <p className="py-6 text-center text-sm text-label">Keine Werte im Zeitraum.</p>
-  // ab gut einem Monat an Punkten würden sie zur Perlenkette
-  const dots = d.rows.length <= 32
   const last = d.rows.findLastIndex((x) => x.value != null)
   const cur = d.rows[at ?? last] ?? d.rows[last]
   const follow = (e: { activeTooltipIndex?: number | string | null }) => setAt(e?.activeTooltipIndex == null ? null : Number(e.activeTooltipIndex))
@@ -81,9 +85,9 @@ export function TrendChart({ data, color, unit, span, top, height = 160, bridge,
         {cur.band && <span>Normal {Math.round(cur.band[0])}–{Math.round(cur.band[1])}</span>}
         {cur.old && <span>frühere Uhr</span>}
       </p>
-    <div style={{ height: wide ? Math.round(height * 1.6) : height }} role="img" aria-label={`Verlauf in ${unit}`}>
+    <div className="[&_.recharts-surface]:outline-none" style={{ height: wide ? Math.round(height * 1.6) : height }} role="img" aria-label={`Verlauf in ${unit}`}>
       <ResponsiveContainer>
-        <ComposedChart data={d.rows} onMouseMove={follow} onTouchStart={follow} onTouchMove={follow} onMouseLeave={() => setAt(null)} onClick={onPick ? (e: { activeTooltipIndex?: number | string | null }) => e?.activeTooltipIndex != null && onPick(Number(e.activeTooltipIndex) + d.skip) : undefined} margin={{ top: wide ? 18 : 8, right: wide ? 44 : 6, bottom: wide ? 8 : 0, left: wide ? -6 : -18 }}>
+        <ComposedChart data={d.rows} onMouseMove={follow} onTouchStart={follow} onTouchMove={follow} onMouseLeave={() => setAt(null)} onClick={(e: { activeTooltipIndex?: number | string | null }) => { follow(e); if (onPick && e?.activeTooltipIndex != null) onPick(Number(e.activeTooltipIndex) + d.skip) }} margin={{ top: wide ? 18 : 8, right: wide ? 44 : 6, bottom: wide ? 8 : 0, left: wide ? -6 : -18 }}>
           <CartesianGrid stroke={colors.line} vertical={wide} strokeDasharray="2 4" />
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
@@ -97,13 +101,12 @@ export function TrendChart({ data, color, unit, span, top, height = 160, bridge,
           <Area dataKey="band" stroke="none" fill={color} fillOpacity={0.12} connectNulls activeDot={false} isAnimationActive={false} />
           {wide && <ReferenceLine y={d.mean} stroke={colors.label} strokeDasharray="4 4" label={{ value: `Ø ${r1(d.mean)}`, position: 'right', fill: colors.label, fontSize: 11 }} />}
           {wide && <Line dataKey="ma" stroke={color} strokeOpacity={0.45} strokeWidth={2.4} dot={false} activeDot={false} connectNulls isAnimationActive={false} />}
-          <Line type="linear" dataKey="lineWas" stroke={colors.label} strokeWidth={LINE} dot={false} activeDot={false} tooltipType="none" isAnimationActive={false} />
-          <Line dataKey="was" stroke="none" dot={dots && { r: wide ? 2.1 : 1.7, fill: colors.label, stroke: colors.label }} activeDot={{ r: 3.5 }} isAnimationActive={false} />
+          <Line type="linear" dataKey="lineWas" stroke={colors.label} strokeWidth={LINE} strokeLinejoin="miter" strokeMiterlimit={MITER} dot={false} activeDot={false} tooltipType="none" isAnimationActive={false} />
           <Area type="linear" dataKey="lineNow" stroke="none" fill={`url(#${id})`} baseValue={d.axis.lo} tooltipType="none" activeDot={false} isAnimationActive={false} />
-          <Line type="linear" dataKey="lineNow" stroke={color} strokeWidth={LINE} dot={false} activeDot={false} tooltipType="none" isAnimationActive={false} />
-          <Line dataKey="now" stroke="none" dot={dots && { r: wide ? 2.1 : 1.7, fill: color, stroke: color }} activeDot={{ r: 3.5 }} isAnimationActive={false} />
-          {wide && d.max.value != null && <ReferenceDot x={d.max.label} y={d.max.value} r={4} fill={color} stroke={colors.card} label={{ value: `Hoch ${r1(d.max.value)}`, position: d.pMax, fill: colors.text, fontSize: 11 }} />}
-          {wide && d.min.value != null && d.min !== d.max && <ReferenceDot x={d.min.label} y={d.min.value} r={4} fill={color} stroke={colors.card} label={{ value: `Tief ${r1(d.min.value)}`, position: d.pMin, fill: colors.text, fontSize: 11 }} />}
+          <Line type="linear" dataKey="lineNow" stroke={color} strokeWidth={LINE} strokeLinejoin="miter" strokeMiterlimit={MITER} dot={false} activeDot={false} tooltipType="none" isAnimationActive={false} />
+          <Line dataKey="solo" stroke={color} strokeWidth={0} dot={Alone} activeDot={false} isAnimationActive={false} />
+          {wide && d.max.value != null && <ReferenceDot x={d.max.label} y={d.max.value} r={0} label={{ value: `Hoch ${r1(d.max.value)}`, position: d.pMax, fill: colors.text, fontSize: 11 }} />}
+          {wide && d.min.value != null && d.min !== d.max && <ReferenceDot x={d.min.label} y={d.min.value} r={0} label={{ value: `Tief ${r1(d.min.value)}`, position: d.pMin, fill: colors.text, fontSize: 11 }} />}
         </ComposedChart>
       </ResponsiveContainer>
     </div>

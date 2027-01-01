@@ -63,7 +63,7 @@ export function StrainRecoveryCard({ ranges }: { ranges?: boolean }) {
       {ranges && <div className="mb-3 flex justify-end"><Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }]} /></div>}
       <HistoryKey series={series} />
       <HistoryChart slots={slots} series={series} height={190} label="Tageslast und Erholung im Vergleich" />
-      {range > 45 && <p className="mt-2 text-[12px] text-label">Jeder Punkt ist der Schnitt {range > 120 ? 'eines Monats' : 'einer Woche'}.</p>}
+      {range > 45 && <p className="mt-2 text-[12px] text-label">Gezeigt ist der Schnitt {range > 120 ? 'je Monat' : 'je Woche'}.</p>}
     </Card>
   )
 }

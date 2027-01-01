@@ -5,7 +5,7 @@ import { useScrub } from '../lib/useScrub'
 import { useWide } from '../lib/useWide'
 import { useWidth } from '../lib/useWidth'
 import { isTodaySelected, useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { MITER, colors } from '../theme/tokens'
 import { fitLabels } from '../utils/buckets'
 import { curveAt, durDe, powerTake } from '../utils/chartCoach'
 import { curve } from '../utils/curve'
@@ -88,9 +88,8 @@ function Chart({ lines, kg, from, sec, setSec, fmt }: { lines: Line[]; kg: boole
         ))}
         <line x1={x(ds[cur])} x2={x(ds[cur])} y1={4} y2={H} stroke={colors.text} strokeWidth={1} opacity={0.55} />
         {[...rows].reverse().map(({ l, p }) => (
-          <path key={l.id} d={curve(p.map(([s, v]) => [x(s), y(v)]))} fill="none" stroke={l.color} strokeWidth={l.w} strokeDasharray={l.dash} strokeLinejoin="miter" strokeMiterlimit={6} />
+          <path key={l.id} d={curve(p.map(([s, v]) => [x(s), y(v)]))} fill="none" stroke={l.color} strokeWidth={l.w} strokeDasharray={l.dash} strokeLinejoin="miter" strokeMiterlimit={MITER} />
         ))}
-        {lines.map((l) => { const v = at(l)?.v; return v && <circle key={l.id} cx={x(ds[cur])} cy={y(v)} r={3.2} fill={l.color} stroke={colors.card} strokeWidth={1.5} /> })}
         {tx.map((s, i) => show.has(i) && <text key={s} x={cx[i]} y={H + 17} textAnchor="middle" fontSize={12} fill={colors.label}>{durDe(s)}</text>)}
       </svg>
     </div>

@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { useWide } from '../lib/useWide'
 import { useWidth } from '../lib/useWidth'
-import { DOT, DOT_S, LINE, alpha, colors } from '../theme/tokens'
+import { LINE, MITER, colors } from '../theme/tokens'
 import { fitLabels } from '../utils/buckets'
 import { areaUnder, curve, type Pt } from '../utils/curve'
 import { tick } from '../lib/haptics'
@@ -35,7 +35,7 @@ const wide = (t: string, size: number) => t.length * size * 0.6 + 1
 const TOP = 20
 
 /**
- * Verlauf mit wenigen, lesbaren Marken: schlanke Säulen oder Linie mit offenen Punkten, Zahl direkt am Wert,
+ * Verlauf mit wenigen, lesbaren Marken: schlanke Säulen oder Linie, Zahl direkt am Wert,
  * zwei Zeilen unter der Achse und ein heller Streifen hinter dem gewählten Zeitraum. Bis zu zwei Werte zusammen.
  */
 export function HistoryChart({ slots, series, height = 180, band, sel, onSel, label }: { slots: Slot[]; series: Serie[]; height?: number; band?: [number, number] | null; sel?: number; onSel?: (i: number) => void; label: string }) {
@@ -102,6 +102,12 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
     const [a, b] = [s.values[i], o.values[i]]
     if (a == null || b == null) return false
     const [ya, yb] = [y(s, a), y(o, b)]
+    // genug Platz zwischen den Linien: Zahl über die Spitze oder unter das Tal, nicht auf die Linie
+    if (Math.abs(ya - yb) >= 40) {
+      const [p, q] = [s.values[i - 1] ?? a, s.values[i + 1] ?? a]
+      if (a >= p && a >= q) return false
+      if (a <= p && a <= q) return ya < H - 18
+    }
     return (ya > yb || (ya === yb && s === two)) && ya < H - 18
   }
   const pick = (cx: number, box: DOMRect) => {
@@ -149,13 +155,15 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
         }))}
         {lines.map((s) => (
           <g key={s.label}>
-            {runs(s).map((r) => r.p.length > 1 && (
+            {runs(s).map((r) => r.p.length === 1 ? (
+              // Tag ohne Nachbarn: kurzer Strich statt Punkt
+              <line key={r.p[0][0]} x1={r.p[0][0] - 4} x2={r.p[0][0] + 4} y1={r.p[0][1]} y2={r.p[0][1]} stroke={r.old ? colors.label : s.color} strokeWidth={LINE} />
+            ) : (
               <g key={r.p[0][0]}>
                 {!r.old && <path d={areaUnder(r.p, H)} fill={`url(#${id}l${series.indexOf(s)})`} />}
-                <path d={curve(r.p)} fill="none" stroke={r.old ? colors.label : s.color} strokeWidth={LINE} strokeLinecap="round" strokeLinejoin="miter" strokeMiterlimit={6} />
+                <path d={curve(r.p)} fill="none" stroke={r.old ? colors.label : s.color} strokeWidth={LINE} strokeLinejoin="miter" strokeMiterlimit={MITER} />
               </g>
             ))}
-            {s.values.map((v, i) => v != null && <circle key={i} className="tone" cx={x(i)} cy={y(s, v)} r={step < 14 ? DOT_S : DOT} fill={i === cur ? col(s, i) : colors.card} stroke={col(s, i)} strokeWidth={step < 14 ? 1.2 : LINE} />)}
           </g>
         ))}
         {series.map((s) => {
@@ -166,7 +174,7 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
             const py = y(s, v)
             const t = s.fmt(v)
             const tw = wide(t, F)
-            let ty = under(s, i) ? py + 17 : py - (s.kind === 'line' ? 9 : 5)
+            let ty = under(s, i) ? py + 16 : py - (s.kind === 'line' ? 7 : 5)
             let inside = false
             // Säule neben Linie: Zahl rutscht in die Säule, wenn sie sonst auf Punkt oder Schild der Linie läge
             if (s.kind === 'bar' && o?.values[i] != null) {
@@ -202,13 +210,13 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
   )
 }
 
-/** Legende für zwei Werte: Balkenstück oder Punkt wie im Diagramm */
+/** Legende für zwei Werte: Balkenstück oder Strich wie im Diagramm */
 export function HistoryKey({ series }: { series: Serie[] }) {
   return (
     <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-label">
       {series.map((s) => (
         <span key={s.label} className="flex items-center gap-1.5">
-          <span className={s.kind === 'bar' ? 'h-2.5 w-4 rounded-sm' : 'h-2.5 w-2.5 rounded-full border-2'} style={s.kind === 'bar' ? { background: s.color } : { borderColor: s.color, background: alpha(s.color, 15) }} aria-hidden />
+          <span className={s.kind === 'bar' ? 'h-2.5 w-4 rounded-sm' : 'h-0.5 w-4'} style={{ background: s.color }} aria-hidden />
           {s.label}
         </span>
       ))}

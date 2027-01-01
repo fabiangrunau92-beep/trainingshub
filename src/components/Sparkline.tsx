@@ -1,7 +1,8 @@
 import { useId } from 'react'
+import { MITER } from '../theme/tokens'
 import { areaUnder, curve } from '../utils/curve'
 
-/** Mini-Trendlinie, null-Werte werden übersprungen. Rand innen, damit der Endpunkt nie abgeschnitten wird. Optional Normalbereich als Band. */
+/** Mini-Trendlinie, null-Werte werden übersprungen. Rand innen, damit keine Spitze abgeschnitten wird. Optional Normalbereich als Band. */
 export function Sparkline({ values, color, height = 28, band }: { values: (number | null)[]; color: string; height?: number; band?: [number, number] | null }) {
   const id = useId()
   const pts = values.map((v, i) => [i, v] as const).filter((p): p is readonly [number, number] => p[1] != null)
@@ -16,7 +17,6 @@ export function Sparkline({ values, color, height = 28, band }: { values: (numbe
   const x = (i: number) => pad + (i / Math.max(1, values.length - 1)) * (w - pad * 2)
   const y = (v: number) => (flat ? height / 2 : height - pad - ((v - lo) / (hi - lo)) * (height - pad * 2))
   const line = pts.map(([i, v]) => [x(i), y(v)] as const)
-  const [lx, ly] = line[line.length - 1]
   return (
     <div className="relative w-full" style={{ height }} aria-hidden>
       <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" className="draw absolute inset-0 h-full w-full">
@@ -28,9 +28,8 @@ export function Sparkline({ values, color, height = 28, band }: { values: (numbe
         </defs>
         {band && !flat && <rect x={0} width={w} y={y(band[1])} height={Math.max(1, y(band[0]) - y(band[1]))} fill={color} opacity={0.1} />}
         {!flat && <path d={areaUnder(line, height)} fill={`url(#${id})`} />}
-        <path d={curve(line)} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="miter" strokeMiterlimit={6} strokeLinecap="round" />
+        <path d={curve(line)} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="miter" strokeMiterlimit={MITER} />
       </svg>
-      <EndDot x={lx} y={(ly / height) * 100} color={color} />
     </div>
   )
 }

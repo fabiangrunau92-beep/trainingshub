@@ -129,7 +129,7 @@ function RecoveryDay() {
       <div className="flex justify-end">
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }]} />
       </div>
-      {long && <p className="text-right text-[12px] text-label">Jeder Punkt ist der Schnitt einer Woche.</p>}
+      {long && <p className="text-right text-[12px] text-label">Gezeigt ist der Schnitt je Woche.</p>}
 
       <Card title="HRV mit Normalbereich" help="hrv">
         {m?.hrvTrend && (

@@ -369,7 +369,7 @@ function Compare({ a, all }: { a: Activity; all: Activity[] }) {
         <section className="panel p-3">
           <h3 className="label mb-2">{pick[0]} in diesen Einheiten</h3>
           <Sparkline values={list.map(pick[1])} color={colors.strain} height={56} />
-          <p className="mt-1 text-xs text-label">Der letzte Punkt ist diese Einheit.</p>
+          <p className="mt-1 text-xs text-label">Das Ende der Linie ist diese Einheit.</p>
         </section>
       )}
       {cmp.similar.length > 0 && (

@@ -4,7 +4,7 @@ import { useWide } from '../lib/useWide'
 import { useWidth } from '../lib/useWidth'
 import { useHealth } from '../store/healthStore'
 import { useUi } from '../store/uiStore'
-import { DOT, LINE, colors } from '../theme/tokens'
+import { LINE, MITER, colors } from '../theme/tokens'
 import { curve, type Pt } from '../utils/curve'
 import { lastHour } from '../utils/dayHours'
 import { nb } from '../utils/nb'
@@ -55,6 +55,8 @@ export function StressDayCard() {
     else runs.push([p])
   })
   const last = have[have.length - 1]
+  /** Stunden, in denen du selbst Stress angegeben hast */
+  const felt = l.filter((q) => q.stressed && q.v != null && q.t < b)
   const lv = stressLevel(last.v!)
   const span = b - a
   const step = span > 14 * 60 ? 240 : span > 6 * 60 ? 180 : 60
@@ -73,6 +75,7 @@ export function StressDayCard() {
           </defs>
           {d.shift && x(d.shift.to) > x(d.shift.from) && <><rect x={x(d.shift.from)} width={x(d.shift.to) - x(d.shift.from)} y={T} height={H - T} fill={colors.strain} opacity={0.12} /><rect x={x(d.shift.from)} width={x(d.shift.to) - x(d.shift.from)} y={T - 1} height={2} fill={colors.strain} /></>}
           {acts.map((q) => <rect key={q.from} x={x(q.from)} width={Math.max(3, x(q.to) - x(q.from))} y={T} height={H - T} fill={colors.recYellow} opacity={0.22} />)}
+          {felt.map((q) => <rect key={q.t} x={x(q.t)} width={x(Math.min(b, q.t + 60)) - x(q.t)} y={T} height={H - T} fill={colors.recRed} opacity={0.22} />)}
           {[0, 1, 2, 3].map((v) => (
             <g key={v}>
               <line x1={L} x2={w - R} y1={y(v)} y2={y(v)} stroke={colors.line} strokeDasharray={v ? '2 4' : undefined} />
@@ -81,21 +84,20 @@ export function StressDayCard() {
           ))}
           {runs.map((r) => (
             <g key={r[0][0]}>
-              {r.length > 1 && <path d={curve(r)} fill="none" stroke={`url(#${id})`} strokeWidth={LINE} strokeLinecap="round" strokeLinejoin="miter" strokeMiterlimit={6} />}
-              {r.length === 1 && <circle cx={r[0][0]} cy={r[0][1]} r={2.4} fill={`url(#${id})`} />}
+              {r.length > 1 && <path d={curve(r)} fill="none" stroke={`url(#${id})`} strokeWidth={LINE} strokeLinejoin="miter" strokeMiterlimit={MITER} />}
+              {r.length === 1 && <rect x={r[0][0] - 4} y={r[0][1] - LINE / 2} width={8} height={LINE} fill={`url(#${id})`} />}
             </g>
           ))}
-          {l.filter((q) => q.stressed && q.v != null).map((q) => <circle key={q.t} cx={x(q.t + 30)} cy={y(q.v!)} r={3.8} fill={colors.card} stroke={colors.recRed} strokeWidth={LINE} />)}
           {d.now != null && <line x1={x(b)} x2={x(b)} y1={T - 4} y2={H} stroke={colors.text} strokeWidth={1.25} strokeDasharray="3 3" />}
-          <circle cx={x(Math.min(b, last.t + 30))} cy={y(last.v!)} r={DOT} fill={TONE[lv]} stroke={colors.card} strokeWidth={2} />
           {ticks.map((t) => <text key={t} x={x(t)} y={H + 16} textAnchor="middle" fontSize={12} fill={colors.label}>{(t / 60) % 24}</text>)}
           {d.now != null && <text x={w - 1} y={H + 16} textAnchor="end" fontSize={12} fontWeight={700} fill={colors.text}>{toClock(b)}</text>}
         </svg>
       </div>
-      {(d.shift || acts.length > 0) && (
+      {(d.shift || acts.length > 0 || felt.length > 0) && (
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-label">
           {d.shift && <span className="flex items-center gap-1.5"><span className="h-2.5 w-3.5 rounded-sm" style={{ background: `color-mix(in srgb, ${colors.strain} 45%, transparent)` }} aria-hidden />{d.shift.label}</span>}
           {acts.length > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-3.5 rounded-sm" style={{ background: `color-mix(in srgb, ${colors.recYellow} 45%, transparent)` }} aria-hidden />Training</span>}
+          {felt.length > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-3.5 rounded-sm" style={{ background: `color-mix(in srgb, ${colors.recRed} 45%, transparent)` }} aria-hidden />von dir angegeben</span>}
         </div>
       )}
       <p className="mt-2 text-[13.5px] leading-snug">{nb(stressText(l).join(' '))}</p>

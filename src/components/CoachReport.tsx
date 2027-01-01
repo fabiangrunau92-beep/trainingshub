@@ -4,11 +4,10 @@ import { hmH, dm } from '../utils/report'
 import { STEPS_GOOD } from '../utils/reportCoach'
 import { AHEAD, monthEnd, type Coach, type TipItem, type Way, type WeekDay } from '../utils/coachReport'
 import { nb } from '../utils/nb'
-import { alpha, colors, fadeY } from '../theme/tokens'
+import { MITER, alpha, colors, fadeY } from '../theme/tokens'
 import { useSettings } from '../store/settingsStore'
 import { Card } from './Card'
 import { ChartBox } from './ChartBox'
-import { EndDot } from './Sparkline'
 import { LumoFace } from './lumo/LumoFace'
 import { useLumoLook } from './lumo/useLook'
 
@@ -113,7 +112,7 @@ export function CoachWay({ way, day }: { way: Way; day: string }) {
   const y = (v: number) => (1 - (v - lo) / (hi - lo)) * 100
   const path = (l: (readonly [number, number])[]) => l.map(([i, v], k) => `${k ? 'L' : 'M'}${x(i).toFixed(2)} ${y(v).toFixed(2)}`).join('')
   const fut = (l: number[]) => path(l.map((v, i) => [P + i, v] as const))
-  const line = { fill: 'none', strokeLinejoin: 'miter', strokeLinecap: 'butt', vectorEffect: 'non-scaling-stroke' } as const
+  const line = { fill: 'none', strokeLinejoin: 'miter', strokeMiterlimit: MITER, strokeLinecap: 'butt', vectorEffect: 'non-scaling-stroke' } as const
   const end = way.usual[AHEAD]
   const top = way.then?.[AHEAD]
   // Zahlen am Rand nicht übereinander: mindestens 18 % Abstand
@@ -138,7 +137,6 @@ export function CoachWay({ way, day }: { way: Way; day: string }) {
                 {way.then && <path d={fut(way.then)} stroke={colors.recGreen} strokeWidth={2.5} {...line} />}
                 {past.length > 1 && <path d={path(past)} stroke={colors.strain2} strokeWidth={2.5} {...line} />}
               </svg>
-              <EndDot x={x(P)} y={y(way.usual[0])} color={colors.strain2} size={9} />
             </div>
           </ChartBox>
           <div className="relative mt-1.5 h-4 text-[12px] leading-tight text-label" aria-hidden>

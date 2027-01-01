@@ -152,7 +152,7 @@ export function ValuesCard() {
         {b?.vo2.best != null && <ValueRow info="vo2" name="VO₂max" value={n(rough ? null : b.vo2.best)} unit="ml/kg/min" chip={b.vo2.list[0].name === 'Aus dem Labor' ? 'aus dem Labor' : b.vo2.list[0].key === 'watch' ? 'von der Uhr' : b.vo2.list[0].key === 'train' ? `geschätzt, ± ${Math.round(b.vo2Train!.half)}` : `${b.vo2Clean} von ${MIN_N} Einheiten`} chart={vs.some((p) => p.v != null) ? <DayChart points={vs} color={colors.strain2} minSpan={6} /> : undefined} onClick={() => openInfo('vo2')} />}
         <ValueRow info="energy" name="Energie" value={n(e)} unit="%" chip={e == null ? undefined : e >= 60 ? 'Gut' : e >= 30 ? 'Mittel' : 'Niedrig'} tone={e == null ? undefined : e >= 60 ? colors.recGreen : e >= 30 ? colors.recYellow : colors.recRed} right={<BatteryScene level={e} size={44} />} onClick={() => openInfo('energy')} />
       </div>
-      <p className="mt-1 border-t border-line pt-2 text-[12px] text-label">Jeder Punkt ist ein Tag, die helle Fläche zeigt deinen Normalbereich. Größere Punkte liegen außerhalb.</p>
+      <p className="mt-1 border-t border-line pt-2 text-[12px] text-label">Die helle Fläche zeigt deinen Normalbereich.</p>
     </Card>
   )
 }
