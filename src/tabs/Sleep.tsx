@@ -25,6 +25,7 @@ import { Card } from '../components/Card'
 import { Aurora } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { Segmented } from '../components/Segmented'
+import { toBuckets } from '../utils/buckets'
 import { hm } from '../lib/format'
 import { useUi } from '../store/uiStore'
 import { alpha, colors, ui } from '../theme/tokens'
@@ -142,7 +143,14 @@ function SleepDay() {
   const bank = useTonight()?.bank ?? null
   const [range, setRange] = useState(7)
   const series = useSeries(date, range)
-  const bars = series.map((d) => ({ label: short(d.date), h: d.sleepSecs != null ? d.sleepSecs / 3600 : 0, need: d.need.totalH, pct: d.sleepPct }))
+  const long = range > 45
+  const bars = (() => {
+    if (!long) return series.map((d) => ({ label: short(d.date), full: short(d.date), h: d.sleepSecs != null ? d.sleepSecs / 3600 : 0, pct: d.sleepPct }))
+    // ab 90 Tagen je Säule der Schnitt einer Woche
+    const week = (f: (d: (typeof series)[number]) => number | null) => toBuckets(series.map((d) => ({ date: d.date, v: f(d) })), 'week', 'avg', true)
+    const pct = new Map(week((d) => d.sleepPct).map((b) => [b.from, b.v]))
+    return week((d) => (d.sleepSecs != null ? d.sleepSecs / 3600 : null)).map((b) => ({ label: short(b.from), full: b.full, h: b.v ?? 0, pct: pct.get(b.from) ?? null }))
+  })()
   const avgH = (() => {
     const v = series.map((d) => d.sleepSecs).filter((x): x is number => x != null)
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length / 3600 : null
@@ -197,11 +205,11 @@ function SleepDay() {
           { id: 'plan', ch: 'tonight', title: 'Heute Nacht', node: <SleepPlanCard /> },
           { id: 'advice', ch: 'tonight', title: 'Verbessern', node: <PageAdvice id="sleep" /> },
           bank && bank.measured > 0 && { id: 'bank', ch: 'account', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
-          { id: 'chart', ch: 'account', title: 'Verlauf', hint: '7 und 30 Tage', more: true, node: (
+          { id: 'chart', ch: 'account', title: 'Verlauf', hint: '7 Tage bis 1 Jahr', more: true, node: (
       <Card>
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="label">Verlauf · Ø {avgH != null ? hm(avgH * 3600) : '–'} h</h2>
-          <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }]} />
+          <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }]} />
         </div>
         <ChartBox h={170} label="Schlafdauer je Nacht mit Bedarfslinie">
           <ResponsiveContainer>
@@ -210,7 +218,8 @@ function SleepDay() {
               <YAxis tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} domain={[0, 10]} ticks={[0, 4, 8, 10]} />
               <Tooltip
                 {...BAR_TIP}
-                formatter={(v) => [`${hm(Number(v) * 3600)} h`, 'Schlaf']}
+                formatter={(v) => [`${hm(Number(v) * 3600)} h`, long ? 'Schlaf im Schnitt' : 'Schlaf']}
+                labelFormatter={(l, p) => p?.[0]?.payload?.full ?? l}
               />
               <ReferenceLine y={8} stroke={colors.label} strokeDasharray="3 3" />
               <Bar dataKey="h" radius={[1.5, 1.5, 0, 0]}>
@@ -221,6 +230,7 @@ function SleepDay() {
             </BarChart>
           </ResponsiveContainer>
         </ChartBox>
+        {long && <p className="mt-2 text-[12px] text-label">Jede Säule ist der Schnitt einer Woche.</p>}
       </Card>
           ) },
           { id: 'rhythm', ch: 'rhythm', title: 'Schlafrhythmus', node: <SleepRhythmCard /> },

@@ -42,7 +42,7 @@ export interface EffRow {
   n: [number, number]
 }
 export interface EffWindow {
-  weeks: 4 | 12
+  weeks: 4 | 12 | 52
   ctlChange: number | null
   rows: EffRow[]
   verdict: Verdict | null
@@ -54,7 +54,7 @@ function ctlAt(well: WellnessDay[], day: string): number | null {
   return best?.ctl ?? null
 }
 
-export function trainingEffect(acts: Activity[], well: WellnessDay[], today: string, weeks: 4 | 12): EffWindow {
+export function trainingEffect(acts: Activity[], well: WellnessDay[], today: string, weeks: 4 | 12 | 52): EffWindow {
   const len = weeks * 7
   const from = shift(today, -len)
   const prevFrom = shift(today, -2 * len)

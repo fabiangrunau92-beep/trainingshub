@@ -190,7 +190,7 @@ export function Strain() {
           { id: 'load', ch: 'effect', title: 'Fitness, Ermüdung und Form', node: <FitnessFormCard /> },
           { id: 'zones', ch: 'effect', title: 'Zeit in Zonen', node: <ZonesCard /> },
           { id: 'month', ch: 'effect', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="training" /> },
-          { id: 'effect', ch: 'effect', title: 'Wirkt dein Training?', hint: '4 und 12 Wochen', more: true, node: <EffectCard /> },
+          { id: 'effect', ch: 'effect', title: 'Wirkt dein Training?', hint: '4 Wochen bis 1 Jahr', more: true, node: <EffectCard /> },
           { id: 'main', ch: 'effect', title: 'Belastung und Pulszonen', hint: 'Tag, Woche, Monat', more: true, node: <PeriodView metrics={['strain', 'load', 'ctl', 'tsb', 'steps', 'weight']} day={<StrainDay />} extra={(len) => <><LoadScience len={len} /><Trends /></>} /> },
           { id: 'league', ch: 'effect', title: 'Rang Training', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="training" /> },
           { id: 'stabi', ch: 'care', title: 'Stabi und Mobility', hint: '15 Minuten ohne Geräte für Knie, Hüfte oder Schulter', more: true, node: <StabiCard /> },

@@ -189,6 +189,12 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       const ok = await rows.nth(i).click({ timeout: 3000 }).then(() => p.locator('[role="dialog"]').first().waitFor({ timeout: 3000 })).then(() => true).catch(() => false)
       if (!ok) { report.push({ w, z, theme, where: `${where} › ${id}`, kind: 'Blatt öffnet nicht', el: id }); continue }
       await check(`${where} › ${id}`)
+      // längster Zeitraum (1 Jahr) hat andere Beschriftungen
+      for (const g of await p.locator('[role="dialog"]').first().getByRole('radiogroup', { name: 'Zeitraum', exact: true }).all()) {
+        await g.getByRole('radio').last().click({ timeout: 3000 }).catch(() => {})
+        await p.waitForTimeout(300)
+        await check(`${where} › ${id} › lang`)
+      }
       await p.keyboard.press('Escape')
       await p.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => report.push({ w, z, theme, where: `${where} › ${id}`, kind: 'Blatt schließt nicht', el: id }))
     }
@@ -227,6 +233,8 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     }
     // Jahressummen: Rad, Laufen und Schritte nacheinander auf der Karte
     const way = p.locator('[data-journey]:visible')
+    // Anfang Januar ist das neue Jahr noch leer: dann das Vorjahr prüfen
+    if (t === 'Bericht › Dein Jahr' && (await way.count()) !== 3) { await p.getByRole('radiogroup', { name: 'Jahr', exact: true }).first().getByRole('radio').nth(-2).click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(600) }
     if (t === 'Bericht › Dein Jahr' && (await way.count()) !== 3) report.push({ w, z, theme, where: t, kind: 'Jahressummen fehlen', el: t })
     for (let i = 0, n = await way.count(); i < n; i++) {
       await way.nth(i).click()

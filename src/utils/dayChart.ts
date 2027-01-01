@@ -27,3 +27,22 @@ export function dayTicks(values: number[], minSpan: number): { lo: number; hi: n
   for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t)
   return { lo, hi, ticks }
 }
+
+/** Kleinste gezeigte Spanne für HRV (ms) und Ruhepuls (Schläge): normales Auf und Ab soll nicht wie ein Sprung aussehen (Fabian 01.01.) */
+export const CALM = { hrv: 30, rhr: 16 }
+/** Wochenschnitte schwanken weniger als einzelne Tage */
+export const CALM_WEEK = { hrv: 20, rhr: 10 }
+
+/** Achse mit Luft: glatte Werte oben und unten, höchstens 5 gleiche Schritte, die Kurve füllt höchstens gut die Hälfte der Höhe */
+export function calmAxis(values: number[], minSpan: number, top = Infinity): { lo: number; hi: number; ticks: number[] } {
+  const a = Math.min(...values)
+  const b = Math.max(...values)
+  const span = Math.max(minSpan, (b - a) * 1.8)
+  const from = Math.max(0, Math.min((a + b - span) / 2, top - span))
+  for (const step of [1, 2, 5, 10, 20, 25, 50, 100, 200]) {
+    const lo = Math.floor(from / step) * step
+    const n = Math.ceil((Math.min(top, from + span) - lo) / step)
+    if (n <= 5) return { lo, hi: lo + n * step, ticks: Array.from({ length: n + 1 }, (_, i) => lo + i * step) }
+  }
+  return { lo: a, hi: b, ticks: [a, b] }
+}
