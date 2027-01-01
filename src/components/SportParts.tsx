@@ -26,7 +26,7 @@ export function Kpi({ k, v, prev, unit = '' }: { k: string; v: number | null; pr
       <p className="text-[12px] leading-tight break-words hyphens-auto text-label">{k}</p>
       <p className="num text-base">
         {v != null ? d1(v) : '–'}
-        <span className="ml-0.5 text-[12px] text-label">{unit}</span>
+        <span className="ml-0.5 inline-block text-[12px] text-label">{unit}</span>
       </p>
       {delta != null && Math.abs(delta) >= 0.01 && (
         <p className="text-[12px]" style={{ color: delta > 0 ? colors.recGreen : colors.recRed }}>
