@@ -19,6 +19,12 @@ describe('Wirkt dein Training?', () => {
     const well = [{ date: day(28), ctl: 30 }, { date: day(0), ctl: 36 }] as never
     expect(trainingEffect(acts, well, day(0), 4).verdict).toBe('wirkt')
   })
+  it('Unterschied kleiner als die Streuung → offen', () => {
+    const ef = [1, 1.3, 1.05, 1.2], up = [1.04, 1.33, 1.1, 1.24]
+    const acts = [...[30, 34, 38, 42].map((n, i) => ride(n, ef[i])), ...[1, 5, 9, 13].map((n, i) => ride(n, up[i]))]
+    const well = [{ date: day(28), ctl: 30 }, { date: day(0), ctl: 36 }] as never
+    expect(trainingEffect(acts, well, day(0), 4).verdict).toBe('offen')
+  })
   it('zu wenig Einheiten → kein Urteil', () => {
     expect(trainingEffect([ride(1, 1.2)], [], day(0), 4).verdict).toBeNull()
   })

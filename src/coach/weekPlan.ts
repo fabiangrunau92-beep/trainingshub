@@ -9,7 +9,7 @@
  * Belegt: überwiegend lockeres Training mit wenigen harten Einheiten (Seiler 2010), in der Wettkampfwoche weniger Umfang
  * bei gleicher Intensität (Bosquet et al. 2007, Med Sci Sports Exerc), mindestens ein Ruhetag pro Woche (Meeusen et al. 2013).
  * Faustregeln (nicht belegt): 48 h zwischen harten Einheiten, Umfang je Phase, höchstens drei Trainingstage am Stück,
- * leichtere Woche nach mindestens vier vollen.
+ * leichtere Woche nach mindestens vier vollen, nach drei Dienstnächten in fünf Tagen und nach einer Krankheit erst locker.
  */
 import type { Goal, PhaseKind } from '../store/extrasStore'
 import { activityLoad, addDaysIso, type Activity } from '../utils/biometricsEngine'
@@ -26,6 +26,8 @@ import { isHardKind, minFor, workout, type PlanKind, type PlanSport } from './se
 export const PLAN_DAYS = 7
 export const HARD_GAP = 2
 export const MAX_RUN = 3
+/** so viele Dienstnächte in den letzten fünf Tagen gelten als Serie; der erste freie Tag danach bleibt locker */
+export const NIGHT_ROW = 3
 /** höchster Anteil Läufe an den Ausdauereinheiten, solange kein Laufziel ansteht */
 export const RUN_MAX = 0.6
 
@@ -56,7 +58,7 @@ export interface Planned { kind: PlanKind; sport: PlanSport | null; minutes: num
 
 export type Why =
   | 'done' | 'night' | 'afternight' | 'noroom' | 'rest' | 'restrule' | 'sick' | 'vacation' | 'limit' | 'stop' | 'wish' | 'event' | 'pre' | 'free' | 'filler'
-  | 'hardfree' | 'hardfit' | 'hardwish' | 'long' | 'easyafter' | 'easybefore' | 'easy' | 'easyform' | 'restart' | 'regen' | 'strength' | 'alt'
+  | 'ill' | 'hardfree' | 'hardfit' | 'hardwish' | 'long' | 'easyafter' | 'easybefore' | 'easy' | 'easyform' | 'restart' | 'regen' | 'strength' | 'alt'
 
 export interface PlanDay {
   date: string
@@ -99,7 +101,7 @@ export interface WeekPlan {
   from: string
   period: PeriodId
   /** Grund für die Phase */
-  reason: 'phase' | 'gap' | 'weeks' | 'event' | 'steady' | 'unsteady'
+  reason: 'phase' | 'sick' | 'gap' | 'weeks' | 'event' | 'steady' | 'unsteady'
   days: PlanDay[]
   /** geplante Minuten und das, was zuletzt üblich war */
   minutes: number
@@ -137,6 +139,13 @@ export interface PlanInput {
   phase: { kind: PhaseKind; since: string } | null
   /** Sportart, bei der es gerade wehtut */
   pain: 'run' | 'ride' | 'all' | null
+  /** heute Krankheitsanzeichen angegeben; nach Fieber ist bis einschließlich `feverTill` frei */
+  ill?: boolean
+  feverTill?: string | null
+  /** letzte beendete Krankheitsphase */
+  sick?: { end: string; days: number } | null
+  /** mehrere kurze Nächte hintereinander, zuverlässig gemessen */
+  tired?: boolean
   edits: PlanEdit[]
   planned: Record<string, Planned>
   /** aus eigenen Daten gelernt (coach/learn), sonst die Faustregel */
@@ -167,6 +176,8 @@ export function periodOf(i: PlanInput, goal: WeekPlan['goal']): Pick<WeekPlan, '
   const k = i.phase?.kind
   if (k === 'sick' || k === 'rest') return { period: 'pause', reason: 'phase' }
   if (k === 'taper') return { period: 'taper', reason: 'phase' }
+  // so viele Tage locker, wie die Krankheit dauerte, mindestens zwei und höchstens sieben (eigene Regel)
+  if (i.sick && i.sick.end <= i.day && between(i.sick.end, i.day) < Math.min(7, Math.max(2, i.sick.days))) return { period: 'restart', reason: 'sick' }
   const days = new Set(i.acts.filter((a) => a.date < i.day && a.date >= addDaysIso(i.day, -28) && isSession(a)).map((a) => a.date))
   const last = [...days].sort().at(-1)
   const two = [...days].filter((d) => d >= addDaysIso(i.day, -14)).length
@@ -193,6 +204,8 @@ export function review(planned: Record<string, Planned>, acts: Activity[], day: 
     if (!did.length) return r('missed')
     if (plan.load > 0 && load > plan.load * 1.5 && load - plan.load >= 20) return r('more')
     if (isHardKind(plan.kind) && !did.some(isHard)) return r('swapped')
+    // Kraft geplant, aber Ausdauer gemacht, oder umgekehrt
+    if ((plan.sport === 'strength') !== did.some((a) => SPORT_RE.strength.test(a.type)) && (plan.sport === 'strength' || !did.some(isCardio))) return r('swapped')
     return r(min < plan.minutes * 0.6 ? 'less' : 'done')
   })
 }
@@ -256,11 +269,14 @@ export function weekPlan(i: PlanInput): WeekPlan {
     if (i.phase?.kind === 'vacation') off('vacation')
     if (ev?.date === d) off('event')
     if (nightEndingOn(i.shifts, d)) off('afternight')
+    if (i.feverTill && d <= i.feverTill) off('ill')
+    // nach einer Serie von Dienstnächten ist auch der erste freie Tag noch nichts für Hartes
+    if (nightEndingOn(i.shifts, addDaysIso(d, -1)) && [1, 2, 3, 4, 5].filter((n) => shiftOn(i.shifts, addDaysIso(d, -n))?.kind === 'nacht').length >= NIGHT_ROW) s.hardOk = false
     if (k === 0) {
       if (i.rest?.rest) off('restrule', i.rest.why)
       else if (i.stop) off('stop', i.stop)
       else if (i.late) off('rest')
-      if (i.readiness === 'reduced' || i.readiness === 'rest') s.hardOk = false
+      if (i.readiness === 'reduced' || i.readiness === 'rest' || i.ill || i.tired) s.hardOk = false
     }
     if (s.max < 30) off('noroom')
     if (ev && between(d, ev.date) >= 0 && between(d, ev.date) <= 2) s.hardOk = false
@@ -289,7 +305,7 @@ export function weekPlan(i: PlanInput): WeekPlan {
     const ok = !isHardKind(m.kind) || (s.hardOk && far(s.d))
     pick.set(s.d, { kind: ok ? m.kind : 'easy', why: ok ? 'hardwish' : 'easyafter' })
     const hard = lv ? isHardKind(LEVEL[lv.a as Level]) : ok && isHardKind(m.kind)
-    if (hard && lv) risk.set(s.d, !far(s.d) ? 'gap' : s.hardOk ? null : s.d === i.day && (i.readiness === 'reduced' || i.readiness === 'rest') ? 'form' : 'day')
+    if (hard && lv) risk.set(s.d, !far(s.d) ? 'gap' : s.hardOk ? null : s.d === i.day && (i.readiness === 'reduced' || i.readiness === 'rest' || i.ill || i.tired) ? 'form' : 'day')
     if (hard) hardDays.add(s.d)
   }
   let eased = false

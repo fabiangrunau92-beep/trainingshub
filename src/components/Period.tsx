@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useDaily, useIntervals, type DailyRow } from '../api/queries'
-import { drivers, percentileOfLast, periodCompare } from '../utils/drivers'
+import { drivers, solid, percentileOfLast, periodCompare } from '../utils/drivers'
 import type { Link, Target } from '../utils/brain'
 import { expectedPoint, forecastPoint, linkText, linkValue, thanOf, worth } from '../utils/brainText'
 import { useLate, useLinks, useOutlook } from '../lib/useBrain'
@@ -252,7 +252,7 @@ function LinkCard({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
               {on && (
                 <div className="mb-1 rounded-md bg-line/40 px-2.5 py-2 text-[13px] leading-snug">
                   {worth(l) ? linkText(l) : `Der Unterschied ist zu klein oder zu unregelmäßig. Er kann Zufall sein, deshalb nutzt die App ihn nicht.`}
-                  <span className="mt-1 block text-[12px] text-label">Verglichen mit Werten {thanOf(l.key)}. Schlaf, Training und der Wert vom Vortag sind herausgerechnet.</span>
+                  <span className="mt-1 block text-[12px] text-label">Verglichen mit Werten {thanOf(l.key)}. Schlaf, Training, Nachtdienste und der Wert vom Vortag sind herausgerechnet.</span>
                 </div>
               )}
             </li>
@@ -267,7 +267,7 @@ function LinkCard({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
 function Drivers({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
   const def = METRICS[id]
   const list = useMemo(() => drivers(alignEras(rows, isDevice(id) ? ['sleepH', 'steps', id as keyof DailyRow] : ['sleepH', 'steps']), def.get, SKIP[id]), [rows, def, id])
-  const shown = list.filter((d) => Math.abs(d.r) >= 0.1).slice(0, 4)
+  const shown = list.filter((d) => Math.abs(d.r) >= 0.1 && solid(d)).slice(0, 4)
   if (!shown.length) return null
   const max = Math.max(...shown.map((d) => Math.abs(d.diff)), 1e-9)
   const good = (d: number) => (def.better === 'down' ? d < 0 : d > 0)

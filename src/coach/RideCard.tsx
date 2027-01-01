@@ -2,14 +2,17 @@ import { Bike } from 'lucide-react'
 import { Card } from '../components/Card'
 import { Chip } from '../components/Chip'
 import { Sparkline } from '../components/Sparkline'
+import { useShifts } from '../store/shiftStore'
 import { colors } from '../theme/tokens'
 import { nb } from '../utils/nb'
 import type { CoachNow } from './coachNow'
+import { rested } from './performance'
 import { rideGoal, rideText } from './rideGoal'
 
 /** Ziel „am Rad besser werden“: Schwelle, Watt bei gleichem Puls und was die Woche dafür tut */
 export function RideCard({ now }: { now: CoachNow }) {
-  const g = now.data && rideGoal(now.data.activities, now.data.wellness, now.w, now.p.day)
+  const shifts = useShifts((s) => s.shifts)
+  const g = now.data && rideGoal(rested(now.data.activities, shifts), now.data.wellness, now.w, now.p.day)
   if (!g) return null
   const d = g.delta
   return (

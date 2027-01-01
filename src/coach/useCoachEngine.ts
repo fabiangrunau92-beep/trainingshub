@@ -19,7 +19,7 @@ import { addDaysIso } from '../utils/biometricsEngine'
 import { bigQuestions } from '../utils/bigQuestions'
 import { toClock, usualWake } from '../utils/sleepPlan'
 import { wakeOn } from '../utils/shifts'
-import { analyse, withPlan } from './coachEngine'
+import { analyse, strainOf, withPlan } from './coachEngine'
 import { useCoachNow, type CoachNow } from './coachNow'
 import type { Action } from './dialog'
 import { learn, merge, rules } from './learn'
@@ -48,6 +48,7 @@ function useCompute(): CoachNow | null {
   const goalH = useSettings((s) => s.manual.sleepGoalH)
   const goals = useExtras((s) => s.goals)
   const phase = useExtras((s) => s.phase)
+  const sick = useExtras((s) => s.sick)
   const answers = useFeelLog((s) => s.answers)
   const tap = useFeelLog((s) => s.log.at(-1) ?? null)
   const edits = useCoachStore((s) => s.edits)
@@ -65,10 +66,10 @@ function useCompute(): CoachNow | null {
     const k = phase && phase.kind !== 'normal' ? phase : null
     const p0 = analyse({ day, now: Date.now(), rows, acts: data.activities, metrics: (d) => dayOf(data, d), readiness: rd, limits, stop, balance: t.bank.balanceH, sleepGoal: goalH ?? t.targetH, shifts, phase: k?.kind ?? null, goals, answers, tap, missing: missing ?? [], insights: live })
     const pain = p0.pain && p0.pain.max >= 2 ? (p0.pain.on === 'run' || p0.pain.on === 'ride' ? p0.pain.on : 'all') : null
-    const w = weekPlan({ day, acts: data.activities, rows, readiness: p0.feelsOff && rd?.level !== 'rest' ? 'reduced' : p0.m ? (rd?.level ?? null) : null, rest, limits, stop, late: hour >= LATE, shifts, covered: (d) => !!granted && !!from && !!to && d >= from && d <= to, wakeMin: wakeOn(shifts, day, usualWake(wake), t.targetH), bedMin: t.b.bedMin, sleepH: t.targetH, goals, phase: k, pain, edits, planned: Object.fromEntries(JSON.parse(pastKey)), ...rules(live, banned) })
+    const w = weekPlan({ day, acts: data.activities, rows, readiness: p0.feelsOff && rd?.level !== 'rest' ? 'reduced' : p0.m ? (rd?.level ?? null) : null, rest, limits, stop, late: hour >= LATE, shifts, covered: (d) => !!granted && !!from && !!to && d >= from && d <= to, wakeMin: wakeOn(shifts, day, usualWake(wake), t.targetH), bedMin: t.b.bedMin, sleepH: t.targetH, goals, phase: k, pain, ...strainOf(p0, answers, Date.now()), sick, edits, planned: Object.fromEntries(JSON.parse(pastKey)), ...rules(live, banned) })
     const eftp = rows.findLast((r) => r.eftp != null)?.eftp ?? null
     return { p: withPlan(p0, w), w, insights: live, data, bed: toClock(t.b.bedMin), targets: (d) => targets(d.kind, d.sport, { acts: data.activities, day, run, ride, eftp }), weather: (d) => weatherNote(hours, d) }
-  }, [data, rows, rd, rest, limits, stop, t, missing, shifts, from, to, granted, wake, goalH, goals, phase, answers, tap, edits, pastKey, live, banned, run, ride, hours, day, hour])
+  }, [data, rows, rd, rest, limits, stop, t, missing, shifts, from, to, granted, wake, goalH, goals, phase, sick, answers, tap, edits, pastKey, live, banned, run, ride, hours, day, hour])
 }
 
 /** einmal in App eingebaut: rechnet, merkt den Plan des Tages und prüft einmal täglich die Erkenntnisse */

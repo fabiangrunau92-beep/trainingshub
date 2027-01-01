@@ -17,7 +17,7 @@ import { closedDays, ewmaAcwr, isTrainDay, underload, type Acwr } from '../utils
 import type { Limit } from '../utils/limits'
 import type { Readiness } from '../utils/readiness'
 import { localDay, nightEndingOn, shiftOn, type Shift } from '../utils/shifts'
-import { brakes, habit, isHard, isSession, perfTrend, type Brake, type Habit, type PerfTrend } from './performance'
+import { brakes, habit, isHard, isSession, perfTrend, rested, type Brake, type Habit, type PerfTrend } from './performance'
 import { graded, type Claim, type Facts } from './claim'
 import type { Insight } from './learn'
 import type { WeekPlan } from './weekPlan'
@@ -123,6 +123,10 @@ export function clean(rows: DailyRow[]): { rows: DailyRow[]; bad: { day: string;
   }
 }
 
+/** Abstand eines einzelnen Werts, auch wenn der andere fehlt */
+const inOk = (v: number | null | undefined, k: 'hrv' | 'rhr') => num(v) && v >= OK[k]![0] && v <= OK[k]![1]
+const zHrv = (m: DayMetrics | null) => (m && inOk(m.hrv, 'hrv') && m.hrvBase && num(m.hrvZ) ? m.hrvZ : null)
+const zRhr = (m: DayMetrics | null) => (m && inOk(m.restingHR, 'rhr') && m.rhrBase && num(m.rhrZ) ? m.rhrZ : null)
 /** Abstand beider Werte an einem Tag; null, wenn einer fehlt oder unglaubwürdig ist */
 function zOf(m: DayMetrics | null) {
   const ok = m && num(m.hrv) && num(m.restingHR) && m.hrv >= 5 && m.hrv <= 250 && m.restingHR >= 28 && m.restingHR <= 120
@@ -177,13 +181,13 @@ export function analyse(i: EngineInput): Picture {
   const days3 = [2, 1, 0].map((k) => ({ d: addDaysIso(i.day, -k), z: zOf(i.metrics(addDaysIso(i.day, -k))) }))
   // fehlt heute noch, zählen die drei Tage davor
   const three = days3[2].z ? days3 : [3, 2, 1].map((k) => ({ d: addDaysIso(i.day, -k), z: zOf(i.metrics(addDaysIso(i.day, -k))) }))
-  const z0 = zOf(m)
+  const z0 = zOf(m), h0 = zHrv(m), r0 = zRhr(m)
   const nightNear = three.some((x) => nightEndingOn(i.shifts, x.d))
   const row3 = three.every((x) => x.z && x.z.h <= -0.5 && x.z.r <= -0.5) && mean(three.map((x) => (x.z!.h + x.z!.r) / 2))! <= -0.8
   if (row3) add({ id: 'signs3', area: 'körper', tone: 'warn', w: 92, v: { night: nightNear, phase: i.phase ?? '' }, data: ['HRV und Ruhepuls der letzten drei Morgen gegen deinen Normalbereich aus 30 Tagen'] })
   else if (z0 && z0.h <= -1 && z0.r <= -1) add({ id: 'signs1', area: 'körper', tone: 'warn', w: 84, v: { night: !!after }, data: ['HRV und Ruhepuls von heute gegen deinen Normalbereich aus 30 Tagen'] })
-  else if (z0 && z0.h <= -1) add({ id: 'hrvlow', area: 'körper', tone: 'info', w: 66, v: { hrv: Math.round(m!.hrv!), base: Math.round(m!.hrvBase!.mean), night: !!after }, data: [`HRV heute ${Math.round(m!.hrv!)} ms, dein Schnitt aus 30 Tagen ${Math.round(m!.hrvBase!.mean)} ms`] })
-  else if (z0 && z0.r <= -1) add({ id: 'rhrhigh', area: 'körper', tone: 'info', w: 66, v: { rhr: Math.round(m!.restingHR!), base: Math.round(m!.rhrBase!.mean), night: !!after }, data: [`Ruhepuls heute ${Math.round(m!.restingHR!)}, dein Schnitt aus 30 Tagen ${Math.round(m!.rhrBase!.mean)}`] })
+  else if (h0 != null && h0 <= -1) add({ id: 'hrvlow', area: 'körper', tone: 'info', w: 66, v: { hrv: Math.round(m!.hrv!), base: Math.round(m!.hrvBase!.mean), night: !!after }, data: [`HRV heute ${Math.round(m!.hrv!)} ms, dein Schnitt aus 30 Tagen ${Math.round(m!.hrvBase!.mean)} ms`] })
+  else if (r0 != null && r0 <= -1) add({ id: 'rhrhigh', area: 'körper', tone: 'info', w: 66, v: { rhr: Math.round(m!.restingHR!), base: Math.round(m!.rhrBase!.mean), night: !!after }, data: [`Ruhepuls heute ${Math.round(m!.restingHR!)}, dein Schnitt aus 30 Tagen ${Math.round(m!.rhrBase!.mean)}`] })
   const rec = { now: last?.recovery ?? null, d7: mean(r7.filter(sameEra).map((r) => r.recovery)), d28: mean(r28.filter(sameEra).map((r) => r.recovery)) }
   if (num(rec.now) && rec.now >= 67) add({ id: 'recovered', area: 'körper', tone: 'good', w: 50, v: { rec: rec.now }, data: [`Erholung ${Math.round(rec.now)} % aus HRV, Ruhepuls und Schlaf`] })
   else if (num(rec.now) && rec.now < 34) add({ id: 'lowrec', area: 'körper', tone: 'warn', w: 80, v: { rec: rec.now, night: !!after }, data: [`Erholung ${Math.round(rec.now)} % aus HRV, Ruhepuls und Schlaf`] })
@@ -229,7 +233,7 @@ export function analyse(i: EngineInput): Picture {
   if (mo && mo.monotony > 2 && week > 150) add({ id: 'mono', area: 'belastung', tone: 'info', w: 44, v: {}, data: ['Schnitt geteilt durch Schwankung der Tageslasten (Foster 1998)'] })
 
   /* ---- Leistung bei gleichem Puls ---- */
-  const perf = (['rideOut', 'rideIn', 'run'] as const).map((g) => perfTrend(acts, i.day, g)).filter((p) => p.n[0] + p.n[1] > 0)
+  const perf = (['rideOut', 'rideIn', 'run'] as const).map((g) => perfTrend(rested(acts, i.shifts), i.day, g)).filter((p) => p.n[0] + p.n[1] > 0)
   const h = habit(acts, i.day)
   const brake = brakes(h, rec.d28)
   const clear = perf.filter((p) => p.verdict !== 'open').sort((a, b) => b.n[1] - a.n[1])
@@ -257,6 +261,12 @@ export function analyse(i: EngineInput): Picture {
     day: i.day, hour: new Date(i.now).getHours(), findings: kept.sort((a, b) => b.w - a.w), held, facts, feelsOff: feels.length > 0, m, readiness: i.readiness, rec, sleep, load, perf, habit: h, brakes: brake, today, last: lastS,
     stop: i.stop, phase: i.phase, missing: i.missing, history, shift, pain,
   }
+}
+
+/** Was Krankheit und kurze Nächte für den Plan heißen. Nach Fieber 48 Stunden frei, wie im Hinweis zum Gefühl (utils/feelAsk) */
+export function strainOf(p: Picture, answers: Answer[], now: number): { ill: boolean; feverTill: string | null; tired: boolean } {
+  const fever = answers.findLast((a) => a.q === 'ill' && a.v >= 3 && a.t <= now && now - a.t < 48 * 36e5)
+  return { ill: !!has(p, 'ill'), feverTill: fever ? localDay(fever.t + 48 * 36e5) : null, tired: has(p, 'nights')?.claim.level === 'supported' }
 }
 
 /** Beobachtungen, die erst mit dem Wochenplan feststehen */

@@ -43,6 +43,9 @@ export function pearson(x: number[], y: number[]): number {
   return sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0
 }
 
+/** Erst ab 30 Tagen und nur, was über Zufall klar hinausgeht: aufeinanderfolgende Tage ähneln sich, deshalb strenger als üblich (eigene Grenze) */
+export const solid = (d: Pick<Driver, 'r' | 'n'>) => d.n >= 30 && Math.abs(d.r) > 3 / Math.sqrt(d.n)
+
 /** rows: bei mehreren Uhren vorher angleichen (utils/eras alignEras) */
 export function drivers(rows: DailyRow[], target: Get, skip: string[] = []): Driver[] {
   const out: Driver[] = []

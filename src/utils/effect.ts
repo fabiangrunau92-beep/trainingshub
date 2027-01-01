@@ -10,7 +10,7 @@ import { SPORT_RE } from './sport'
 
 export type EffGroup = 'rideOut' | 'rideIn' | 'run'
 export const GROUP_LABEL: Record<EffGroup, string> = { rideOut: 'Rad draußen', rideIn: 'Rad drinnen', run: 'Laufen' }
-const MIN_N = 3
+const MIN_N = 4
 
 export function groupOf(a: Activity): EffGroup | null {
   if (SPORT_RE.run.test(a.type)) return 'run'
@@ -32,13 +32,17 @@ const median = (v: number[]) => {
   const m = s.length >> 1
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
 }
+/** Standardfehler des Mittelwerts */
+const sem = (v: number[]) => { const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / (v.length - 1) / v.length) }
 const shift = (d: string, n: number) => new Date(Date.parse(d + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10)
 
-export type Verdict = 'wirkt' | 'stillstand' | 'sinkt' | 'effizienter' | 'weniger' | 'schwächer' | 'gleich'
+export type Verdict = 'wirkt' | 'stillstand' | 'sinkt' | 'effizienter' | 'weniger' | 'schwächer' | 'gleich' | 'offen'
 export interface EffRow {
   group: EffGroup
   /** Änderung der Effizienz (Anteil, 0,03 = +3 %) */
   effChange: number
+  /** größer als zwei Standardfehler, also mehr als die übliche Streuung deiner Einheiten */
+  clear: boolean
   n: [number, number]
 }
 export interface EffWindow {
@@ -69,7 +73,7 @@ export function trainingEffect(acts: Activity[], well: WellnessDay[], today: str
   const rows: EffRow[] = []
   for (const g of Object.keys(by) as EffGroup[]) {
     const [p, c] = by[g]
-    if (p.length >= MIN_N && c.length >= MIN_N) rows.push({ group: g, effChange: median(c) / median(p) - 1, n: [p.length, c.length] })
+    if (p.length >= MIN_N && c.length >= MIN_N) rows.push({ group: g, effChange: median(c) / median(p) - 1, clear: Math.abs(median(c) / median(p) - 1) > 2 * Math.hypot(sem(p), sem(c)) / median(p), n: [p.length, c.length] })
   }
   const c0 = ctlAt(well, from)
   const c1 = ctlAt(well, today)
@@ -81,7 +85,8 @@ export function trainingEffect(acts: Activity[], well: WellnessDay[], today: str
     const up = ctlChange >= 3
     const down = ctlChange <= -3
     const e = main.effChange
-    if (up) verdict = e >= 0.02 ? 'wirkt' : e <= -0.02 ? 'sinkt' : 'stillstand'
+    if (Math.abs(e) >= 0.02 && !main.clear) verdict = 'offen'
+    else if (up) verdict = e >= 0.02 ? 'wirkt' : e <= -0.02 ? 'sinkt' : 'stillstand'
     else if (e >= 0.02) verdict = 'effizienter'
     else if (e <= -0.02) verdict = down ? 'weniger' : 'schwächer'
     else verdict = 'gleich'
@@ -96,5 +101,6 @@ export const VERDICT_TEXT: Record<Verdict, string> = {
   effizienter: 'Effizienter geworden, ohne mehr zu trainieren.',
   weniger: 'Weniger Training und etwas weniger Leistung – normal nach einer ruhigeren Phase.',
   schwächer: 'Gleich viel Training, aber weniger Leistung bei gleichem Puls. Hitze, Müdigkeit oder ein Infekt können das auslösen. Achte ein paar Tage auf Schlaf und lockeres Training.',
+  offen: 'Deine Einheiten schwanken stärker als der Unterschied zwischen den Zeiträumen. Ob sich etwas verändert hat, lässt sich noch nicht sagen.',
   gleich: 'Belastung und Leistung sind ungefähr gleich geblieben.',
 }
