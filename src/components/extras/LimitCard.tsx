@@ -1,3 +1,4 @@
+import { go } from '../../lib/go'
 import { Bike, Check, Footprints } from 'lucide-react'
 import { isTodaySelected, useUi } from '../../store/uiStore'
 import { colors, fadeX } from '../../theme/tokens'
@@ -79,7 +80,7 @@ export function LimitsWithAmpel({ hideSamePause = false }: { hideSamePause?: boo
   const rows = hideSamePause && list.every((l) => l.state === 'pause') ? [] : list
   if (!rows.length) return null
   return (
-    <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
+    <div {...go('limit')} className="mt-3 flex cursor-pointer items-center gap-3 border-t border-line pt-3">
       <Ampel zone={a?.zone ?? null} size={11} />
       <ul className="min-w-0 flex-1 space-y-2.5">
         {rows.map((l) => (

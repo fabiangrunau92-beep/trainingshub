@@ -4,7 +4,7 @@
  * Ablage: Dokumente/FitnessHub (bleibt bei Neuinstallation erhalten), die letzten 7 Tage.
  */
 import { isoDay } from '../api/intervals'
-import { DEFAULT_PREFS, homeChapter, type HomePrefs, type WidgetItem } from '../store/homeStore'
+import { DEFAULT_PREFS, isWidget, type HomePrefs, type WidgetItem } from '../store/homeStore'
 import type { JournalEntry } from '../store/journalStore'
 import { ARCHIVE_KEY, exportDays, parseDays, putDays } from '../lib/archive'
 import { isNative } from './native'
@@ -141,9 +141,9 @@ export function readLegacy(d: unknown) {
   const home = isObj(d.home) ? d.home : {}
   const ids = new Set<string>()
   const widgets = (Array.isArray(home.widgets) ? home.widgets : []).flatMap((w: unknown): WidgetItem[] => {
-    if (!isObj(w) || typeof w.id !== 'string' || !homeChapter(w.id) || ids.has(w.id)) return []
+    if (!isObj(w) || typeof w.id !== 'string' || !isWidget(w.id) || ids.has(w.id)) return []
     ids.add(w.id)
-    return [{ id: w.id as WidgetItem['id'], size: 'full' }]
+    return [{ id: w.id, size: w.size === 'half' ? 'half' : 'full' }]
   })
   return {
     journal,

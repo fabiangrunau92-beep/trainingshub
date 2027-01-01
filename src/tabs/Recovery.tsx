@@ -1,3 +1,4 @@
+import { ClashCard } from '../components/extras/IdeaCards'
 import { FactCard } from '../components/FactCard'
 import type { FactTopic } from '../lib/facts'
 import { CoachList } from '../coach/CoachNote'
@@ -126,6 +127,7 @@ function RecoveryDay() {
         />
       </Card>
           ) },
+          { id: 'clash', ch: 'why', title: 'Zwei Werte widersprechen sich', node: <ClashCard /> },
           { id: 'factors', ch: 'why', title: 'Was heute zählt', node: <RecoveryFactors /> },
           { id: 'mini', ch: 'why', title: '7 Tage', node: <WeekCurves series={series7} /> },
           { id: 'pair', ch: 'why', title: 'Erholung und Schlaf', node: <RecoverySleepCard /> },

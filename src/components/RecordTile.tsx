@@ -1,11 +1,13 @@
+import { go, type Goal } from '../lib/go'
 import type { ReactNode } from 'react'
 
 const dmy = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}`
 
 /** Rekord-Kachel: Bezeichnung, großer Wert, Datum, optional Anteil „jetzt“ */
-export function Tile({ k, v, unit, date, sub, color, now }: { k: string; v: string; unit?: string; date?: string; sub?: string; color: string; now?: number | null }) {
+export function Tile({ k, v, unit, date, sub, color, now, to }: { k: string; v: string; unit?: string; date?: string; sub?: string; color: string; now?: number | null; to?: Goal | (() => void) }) {
   return (
-    <li className="relative overflow-hidden rounded-md border border-line bg-bg/30 px-2.5 py-2">
+    <li className="grid">
+    <div {...(to ? go(to) : {})} className={`relative overflow-hidden rounded-md border border-line bg-bg/30 px-2.5 py-2 ${to ? 'cursor-pointer active:bg-line/50' : ''}`}>
       <span className="absolute inset-x-0 top-0 h-0.5" style={{ background: color }} />
       <div className="flex flex-wrap items-start justify-between gap-x-1.5 text-[12px] leading-tight text-label">
         <p className="min-w-0">{k}</p>
@@ -26,6 +28,7 @@ export function Tile({ k, v, unit, date, sub, color, now }: { k: string; v: stri
           <p className="shrink-0 text-[12px] leading-tight text-label">jetzt {now} %</p>
         </div>
       )}
+    </div>
     </li>
   )
 }

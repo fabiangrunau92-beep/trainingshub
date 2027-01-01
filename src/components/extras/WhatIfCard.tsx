@@ -83,7 +83,7 @@ export function WhatIfCard() {
         : 'Damit verlierst du nach und nach Punkte, denn du trainierst weniger, als dein Stand braucht.'
   return (
     <div data-whatif>
-      <Card title="Was wäre, wenn …" info={<p>Gerechnet mit deiner üblichen Belastung von {Math.round(b.perHour)} Punkten je Stunde, ohne Krafttraining. Die Punkte zeigen, wie viel du trainierst, nicht wie schnell du wirst.</p>}>
+      <Card to="ctl" title="Was wäre, wenn …" info={<p>Gerechnet mit deiner üblichen Belastung von {Math.round(b.perHour)} Punkten je Stunde, ohne Krafttraining. Die Punkte zeigen, wie viel du trainierst, nicht wie schnell du wirst.</p>}>
         <label className="block">
           <span className="flex items-baseline justify-between gap-3">
             <span className="text-[15px] leading-snug">… du jede Woche so lange trainierst?</span>

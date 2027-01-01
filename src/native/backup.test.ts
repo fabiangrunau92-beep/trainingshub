@@ -43,7 +43,8 @@ describe('Import des alten Formats', () => {
     const r = readLegacy(ok)
     expect(r.journal['2026-01-02']).toEqual({ feeling: 4, stress: null, alcohol: false, lateCaffeine: false, lateMeal: false, screenLate: false, note: 'gut' })
     expect(r.profile).toEqual({ birthYear: 1980, sex: 'F' })
-    expect(r.widgets).toEqual([{ id: 'hero', size: 'full' }])
+    // die Breite der Kachel bleibt erhalten
+    expect(r.widgets).toEqual([{ id: 'hero', size: 'half' }])
     expect(r.prefs).toEqual({ aurora: false })
   })
   it('lehnt beschädigte Dateien ganz ab', () => {

@@ -86,5 +86,5 @@ describe('Gespräch', () => {
   it('liest die verfügbare Zeit', () => {
     expect([' ich habe 45 minuten zeit ', ' nur eine halbe stunde ', ' anderthalb stunden ', ' zwei stunden ', ' eine stunde ', ' keine zeit '].map(minutesIn)).toEqual([45, 30, 90, 120, 60, null])
   })
-  it('bleibt bei Fremdem ehrlich', () => { for (const q of ['Wer gewinnt die Wahl?', 'Wie spät ist es?', 'Wie heißt deine Mutter?']) expect(talk({}, q)[0].text, q).toMatch(/nicht verstanden|keine gute Antwort|nicht mit|kenne ich mich nicht aus|nicht nachsehen|nicht meine Stärke/) })
+  it('bleibt bei Fremdem ehrlich', () => { for (const q of ['Wer gewinnt die Wahl?', 'Wie spät ist es?', 'Wie heißt deine Mutter?']) expect(talk({}, q)[0].text, q).toMatch(/nicht verstanden|keine gute Antwort|nicht mit/) })
 })

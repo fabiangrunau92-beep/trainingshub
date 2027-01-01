@@ -38,7 +38,7 @@ export function StressDayCard() {
         ? null
         : 'Heute gibt es noch keine ruhige Stunde mit Puls.'.replace('Heute gibt', d.now == null ? 'An diesem Tag gibt' : 'Heute gibt')
   const info = <>{INFO.map((t) => <p key={t}>{t}</p>)}{d.data.hrv && <p>Deine Uhr misst auch am Tag HRV. Sie zählt zur Hälfte mit, denn bei Anspannung sinkt sie.</p>}</>
-  if (!have.length) return <Card title="Stress im Tagesverlauf" info={info}><p className="text-[13.5px] leading-snug text-label">{gap}</p></Card>
+  if (!have.length) return <Card to="stress" title="Stress im Tagesverlauf" info={info}><p className="text-[13.5px] leading-snug text-label">{gap}</p></Card>
 
   const a = d.points[0].t
   const b = d.now ?? d.points[d.points.length - 1].t
@@ -63,7 +63,7 @@ export function StressDayCard() {
   const ticks: number[] = []
   for (let t = Math.ceil(a / step) * step; t <= b; t += step) if (x(t) > L + 8 && x(t) < w - (d.now != null ? 58 : 12)) ticks.push(t)
   return (
-    <Card title="Stress im Tagesverlauf" info={info} action={<span className="flex items-center gap-2"><Chip c={TONE[lv]}>{lv}</Chip><span className="num text-lg">{last.v!.toFixed(1).replace('.', ',')}</span></span>}>
+    <Card to="stress" title="Stress im Tagesverlauf" info={info} action={<span className="flex items-center gap-2"><Chip c={TONE[lv]}>{lv}</Chip><span className="num text-lg">{last.v!.toFixed(1).replace('.', ',')}</span></span>}>
       <div ref={ref} data-stress role="img" aria-label={stressText(l).join(' ')}>
         <svg viewBox={`0 0 ${w} ${H + 20}`} width="100%" className="num block overflow-visible" aria-hidden>
           <defs>

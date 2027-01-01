@@ -1,3 +1,4 @@
+import { go } from '../../lib/go'
 import { Check, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { success, tick } from '../../lib/haptics'
@@ -48,8 +49,8 @@ export function TapRow({ p }: { p: Tap }) {
   const remove = useFeelLog((s) => s.remove)
   return (
     <li className="flex min-h-11 items-center gap-2.5 text-[13.5px]">
-      <span className="num shrink-0 text-label">{clock(p.t)}</span>
-      <span className="min-w-0 flex-1">
+      <span {...go('feel')} className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+        <span className="num shrink-0 text-label">{clock(p.t)}</span>
         <span className="font-semibold" style={{ color: FEEL_COLOR[p.k] }}>{FEEL_T[p.k]}</span>
       </span>
       <button type="button" aria-label={`${FEEL_T[p.k]} um ${clock(p.t)} löschen`} onClick={() => (tick(), remove(p.t))} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center text-label"><Trash2 size={15} /></button>

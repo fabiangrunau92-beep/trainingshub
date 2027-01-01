@@ -5,6 +5,7 @@
  *  - abgeschnittenen Text (scrollWidth > clientWidth bei overflow hidden)
  *  - sich überlappende Texte
  *  - Schrift unter 12 px
+ *  - angezeigte Werte, die nicht antippbar sind (jeder Wert führt zur Seite mit allen Infos dazu; Achsen mit data-scale ausgenommen)
  *  - Zahlen/kurze Wörter, die mitten im Wort umbrechen (eine Zeile mit 1–3 Zeichen)
  * Aufruf: node scripts/layout-check.mjs [url]   (Vorschau: npx vite preview --port 4173)
  * ONLY=2 prüft nur diese Größe (Index in SIZES) – so laufen mehrere Größen gleichzeitig.
@@ -141,6 +142,18 @@ const audit = (el0) => {
   return out
 }
 
+// Regel vom 01.01.2027: Jeder angezeigte Wert einer Seite ist antippbar. Achsen und Skalen (data-scale, Diagramme) sind keine Werte.
+const untapped = () => {
+  const out = []
+  for (const e of document.querySelectorAll('main .num, main dd, main td')) {
+    const r = e.getBoundingClientRect()
+    if (!r.width || !/\d/.test(e.textContent) || !e.checkVisibility({ visibilityProperty: true })) continue
+    if (e.closest('button,a,label,input,[role="button"],[role="radio"],[role="tab"],[data-go],[data-scale],[aria-hidden="true"],.recharts-wrapper,svg') || e.parentElement.closest('.num,dd,td')) continue
+    out.push({ kind: 'Wert nicht antippbar', el: `${e.closest('.card,section')?.querySelector('h2,.label')?.textContent ?? ''}: ${e.parentElement.innerText.replace(/\s+/g, ' ').slice(0, 50)}` })
+  }
+  return out
+}
+
 const b = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined })
 const report = []
 for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SIZES) for (const theme of process.env.COMBO ? [process.env.COMBO] : ['dark', ...((!nokey && COMBOS[w]) || [])]) {
@@ -187,6 +200,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       await p.waitForTimeout(250)
     }
     await p.evaluate(() => { document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0 }) })
+    if (!(await p.locator('[role="dialog"]').count())) for (const i of await p.evaluate(untapped)) report.push({ w, z, theme, where, ...i })
   }
   // jede Zeile unter „Mehr dazu“ öffnen und das Blatt prüfen
   const checkMore = async (where) => {
@@ -228,6 +242,23 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     await p.keyboard.press('Escape')
     await dlg.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
   }
+  // Werte mit eigener Themenseite: jede einmal öffnen und prüfen, egal auf welcher Seite sie zuerst vorkommt
+  const opened = new Set()
+  const checkTopics = async (where) => {
+    for (const k of await p.locator('[data-go]:visible').evaluateAll((l) => [...new Set(l.map((e) => e.dataset.go))])) {
+      if (!k || opened.has(k)) continue
+      opened.add(k)
+      const e = p.locator(`[data-go="${k}"]:visible`).first()
+      await e.evaluate((x) => x.scrollIntoView({ block: 'center' }))
+      // Karten mit eigenem Inhalt öffnen über den Pfeil im Kopf
+      const arrow = e.getByRole('button', { name: /: alles dazu$/ })
+      await ((await arrow.count()) ? arrow.first() : e).click({ timeout: 3000 }).catch(() => {})
+      if (!(await p.locator('[role="dialog"]').first().waitFor({ timeout: 3000 }).then(() => true).catch(() => false))) { report.push({ w, z, theme, where, kind: 'Wert öffnet nichts', el: k }); continue }
+      await check(`${where} › alles zu ${k}`)
+      await p.keyboard.press('Escape')
+      await p.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => report.push({ w, z, theme, where, kind: 'Blatt schließt nicht', el: k }))
+    }
+  }
   const checkAnalyses = async (t) => {
     const seen = new Set()
     if (t === 'Training') for (const k of ['Ride', 'Run', 'WeightTraining']) await checkSheet(`Einheit ${k}`, p.locator(`[data-workout="${k}"]:visible`), ['Analyse', 'Verlauf', 'Vergleich', 'Werte'])
@@ -263,8 +294,8 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       if (process.env.SHOT && await rang.count()) { await rang.first().click(); await p.waitForTimeout(1200); await p.getByText(/^Das fehlt bis|hat den größten Hebel/).first().scrollIntoViewIfNeeded().catch(() => {}); await p.screenshot({ path: `${process.env.SHOT}/rang-${w}-${theme.split('+')[0]}.png` }); await p.keyboard.press('Escape'); await p.waitForTimeout(400) }
       await checkSheet('Rang', rang, [])
     }
-    // Wissenskarte: Blatt mit Quelle öffnen (auf jeder Seite außer Bericht und Coach Pflicht)
-    if (!t.startsWith('Bericht') && !t.startsWith('Coach')) await checkSheet(`Wissen ${t}`, p.locator('[data-fact]:visible'), [])
+    // Wissenskarte: Blatt mit Quelle öffnen (auf jeder Seite außer Startseite, Bericht und Coach Pflicht)
+    if (!/^(Heute|Bericht|Coach)/.test(t)) await checkSheet(`Wissen ${t}`, p.locator('[data-fact]:visible'), [])
     const inf = p.locator('[data-info]:visible')
     for (let i = 0, n = await inf.count(); i < n; i++) await checkSheet(`Erklärung ${await inf.nth(i).getAttribute('data-info')}`, inf.nth(i), [])
   }
@@ -305,7 +336,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     const e = await p.evaluate(() => JSON.parse(localStorage.getItem('fh-journal'))?.state.entries[new Date().toLocaleDateString('sv')])
     if (!e?.shown?.length || Object.values(e.asked).join() !== '1') bad('Antwort nicht gespeichert')
   }
-  // SEITEN=Ordner: nur Bilder jeder Seite in voller Länge, keine Prüfung
+  // SEITEN=Ordner: nur Bilder jeder Seite in voller Länge und ob jeder Wert antippbar ist
   if (process.env.SEITEN) {
     await p.setViewportSize({ width: w, height: +process.env.HOCH || 2400 })
     for (const t of TABS) {
@@ -313,6 +344,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       for (const s of SUBS[t] ?? ['']) {
         if (s) await p.getByRole('tab', { name: s, exact: true }).first().click().catch(() => {})
         await p.waitForTimeout(1500)
+        for (const i of await p.evaluate(untapped)) report.push({ w, z, theme, where: `${t} ${s}`, ...i })
         await p.screenshot({ path: `${process.env.SEITEN}/${t}${s && '-' + s.replace(/\W/g, '')}-${theme.split('+')[0]}.jpg`, type: 'jpeg', quality: 70 })
       }
     }
@@ -324,8 +356,51 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     // sieben Symbole: jedes groß genug zum Tippen
     for (const q of await p.locator('nav [role="tab"]').evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((r) => [r.width, r.height]))) if (q[0] < (w < 344 ? 40 : 44) || q[1] < 48) report.push({ w, z, theme, where: t, kind: 'Reiter zu schmal', el: `${Math.round(q[0])} × ${Math.round(q[1])}` })
     console.log("  ", t); await check(t)
-    // die drei Alltagskarten müssen auf der Startseite stehen 
-    if (t === 'Heute' && !nokey) for (const k of ['outdoor', 'yearago', 'feel', 'look']) if (!(await p.locator(`[data-${k}]`).count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: k })
+    // Übersicht: die wichtigen Werte stehen da; verlegte Karten stehen auf ihrer Seite
+    if (t === 'Heute' && !nokey) for (const k of ['hero', 'coach', 'steps', 'hrv', 'rhr', 'weight', 'points', 'form', 'energy', 'kcal', 'week', 'training']) if (!(await p.locator(`[data-item="${k}"] > *`).count())) report.push({ w, z, theme, where: t, kind: 'Kachel fehlt', el: k })
+    for (const [k, on] of [['outdoor', 'Training'], ['yearago', 'Training'], ['look', 'Bericht']]) if (t === on && !nokey && !(await p.locator(`[data-${k}]:visible`).count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: k })
+    if (t === 'Heute' && !nokey) {
+      const bad = (el) => report.push({ w, z, theme, where: t, kind: 'Kacheln bearbeiten', el })
+      const home = () => p.evaluate(() => JSON.parse(localStorage.getItem('fh-home'))?.state.widgets ?? [])
+      await p.getByRole('button', { name: 'Startseite bearbeiten' }).click(); await p.waitForTimeout(400)
+      await pass(`${t} › Bearbeiten`)
+      if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/bearbeiten-${w}${z !== 1 ? 'x' + z : ''}-${theme.split('+')[0]}.png` })
+      // am Griff auf eine andere Kachel ziehen: sie landet an deren Platz, die Kachel selbst klebt dabei am Zeiger
+      const grip = (n) => p.getByRole('button', { name: `${n} verschieben`, exact: true })
+      await grip('HRV').evaluate((e) => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200)
+      const mid = (r) => [r.x + r.width / 2, r.y + r.height / 2]
+      const [x0, y0] = mid(await grip('HRV').boundingBox()), [x1, y1] = mid(await grip('Gewicht').boundingBox())
+      await p.mouse.move(x0, y0); await p.mouse.down()
+      for (let i = 1; i <= 10; i++) { await p.mouse.move(x0 + ((x1 - x0) * i) / 10, y0 + ((y1 - y0) * i) / 10); await p.waitForTimeout(40) }
+      await p.waitForTimeout(350)
+      const [gx, gy] = mid(await grip('HRV').boundingBox())
+      if (Math.hypot(gx - x1, gy - y1) > 12) bad(`Kachel folgt nicht dem Finger (${Math.round(gx - x1)}, ${Math.round(gy - y1)})`)
+      if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/ziehen-${w}${z !== 1 ? 'x' + z : ''}-${theme.split('+')[0]}.png` })
+      await p.mouse.up(); await p.waitForTimeout(300)
+      const ids = (await home()).map((x) => x.id)
+      if (ids.indexOf('hrv') < ids.indexOf('weight') - 1 || ids.indexOf('hrv') < ids.indexOf('rhr')) bad(`Verschieben wirkt nicht: ${ids.join(' ')}`)
+      await grip('HRV').press('ArrowUp')
+      if ((await home()).findIndex((x) => x.id === 'hrv') !== ids.indexOf('hrv') - 1) bad('Verschieben mit der Tastatur wirkt nicht')
+      await p.getByRole('button', { name: 'Gewicht breiter machen' }).click()
+      if ((await home()).find((x) => x.id === 'weight')?.size !== 'full') bad('Breite ändert sich nicht')
+      await p.getByRole('button', { name: 'Gewicht entfernen' }).click()
+      if ((await home()).some((x) => x.id === 'weight')) bad('Entfernen wirkt nicht')
+      // Kachelauswahl: jede Kachel gezeichnet, antippen fügt sie hinzu
+      await p.getByRole('button', { name: 'Kacheln und Stil' }).click(); await p.waitForTimeout(600)
+      for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Kachelauswahl`, ...x })
+      if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/auswahl-${w}${z !== 1 ? 'x' + z : ''}-${theme.split('+')[0]}.png` })
+      for (const n of ['Gewicht', 'Dein Gefühl', 'Frag deine Daten']) await p.getByRole('button', { name: `${n} hinzufügen`, exact: true }).click().catch(() => bad(`${n} fehlt in der Auswahl`))
+      await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.getByRole('button', { name: 'Bearbeiten beenden' }).click(); await p.waitForTimeout(400)
+      // Frag deine Daten: Summe, Rangliste, Balken und nicht verstandenes Wort
+      const card = p.locator('[data-item="ask"]')
+      for (const [q, ok] of [['Wie viele Kilometer bin ich dieses Jahr Rad gefahren?', true], ['Was waren meine längsten Fahrten?', true], ['In welchem Monat bin ich am meisten gelaufen?', true], ['Wie viel bin ich an Weihnachten gefahren?', false]]) {
+        await card.getByRole('textbox').fill(q, { timeout: 3000 }).catch(() => {})
+        await card.getByRole('button', { name: 'Antwort zeigen' }).click({ timeout: 3000 }).catch(() => {})
+        const live = card.locator('[aria-live]')
+        if (!(await live.count()) || !!(await live.getByRole('button', { name: /^Ohne/ }).count()) === ok) report.push({ w, z, theme, where: t, kind: 'Frage falsch beantwortet', el: q })
+        for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › ${q}`, ...x })
+      }
+    }
     // Gefühl: zweimal tippen gibt zwei Einträge, danach ist kein Knopf mehr markiert, Löschen entfernt genau einen
     if (t === 'Heute' && !nokey) {
       const card = p.locator('[data-feel]:visible').first(), rows = () => p.evaluate(() => JSON.parse(localStorage.getItem('fh-feel'))?.state.log.length ?? 0)
@@ -355,11 +430,6 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
         if (!(await got()).lateMeal || (await got()).alcohol) bad('Ändern wirkt nicht')
       }
       await check(`${t} › Gefühl`)
-      // Kachelauswahl: jede Kachel gezeichnet, keine doppelten mehr
-      await p.getByRole('button', { name: 'Startseite bearbeiten' }).click(); await p.getByRole('button', { name: 'Kacheln und Stil' }).click(); await p.waitForTimeout(600)
-      for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Kachelauswahl`, ...x })
-      await shotHome('auswahl', false)
-      await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.getByRole('button', { name: 'Bearbeiten beenden' }).click()
     }
     // Dienste im Vergleich: jede Zeile aufgeklappt prüfen
     const duty = p.locator('[data-duty]:visible')
@@ -370,7 +440,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     }
     // Energiekurve und Dauertempo müssen gezeichnet sein
     if (t === 'Erholung' && !nokey && !(await p.locator('[data-energy] svg').count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: 'Energie im Tagesverlauf' })
-    await checkMore(t); if (!nokey) await checkAnalyses(t)
+    await checkMore(t); if (!nokey) { await checkAnalyses(t); await checkTopics(t) }
     // Bericht: jede Aussage aufgeklappt prüfen
     if (t === 'Bericht' && !nokey) {
       const rows = p.locator('[data-value]:visible')
@@ -380,15 +450,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
         await rows.nth(i).click()
         for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Zeile ${i + 1}`, ...x })
       }
-      // Frag deine Daten: Summe, Rangliste, Balken und nicht verstandenes Wort
-      const card = p.locator('[data-ask]:visible').first()
-      for (const [q, ok] of [['Wie viele Kilometer bin ich dieses Jahr Rad gefahren?', true], ['Was waren meine längsten Fahrten?', true], ['In welchem Monat bin ich am meisten gelaufen?', true], ['Wie viel bin ich an Weihnachten gefahren?', false]]) {
-        await card.getByRole('textbox').fill(q, { timeout: 3000 }).catch(() => {})
-        await card.getByRole('button', { name: 'Antwort zeigen' }).click({ timeout: 3000 }).catch(() => {})
-        const live = card.locator('[aria-live]')
-        if (!(await live.count()) || !!(await live.getByRole('button', { name: /^Ohne/ }).count()) === ok) report.push({ w, z, theme, where: t, kind: 'Frage falsch beantwortet', el: q })
-        for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › ${q}`, ...x })
-      }
+      if (await p.getByText('Frag deine Daten').filter({ visible: true }).count()) report.push({ w, z, theme, where: t, kind: 'Frage-Karte steht noch da', el: 'Frag deine Daten' })
     }
     if (t === 'Fitness' && !nokey) {
       const s = p.locator('[data-whatif]:visible input[type="range"]').first()
@@ -398,7 +460,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     for (const s of SUBS[t] ?? []) {
       const ok = await p.getByRole('tab', { name: s, exact: true }).first().click({ timeout: 1500 }).then(() => true).catch(() => false)
       if (!ok && !nokey) report.push({ w, z, theme, where: t, kind: 'Unterreiter fehlt', el: s })
-      if (ok && s !== SUBS[t][0]) { await check(`${t} › ${s}`); await checkMore(`${t} › ${s}`) }
+      if (ok && s !== SUBS[t][0]) { await check(`${t} › ${s}`); await checkMore(`${t} › ${s}`); if (!nokey) await checkTopics(`${t} › ${s}`) }
       if (ok && s === 'Dein Jahr' && !nokey) await checkAnalyses(`${t} › ${s}`)
       // Über dich: jede Zeile und jeden Dienst antippen
       if (ok && s === 'Über dich' && !nokey) {

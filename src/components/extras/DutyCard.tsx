@@ -36,7 +36,7 @@ export function DutyCard() {
   const next = Array.from({ length: 7 }, (_, i) => addDaysIso(day, i)).filter((d) => !to || d <= to)
   const tile = 'rounded-md bg-line/50 px-1 py-1.5 text-center'
   return (
-    <Card title="Dienst und Belastung">
+    <Card to="duty" title="Dienst und Belastung">
       <div className="grid grid-cols-3 gap-2">
         <div className={tile}>
           <p className="num text-xl">{hm(wk.hours * 3600)}</p>

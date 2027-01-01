@@ -1,14 +1,16 @@
-import { NowCard, TrainingShort, ValuesCard } from './today'
+import { CoachTile, EnergyTile, NowCard, TrainingShort, ValuesCard, WeekTile } from './today'
 import { WeekStory } from '../coach/WeekStory'
 import { AdviceCard, usePageAdvice } from '../components/extras/Advice'
 import { wisdomFor } from '../lib/lumoWisdom'
 import { RowTile } from '../coach/RowTile'
+import { Chip } from '../components/Chip'
+import { useTileSize } from './tileSize'
 import type { MetricId } from '../lib/metricDefs'
 import { addDaysIso, type WellnessDay } from '../utils/biometricsEngine'
 import { useShallow } from 'zustand/react/shallow'
 // oxlint-disable react/only-export-components -- Registry-Datei: Kacheln + Metadaten gehören zusammen
 import { KcalTile } from '../components/extras/Kcal'
-import { HcCard, useHc } from '../components/extras/HcCard'
+import { HcCard } from '../components/extras/HcCard'
 import { motion } from 'framer-motion'
 import { useMemo, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
@@ -51,10 +53,6 @@ export const ACCENTS: Record<Exclude<Accent, 'zone'>, string> = { blue: colors.s
 export const ACCENT_LABEL: Record<Accent, string> = { zone: 'nach Erholung', blue: 'Blau', green: 'Grün', violet: 'Violett', mono: 'Grau' }
 
 const pct = (v: number) => `${Math.round(v)}%`
-const avg = (v: (number | null)[]) => {
-  const n = v.filter((x): x is number => x != null)
-  return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null
-}
 
 function useAccent(): string {
   const accent = useHome((s) => s.prefs.accent)
@@ -76,7 +74,6 @@ function MetricTile({ title, info, value, fmt, unit, f, color, k, a }: { k?: str
 
 const ctlOf = (w: WellnessDay) => w.ctl
 const weightOf = (w: WellnessDay) => w.weight
-const stepsOf = (w: WellnessDay) => w.steps
 const tsbOf = (w: WellnessDay) => (w.ctl != null && w.atl != null ? w.ctl - w.atl : null)
 
 /** 30-Tage-Verlauf eines Wellness-Felds */
@@ -200,33 +197,6 @@ function VerseTile() {
   )
 }
 
-function Week() {
-  const date = useUi((s) => s.date)
-  const s = useSeries(date, 7)
-  const dow = (date.getDay() + 6) % 7
-  const week = s.slice(-(dow + 1))
-  const rec = avg(week.map((d) => d.recovery))
-  const sleep = avg(week.map((d) => d.sleepSecs))
-  const items: [string, string, string][] = [
-    ['Ø Erholung', rec != null ? `${Math.round(rec)} %` : '–', rec != null ? recoveryColor(rec) : colors.label],
-    ['Σ Tageslast', de1(week.reduce((a, d) => a + d.strain, 0)), colors.strain],
-    ['Ø Schlaf', sleep != null ? `${hm(sleep)} h` : '–', colors.sleep],
-    ['Aktive Tage', `${week.filter((d) => d.trainStrain > 0).length}/${week.length}`, colors.text],
-  ]
-  return (
-    <Card title="Diese Woche">
-      <div className="grid grid-cols-4 gap-1 text-center">
-        {items.map(([k, v, c]) => (
-          <div key={k}>
-            <p className="num text-base" style={{ color: c }}>{v}</p>
-            <p className="text-[12px] leading-tight text-label">{k}</p>
-          </div>
-        ))}
-      </div>
-    </Card>
-  )
-}
-
 function Points() {
   const date = useUi((s) => s.date)
   const b = useBody(date)
@@ -260,14 +230,20 @@ function Weight() {
   return <RowTile title="Gewicht" value={b?.weight ?? null} unit="kg" k="weight" series={series} color={colors.text} analysis="weight" info="weight" />
 }
 
+const int = (x: number) => Math.round(x).toLocaleString('de-DE')
+const whole = (x: number) => String(Math.round(x))
+const hrvOf = (d: DayMetrics) => d.hrv
+const rhrOf = (d: DayMetrics) => d.restingHR
+
 function Steps() {
   const date = useUi((s) => s.date)
-  const w = useWellnessDay(date)
   const goal = useSettings((s) => s.manual.stepGoal) ?? 10000
-  const hc = useHc(date)
-  const v = Math.max(w?.steps ?? 0, hc?.day?.steps ?? 0) || null
-  const series = useWell(stepsOf)
-  return <RowTile title="Schritte" value={v} fmt={(x) => Math.round(x).toLocaleString('de-DE')} k="steps" series={series} color={colors.recGreen} analysis="steps" extra={`Ziel ${goal.toLocaleString('de-DE')}`} />
+  const half = useTileSize() === 'half'
+  const rows = useDaily(date, 30)
+  const series = useMemo(() => rows.map((r) => r.steps), [rows])
+  const v = series.at(-1) ?? null
+  const extra = v == null ? `Ziel ${int(goal)}` : v >= goal ? <Chip c={colors.recGreen}>Ziel erreicht</Chip> : half ? `${Math.floor((v / goal) * 100)} % vom Ziel` : `Ziel ${int(goal)}`
+  return <RowTile title="Schritte" value={v} fmt={int} k="steps" series={series} color={colors.strain2} analysis="steps" extra={extra} bars goal={goal} />
 }
 
 /** Etagen der Uhr; ohne Werte unsichtbar (Zepp gibt sie bisher nicht weiter) */
@@ -276,7 +252,7 @@ export function Floors() {
   const rows = useDaily(date, 30)
   const series = useMemo(() => rows.map((r) => r.floors ?? null), [rows])
   if (series.every((v) => v == null)) return null
-  return <RowTile title="Etagen" value={series.at(-1)} fmt={(x) => Math.round(x).toLocaleString('de-DE')} k="floors" series={series} color={colors.strain} analysis="floors" />
+  return <RowTile title="Etagen" value={series.at(-1)} fmt={int} k="floors" series={series} color={colors.strain} analysis="floors" />
 }
 
 function Form() {
@@ -362,14 +338,18 @@ export interface WidgetDef {
 
 export const WIDGETS: Record<WidgetId, WidgetDef> = {
   hero: { title: 'Ringe', desc: 'Schlaf, Erholung, Tageslast', sizes: ['full'], Comp: Hero },
-  now: { title: 'Heute', desc: 'Einschätzung deines Coaches, Ampel und deine Limits', sizes: ['full'], Comp: NowCard },
-  values: { title: 'Werte', desc: 'HRV, Ruhepuls und Energie', sizes: ['full'], Comp: ValuesCard },
-  training: { title: 'Training', desc: 'letztes Training und diese Woche', sizes: ['full'], Comp: TrainingShort },
+  coach: { title: 'Dein Coach', desc: 'ein Satz zum Tag, Antippen öffnet den Coach', sizes: ['full'], Comp: CoachTile },
+  hrv: { title: 'HRV', desc: 'mit deinem Normalbereich', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile a="hrv" k="hrv" title="HRV" info="hrv" value={m?.hrv ?? null} unit="ms" fmt={whole} f={hrvOf} color={colors.recGreen} /> } },
+  rhr: { title: 'Ruhepuls', desc: 'mit deinem Normalbereich', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile a="rhr" k="rhr" title="Ruhepuls" info="rhr" value={m?.restingHR ?? null} unit="bpm" fmt={whole} f={rhrOf} color={colors.recRed} /> } },
+  energy: { title: 'Energie', desc: 'dein Energie-Akku gerade', sizes: ['half', 'full'], Comp: EnergyTile },
+  now: { title: 'Dein Tag', desc: 'Einschätzung deines Coaches ausführlich, mit Ampel und Limits', sizes: ['full'], Comp: NowCard },
+  values: { title: 'Werte zusammen', desc: 'HRV, Ruhepuls, VO₂max und Energie in einer Karte', sizes: ['full'], Comp: ValuesCard },
+  training: { title: 'Training', desc: 'dein letztes Training', sizes: ['full'], Comp: TrainingShort },
   weekstory: { title: 'Wochengeschichte', desc: 'Deine Woche, erzählt vom Datentrainer', sizes: ['full'], Comp: WeekStory },
   advice: { title: 'Verbessern', desc: 'Achtung, Tipps und was gut läuft', sizes: ['full'], Comp: HomeAdvice },
   verse: { title: 'Tagesvers', desc: 'Bibelvers passend zum Tag', sizes: ['full', 'half'], Comp: VerseTile },
   fact: { title: 'Wissen', desc: 'Studie oder Fakt des Tages, passend zu deinen Werten', sizes: ['full'], Comp: () => <FactCard slot="home" /> },
-  week: { title: 'Wochenbilanz', desc: 'Ø Erholung, Σ Tageslast, Schlaf', sizes: ['full', 'half'], Comp: Week },
+  week: { title: 'Deine Woche', desc: 'Training, Schritte, Schlaf und Erholung gegen die Vorwoche', sizes: ['full'], Comp: WeekTile },
   points: { title: 'Fitnesspunkte', desc: 'Trainingsbelastung (CTL), keine Leistung', sizes: ['half', 'full'], Comp: Points },
   fitAge: { title: 'Fitness-Alter', desc: 'Schätzung aus Schlaf, Bewegung, Training und Puls', sizes: ['half', 'full'], Comp: FitAge },
   resp: { title: 'Atemfrequenz', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile a="respiration" k="respiration" title="Atemfrequenz" info="resp" value={m?.respiration ?? null} unit="/min" f={(d) => d.respiration} color={colors.strain2} better={null} /> } },
@@ -377,7 +357,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   weight: { title: 'Gewicht', desc: 'letzte Messung, 30-T.-Verlauf', sizes: ['half', 'full'], Comp: Weight },
   steps: { title: 'Schritte', desc: 'Fortschritt zum Tagesziel', sizes: ['half', 'full'], Comp: Steps },
   floors: { title: 'Etagen', desc: 'mit Trend, aus Health Connect', sizes: ['half', 'full'], Comp: Floors },
-  kcal: { title: 'Kalorien', desc: 'aktiv, passiv und Durchschnitte', sizes: ['full'], Comp: KcalTile },
+  kcal: { title: 'Kalorien', desc: 'aktiv, passiv und Durchschnitte', sizes: ['half', 'full'], Comp: KcalTile },
   hc: { title: 'Vom Handy', desc: 'Sauerstoff, Atmung, Puls aus Health Connect', sizes: ['full'], Comp: HcCard },
   form: { title: 'Form (TSB)', desc: 'frisch oder müde', sizes: ['half', 'full'], Comp: Form },
   strainChart: { title: '7-Tage-Diagramm', desc: 'Belastung und Erholung', sizes: ['full'], Comp: StrainChart },

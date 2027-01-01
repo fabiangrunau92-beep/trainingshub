@@ -4,6 +4,10 @@ import { create } from 'zustand'
 
 export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' | 'sleepDur' | 'energy' | 'weight' | 'fitAge' | 'points' | 'spo2' | 'readiness' | 'vo2'
 
+/** Themen mit eigener Seite, die mehr als einen Messwert umfassen (components/TopicSheet) */
+export const TOPICS = ['kcal', 'train', 'run', 'ride', 'strength', 'zones', 'pace', 'power', 'bed', 'duty', 'stress', 'limit', 'feel'] as const
+export type Topic = (typeof TOPICS)[number]
+
 export type Period = 'day' | 'week' | 'month'
 
 export type TabId = 'overview' | 'coach' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report'
@@ -26,6 +30,8 @@ interface UiState {
   setPeriod: (p: Period) => void
   analysis: MetricId | null
   openAnalysis: (m: MetricId | null) => void
+  topic: Topic | null
+  openTopic: (t: Topic | null) => void
   settingsOpen: boolean
   /** Gespräch mit dem Coach offen */
   coach: boolean
@@ -73,7 +79,9 @@ export const useUi = create<UiState>((set) => ({
   period: 'day',
   setPeriod: (period) => set({ period }),
   analysis: null,
-  openAnalysis: (analysis) => set({ analysis, info: null }),
+  openAnalysis: (analysis) => set(analysis ? { analysis, info: null, topic: null } : { analysis }),
+  topic: null,
+  openTopic: (topic) => set(topic ? { topic, info: null, analysis: null } : { topic }),
   settingsOpen: false,
   coach: false,
   openCoach: (v) => set((s) => (v == null ? { coach: false } : v === 'chat' ? { coach: true } : { coach: false, coachSub: v === 'learned' ? 'me' : 'now', ...go(s, 'coach') })),
@@ -86,9 +94,9 @@ export const useUi = create<UiState>((set) => ({
   homeEditOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   setHomeEditOpen: (homeEditOpen) => set({ homeEditOpen }),
-  openInfo: (info) => set({ info, infoDirect: false }),
+  openInfo: (info) => set(info ? { info, infoDirect: false, topic: null } : { info, infoDirect: false }),
   infoDirect: false,
-  openInfoDirect: (info) => set({ info, infoDirect: true, analysis: null }),
+  openInfoDirect: (info) => set({ info, infoDirect: true, analysis: null, topic: null }),
   setDate: (d) => set({ date: startOfDay(d) > startOfDay(new Date()) ? startOfDay(new Date()) : startOfDay(d) }),
   openWorkout: (workoutId) => set({ workoutId }),
   setTab: (tab) => set((s) => go(s, tab)),

@@ -5,10 +5,10 @@ import { GripVertical, Minus, Plus, RotateCcw } from 'lucide-react'
 import { ACCENT_LABEL, ACCENTS, WIDGETS } from '../home/widgets'
 import { useHasFloors } from './extras/HcCard'
 import { tick } from '../lib/haptics'
-import { homeChapter, useHome, type Accent, type HeroStyle, type HomePrefs, type WidgetId, type WidgetItem } from '../store/homeStore'
+import { useHome, type Accent, type HeroStyle, type HomePrefs, type WidgetId, type WidgetItem } from '../store/homeStore'
 import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
-import { byChapter } from '../utils/chapters'
+import { TileSize } from '../home/tileSize'
 import { Sheet } from './Sheet'
 
 function Item({ w }: { w: WidgetItem }) {
@@ -73,11 +73,12 @@ function Thumb({ id, mini }: { id: WidgetId; mini?: boolean }) {
     return () => io.disconnect()
   }, [])
   const C = WIDGETS[id].Comp
+  const half = WIDGETS[id].sizes[0] === 'half'
   return (
     <div ref={ref} className={`pointer-events-none relative overflow-hidden bg-bg/40 ${mini ? 'h-12' : 'h-24'}`} aria-hidden inert>
       {show && (
-        <div className={`absolute top-0 left-0 origin-top-left ${mini ? 'w-[500%] scale-[0.2]' : 'w-[250%] scale-[0.4]'}`}>
-          <C />
+        <div className={`absolute top-0 left-0 origin-top-left ${mini ? (half ? 'w-[250%] scale-[0.4]' : 'w-[500%] scale-[0.2]') : half ? 'w-[133%] scale-75' : 'w-[250%] scale-[0.4]'}`}>
+          <TileSize.Provider value={half ? 'half' : 'full'}><C /></TileSize.Provider>
         </div>
       )}
       {!mini && <div className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-card to-transparent" />}
@@ -86,20 +87,18 @@ function Thumb({ id, mini }: { id: WidgetId; mini?: boolean }) {
 }
 
 const CATS: [string, WidgetId[]][] = [
-  ['Überblick', ['hero', 'now', 'values', 'training', 'week', 'lumo', 'phase', 'changes', 'strainChart', 'activities', 'ask']],
+  ['Überblick', ['hero', 'coach', 'week', 'training', 'now', 'look', 'values', 'lumo', 'phase', 'changes', 'strainChart', 'activities', 'ask']],
+  ['Kleine Werte', ['steps', 'hrv', 'rhr', 'weight', 'points', 'form', 'energy', 'kcal', 'floors', 'resp', 'spo2', 'fitAge', 'records']],
   ['Freie Datenfelder', ['field1', 'field2', 'field3', 'field4']],
-  ['Erholung & Schlaf', ['resp', 'spo2', 'sleepPlan', 'clash', 'felt', 'feel', 'caffeine']],
-  ['Training', ['durability', 'form', 'points', 'window', 'yearago', 'find', 'commute', 'gear', 'records']],
-  ['Körper & Ziele', ['fitAge', 'weight', 'steps', 'floors', 'kcal', 'leagues', 'challenges', 'review']],
+  ['Erholung & Schlaf', ['sleepPlan', 'clash', 'advice', 'felt', 'feel', 'caffeine', 'hc']],
+  ['Training & Ziele', ['durability', 'window', 'weekstory', 'yearago', 'find', 'commute', 'gear', 'leagues', 'challenges', 'review', 'fact']],
   ['Glaube', ['verse', 'blessing', 'psalm', 'gratitude', 'stille', 'sabbath']],
 ]
 
 /** Bearbeitungsmenü der Startseite */
 export function HomeEditor() {
   const { homeEditOpen, setHomeEditOpen, notify } = useUi(useShallow((s) => ({ homeEditOpen: s.homeEditOpen, setHomeEditOpen: s.setHomeEditOpen, notify: s.notify })))
-  const { widgets: saved, prefs, setWidgets, add, setPref, reset } = useHome()
-  // dieselbe Ordnung nach Themen wie auf der Startseite
-  const widgets = byChapter(saved.map((w) => w.id), homeChapter).flatMap((g) => g.ids.map((id) => saved.find((w) => w.id === id)!))
+  const { widgets, prefs, setWidgets, add, setPref, reset } = useHome()
   const hasFloors = useHasFloors()
   const missing = (Object.keys(WIDGETS) as WidgetId[]).filter((id) => !widgets.some((w) => w.id === id) && (id !== 'floors' || hasFloors))
 

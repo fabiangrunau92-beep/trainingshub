@@ -86,7 +86,7 @@ function SleepBankCard({ b, month }: { b: SleepBank; month: BankMonth | null }) 
   // ohne eine gemessene Nacht in dieser Woche gleich den Monat zeigen
   const range = pick ?? (b.measured ? 7 : 30)
   return (
-    <Card className="overflow-hidden">
+    <Card to="sleepH" className="overflow-hidden">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="label">Schlafkonto</h2>
         {month && <Segmented label="Zeitraum Schlafkonto" value={range} onChange={setRange} options={[{ v: 7, t: '7 Nächte' }, { v: 30, t: '30 Nächte' }]} />}

@@ -1,3 +1,4 @@
+import { go } from '../lib/go'
 import { useMemo, useState } from 'react'
 import { isoDay } from '../api/intervals'
 import { useIntervals } from '../api/queries'
@@ -11,6 +12,7 @@ import { Card } from './Card'
 
 type Sp = 'all' | 'run' | 'ride' | 'other'
 const SP_LABEL: Record<Sp, string> = { all: 'Alle', run: 'Laufen', ride: 'Rad', other: 'Sonstige' }
+const ALL = { all: 'train', run: 'run', ride: 'ride', other: 'train' } as const
 const isSp = (a: Activity, s: Sp) => (s === 'all' ? true : s === 'other' ? !SPORT_RE.run.test(a.type) && !SPORT_RE.ride.test(a.type) : SPORT_RE[s].test(a.type))
 const sum = (l: Activity[], f: (a: Activity) => number | null | undefined) => l.reduce((s, a) => s + (f(a) ?? 0), 0)
 
@@ -66,7 +68,7 @@ export function WeekSummary() {
           ))}
         </div>
       </div>
-      <div className={`grid gap-2 ${stats.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`}>
+      <div {...go(ALL[sp])} className={`grid cursor-pointer gap-2 ${stats.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`}>
         {stats.map((s) => (
           <div key={s.k}>
             <p className="text-[12px] text-label">{s.k}</p>
@@ -81,7 +83,7 @@ export function WeekSummary() {
           </div>
         ))}
       </div>
-      <div className="mt-3 flex h-[3.75rem] items-end gap-1.5" aria-label="Trainingszeit je Wochentag">
+      <div {...go(ALL[sp])} className="mt-3 flex h-[3.75rem] cursor-pointer items-end gap-1.5" aria-label="Trainingszeit je Wochentag">
         {r.days.map((d, i) => (
           <div key={d.d} className="flex flex-1 flex-col items-center gap-0.5">
             {d.h > 0 && <span className="num text-[12px] leading-none font-semibold whitespace-nowrap">{hm(d.h * 3600)}</span>}
@@ -90,7 +92,7 @@ export function WeekSummary() {
           </div>
         ))}
       </div>
-      <div className="mt-3 border-t border-line pt-2">
+      <div {...go(ALL[sp])} className="mt-3 cursor-pointer border-t border-line pt-2">
         <div className="flex items-baseline justify-between text-[12px] text-label">
           <span>12 Wochen · Zeit</span>
           <span>

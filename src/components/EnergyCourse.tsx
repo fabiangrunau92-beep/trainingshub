@@ -194,7 +194,7 @@ export function EnergyDayCard() {
   if (!d) return null
   const open = () => (tick(), openInfo('energy'))
   return (
-    <Card title="Energie im Tagesverlauf" info={ENERGY_INFO.map((t) => <p key={t}>{t}</p>)}>
+    <Card to="energy" title="Energie im Tagesverlauf" info={ENERGY_INFO.map((t) => <p key={t}>{t}</p>)}>
       <div role="button" tabIndex={0} className="cursor-pointer active:opacity-80" onClick={open} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())}>
         <EnergyCourse date={date} />
       </div>

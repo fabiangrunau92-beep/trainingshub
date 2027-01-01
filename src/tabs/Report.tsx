@@ -1,3 +1,4 @@
+import { AllLink } from '../components/AllLink'
 import { useMemo, useState, type PointerEvent } from 'react'
 import { Activity, ChevronDown, ChevronRight, Flame, Footprints, Heart, HeartPulse, Moon, Scale, TrendingUp, type LucideIcon } from 'lucide-react'
 import { isoDay } from '../api/intervals'
@@ -10,7 +11,7 @@ import { Sections } from '../components/Sections'
 import { Sparkline } from '../components/Sparkline'
 import { SubTabs } from '../components/SubTabs'
 import { CoachNow, CoachTips, CoachWay, CoachWeek } from '../components/CoachReport'
-import { AskCard } from '../components/extras/AskCard'
+import { LastLookCard } from '../components/extras/IdeaCards'
 import { useStop } from '../components/extras/hooks'
 import { useKcalOf } from '../components/extras/kcalHooks'
 import { typeDe } from '../lib/format'
@@ -51,7 +52,6 @@ const CHAPTERS = [
   { id: 'tips', title: 'Was bringt dich weiter?' },
   { id: 'sum', title: 'Wie liefen die letzten 30 Tage?' },
   ...GROUPS.map((g) => ({ id: g.id, title: g.q })),
-  { id: 'ask', title: 'Was möchtest du wissen?' },
 ]
 const SUMMARY: [Verdict, string, string][] = [['better', '▲', 'Besser'], ['worse', '▼', 'Schlechter'], ['changed', '◆', 'Verändert'], ['same', '●', 'Gleich'], ['none', '○', 'Ohne Vergleich']]
 
@@ -183,6 +183,7 @@ function Row({ m, open, toggle }: { m: Metric; open: boolean; toggle: () => void
               <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
             </button>
           )}
+          <AllLink to={m.id === 'sleep' ? 'sleepH' : m.id} of={m.title} />
         </div>
       )}
     </li>
@@ -221,6 +222,7 @@ function MonthReport() {
       items={[
         c && { id: 'now', ch: 'now', title: 'Dein Stand', node: <CoachNow c={c} day={end} /> },
         c && { id: 'week', ch: 'week', title: 'Deine Woche', node: <CoachWeek text={c.week.text} days={c.week.days} goal={goal} running={isTodaySelected(date)} /> },
+        { id: 'look', ch: 'week', title: 'Seit deinem letzten Blick', node: <LastLookCard /> },
         c?.way && { id: 'way', ch: 'way', title: 'Dein Weg', node: <CoachWay way={c.way} day={end} /> },
         !!c?.tips.length && { id: 'tips', ch: 'tips', title: 'Tipps', node: <CoachTips tips={c.tips} /> },
         {
@@ -269,7 +271,6 @@ function MonthReport() {
             }
           )
         }),
-        { id: 'ask', ch: 'ask', title: 'Frag deine Daten', node: <AskCard /> },
       ]}
     />
   )

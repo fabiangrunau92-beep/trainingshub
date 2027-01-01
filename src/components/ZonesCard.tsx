@@ -57,6 +57,7 @@ export function ZonesCard() {
   const showSweet = src !== 'hr' && r.sweet != null && r.sweet > 0 && total > 0
   return (
     <Card
+      to="zones"
       title="Zeit in Zonen"
       info={
         <>

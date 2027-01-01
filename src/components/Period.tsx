@@ -1,3 +1,4 @@
+import { isoDay } from '../api/intervals'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useDaily, useIntervals, type DailyRow } from '../api/queries'
 import { drivers, solid, percentileOfLast, periodCompare } from '../utils/drivers'
@@ -10,6 +11,7 @@ import { useJudge } from '../coach/useCoach'
 import { LEVEL_TONE } from '../coach/judge'
 import { LumoFace } from './lumo/LumoFace'
 import { AdviceCard, usePageAdvice } from './extras/Advice'
+import { StepsCard } from './StepsCard'
 import { WeightClassCard } from './extras/WeightClassCard'
 import type { HeroKey } from './lumo/HeroScene'
 import { alpha, colors, fadeY, recoveryColor } from '../theme/tokens'
@@ -329,8 +331,10 @@ function CoachTop({ id }: { id: MetricId }) {
     // Körperwerte nur mit derselben Uhr vergleichen
     const era = year.at(-1)?.era
     const vals = (isDevice(id) ? year.filter((r) => r.era === era) : year).map((r) => ({ d: r.date, v: def.get(r) }))
-    const avgOf = (n: number) => {
-      const l = vals.slice(-n).map((r) => r.v).filter((q): q is number => q != null)
+    // Schritte sammeln sich über den Tag: der laufende Tag zählt im gezeigten Schnitt noch nicht mit
+    const done = id === 'steps' && vals.at(-1)?.d === isoDay(new Date()) ? vals.slice(0, -1) : vals
+    const avgOf = (n: number, of = vals) => {
+      const l = of.slice(-n).map((r) => r.v).filter((q): q is number => q != null)
       // ein Schnitt über 90 Tage braucht mehr als zwei Wochen mit dieser Uhr
       return l.length && vals.length >= n / 2 ? l.reduce((a, b) => a + b, 0) / l.length : null
     }
@@ -351,7 +355,7 @@ function CoachTop({ id }: { id: MetricId }) {
     const sd = m == null ? 0 : Math.sqrt(last30.reduce((p, q) => p + (q.v - m) ** 2, 0) / (last30.length - 1))
     const [min, max] = [Math.min(...last30.map((q) => q.v)), Math.max(...last30.map((q) => q.v))]
     const scale = m != null && max > min ? { min, max, mean: m, lo: Math.max(min, m - sd), hi: Math.min(max, m + sd) } : null
-    return { span: vals.length < 30 ? `${vals.length} Tage${vals.length < year.length ? ' mit dieser Uhr' : ''}` : '30 Tage', scale, a7: avgOf(7), a30: avgOf(30), a90: avgOf(90), best, streak, rank, n: yl.length, one: vals.length < year.length }
+    return { span: vals.length < 30 ? `${vals.length} Tage${vals.length < year.length ? ' mit dieser Uhr' : ''}` : '30 Tage', scale, a7: avgOf(7, done), a30: avgOf(30, done), a90: avgOf(90, done), best, streak, rank, n: yl.length, one: vals.length < year.length }
   }, [year, def, v, id])
   const tone = j ? LEVEL_TONE[j.level] : 'info'
   const c = TONE_C[tone]
@@ -477,6 +481,7 @@ function MetricAnalysis({ id }: { id: MetricId }) {
     <div className="space-y-2.5">
       <CoachTop id={id} />
       {id === 'weight' && <WeightClassCard />}
+      {id === 'steps' && <StepsCard />}
       {why.length > 0 && (
         <Card title="Was dahinterstecken kann">
           <FindingList list={why} />
@@ -488,7 +493,7 @@ function MetricAnalysis({ id }: { id: MetricId }) {
         </Card>
       )}
       <SameDay id={id} year={year} />
-      {ADVICE_OF[id] && <AdviceCard list={advice} />}
+      {ADVICE_OF[id] && id !== 'steps' && <AdviceCard list={advice} />}
     </div>
   )
 }

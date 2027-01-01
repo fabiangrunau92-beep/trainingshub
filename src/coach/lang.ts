@@ -22,7 +22,7 @@ const SAY: [RegExp, string][] = [
 export const plain = (s: string) => [0, 1].reduce((x) => SAY.reduce((t, [a, b]) => t.replace(a, b), x), s)
 
 /** Worte, auf die berichtigt werden darf: Tage, Messwerte, Sport, häufige Verben */
-export const LEXICON = ('periodisierung regeneration ueberlastung superkompensation trainingsreiz intensitaet anaerob aerob heute gestern vorgestern morgen uebermorgen montag dienstag mittwoch donnerstag freitag samstag sonntag woche wochen monat monate jahr nacht tage wochenende ' +
+export const LEXICON = ('heute gestern vorgestern morgen uebermorgen montag dienstag mittwoch donnerstag freitag samstag sonntag woche wochen monat monate jahr nacht tage wochenende ' +
   'schritte schritten schlaf schlafe schlafen geschlafen ruhepuls puls gewicht wiege kilometer hoehenmeter kalorien etagen stunden minuten erholung erholt fitness fitnesspunkte tageslast trainingslast belastung stress leistung schwelle tempo ' +
   'training trainieren trainiere trainiert einheit einheiten laufen gelaufen radfahren fahrrad gefahren joggen krafttraining intervalle workout uebungen dehnen stabilitaet becken ' +
   'muede erschoepft kaputt muskelkater schmerzen krank erkaeltet verletzt fieber knie ruecken huefte fortschritte verbessern schneller besser langsamer schlechter gesunken gestiegen niedrig hoeher niedriger weniger ' +

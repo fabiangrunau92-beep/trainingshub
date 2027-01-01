@@ -1,3 +1,4 @@
+import { go, type Goal } from '../lib/go'
 import { Bed, Footprints, Leaf, Play, Repeat, ThumbsUp, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { hmH, dm } from '../utils/report'
@@ -14,9 +15,9 @@ import { useLumoLook } from './lumo/useLook'
 const BODY = 'text-[15px] leading-normal'
 const FORM = { frisch: colors.recGreen, 'im Gleichgewicht': colors.strain2, müde: colors.recYellow }
 
-function Stat({ value, label, sub, c }: { value: ReactNode; label: string; sub: string; c: string }) {
+function Stat({ value, label, sub, c, to }: { to: Goal; value: ReactNode; label: string; sub: string; c: string }) {
   return (
-    <div className="min-w-0 rounded-lg px-2 py-2.5" style={{ background: alpha(c, 11), boxShadow: `inset 0 0 0 1px ${alpha(c, 22)}` }}>
+    <div {...go(to)} className="min-w-0 cursor-pointer rounded-lg px-2 py-2.5" style={{ background: alpha(c, 11), boxShadow: `inset 0 0 0 1px ${alpha(c, 22)}` }}>
       <dt className="text-[12px] leading-tight text-label">{label}</dt>
       <dd>
         <span className="num mt-1 block text-2xl leading-none">{value}</span>
@@ -45,9 +46,9 @@ export function CoachNow({ c, day }: { c: Coach; day: string }) {
       </div>
       {c.stats && (
         <dl className="mt-4 grid grid-cols-[1.25fr_1fr_1fr] gap-2">
-          <Stat label="Fitness" value={Math.round(c.stats.ctl)} sub="Punkte" c={colors.strain2} />
-          <Stat label="Form" value={c.stats.form == null ? '–' : `${c.stats.form > 0.5 ? '+' : c.stats.form < -0.5 ? '−' : ''}${Math.abs(Math.round(c.stats.form))}`} sub={c.stats.rested === 'im Gleichgewicht' ? 'in Balance' : (c.stats.rested ?? 'kein Wert')} c={c.stats.rested ? FORM[c.stats.rested] : colors.label} />
-          <Stat label="Training" value={`${(Math.round(c.stats.perWeek * 10) / 10).toLocaleString('de-DE')}×`} sub="je Woche" c={colors.strain} />
+          <Stat to="ctl" label="Fitness" value={Math.round(c.stats.ctl)} sub="Punkte" c={colors.strain2} />
+          <Stat to="tsb" label="Form" value={c.stats.form == null ? '–' : `${c.stats.form > 0.5 ? '+' : c.stats.form < -0.5 ? '−' : ''}${Math.abs(Math.round(c.stats.form))}`} sub={c.stats.rested === 'im Gleichgewicht' ? 'in Balance' : (c.stats.rested ?? 'kein Wert')} c={c.stats.rested ? FORM[c.stats.rested] : colors.label} />
+          <Stat to="train" label="Training" value={`${(Math.round(c.stats.perWeek * 10) / 10).toLocaleString('de-DE')}×`} sub="je Woche" c={colors.strain} />
         </dl>
       )}
       <div className={`mt-4 space-y-3 ${BODY}`}>{c.now.map((t) => <p key={t}>{nb(t)}</p>)}</div>
@@ -58,10 +59,10 @@ export function CoachNow({ c, day }: { c: Coach; day: string }) {
 const LETTER = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 
 /** Eine Zeile des Wochenbilds: Name und Wert links, sieben Säulen rechts */
-function Strip({ name, value, color, list, strong }: { name: string; value: string; color: string; list: (number | null)[]; strong: (v: number) => boolean }) {
+function Strip({ to, name, value, color, list, strong }: { to: Goal; name: string; value: string; color: string; list: (number | null)[]; strong: (v: number) => boolean }) {
   const max = Math.max(...list.map((v) => v ?? 0)) || 1
   return (
-    <div className="flex items-end gap-3 py-2">
+    <div {...go(to)} className="flex cursor-pointer items-end gap-3 py-2 active:bg-line/40">
       <div className="w-[5.75rem] shrink-0">
         <p className="text-[12px] leading-tight text-label">{name}</p>
         <p className="num mt-0.5 text-[15px] leading-tight whitespace-nowrap">{value}</p>
@@ -88,9 +89,9 @@ export function CoachWeek({ text, days, goal, running }: { text: string; days: W
     <Card title="Deine Woche" info={<p>Training zählt Aufnahmen ab 10 Minuten. Spaziergänge stecken in den Schritten. Der laufende Tag zählt noch nicht zum Schnitt der Schritte. Kräftig gefärbt sind Tage ab {STEPS_GOOD.toLocaleString('de-DE')} Schritten und Nächte ab deinem Ziel von {hmH(goal)} Stunden.</p>}>
       <p className={BODY}>{nb(text)}</p>
       <div className="mt-3 divide-y divide-line border-t border-line pt-1">
-        <Strip name="Training" value={min ? `${hmH(min / 60)} h` : 'keins'} color={colors.strain} list={days.map((d) => d.train)} strong={() => true} />
-        {steps.length > 0 && <Strip name="Schritte" value={`Ø ${(Math.round(avg(steps) / 100) * 100).toLocaleString('de-DE')}`} color={colors.recGreen} list={days.map((d) => d.steps)} strong={(v) => v >= STEPS_GOOD} />}
-        {sleep.length > 0 && <Strip name="Schlaf" value={`Ø ${hmH(avg(sleep))} h`} color={colors.sleep} list={days.map((d) => d.sleep)} strong={(v) => v >= goal} />}
+        <Strip to="train" name="Training" value={min ? `${hmH(min / 60)} h` : 'keins'} color={colors.strain} list={days.map((d) => d.train)} strong={() => true} />
+        {steps.length > 0 && <Strip to="steps" name="Schritte" value={`Ø ${(Math.round(avg(steps) / 100) * 100).toLocaleString('de-DE')}`} color={colors.recGreen} list={days.map((d) => d.steps)} strong={(v) => v >= STEPS_GOOD} />}
+        {sleep.length > 0 && <Strip to="sleepH" name="Schlaf" value={`Ø ${hmH(avg(sleep))} h`} color={colors.sleep} list={days.map((d) => d.sleep)} strong={(v) => v >= goal} />}
       </div>
       <div className="flex gap-3 pt-1 text-[12px] text-label" aria-hidden>
         <span className="w-[5.75rem] shrink-0" />
@@ -125,7 +126,7 @@ export function CoachWay({ way, day }: { way: Way; day: string }) {
     { c: colors.label, t: 'weiter wie zuletzt', dash: true },
   ]
   return (
-    <Card title="Dein Weg" info={<p>Gerechnet aus deiner Last der letzten vier Wochen und der Länge deiner üblichen Einheiten, ohne Krafttraining. Die Punkte zeigen, wie viel Training du gewohnt bist, nicht wie schnell du wirst. Es ist eine Rechnung, keine Vorhersage.</p>}>
+    <Card to="ctl" title="Dein Weg" info={<p>Gerechnet aus deiner Last der letzten vier Wochen und der Länge deiner üblichen Einheiten, ohne Krafttraining. Die Punkte zeigen, wie viel Training du gewohnt bist, nicht wie schnell du wirst. Es ist eine Rechnung, keine Vorhersage.</p>}>
       <p className={BODY}>{nb(way.text)}</p>
       <div className="mt-4 flex gap-2">
         <div className="min-w-0 flex-1">

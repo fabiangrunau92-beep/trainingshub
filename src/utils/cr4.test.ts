@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { dropInChapters } from './chapters'
 import { ctlAtStart, planGoal } from './goal'
 import { addYears } from './labs'
 import { nextBed, wakeAt } from './sleepPlan'
@@ -45,13 +44,6 @@ describe('Kleinigkeiten', () => {
     expect(addYears('2024-02-29', 10)).toBe('2034-02-28')
     expect(addYears('2024-02-29', 4)).toBe('2028-02-29')
     expect(addYears('2026-05-03', 10)).toBe('2036-05-03')
-  })
-  it('zieht innerhalb des Themas die Kachel, sonst das ganze Thema', () => {
-    const of = (id: string) => id[0]
-    const ids = ['a1', 'a2', 'b1', 'b2', 'c1']
-    expect(dropInChapters(ids, 'a1', 'a2', of)).toEqual(['a2', 'a1', 'b1', 'b2', 'c1'])
-    expect(dropInChapters(ids, 'a1', 'b2', of)).toEqual(['b1', 'b2', 'a1', 'a2', 'c1'])
-    expect(dropInChapters(ids, 'c1', 'a2', of)).toEqual(['c1', 'a1', 'a2', 'b1', 'b2'])
   })
   it('Laufband ist kein Arbeitsweg', () => {
     const a = { id: '1', name: 'Lauf', type: 'Run', date: '2027-01-04', distanceM: 5000 } as Activity

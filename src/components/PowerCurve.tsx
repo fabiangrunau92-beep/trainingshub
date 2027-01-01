@@ -123,6 +123,7 @@ export function PowerCurveCard({ weight }: { weight: number | null }) {
     <>
       {lines.length > 0 && (
         <Card
+          to="power"
           title="Leistungskurve"
           info={
             <>
@@ -167,13 +168,13 @@ export function PowerCurveCard({ weight }: { weight: number | null }) {
           {!isTodaySelected(date) && <p className="mt-2 text-[12px] text-label">Stand heute, nicht vom gewählten Tag.</p>}
         </Card>
       )}
-      <Card title="Bestwerte" info={<p>Beste Leistung aller Zeit je Dauer aus Intervals.icu.{all?.cp != null ? ` Daraus geschätzt: Dauerleistung ${Math.round(all.cp)} W${all.wPrime != null ? ` und eine Reserve darüber von ${(all.wPrime / 1000).toFixed(1).replace('.', ',')} kJ` : ''}.` : ''}</p>}>
+      <Card to="power" title="Bestwerte" info={<p>Beste Leistung aller Zeit je Dauer aus Intervals.icu.{all?.cp != null ? ` Daraus geschätzt: Dauerleistung ${Math.round(all.cp)} W${all.wPrime != null ? ` und eine Reserve darüber von ${(all.wPrime / 1000).toFixed(1).replace('.', ',')} kJ` : ''}.` : ''}</p>}>
         <Grid>
           {BEST.map(([s, l]) => {
             const b = curveAt(all, s)
             const now = curveAt(c42, s)
             if (!b) return null
-            return <Tile key={s} k={l} v={String(Math.round(b.v))} unit="W" sub={weight ? `${(b.v / weight).toFixed(1).replace('.', ',')} W/kg` : undefined} now={now ? Math.round((now.v / b.v) * 100) : null} date={b.act ? day.get(b.act) : undefined} color={colors.strain} />
+            return <Tile key={s} to={b.act && day.has(b.act) ? () => useUi.getState().openWorkout(b.act!) : 'power'} k={l} v={String(Math.round(b.v))} unit="W" sub={weight ? `${(b.v / weight).toFixed(1).replace('.', ',')} W/kg` : undefined} now={now ? Math.round((now.v / b.v) * 100) : null} date={b.act ? day.get(b.act) : undefined} color={colors.strain} />
           })}
         </Grid>
       </Card>

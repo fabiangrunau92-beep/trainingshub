@@ -64,6 +64,6 @@ describe('Einfaches Deutsch und Tippfehler', () => {
     ['geht es mir besser als letzte woche', /sieben Tagen/], ['zeig mir meine werte von heute', /Erholungswert .*HRV .*Ruhepuls .*Schlaf/], ['ist 30 min genug', /regelmäßig/], ['trainier ich zu wenig', /12 Wochen/], ['hab kopfschmerzen', /nichts Hartes.*112/],
     ['halte ich mich an den plan', /Plan/], ['vergleich diese woche mit letzte woche', /Trainiert hast du/], ['wie viel stress habe ich', /Stress im Tagesverlauf/], ['wann soll ich schlafen gehn', /22:30/], ['was ist gut für regeneration', /Schlaf/],
     ['was heist tsb', /Form/], ['verschieb das training auf sontag', /übermorgen/], ['mir tut knie weh', /wehtut/], ['soll ich heute trainiren oder pause', /Vorschlag/], ['wie is meine erholung', /Erholungswert/],
-    ['wer wird weltmeister', /nicht verstanden|keine gute Antwort|nicht mit|kenne ich mich nicht aus|nicht nachsehen|nicht meine Stärke/], ['wie wird das wetter morgen', /nicht verstanden|keine gute Antwort|nicht mit|Wetter/], ['erzähl einen witz', /nicht verstanden|keine gute Antwort|nicht mit|kenne ich mich nicht aus|nicht nachsehen|nicht meine Stärke/],
+    ['wer wird weltmeister', /nicht verstanden|keine gute Antwort|nicht mit/], ['wie wird das wetter morgen', /nicht verstanden|keine gute Antwort|nicht mit|Wetter/], ['erzähl einen witz', /nicht verstanden|keine gute Antwort|nicht mit/],
   ])('%s', (q, re) => expect(talk({}, q)[0].text).toMatch(re))
 })

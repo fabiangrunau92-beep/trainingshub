@@ -1,4 +1,6 @@
+import { go } from '../lib/go'
 import { Grid, Tile } from '../components/RecordTile'
+import { useUi } from '../store/uiStore'
 import { useMemo } from 'react'
 import { Medal, Mountain, Trophy } from 'lucide-react'
 import { useIntervals, usePaceCurves, usePowerCurves } from '../api/queries'
@@ -53,7 +55,7 @@ const RecList = ({ l, color }: { l: Rec[]; color: string }) => (
   <Grid>
     {l.map((r) => {
       const [v, u] = split(fmt(r.v, r.unit))
-      return <Tile key={r.k} k={r.k} v={v} unit={u} date={r.date} color={color} />
+      return <Tile key={r.k} to={r.actId ? () => useUi.getState().openWorkout(r.actId!) : 'train'} k={r.k} v={v} unit={u} date={r.date} color={color} />
     })}
   </Grid>
 )
@@ -88,7 +90,7 @@ export function Records() {
       chapters={CHAPTERS}
       items={[
         !!peak && { id: 'peak', ch: 'all', title: 'Höchste Fitness', node: (
-        <div className="card relative overflow-hidden px-3.5 py-3" style={{ borderColor: alpha(colors.recYellow, 40), background: `radial-gradient(120% 90% at 90% 0%, ${alpha(colors.recYellow, 20)}, transparent 60%), var(--color-card)` }}>
+        <div {...go('ctl')} className="card relative cursor-pointer overflow-hidden px-3.5 py-3" style={{ borderColor: alpha(colors.recYellow, 40), background: `radial-gradient(120% 90% at 90% 0%, ${alpha(colors.recYellow, 20)}, transparent 60%), var(--color-card)` }}>
           <div className="flex items-center gap-3">
             <Trophy size={40} style={{ color: colors.recYellow }} aria-hidden />
             <div className="flex-1">
@@ -115,7 +117,7 @@ export function Records() {
           ['Stunden', Math.round(rec.totals.h).toLocaleString('de-DE')],
           ['Kilometer', Math.round(rec.totals.km).toLocaleString('de-DE')],
         ].map(([k, v]) => (
-          <div key={k} className="rounded-xl border border-line p-2">
+          <div key={k} {...go('train')} className="cursor-pointer rounded-xl border border-line p-2 active:bg-line/50">
             <p className="num text-lg">{v}</p>
             <p className="text-[12px] text-label">{k}</p>
           </div>
@@ -137,7 +139,7 @@ export function Records() {
               const s = POW.find((x) => x[1] === l)![0]
               const cur = powBest(pNow, s)
               const kg = kgAt(b!.act ? byId.get(b!.act) : undefined)
-              return <Tile key={l} k={l} v={`${Math.round(b!.w)}`} unit="W" sub={kg ? `${(b!.w / kg).toFixed(1).replace('.', ',')} W/kg` : undefined} now={cur && pNow !== pAll ? Math.round((cur.w / b!.w) * 100) : null} date={b!.act ? byId.get(b!.act) : undefined} color={colors.strain} />
+              return <Tile key={l} to={b!.act && byId.has(b!.act) ? () => useUi.getState().openWorkout(b!.act!) : 'power'} k={l} v={`${Math.round(b!.w)}`} unit="W" sub={kg ? `${(b!.w / kg).toFixed(1).replace('.', ',')} W/kg` : undefined} now={cur && pNow !== pAll ? Math.round((cur.w / b!.w) * 100) : null} date={b!.act ? byId.get(b!.act) : undefined} color={colors.strain} />
             })}
           </Grid>
         </Card>
@@ -150,7 +152,7 @@ export function Records() {
             {runRows.map(({ l, b }) => {
               const m = RUN.find((x) => x[1] === l)![0]
               const sp = b!.t / (m / 1000)
-              return <Tile key={l} k={l} v={clock(b!.t)} sub={`${clock(sp)} /km`} date={b!.act ? byId.get(b!.act) : undefined} color={colors.recGreen} />
+              return <Tile key={l} to={b!.act && byId.has(b!.act) ? () => useUi.getState().openWorkout(b!.act!) : 'pace'} k={l} v={clock(b!.t)} sub={`${clock(sp)} /km`} date={b!.act ? byId.get(b!.act) : undefined} color={colors.recGreen} />
             })}
           </Grid>
         </Card>

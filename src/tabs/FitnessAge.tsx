@@ -1,3 +1,5 @@
+import { AllLink } from '../components/AllLink'
+import { go, type Goal } from '../lib/go'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
@@ -55,6 +57,9 @@ const GROUPS: { title: string; keys: MetricKey[] }[] = [
   { title: 'Aktivität', keys: ['steps', 'zone13', 'zone45', 'strength'] },
   { title: 'Fitness', keys: ['vo2max', 'rhr', 'lbm'] },
 ]
+
+/** Seite mit allem zu diesem Einfluss */
+const ABOUT: Record<MetricKey, Goal> = { sleep: 'sleepH', consistency: 'bed', steps: 'steps', zone13: 'zones', zone45: 'zones', strength: 'strength', vo2max: 'vo2', rhr: 'rhr', lbm: 'bodyFat' }
 
 const yrs = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${de1(Math.abs(v))} J.`
 
@@ -118,6 +123,7 @@ function MetricRow({ meta, value, value30, contribution }: { meta: Meta; value: 
           {meta.about}
         </motion.p>
       )}
+      {open && <div className="mt-2"><AllLink to={ABOUT[meta.key]} of={meta.name} /></div>}
     </li>
   )
 }
@@ -182,7 +188,7 @@ export function FitnessAge() {
 
   return (
     <div className="space-y-2.5">
-      <div className="card relative overflow-hidden px-4 py-3 text-center">
+      <div {...go('fitAge')} className="card relative cursor-pointer overflow-hidden px-4 py-3 text-center">
         <Aurora color={col} />
         <div className="relative">
           <p className="label mb-1.5">Fitness-Alter</p>
@@ -208,11 +214,12 @@ export function FitnessAge() {
 
 
       <Card title="Was dich jünger oder älter macht">
-        <ul className="space-y-1.5">
+        <ul>
           {bars
             .sort((a, b) => a.c - b.c)
             .map(({ m, c }) => (
-              <li key={m.key} className="grid grid-cols-[7.5rem_1fr_3.6rem] items-center gap-2 text-xs">
+              <li key={m.key}>
+                <div {...go(ABOUT[m.key])} className="grid min-h-7 cursor-pointer grid-cols-[7.5rem_1fr_3.6rem] items-center gap-2 text-xs active:bg-line/50">
                 <span className="truncate text-label">{m.name}</span>
                 <span className="relative h-3">
                   <span className="absolute top-0 bottom-0 left-1/2 w-px bg-line" />
@@ -225,6 +232,7 @@ export function FitnessAge() {
                   />
                 </span>
                 <span className="num text-right" style={{ color: c < 0 ? colors.recGreen : c > 0 ? colors.recRed : colors.label }}>{yrs(c)}</span>
+                </div>
               </li>
             ))}
         </ul>

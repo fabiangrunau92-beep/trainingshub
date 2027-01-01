@@ -46,7 +46,7 @@ export function RunTimes() {
   if (!r.best) {
     if (!r.lthr || !r.longest) return null
     return (
-      <Card title="Zielzeiten" info={<p>Die App rechnet mit der Formel von Daniels und Gilbert. Sie gilt nur für Läufe, die du nahe am Limit gelaufen bist. Als hart zählt ein Lauf ab 3 km mit einem Durchschnittspuls ab {Math.ceil(HARD_HR * r.lthr)}, das sind 88 % deiner Pulsschwelle (eigene Faustregel).</p>}>
+      <Card to="pace" title="Zielzeiten" info={<p>Die App rechnet mit der Formel von Daniels und Gilbert. Sie gilt nur für Läufe, die du nahe am Limit gelaufen bist. Als hart zählt ein Lauf ab 3 km mit einem Durchschnittspuls ab {Math.ceil(HARD_HR * r.lthr)}, das sind 88 % deiner Pulsschwelle (eigene Faustregel).</p>}>
         <p className="text-[13px] leading-snug">
           In den letzten vier Monaten bist du nur locker gelaufen, daraus lässt sich keine Zielzeit ableiten.
           {r.old && ` Dein letzter Maßstab sind ${f1((r.old.act.distanceM ?? 0) / 1000)} km in ${clockS(r.old.act.durationSec ?? 0)} vom ${dm(r.old.act.date)}.`} Ein zügiger Lauf über 3 bis 5 km bringt die Zeiten zurück, sobald du wieder regelmäßig läufst.
@@ -58,7 +58,7 @@ export function RunTimes() {
   const tandaRaw = r.km8 >= 30 && r.pace8 ? tanda(r.km8, r.pace8) : null
   const tandaM = tandaRaw != null && tandaRaw >= 9000 && tandaRaw <= 14400 ? tandaRaw : null
   return (
-    <Card title="Zielzeiten" info={<p>Die App nimmt deinen besten harten Lauf der letzten vier Monate (Durchschnittspuls ab 88 % deiner Schwelle) und rechnet mit der Formel von Daniels und Gilbert aus, welche Zeit derselben Leistung auf anderen Strecken entspricht.</p>}>
+    <Card to="pace" title="Zielzeiten" info={<p>Die App nimmt deinen besten harten Lauf der letzten vier Monate (Durchschnittspuls ab 88 % deiner Schwelle) und rechnet mit der Formel von Daniels und Gilbert aus, welche Zeit derselben Leistung auf anderen Strecken entspricht.</p>}>
       <div className="mb-2 flex items-baseline justify-between">
         <p className="text-xs text-label">
           VDOT <span className="num text-lg text-text">{f1(r.best.v)}</span>
@@ -97,7 +97,7 @@ export function RunEconomy() {
   const avgM = last8.length ? last8.reduce((s, x) => s + x.m, 0) / last8.length : null
   if (avgSpm == null || avgM == null) return null
   return (
-    <Card title="Laufökonomie">
+    <Card to="pace" title="Laufökonomie">
       <div className="grid grid-cols-3 gap-2 text-center">
         <div>
           <p className="num text-xl">{Math.round(avgSpm)}</p>
@@ -144,7 +144,7 @@ export function RideAnalysis() {
   const kg = b?.weight ?? null
   if (!ftp || !kg) {
     return (
-      <Card title="Fahrzeiten">
+      <Card to="power" title="Fahrzeiten">
         <p className="text-xs text-label">Braucht eFTP (aus Intervals) und Körpergewicht.</p>
       </Card>
     )
@@ -153,7 +153,7 @@ export function RideAnalysis() {
   const lighter = rideTime(100000, 1000, { ftp, riderKg: kg - 1, bikeKg: bike })
   const stronger = rideTime(100000, 1000, { ftp: ftp + 10, riderKg: kg, bikeKg: bike })
   return (
-    <Card title="Fahrzeiten" info={<p>Radgewicht {f1(bike)} kg (Einstellungen → Profil). Energiebilanz aus Roll-, Luftwiderstand und Höhe; Leistung je Dauer 0,95 − 0,13·ln(h) × eFTP; ohne Wind und Pausen. Die eFTP kommt von Intervals. Zeigen deine Fahrten der letzten 6 Wochen trotz harter Belastung mindestens 5 % weniger, gilt der beste Wert daraus.</p>}>
+    <Card to="power" title="Fahrzeiten" info={<p>Radgewicht {f1(bike)} kg (Einstellungen → Profil). Energiebilanz aus Roll-, Luftwiderstand und Höhe; Leistung je Dauer 0,95 − 0,13·ln(h) × eFTP; ohne Wind und Pausen. Die eFTP kommt von Intervals. Zeigen deine Fahrten der letzten 6 Wochen trotz harter Belastung mindestens 5 % weniger, gilt der beste Wert daraus.</p>}>
       <div className="mb-3 grid grid-cols-3 gap-2 text-center">
         {[
           ['eFTP', `${Math.round(ftp)}`, 'W'],

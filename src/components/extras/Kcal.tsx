@@ -1,12 +1,14 @@
 /** Kalorienverbrauch: Kachel auf der Startseite und Statistik mit Durchschnitten (Rechnung: utils/kcal.ts) */
 import { useMemo, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { isToday } from 'date-fns'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Flame } from 'lucide-react'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { isoDay } from '../../api/intervals'
 import { useClockNow } from '../../lib/clock'
 import { useIntervals, useProfile } from '../../api/queries'
+import { MiniBars, MiniTile } from '../../home/MiniTile'
+import { useTileSize } from '../../home/tileSize'
+import { openValue } from '../../lib/go'
 import { tick } from '../../lib/haptics'
 import { useHealth } from '../../store/healthStore'
 import { useSettings } from '../../store/settingsStore'
@@ -19,7 +21,6 @@ import { Card } from '../Card'
 import { ChartBox } from '../ChartBox'
 import { BAR_TIP } from '../chartTip'
 import { Segmented } from '../Segmented'
-import { Sheet } from '../Sheet'
 import { KcalGrant } from './KcalGrant'
 
 const int = (v: number) => Math.round(v).toLocaleString('de-DE')
@@ -85,14 +86,27 @@ function Missing() {
 /** Kachel: Verbrauch des Tages, Aufteilung und Durchschnitte. Antippen öffnet die Statistik. */
 export function KcalTile() {
   const k = useKcal(31)
-  const [open, setOpen] = useState(false)
+  const half = useTileSize() === 'half'
   if (k === undefined) return null
   const a7 = k && kcalAvg(k.past.slice(-7))
   const a30 = k && kcalAvg(k.past.slice(-30))
   const d = k?.day
+  if (half)
+    return (
+      <MiniTile
+        title="Kalorien"
+        icon={Flame}
+        color={C.train}
+        value={d ? (d.total ?? d.train + d.passive) : null}
+        unit="kcal"
+        fmt={int}
+        to="kcal"
+        chart={k && <MiniBars values={[...k.past.slice(-6), k.day].map((x) => x.total ?? null)} color={C.train} />}
+        foot={d ? `aktiv ${int(d.active ?? d.train)}` : 'Angaben fehlen'}
+      />
+    )
   return (
-    <>
-      <button type="button" data-kcal onClick={() => (tick(), setOpen(true))} className="card block w-full px-3.5 py-3 text-left active:opacity-90" aria-label="Kalorien: Statistik öffnen">
+      <button type="button" data-kcal onClick={() => (tick(), openValue('kcal'))} className="card block w-full px-3.5 py-3 text-left active:opacity-90" aria-label="Kalorien: Statistik öffnen">
         <span className="flex items-center justify-between">
           <span className="label">Kalorien</span>
           <ChevronRight size={16} className="text-label" aria-hidden />
@@ -127,13 +141,6 @@ export function KcalTile() {
           </>
         )}
       </button>
-      {createPortal(
-        <Sheet open={open} onClose={() => setOpen(false)} title="Kalorien">
-          <KcalView />
-        </Sheet>,
-        document.getElementById('root') ?? document.body,
-      )}
-    </>
   )
 }
 

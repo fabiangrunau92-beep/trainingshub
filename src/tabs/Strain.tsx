@@ -1,6 +1,8 @@
 import { FactCard } from '../components/FactCard'
 import type { FactTopic } from '../lib/facts'
 import { DutyCard } from '../components/extras/DutyCard'
+import { OutdoorCard } from '../components/extras/OutdoorCard'
+import { YearAgoCard } from '../components/extras/YearAgoCard'
 import { EffectCard } from '../components/extras/EffectCard'
 import { GearCard } from '../components/extras/Smart'
 import { StabiCard } from '../components/extras/StabiCard'
@@ -200,12 +202,14 @@ export function Strain() {
           items={[
           { id: 'coach', ch: 'today', title: 'Einordnung und Limits', node: <TrainingCoach /> },
           { id: 'advice', ch: 'today', title: 'Verbessern', node: <PageAdvice id="strain" /> },
+          { id: 'window', ch: 'today', title: 'Bestes Zeitfenster', node: <OutdoorCard /> },
           { id: 'suggest', ch: 'today', title: 'Trainingsidee für heute', hint: 'passend zu Erholung und Limit', more: true, node: <SuggestionCard /> },
           { id: 'week', ch: 'week', title: 'Diese Woche', node: <WeekSummary /> },
           { id: 'story', ch: 'week', title: 'Wochenrückblick', node: <WeekStory /> },
           duty && { id: 'duty', ch: 'duty', title: 'Dienst und Belastung', node: <DutyCard /> },
           { id: 'feed', ch: 'recent', title: 'Letzte Trainings', node: <TrainingFeed n={3} /> },
           { id: 'all', ch: 'recent', title: 'Alle Trainings', hint: 'die letzten 40 mit Einordnung', more: true, node: <TrainingFeed n={40} /> },
+          { id: 'yearago', ch: 'recent', title: 'Heute vor einem Jahr', node: <YearAgoCard /> },
           { id: 'map', ch: 'recent', title: 'Deine Landkarte', hint: 'alle Strecken im Freien', more: true, node: <TrackMap /> },
           { id: 'pair', ch: 'effect', title: 'Belastung und Erholung', node: <StrainRecoveryCard /> },
           { id: 'load', ch: 'effect', title: 'Fitness, Ermüdung und Form', node: <FitnessFormCard /> },

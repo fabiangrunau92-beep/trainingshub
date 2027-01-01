@@ -23,7 +23,7 @@ export function CriticalSpeedCard() {
   const slower = now ? against(now, best) : 0
   const rank = !year ? '' : slower >= 3 ? ` Zu deinem besten Wert der letzten 12 Monate fehlen ${slower} Sekunden pro Kilometer.` : now?.date === best?.date ? ' Das ist dein bester Wert der letzten 12 Monate.' : ''
   return (
-    <Card title="Dein Dauertempo" info={c && <p>Geschätzt aus {c.distM / 1000} km in {clockS(c.sec)}, Spanne {pace(c.hi)} bis {pace(c.lo)} /km. Warst du dabei nicht am Limit, liegt dein echtes Dauertempo höher.</p>}>
+    <Card to="pace" title="Dein Dauertempo" info={c && <p>Geschätzt aus {c.distM / 1000} km in {clockS(c.sec)}, Spanne {pace(c.hi)} bis {pace(c.lo)} /km. Warst du dabei nicht am Limit, liegt dein echtes Dauertempo höher.</p>}>
       {c && (
         <div className="flex items-baseline justify-between gap-2">
           <p className={`num text-3xl ${now ? '' : 'text-label'}`}>

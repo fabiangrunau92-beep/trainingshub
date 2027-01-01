@@ -44,7 +44,7 @@ export function DutyCompareCard() {
   if (!free) return null
   const verdict = dutyVerdict(list, shifts)
   return (
-    <Card title="Dienste im Vergleich">
+    <Card to="duty" title="Dienste im Vergleich">
       <p className="text-[14px] leading-snug">{verdict ?? `Der Vergleich startet, sobald nach einer Dienstart und nach freien Tagen je ${MIN_NIGHTS} Nächte gemessen sind.`}</p>
       <ul className="mt-2 divide-y divide-line">
         {list.map((x) => {

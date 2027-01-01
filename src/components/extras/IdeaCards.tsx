@@ -1,3 +1,4 @@
+import { go } from '../../lib/go'
 import { ChevronRight, Shuffle } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { isoDay } from '../../api/intervals'
@@ -37,7 +38,7 @@ export function LastLookCard() {
             {n.values.map((v) => {
               const d = v.was == null ? 0 : Math.round(v.now) - Math.round(v.was)
               return (
-                <div key={v.k}>
+                <div key={v.k} {...go(v.k === 'sleep' ? 'sleepH' : v.k)}>
                   <dt className="text-[12px] text-label">{NAME[v.k]}</dt>
                   <dd className="num text-[16px] whitespace-nowrap">{nb(show(v.k, v.now))}{d !== 0 && <span className="ml-1.5 text-[12px] text-label">{d > 0 ? '+' : '−'}{Math.abs(d)}</span>}</dd>
                 </div>

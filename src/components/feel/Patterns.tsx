@@ -37,7 +37,7 @@ export function CausesCard({ b }: { b: FeelBrain }) {
   const list = b.causes.filter((c) => said[`f-${c.key}`] !== -1)
   const clear = list.filter((c) => c.clear), rest = list.filter((c) => !c.clear)
   return (
-    <Card title="Was dein Gefühl beeinflusst" info={list.length > 0 && <p>Verglichen wird dein mittleres Gefühl in zwei Gruppen von Tagen. Ein Zusammenhang ist noch keine Ursache.</p>}>
+    <Card to="feel" title="Was dein Gefühl beeinflusst" info={list.length > 0 && <p>Verglichen wird dein mittleres Gefühl in zwei Gruppen von Tagen. Ein Zusammenhang ist noch keine Ursache.</p>}>
       {!list.length && <Empty t={`Für erste Muster brauche ich etwa ${FEEL_DAYS} Tage mit Eingaben, bisher sind es ${b.model.days}. Je Vergleich müssen auf beiden Seiten mindestens ${MIN_SIDE} Tage stehen.`} />}
       {list.length > 0 && !clear.length && <Empty t="Bisher könnte jeder Unterschied noch Zufall sein. Mit mehr Eingaben wird das Bild klarer." />}
       <div className="space-y-4">
@@ -69,7 +69,7 @@ export function CourseCard({ b }: { b: FeelBrain }) {
   const c = dayCourse(b.taps, type)
   const some = c.rows.some((r) => r.v != null)
   return (
-    <Card title="Dein Tagesverlauf">
+    <Card to="feel" title="Dein Tagesverlauf">
       {types.length > 2 && <div className="mb-3"><Segmented label="Dienst" value={type} options={types} onChange={setType} /></div>}
       {some ? (
         <>
@@ -96,7 +96,7 @@ export function CourseCard({ b }: { b: FeelBrain }) {
 export function ProfilesCard({ b }: { b: FeelBrain }) {
   const list = profiles(b.taps)
   return (
-    <Card title="So sehen diese Tage aus">
+    <Card to="feel" title="So sehen diese Tage aus">
       {!list.length && <Empty t="Sobald du ein Gefühl an 3 Tagen getippt hast, steht hier, wie du davor geschlafen, trainiert und gearbeitet hast." />}
       <div className="space-y-2">
         {list.map((p) => (

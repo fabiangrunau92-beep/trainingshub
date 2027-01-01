@@ -72,7 +72,7 @@ describe('Gespräch', () => {
   it('beantwortet Zählfragen aus den Daten und rät bei Unbekanntem nicht', () => {
     expect(talk({}, 'Wie viele Kilometer bin ich in den letzten 30 Tagen gelaufen?')[0].topic).toMatch(/^v:km\.run:/)
     expect(talk({}, 'Was ist mein längster Lauf?')[0].topic).toBe('ask')
-    expect(talk({}, 'Wer gewinnt die Wahl?')[0].text).toMatch(/nicht verstanden|keine gute Antwort|kenne ich mich nicht aus/)
+    expect(talk({}, 'Wer gewinnt die Wahl?')[0].text).toMatch(/nicht verstanden|keine gute Antwort/)
   })
   it('findet den gemeinten Tag', () => {
     expect(dayIn(' was mache ich am montag ', DAY)).toBe('2030-03-18')

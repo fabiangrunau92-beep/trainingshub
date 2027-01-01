@@ -1,4 +1,7 @@
+import { Activity, BatteryCharging, Droplets, Footprints, HeartPulse, Scale, Sparkles, TrendingUp, Trophy, Wind, type LucideIcon } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
+import { MiniBars, MiniTile } from '../home/MiniTile'
+import { useTileSize } from '../home/tileSize'
 import { Chip } from '../components/Chip'
 import { CountUp } from '../components/CountUp'
 import { Sparkline } from '../components/Sparkline'
@@ -19,17 +22,35 @@ const stats = (v: (number | null)[]) => {
   return { m, band: [m - sd, m + sd] as [number, number] }
 }
 
+const ICON: Record<string, LucideIcon> = { steps: Footprints, hrv: HeartPulse, rhr: HeartPulse, weight: Scale, ctl: Trophy, tsb: Sparkles, recovery: BatteryCharging, respiration: Wind, spO2: Droplets, floors: TrendingUp }
+
 /**
  * Quer-Kachel (volle Breite): links Name, Zahl und Urteil des Datentrainers, rechts 30-Tage-Kurve mit Normalbereich.
+ * Auf der Startseite als halbe Kachel in der knappen Form (MiniTile).
  * Ampelstreifen am linken Rand. Antippen öffnet die Analyse (Datentrainer zuerst), sonst die Erklärung.
  */
-export function RowTile({ title, value, unit, fmt, k, series, color, analysis, info, extra }: { title: string; value: number | null | undefined; unit?: string; fmt?: (v: number) => string; k?: string; series: (number | null)[]; color: string; analysis?: MetricId; info?: InfoKey; extra?: ReactNode }) {
+export function RowTile({ title, value, unit, fmt, k, series, color, analysis, info, extra, goal, bars }: { title: string; value: number | null | undefined; unit?: string; fmt?: (v: number) => string; k?: string; series: (number | null)[]; color: string; analysis?: MetricId; info?: InfoKey; extra?: ReactNode; goal?: number; bars?: boolean }) {
   const openAnalysis = useUi((s) => s.openAnalysis)
   const openInfo = useUi((s) => s.openInfo)
   const j = useJudge(k ?? '', value)
   const st = useMemo(() => stats(series), [series])
   const tone = j ? TONE_COLOR[LEVEL_TONE[j.level]] : colors.line
   const fm = fmt ?? ((v: number) => (Math.round(v * 10) / 10).toLocaleString('de-DE'))
+  const size = useTileSize()
+  if (size === 'half')
+    return (
+      <MiniTile
+        title={title}
+        icon={ICON[k ?? ''] ?? Activity}
+        color={color}
+        value={value}
+        unit={unit}
+        fmt={fm}
+        to={analysis ?? info}
+        chart={bars ? <MiniBars values={series.slice(-7)} color={color} goal={goal} /> : <Sparkline values={series} color={color} height={28} band={st?.band} />}
+        foot={k === 'steps' ? extra : extra ?? (j ? <Chip c={tone}>{j.chip}</Chip> : st ? `Ø ${fm(st.m)}` : null)}
+      />
+    )
   const open = () => (tick(), analysis ? openAnalysis(analysis) : info && openInfo(info))
   return (
     <button type="button" data-analysis={analysis} onClick={open} className="card relative flex h-full min-h-[96px] w-full items-stretch gap-3 overflow-hidden py-3 pr-3 pl-4 text-left active:opacity-90" aria-label={`${title}: Analyse öffnen`}>

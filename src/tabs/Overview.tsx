@@ -3,19 +3,13 @@ import { RestDayView, useQuietRest } from '../components/extras/RestDay'
 import { PhaseButton } from '../components/extras/Phase'
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check, GripVertical, Palette, Pencil, Plus, X } from 'lucide-react'
+import { Check, Palette, Pencil, Plus } from 'lucide-react'
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
-import { closestCenter, DndContext, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
-import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import { FeelAsk, useFeelOpen } from '../components/extras/FeelDataCard'
 import { QuickAdd } from '../components/QuickAdd'
-import { WIDGETS } from '../home/widgets'
+import { TileGrid } from '../home/TileGrid'
 import { tick } from '../lib/haptics'
-import { Chapter } from '../components/Chapter'
-import { HOME_CHAPTERS, homeChapter, useHome, type WidgetItem } from '../store/homeStore'
-import { byChapter, dropInChapters } from '../utils/chapters'
+import { useHome } from '../store/homeStore'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 
@@ -24,59 +18,15 @@ function greeting() {
   return h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'
 }
 
-function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
-  const { remove } = useHome()
-  const def = WIDGETS[w.id]
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: w.id, disabled: !edit })
-  if (!def) return null
-  // alle Kacheln quer in voller Breite (Fold/Tablet: zwei nebeneinander)
-  return (
-    <div
-      data-tile
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 10 : undefined }}
-      className={`relative col-span-2 ${edit ? '' : 'last:odd:col-span-full has-[>div:empty]:hidden'}`}
-    >
-      <div data-item={w.id} className={`peer h-full [&>*]:h-full ${edit ? 'empty:hidden' : ''} ${edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}`}>
-        <def.Comp />
-      </div>
-      {edit && (
-        <>
-          {/* Karten, die gerade nichts zu zeigen haben: sonst lägen ihre Knöpfe übereinander */}
-          <p className="card hidden min-h-16 place-items-center px-10 pt-5 pb-3 text-center text-[13px] text-label peer-empty:grid">{def.title}: erscheint, sobald es etwas zu zeigen gibt</p>
-          <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} className="absolute -top-1.5 left-1/2 z-10 grid h-7 w-10 -translate-x-1/2 touch-none place-items-center rounded-full border border-line bg-card text-label" aria-label={`${def.title} verschieben`}>
-            <GripVertical size={14} className="rotate-90" />
-          </button>
-          <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => (tick(), remove(w.id))} className="absolute -top-1.5 -left-1.5 z-10 grid h-7 w-7 place-items-center rounded-full border border-line bg-card text-label" aria-label={`${def.title} entfernen`}>
-            <X size={14} />
-          </button>
-        </>
-      )}
-    </div>
-  )
-}
-
-/** Startseite: Kacheln; Bearbeiten-Modus mit Drag & Drop direkt im Raster */
+/** Startseite als Übersicht: Kacheln frei angeordnet, bearbeitet wird direkt im Raster */
 export function Overview() {
   const date = useUi((s) => s.date)
   const setHomeEditOpen = useUi((s) => s.setHomeEditOpen)
-  const { widgets: saved, prefs, setWidgets } = useHome()
-  // jedes Thema steht zusammen, auch wenn Kacheln später dazukamen
-  const groups = byChapter(saved.map((w) => w.id), homeChapter)
-  const widgets = groups.flatMap((g) => g.ids.map((id) => saved.find((w) => w.id === id)!))
+  const prefs = useHome((s) => s.prefs)
   const name = useSettings((s) => s.manual.name)
-  const asking = useFeelOpen(date)
   const [edit, setEdit] = useState(false)
   const [add, setAdd] = useState(false)
   useEffect(() => onOpenUi('add', () => setAdd(true)), [])
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(TouchSensor, { activationConstraint: { distance: 4 } }))
-  const onEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return
-    tick()
-    const order = dropInChapters(widgets.map((w) => w.id), String(active.id), String(over.id), homeChapter as (id: string) => string | undefined)
-    setWidgets(order.map((id) => widgets.find((w) => w.id === id)!))
-  }
-  const gap = prefs.compact ? 'gap-2' : 'gap-3'
   const rest = useQuietRest()
   const quiet = rest.quiet && isTodaySelected(date) && !edit
 
@@ -112,39 +62,9 @@ export function Overview() {
 
       {quiet && <RestDayView why={rest.why} show={rest.show} />}
 
-      {!quiet && !edit && asking && !widgets.some((w) => w.id === 'felt') && <FeelAsk />}
+      {!quiet && <TileGrid edit={edit} onAdd={() => setHomeEditOpen(true)} />}
 
-      {!quiet && (
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
-        <SortableContext items={widgets.map((w) => w.id)} strategy={rectSortingStrategy}>
-          {!edit && (
-            <div className="pb-20">
-              {groups.map((g) => (
-                <Chapter key={g.id} title={HOME_CHAPTERS.find((c) => c.id === g.id)?.title}>
-                  <div className={`grid grid-flow-row-dense grid-cols-2 md:grid-cols-4 ${gap}`}>
-                    {widgets.filter((w) => g.ids.includes(w.id)).map((w) => (
-                      <Tile key={w.id} w={w} edit={false} />
-                    ))}
-                  </div>
-                </Chapter>
-              ))}
-            </div>
-          )}
-          {edit && (
-          <div className={`grid grid-flow-row-dense grid-cols-2 pb-20 md:grid-cols-4 ${gap}`}>
-            {widgets.map((w) => (
-              <Tile key={w.id} w={w} edit />
-            ))}
-              <button type="button" onClick={() => (tick(), setHomeEditOpen(true))} className="col-span-1 flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-xs text-label active:bg-line/50">
-                <Plus size={18} /> Kachel
-              </button>
-          </div>
-          )}
-        </SortableContext>
-      </DndContext>
-      )}
-
-      <motion.button
+      {!edit && <motion.button
         type="button"
         whileTap={{ scale: 0.9 }}
         onClick={() => (tick(), setAdd(true))}
@@ -152,7 +72,7 @@ export function Overview() {
         aria-label="Coach fragen oder eintragen"
       >
         <Plus size={20} />
-      </motion.button>
+      </motion.button>}
       <QuickAdd open={add} onClose={() => setAdd(false)} />
     </div>
   )

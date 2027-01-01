@@ -27,7 +27,7 @@ export function LoadScience({ len }: { len: number }) {
   }, [rows, data, end, len])
   const { m, d } = r
   return (
-    <Card title="Trainingssteuerung">
+    <Card to="zones" title="Trainingssteuerung">
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-xl border border-line px-1 py-2">
           <p className="text-[12px] text-label">Akut : Chronisch</p>

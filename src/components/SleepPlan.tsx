@@ -86,7 +86,7 @@ export function SleepPlanCard() {
   const shift = (isToday && running) || (night && today)
   if (shift) return <NightRoute s={shift} needH={t.targetH} />
   return (
-    <Card title="Heute Nacht" action={<BedDouble size={14} className="text-label" aria-hidden />}>
+    <Card title="Heute Nacht" to="bed" action={<BedDouble size={14} className="text-label" aria-hidden />}>
       <div className="mb-3 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-md bg-rec-green/10 py-1.5">
           <p className="text-[12px] text-label">Ideal ins Bett</p>

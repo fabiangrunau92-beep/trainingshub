@@ -1,11 +1,14 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { ChapterDef } from '../utils/chapters'
 
 export type WidgetId =
   | 'hero'
   | 'advice'
   | 'now'
+  | 'coach'
+  | 'hrv'
+  | 'rhr'
+  | 'energy'
   | 'values'
   | 'training'
   | 'weekstory'
@@ -54,7 +57,7 @@ export type WidgetId =
   | 'clash'
   | 'find'
 
-/** Gestrichen mit v21: stand alles schon in „Heute“, „Werte“, „Training“ oder auf der eigenen Seite; das Journal ersetzt die Frage des Coaches. Dahinter steht die Kachel, die den Wert weiter zeigt */
+/** Gestrichen mit v21 (hrv, rhr und energy gibt es seit v23 wieder als eigene kleine Kachel): stand alles schon in „Heute“, „Werte“, „Training“ oder auf der eigenen Seite; das Journal ersetzt die Frage des Coaches. Dahinter steht die Kachel, die den Wert weiter zeigt */
 const GONE = {
   tip: 'now', suggest: 'now', limits: 'now', acwr: 'now', readiness: 'now', today: 'now',
   hrv: 'values', rhr: 'values', energy: 'values',
@@ -83,30 +86,23 @@ export interface HomePrefs {
   compact: boolean
 }
 
-/** Themen der Startseite in ihrer Grundreihenfolge */
-export const HOME_CHAPTERS: ChapterDef[] = [
-  { id: 'now' },
-  { id: 'help', title: 'Was hilft dir heute?' },
-  { id: 'feel', title: 'Wie fühlst du dich?' },
-  { id: 'body', title: 'Was sagen deine Messwerte?' },
-  { id: 'night', title: 'Wie schläfst du?' },
-  { id: 'done', title: 'Was hast du geschafft?' },
-  { id: 'more', title: 'Gut zu wissen' },
-]
-const CHAPTER_WIDGETS: Record<string, WidgetId[]> = {
-  now: ['hero', 'look', 'phase', 'sabbath', 'now', 'clash', 'lumo', 'review'],
-  help: ['advice', 'window', 'caffeine', 'stille'],
-  feel: ['felt', 'feel', 'gratitude'],
-  body: ['values', 'resp', 'spo2', 'hc', 'weight', 'fitAge', 'field1', 'field2', 'field3', 'field4'],
-  night: ['sleepPlan'],
-  done: ['training', 'activities', 'week', 'weekstory', 'strainChart', 'kcal', 'steps', 'floors', 'commute', 'points', 'form', 'durability', 'changes', 'leagues', 'records', 'challenges', 'gear', 'yearago', 'find'],
-  more: ['ask', 'fact', 'verse', 'blessing', 'psalm'],
-}
-const CH_OF = Object.fromEntries(Object.entries(CHAPTER_WIDGETS).flatMap(([c, l]) => l.map((id) => [id, c]))) as Record<WidgetId, string>
-export const homeChapter = (id: string): string | undefined => CH_OF[id as WidgetId]
+/** alle Kacheln, die es gibt; Sicherungen mit unbekannten Kacheln werden darüber bereinigt */
+const KNOWN = new Set<WidgetId>([
+  'hero', 'look', 'phase', 'sabbath', 'now', 'coach', 'clash', 'lumo', 'review', 'advice', 'window', 'caffeine', 'stille', 'felt', 'feel', 'gratitude',
+  'values', 'hrv', 'rhr', 'energy', 'resp', 'spo2', 'hc', 'weight', 'fitAge', 'field1', 'field2', 'field3', 'field4', 'sleepPlan',
+  'training', 'activities', 'week', 'weekstory', 'strainChart', 'kcal', 'steps', 'floors', 'commute', 'points', 'form', 'durability', 'changes', 'leagues', 'records', 'challenges', 'gear', 'yearago', 'find',
+  'ask', 'fact', 'verse', 'blessing', 'psalm',
+])
+export const isWidget = (id: string): id is WidgetId => KNOWN.has(id as WidgetId)
 
-/** Startseite: das Wichtigste zuerst, danach ein Thema nach dem anderen. Phase und Ruhetag erscheinen nur, wenn sie zutreffen. */
-export const DEFAULT_WIDGETS: WidgetItem[] = (['hero', 'look', 'phase', 'sabbath', 'now', 'clash', 'advice', 'window', 'felt', 'values', 'training', 'kcal', 'floors', 'yearago', 'fact'] as WidgetId[]).map((id) => ({ id, size: 'full' }))
+const full = (id: WidgetId): WidgetItem => ({ id, size: 'full' })
+const half = (id: WidgetId): WidgetItem => ({ id, size: 'half' })
+
+/** Startseite als Übersicht (Fabian 01.01.2027): das Wichtigste in kleinen Kacheln, Einzelheiten nach dem Antippen. Phase und Ruhetag erscheinen nur, wenn sie zutreffen. */
+export const DEFAULT_WIDGETS: WidgetItem[] = [full('hero'), full('phase'), full('sabbath'), full('coach'), half('steps'), half('hrv'), half('rhr'), half('weight'), half('points'), half('form'), half('energy'), half('kcal'), full('week'), full('training')]
+
+/** Grundbelegung vor v23; was darüber hinaus dastand, hatte der Nutzer selbst gewählt */
+const V22: WidgetId[] = ['hero', 'look', 'phase', 'sabbath', 'now', 'clash', 'advice', 'window', 'felt', 'values', 'training', 'kcal', 'floors', 'yearago', 'fact']
 
 /** Standardkacheln bis v12: beim Aufräumen entfernt, selbst hinzugefügte bleiben erhalten */
 export const OLD_DEFAULTS: AnyId[] = ['hero', 'today', 'lumo', 'advice', 'phase', 'readiness', 'review', 'sabbath', 'limits', 'suggest', 'insights', 'tip', 'energy', 'points', 'week', 'weekstory', 'hrv', 'rhr', 'sleepDur', 'fitAge', 'activities', 'stille', 'gratitude']
@@ -127,7 +123,7 @@ interface HomeState {
   setWidgets: (w: WidgetItem[]) => void
   add: (id: WidgetId, size: WidgetSize) => void
   remove: (id: WidgetId) => void
-  move: (id: WidgetId, dir: -1 | 1) => void
+  resize: (id: WidgetId) => void
   setPref: <K extends keyof HomePrefs>(k: K, v: HomePrefs[K]) => void
   reset: () => void
 }
@@ -140,21 +136,13 @@ export const useHome = create<HomeState>()(
       setWidgets: (widgets) => set({ widgets }),
       add: (id, size) => set((s) => (s.widgets.some((w) => w.id === id) ? s : { widgets: [...s.widgets, { id, size }] })),
       remove: (id) => set((s) => ({ widgets: s.widgets.filter((w) => w.id !== id) })),
-      move: (id, dir) =>
-        set((s) => {
-          const i = s.widgets.findIndex((w) => w.id === id)
-          const j = i + dir
-          if (i < 0 || j < 0 || j >= s.widgets.length) return s
-          const w = [...s.widgets]
-          ;[w[i], w[j]] = [w[j], w[i]]
-          return { widgets: w }
-        }),
+      resize: (id) => set((s) => ({ widgets: s.widgets.map((w) => (w.id === id ? { ...w, size: w.size === 'half' ? 'full' : 'half' } : w)) })),
       setPref: (k, v) => set((s) => ({ prefs: { ...s.prefs, [k]: v } })),
       reset: () => set({ widgets: DEFAULT_WIDGETS, prefs: DEFAULT_PREFS }),
     }),
     {
       name: 'fh-home',
-      version: 22,
+      version: 23,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         type Old = { id: AnyId; size: WidgetSize }
@@ -211,7 +199,7 @@ export const useHome = create<HomeState>()(
           else st.widgets.splice(st.widgets.findIndex((x) => x.id === 'today') + 1, 0, { id: 'limits', size: 'full' })
         }
         // v13: aufgeräumte Startseite, eigene Zusatzkacheln wandern ans Ende
-        if (v < 13 && st?.widgets) st.widgets = [...DEFAULT_WIDGETS, ...st.widgets.filter((x) => !OLD_DEFAULTS.includes(x.id) && !DEFAULT_WIDGETS.some((y) => y.id === x.id))]
+        if (v < 13 && st?.widgets) st.widgets = [...V22.map(full), ...st.widgets.filter((x) => !OLD_DEFAULTS.includes(x.id) && !V22.some((id) => id === x.id))]
         // v15: Etagen (Fabians Wahl) vor dem Training
         if (v < 15 && st?.widgets && !st.widgets.some((x) => x.id === 'floors')) {
           const i = st.widgets.findIndex((x) => x.id === 'training')
@@ -236,13 +224,6 @@ export const useHome = create<HomeState>()(
             st.widgets.splice(i < 0 ? st.widgets.length : i + 1, 0, { id, size: 'full' })
           }
         }
-        // v19: nach Themen geordnet, jede Kachel bleibt erhalten
-        if (v < 19 && st?.widgets) {
-          const order: AnyId[] = [...DEFAULT_WIDGETS.map((x) => x.id), ...Object.values(CHAPTER_WIDGETS).flat()]
-          const ch = HOME_CHAPTERS.map((c) => c.id)
-          const key = (x: Old) => ch.indexOf(homeChapter(x.id) ?? 'more') * 1000 + order.indexOf(x.id)
-          st.widgets = [...st.widgets].sort((a, b) => key(a) - key(b))
-        }
         // v20: seit dem letzten Blick, Widerspruch zweier Werte, Fundstück
         if (v < 20 && st?.widgets) {
           for (const [id, after] of [['look', 'hero'], ['clash', 'now'], ['find', 'yearago']] as [WidgetId, WidgetId][]) {
@@ -262,6 +243,8 @@ export const useHome = create<HomeState>()(
         }
         // v22: Fundstück steht nur noch auf Wunsch da (Kachelauswahl), „vor einem Jahr“ blickt schon zurück
         if (v < 22 && st?.widgets) st.widgets = st.widgets.filter((x) => x.id !== 'find')
+        // v23: Startseite als Übersicht; selbst gewählte Kacheln bleiben und stehen dahinter
+        if (v < 23 && st?.widgets) st.widgets = [...DEFAULT_WIDGETS, ...st.widgets.filter((x) => !V22.some((id) => id === x.id) && !DEFAULT_WIDGETS.some((y) => y.id === x.id))]
         return st as never
       },
       merge: (p, c) => ({ ...c, ...(p as object), prefs: { ...DEFAULT_PREFS, ...((p as { prefs?: object })?.prefs ?? {}) } }),

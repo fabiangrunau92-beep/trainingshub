@@ -13,6 +13,7 @@ import { BottomNav } from './components/BottomNav'
 import { Header } from './components/Header'
 import { HomeEditor } from './components/HomeEditor'
 import { AnalysisSheet } from './components/Period'
+import { TopicSheet } from './components/TopicSheet'
 import { InfoSheet } from './components/InfoSheet'
 import { SettingsPage } from './components/Settings'
 import { MorningBrief } from './components/extras/MorningBrief'
@@ -219,10 +220,12 @@ export default function App() {
         </PullToRefresh>
       </main>
       <BottomNav />
-      <WorkoutSheet />
       <InfoSheet />
       <Tour />
       <AnalysisSheet />
+      <TopicSheet />
+      {/* liegt über den Werteseiten: Zurück führt wieder dorthin */}
+      <WorkoutSheet />
       <HomeEditor />
       <SettingsPage />
       {hasKey && <CoachSync />}

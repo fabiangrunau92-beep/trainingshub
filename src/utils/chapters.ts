@@ -25,22 +25,6 @@ export function byChapter(ids: string[], of: (id: string) => string | undefined)
   return out
 }
 
-/** Abschnitt an die Stelle eines anderen ziehen; in ein fremdes Thema gezogen, wandert das ganze Thema dorthin */
-export function dropInChapters(ids: string[], id: string, over: string, of: (id: string) => string | undefined): string[] {
-  const g = byChapter(ids, of)
-  const a = g.findIndex((x) => x.ids.includes(id))
-  const b = g.findIndex((x) => x.ids.includes(over))
-  if (a < 0 || b < 0) return ids
-  const move = <T,>(l: T[], from: number, to: number) => {
-    const r = [...l]
-    r.splice(to, 0, ...r.splice(from, 1))
-    return r
-  }
-  if (a !== b) return move(g, a, b).flatMap((x) => x.ids)
-  const l = g[a].ids
-  return g.flatMap((x, i) => (i === a ? move(l, l.indexOf(id), l.indexOf(over)) : x.ids))
-}
-
 /** Abschnitt um eine Stelle verschieben; am Rand seines Themas tauscht das ganze Thema den Platz */
 export function moveInChapters(ids: string[], id: string, dir: -1 | 1, of: (id: string) => string | undefined): string[] {
   const g = byChapter(ids, of)

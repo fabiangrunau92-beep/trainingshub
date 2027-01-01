@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
+import { BatteryCharging, CalendarDays, ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
 import { useBody, useDaily, useDayMetrics, useIntervals, useVo2Series } from '../api/queries'
@@ -17,9 +17,11 @@ import { useDataStatus, useStop, useSuggestion, useTrainWindow } from '../compon
 import { LimitsWithAmpel } from '../components/extras/LimitCard'
 import { useAcwr } from '../components/extras/smartHooks'
 import { BatteryScene } from '../components/Illustrations'
+import { LumoFace } from '../components/lumo/LumoFace'
 import { SayLine } from '../components/lumo/SayLine'
 import { DayChart } from '../components/DayChart'
 import { de1, hm, typeDe } from '../lib/format'
+import { openValue, type Goal } from '../lib/go'
 import { tick } from '../lib/haptics'
 import { wisdomFor } from '../lib/lumoWisdom'
 import { useTonight } from '../lib/useTonight'
@@ -28,7 +30,8 @@ import { forecastLine } from '../utils/brainText'
 import { useHome } from '../store/homeStore'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
-import { colors } from '../theme/tokens'
+import { colors, fadeY } from '../theme/tokens'
+import { MiniTile } from './MiniTile'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { coachTip } from '../utils/coach'
 import { nb } from '../utils/nb'
@@ -37,8 +40,8 @@ import { KIND_LABEL, minOfDay } from '../utils/shifts'
 import { toClock } from '../utils/sleepPlan'
 import { monday } from '../utils/sport'
 
-/** Ein Rat für den Tag: Überschrift, höchstens zwei Gründe, Ampel und Limits. Ersetzt Tagestipp, Hinweise, Bereitschaft und Vorschlag. */
-export function NowCard() {
+/** Ein Rat für den Tag: Überschrift und höchstens zwei Gründe. Heute spricht der Coach aus einem Guss, frühere Tage behalten Rat und Gründe von damals */
+function useDayTalk() {
   const date = useUi((s) => s.date)
   const today = isTodaySelected(date)
   const m = useDayMetrics(date)
@@ -46,13 +49,7 @@ export function NowCard() {
   const acwr = useAcwr()
   const sug = useSuggestion(date)
   const st = useDataStatus(date)
-  const t = useTonight()
-  // steht die Kachel „Bestes Zeitfenster“ auf der Startseite, nennt nur sie eine Uhrzeit
-  const hasWindow = useHome((s) => s.widgets.some((w) => w.id === 'window'))
-  const win = useTrainWindow(date)
-  const faith = useSettings((s) => s.verses)
   const late = useLate()
-  const { next } = useOutlook(late)
   const tip = coachTip(m, today, stop, late)
   const hot = acwr?.zone === 'danger' || acwr?.zone === 'high'
   // steigt die Belastung schnell, nie zu harter Belastung raten – auch nicht bei grüner Erholung
@@ -63,12 +60,38 @@ export function NowCard() {
     : missing
       ? [today && st?.missing.length ? `Von heute fehlen noch ${listDe(st.missing)}.` : tip.text]
       : [...(m?.zone === 'green' && hot ? ['Deine Belastung ist zuletzt schnell gestiegen.'] : []), ...(sug?.reasons ?? []).filter((x) => !late || x !== sug?.why)].slice(0, 2)
+  const now = useCoachNow((s) => s.now)
+  const talk = useMemo(() => (today && now && now.p.day === isoDay(date) ? brief(now.p, now.w) : null), [today, now, date])
+  const text = talk ? nb((talk.text.length > 2 ? [talk.text[0], talk.text.at(-1)] : talk.text).join(' ')) : why.length ? why.join(' ') : 'Alle Werte liegen in deinem üblichen Bereich.'
+  return { date, today, m, stop, late, missing, now, talk, head: talk?.head ?? title, text, first: talk ? nb(talk.text[0] ?? '') : (why[0] ?? text) }
+}
+
+/** Kurzer Satz des Coaches; antippen führt zu ihm */
+export function CoachTile() {
+  const t = useDayTalk()
+  return (
+    <button type="button" data-coach onClick={() => (tick(), useUi.getState().openCoach('today'))} className="card flex w-full items-center gap-3 px-3.5 py-3 text-left active:opacity-90">
+      <LumoFace size={46} mood={t.missing ? 'calm' : t.stop ? 'tired' : t.m?.zone === 'green' ? 'cheer' : t.m?.zone === 'red' ? 'think' : 'happy'} />
+      <span className="min-w-0 flex-1">
+        <b className="headline block text-[15px] leading-tight">{t.head}</b>
+        <span className="mt-0.5 block text-[13.5px] leading-snug">{t.first}</span>
+      </span>
+      <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
+    </button>
+  )
+}
+
+export function NowCard() {
+  const { date, today, m, stop, late, missing, now, talk, head, text } = useDayTalk()
+  const t = useTonight()
+  // steht die Kachel „Bestes Zeitfenster“ auf der Startseite, nennt nur sie eine Uhrzeit
+  const hasWindow = useHome((s) => s.widgets.some((w) => w.id === 'window'))
+  const win = useTrainWindow(date)
+  const faith = useSettings((s) => s.verses)
+  const { next } = useOutlook(late)
   // am Abend als dritter Satz der Blick auf morgen; vor einem Nachtdienst gilt er nicht
   const ahead = late && !missing && next && t?.shift.today?.kind !== 'nacht' ? ` ${forecastLine(next)}` : ''
   const shift = today ? t?.shift.today : null
-  // heute spricht der Coach aus einem Guss; frühere Tage behalten Rat und Gründe von damals
-  const now = useCoachNow((s) => s.now)
-  const talk = useMemo(() => (today && now && now.p.day === isoDay(date) ? brief(now.p, now.w) : null), [today, now, date])
   const openWorkout = useUi((s) => s.openWorkout)
   const openCoach = useUi((s) => s.openCoach)
   const ask = useAskAbout()
@@ -77,8 +100,8 @@ export function NowCard() {
   return (
     <Card title={today ? 'Dein Tag' : 'An diesem Tag'}>
       <SayLine ctx="home">
-        <b className="headline block text-[16px] leading-tight">{talk?.head ?? title}</b>
-        <span className="mt-1 block">{talk ? nb((talk.text.length > 2 ? [talk.text[0], talk.text.at(-1)] : talk.text).join(' ')) : why.length ? why.join(' ') : 'Alle Werte liegen in deinem üblichen Bereich.'}{ahead}</span>
+        <b className="headline block text-[16px] leading-tight">{head}</b>
+        <span className="mt-1 block">{text}{ahead}</span>
         {shift && !(talk && now?.w.days[0].win && now.w.days[0].kind !== 'rest') && (
           <span className="mt-1 block text-[13px] text-label">
             Dein {KIND_LABEL[shift.kind]} geht von {toClock(minOfDay(shift.start))} bis {toClock(minOfDay(shift.end))} Uhr{win && !stop && !hasWindow && `, zum Trainieren bleibt Zeit von ${toClock(win.from)} bis ${toClock(win.to)} Uhr`}.
@@ -176,6 +199,7 @@ export function TrainingShort() {
   const openWorkout = useUi((s) => s.openWorkout)
   const all = useIntervals().data?.activities
   const gaps = useVo2Store((s) => s.g)
+  const hasWeek = useHome((s) => s.widgets.some((w) => w.id === 'week'))
   const end = isoDay(date)
   const { last, n, h, km } = useMemo(() => {
     const l = (all ?? []).filter((a) => a.date <= end)
@@ -196,7 +220,7 @@ export function TrainingShort() {
   const [tell, setTell] = useState(false)
   const warn = useMemo(() => last && hrWarning(last, gaps, all ?? [], end), [last, gaps, all, end])
   return (
-    <Card title="Letztes Training und diese Woche" className="pb-2">
+    <Card title={hasWeek ? 'Letztes Training' : 'Letztes Training und diese Woche'} className="pb-2">
       <div className="-mt-2 divide-y divide-line">
         {last && <LinkRow title={last.name || typeDe(last.type)} sub={`${day(last.date)} · ${hm(last.durationSec)} h${last.distanceM ? ` · ${de1(last.distanceM / 1000)} km` : ''}`} onClick={() => openWorkout(last.id)} />}
         {warn && (
@@ -209,8 +233,83 @@ export function TrainingShort() {
             {tell && <p className="info-in pb-3 text-[13px] leading-snug text-label">{warn.text}</p>}
           </div>
         )}
-        <LinkRow title="Diese Woche" sub={n ? `${n} ${n === 1 ? 'Einheit' : 'Einheiten'} · ${hm(h)} h${km > 0 ? ` · ${de1(km)} km` : ''}` : 'noch keine Einheit'} onClick={() => setTab('strain')} />
+        {!hasWeek && <LinkRow title="Diese Woche" sub={n ? `${n} ${n === 1 ? 'Einheit' : 'Einheiten'} · ${hm(h)} h${km > 0 ? ` · ${de1(km)} km` : ''}` : 'noch keine Einheit'} onClick={() => setTab('strain')} />}
       </div>
     </Card>
+  )
+}
+
+/** Energie-Akku als kleine Kachel */
+export function EnergyTile() {
+  const e = useBody(useUi((s) => s.date))?.energy ?? null
+  const c = e == null ? colors.label : e >= 60 ? colors.recGreen : e >= 30 ? colors.recYellow : colors.recRed
+  return (
+    <MiniTile
+      title="Energie"
+      icon={BatteryCharging}
+      color={c}
+      value={e}
+      unit="%"
+      fmt={(v) => String(Math.round(v))}
+      to="energy"
+      chart={<span className="grid h-7 place-items-center"><BatteryScene level={e} size={52} /></span>}
+      foot={e == null ? 'noch kein Wert' : <Chip c={c}>{e >= 60 ? 'Gut' : e >= 30 ? 'Mittel' : 'Niedrig'}</Chip>}
+    />
+  )
+}
+
+/** Diese Woche in vier Werten, je mit den Tagen Mo bis So und dem Abstand zu denselben Tagen der Vorwoche */
+export function WeekTile() {
+  const date = useUi((s) => s.date)
+  const end = isoDay(date)
+  const rows = useDaily(date, 14)
+  const acts = useIntervals().data?.activities
+  const cells = useMemo(() => {
+    const from = monday(end)
+    const secs = new Map<string, number>()
+    for (const a of acts ?? []) if (a.date >= addDaysIso(from, -7) && a.date <= end) secs.set(a.date, (secs.get(a.date) ?? 0) + (a.durationSec ?? 0))
+    const by = new Map(rows.map((r) => [r.date, r]))
+    const open = end === isoDay(new Date())
+    const week = (k: number) => Array.from({ length: 7 }, (_, i) => addDaysIso(from, i - 7 * k))
+    const until = addDaysIso(end, -7)
+    const cell = (title: string, to: Goal, color: string, get: (d: string) => number | null, agg: 'sum' | 'avg', fmt: (v: number) => string, skipToday = false) => {
+      const now = week(0).map((d) => (d > end ? null : get(d)))
+      const pick = (l: string[], last: string) => l.filter((d) => d < last || (d === last && !(skipToday && open))).flatMap((d) => get(d) ?? [])
+      const val = (l: number[]) => (agg === 'sum' ? l.reduce((a, b) => a + b, 0) : l.length ? l.reduce((a, b) => a + b, 0) / l.length : null)
+      const [v, p] = [val(pick(week(0), end)), val(pick(week(1), until))]
+      const d = v != null && p ? Math.round((v / p - 1) * 100) : null
+      return { title, to, color, now, v: v == null ? '–' : fmt(v), d }
+    }
+    return [
+      cell('Training', 'train', colors.strain, (d) => secs.get(d) ?? 0, 'sum', (v) => `${hm(v)} h`),
+      cell('Schritte am Tag', 'steps', colors.strain2, (d) => by.get(d)?.steps ?? null, 'avg', (v) => Math.round(v).toLocaleString('de-DE'), true),
+      cell('Schlaf pro Nacht', 'sleepH', colors.sleep, (d) => by.get(d)?.sleepH ?? null, 'avg', (v) => `${hm(v * 3600)} h`),
+      cell('Erholung', 'recovery', colors.recGreen, (d) => by.get(d)?.recovery ?? null, 'avg', (v) => `${Math.round(v)} %`),
+    ]
+  }, [rows, acts, end])
+  return (
+    <Card title="Deine Woche" info={<p>Montag bis heute. Die Prozente zeigen den Abstand zu denselben Tagen der letzten Woche. Die Schritte von heute zählen erst morgen in den Schnitt.</p>}>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+        {cells.map((c) => (
+          <button key={c.title} type="button" data-go={c.to} onClick={() => (tick(), openValue(c.to))} className="min-w-0 rounded-md text-left active:bg-line/50">
+            <span className="block truncate text-[12px] text-label">{c.title}</span>
+            <span className="flex flex-wrap items-baseline justify-between gap-x-1.5">
+              <span className="num text-[18px] leading-tight whitespace-nowrap">{nb(c.v)}</span>
+              {c.d != null && <span className="num text-[12px] whitespace-nowrap text-label">{c.d > 0 ? '▲ ' : c.d < 0 ? '▼ ' : ''}{Math.abs(c.d)} %</span>}
+            </span>
+            <span className="mt-1 block"><WeekBars values={c.now} color={c.color} /></span>
+          </button>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+function WeekBars({ values, color }: { values: (number | null)[]; color: string }) {
+  const max = Math.max(1e-9, ...values.map((v) => v ?? 0))
+  return (
+    <span className="flex h-6 items-end gap-[3px]" aria-hidden>
+      {values.map((v, i) => <span key={i} className="tone flex-1 rounded-t-[1.5px]" style={{ height: v ? `${Math.max(8, (v / max) * 100)}%` : 2, background: v ? fadeY(color) : colors.line }} />)}
+    </span>
   )
 }

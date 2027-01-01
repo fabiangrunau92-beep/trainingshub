@@ -1,3 +1,4 @@
+import { go, type Goal } from '../lib/go'
 // oxlint-disable react/only-export-components -- Hook und die Teile, die ihn zeigen, gehören zusammen
 import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -19,10 +20,10 @@ import { PowerCurveCard } from './PowerCurve'
 
 const d1 = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('de-DE') : v.toFixed(1).replace('.', ','))
 
-export function Kpi({ k, v, prev, unit = '' }: { k: string; v: number | null; prev?: number | null; unit?: string }) {
+export function Kpi({ k, v, prev, unit = '', to }: { k: string; v: number | null; prev?: number | null; unit?: string; to?: Goal }) {
   const delta = v != null && prev != null && prev > 0 ? (v - prev) / prev : null
   return (
-    <div className="rounded-xl border border-line bg-line/20 px-2.5 py-1.5">
+    <div {...(to ? go(to) : {})} className={`rounded-xl border border-line bg-line/20 px-2.5 py-1.5 ${to ? 'cursor-pointer active:bg-line' : ''}`}>
       <p className="text-[12px] leading-tight break-words hyphens-auto text-label">{k}</p>
       <p className="flex flex-wrap items-baseline gap-x-1.5 text-[12px]">
         <span className="num text-base leading-snug">
@@ -73,12 +74,12 @@ type D = { d: ReturnType<typeof useSport> }
 export function SportForm({ d: { sport, s, b } }: D) {
   return (
     <div className="grid grid-cols-3 gap-2">
-      <Kpi k="VO₂max" v={b?.vo2.list.some((e) => e.key === 'watch' || e.key === 'train') ? b.vo2.best : null} unit="ml/kg/min" />
-      {sport === 'ride' && <Kpi k="eFTP" v={b?.eftp ?? null} unit="W" />}
-      {sport === 'ride' && <Kpi k="W/kg" v={b?.eftp && b.weight ? b.eftp / b.weight : null} />}
-      <Kpi k={sport === 'ride' ? 'Effizienz (NP/HF)' : 'Effizienz'} v={s.ef} prev={s.efPrev} />
-      {s.decoupling != null && <Kpi k="Entkopplung" v={s.decoupling} unit="%" />}
-      {s.cadence != null && <Kpi k={sport === 'ride' ? 'Trittfrequenz' : 'Schritte'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : '/min'} />}
+      <Kpi to="vo2" k="VO₂max" v={b?.vo2.list.some((e) => e.key === 'watch' || e.key === 'train') ? b.vo2.best : null} unit="ml/kg/min" />
+      {sport === 'ride' && <Kpi to="eftp" k="eFTP" v={b?.eftp ?? null} unit="W" />}
+      {sport === 'ride' && <Kpi to="power" k="W/kg" v={b?.eftp && b.weight ? b.eftp / b.weight : null} />}
+      <Kpi to={sport === 'ride' ? 'power' : 'pace'} k={sport === 'ride' ? 'Effizienz (NP/HF)' : 'Effizienz'} v={s.ef} prev={s.efPrev} />
+      {s.decoupling != null && <Kpi to={sport === 'ride' ? 'power' : 'pace'} k="Entkopplung" v={s.decoupling} unit="%" />}
+      {s.cadence != null && <Kpi to={sport === 'ride' ? 'ride' : 'pace'} k={sport === 'ride' ? 'Trittfrequenz' : 'Schritte'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : '/min'} />}
     </div>
   )
 }
@@ -96,11 +97,11 @@ export function SportVolume({ d: { sport, s } }: D) {
   return (
     <div className="space-y-2.5">
       <div className="grid grid-cols-3 gap-2">
-        <Kpi k="Einheiten" v={s.perWeek.n} prev={s.prevWeek.n} />
-        <Kpi k="Stunden" v={s.perWeek.h} prev={s.prevWeek.h} unit="h" />
-        {sport === 'strength' ? <Kpi k="Gesamt" v={s.total} /> : <Kpi k="Kilometer" v={s.perWeek.km} prev={s.prevWeek.km} unit="km" />}
+        <Kpi to={sport} k="Einheiten" v={s.perWeek.n} prev={s.prevWeek.n} />
+        <Kpi to={sport} k="Stunden" v={s.perWeek.h} prev={s.prevWeek.h} unit="h" />
+        {sport === 'strength' ? <Kpi to={sport} k="Gesamt" v={s.total} /> : <Kpi to={sport} k="Kilometer" v={s.perWeek.km} prev={s.prevWeek.km} unit="km" />}
       </div>
-      <Card title="Stunden pro Woche">
+      <Card to={sport} title="Stunden pro Woche">
         <ChartBox h={112} label="Stunden pro Woche">
           <ResponsiveContainer>
             <BarChart data={weeks} margin={{ top: 4, right: 0, bottom: 0, left: -28 }}>
@@ -151,7 +152,7 @@ export function SportAdvice({ d: { s, sport } }: D) {
 export function SportIntensity({ d: { s } }: D) {
   if (s.dist.model === 'zu wenig Daten') return null
   return (
-    <Card title={`Intensität der letzten 4 Wochen: ${s.dist.model}`}>
+    <Card to="zones" title={`Intensität der letzten 4 Wochen: ${s.dist.model}`}>
       <div className="flex h-2.5 gap-[2px] overflow-hidden rounded-full" aria-hidden>
         <div style={{ width: `${s.dist.low * 100}%`, background: colors.recGreen }} />
         <div style={{ width: `${s.dist.mid * 100}%`, background: colors.recYellow }} />

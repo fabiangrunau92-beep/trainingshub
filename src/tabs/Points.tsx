@@ -1,3 +1,4 @@
+import { go } from '../lib/go'
 import { FactCard } from '../components/FactCard'
 import type { FactTopic } from '../lib/facts'
 import { Sections } from '../components/Sections'
@@ -52,7 +53,7 @@ export function Points() {
           { id: 'league', ch: 'rank', title: 'Gesamtfitness', node: <LeagueCard d="fitness" big figure={lumo ? <LumoFace size={100} mood="cheer" /> : undefined} /> },
           { id: 'table', ch: 'rank', title: 'Deine Bereiche', node: <LeagueTable /> },
           p && { id: 'path', ch: 'path', title: 'Fitnessverlauf', node: (
-          <Card title="Fitnessverlauf">
+          <Card to="ctl" title="Fitnessverlauf">
             <div className={`flex h-24 items-end ${p.path.length > 14 ? 'gap-px' : 'gap-1'}`}>
               {p.path.map((x) => (
                 <div key={x.date} className="flex flex-1 flex-col items-center gap-1">
@@ -66,17 +67,17 @@ export function Points() {
           { id: 'season', ch: 'path', title: 'Wochenvergleich', hint: 'jede Woche mit der davor', more: true, node: <SeasonTable /> },
           p && { id: 'streaks', ch: 'path', title: 'Serien', hint: 'Tage und Wochen in Folge', more: true, node: (
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl border border-line p-2 text-center">
+            <div {...go('train')} className="cursor-pointer rounded-xl border border-line p-2 text-center">
               <Flame size={16} className="mx-auto" style={{ color: colors.recYellow }} aria-hidden />
               <p className="num text-lg">{p.dayStreak}</p>
               <p className="text-[12px] text-label">Tage in Folge</p>
             </div>
-            <div className="rounded-xl border border-line p-2 text-center">
+            <div {...go('train')} className="cursor-pointer rounded-xl border border-line p-2 text-center">
               <Flame size={16} className="mx-auto" style={{ color: colors.recRed }} aria-hidden />
               <p className="num text-lg">{p.weekStreak}</p>
               <p className="text-[12px] text-label">Wochen ≥ 3 Einheiten</p>
             </div>
-            <div className="rounded-xl border border-line p-2 text-center">
+            <div {...go('ctl')} className="cursor-pointer rounded-xl border border-line p-2 text-center">
               <Trophy size={16} className="mx-auto" style={{ color: colors.recYellow }} aria-hidden />
               <p className="num text-lg">{de1(p.best)}</p>
               <p className="text-[12px] text-label">Höchste Form · {p.bestDate.slice(5, 7)}/{p.bestDate.slice(2, 4)}</p>
@@ -87,7 +88,7 @@ export function Points() {
           { id: 'goals', ch: 'goal', title: 'Ziele', node: <div id="goals"><Goals part="goals" /></div> },
           { id: 'whatif', ch: 'goal', title: 'Was wäre, wenn', node: <WhatIfCard /> },
           p && { id: 'quests', ch: 'goal', title: 'Wochenziele', hint: 'Fitness halten oder steigern', more: true, node: (
-          <Card title="Wochenziele">
+          <Card to="load" title="Wochenziele">
             <ul className="space-y-2.5">
               {quests.map((q) => {
                 const done = Math.min(1, load7 / Math.max(1, q.goal))

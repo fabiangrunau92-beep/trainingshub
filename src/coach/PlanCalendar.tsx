@@ -1,3 +1,4 @@
+import { go } from '../lib/go'
 import { Check, ChevronLeft, ChevronRight, Moon, Redo2, X, type LucideIcon } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Card } from '../components/Card'
@@ -164,7 +165,7 @@ function WeekBar({ days, goal }: { days: CalDay[]; goal: boolean }) {
         ...(s.runKm >= 0.1 ? [[km(s.runKm), 'Laufen']] as [string, string][] : []),
       ]
   return (
-    <div data-calsum className="mb-3 flex items-center gap-3 rounded-lg px-3 py-2.5" style={{ background: alpha(c, 8) }}>
+    <div data-calsum {...go('train')} className="mb-3 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5" style={{ background: alpha(c, 8) }}>
       {ring && (
         <span className="relative grid size-[52px] shrink-0 place-items-center" role="img" aria-label={`${s.pct} Prozent des Wochenziels geschafft`}>
           <svg viewBox="0 0 52 52" className="absolute inset-0 -rotate-90" aria-hidden>
