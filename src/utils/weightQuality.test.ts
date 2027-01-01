@@ -8,11 +8,11 @@ const kept = (w: WellnessDay[]) => cleanWeights(w).map((d) => d.weight)
 
 describe('cleanWeights', () => {
   it('verwirft einzelne, doppelte und eingestreute Fehlwerte', () => {
-    expect(kept(daily([84, 84.2, 83.9, 84, 77.4, 84.1, 84, 83.8, 84]))[4]).toBeNull()
-    expect(kept(daily([84, 84, 84, 84, 77.4, 77.4, 84, 84, 84, 84])).filter((v) => v === 77.4)).toEqual([])
-    expect(kept(daily([84, 77.4, 84, 84, 77.4, 84, 84, 77.4, 84, 84])).filter((v) => v === 77.4)).toEqual([])
-    expect(kept(daily([84, 84, 84, 84, 84, 77.4]))[5]).toBeNull()
-    expect(kept(daily([84, 84, 84, 77.4, 84, 84, 84], 7))[3]).toBeNull()
+    expect(kept(daily([70, 70.2, 69.9, 70, 64.5, 70.1, 70, 69.8, 70]))[4]).toBeNull()
+    expect(kept(daily([70, 70, 70, 70, 64.5, 64.5, 70, 70, 70, 70])).filter((v) => v === 64.5)).toEqual([])
+    expect(kept(daily([70, 64.5, 70, 70, 64.5, 70, 70, 64.5, 70, 70])).filter((v) => v === 64.5)).toEqual([])
+    expect(kept(daily([70, 70, 70, 70, 70, 64.5]))[5]).toBeNull()
+    expect(kept(daily([70, 70, 70, 64.5, 70, 70, 70], 7))[3]).toBeNull()
   })
   it('behält schnelle echte Abnahme und Zunahme vollständig', () => {
     for (const perDay of [-0.0015, 0.0015]) {
@@ -23,16 +23,16 @@ describe('cleanWeights', () => {
     }
   })
   it('erkennt ein neues Niveau ab vier Messungen in Folge an', () => {
-    const alt = [84, 84, 84, 84, 84, 84]
-    expect(kept(daily([...alt, 79, 79, 79])).slice(6)).toEqual([null, null, null])
-    expect(kept(daily([...alt, 79, 79.2, 79, 78.8]))).toEqual([...alt, 79, 79.2, 79, 78.8])
+    const alt = [70, 70, 70, 70, 70, 70]
+    expect(kept(daily([...alt, 65.8, 65.8, 65.8])).slice(6)).toEqual([null, null, null])
+    expect(kept(daily([...alt, 65.8, 66, 65.8, 65.7]))).toEqual([...alt, 65.8, 66, 65.8, 65.7])
   })
   it('behält die ersten Werte nach langer Messpause', () => {
-    const d = [row(0, 80), row(2, 80), row(4, 80), row(6, 80), row(7, 81.4), row(60, 84), row(61, 84.4)]
+    const d = [row(0, 67), row(2, 67), row(4, 67), row(6, 67), row(7, 68.2), row(60, 70), row(61, 70.4)]
     expect(cleanWeights(d)).toBe(d)
   })
   it('lässt wenige Werte und Lücken unverändert', () => {
-    const d = daily([84, null, 70, 84])
+    const d = daily([70, null, 58, 70])
     expect(cleanWeights(d)).toBe(d)
   })
 })

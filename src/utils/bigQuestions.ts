@@ -1,5 +1,5 @@
 /**
- * Fünf Fragen, die beschreiben, wie Fabians Körper tickt: Schlafbedarf, Erholungsdauer, Dienste, Wochenpensum, Warnzeichen.
+ * Fünf Fragen, die beschreiben, wie der eigene Körper tickt: Schlafbedarf, Erholungsdauer, Dienste, Wochenpensum, Warnzeichen.
  * Jede Antwort kommt aus eigenen Werten. Reichen sie nicht, steht da, was fehlt; dann zählt die eigene Einschätzung, als solche benannt.
  *
  * „Körperwert“ = HRV und Ruhepuls am Morgen, gemeinsam: Abstand zum eigenen Schnitt der 21 Tage davor und danach (nur dieselbe Uhr),

@@ -6,27 +6,27 @@ const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).getTime(
 const F = (d: number) => ({ title: 'Frühdienst', begin: at(d, 8), end: at(d, 15, 30) })
 const S = (d: number) => ({ title: 'Spätdienst', begin: at(d, 13), end: at(d, 20) })
 const N = (d: number) => ({ title: 'Nachtdienst', begin: at(d, 20), end: at(d + 1, 6) })
-// Fabians Woche 26. bis 31.12.
-const week = toShifts([S(26), F(27), S(28), F(29), S(30), S(31)])
+// erfundene Woche 6. bis 11.12.
+const week = toShifts([S(6), F(7), S(8), F(9), S(10), S(11)])
 
 describe('Dienst und Belastung', () => {
   it('zählt Dienste in Folge und Stunden', () => {
-    expect(streakAt(week, '2026-12-31')).toBe(6)
-    expect(streakAt(week, '2026-12-25')).toBe(0)
-    expect(dutyWeek(week, '2026-12-31')).toEqual({ n: 6, hours: 43 })
+    expect(streakAt(week, '2026-12-11')).toBe(6)
+    expect(streakAt(week, '2026-12-05')).toBe(0)
+    expect(dutyWeek(week, '2026-12-11')).toEqual({ n: 6, hours: 43 })
   })
   it('Abschlag erst ab dem 6. Dienst, bei kurzem Wechsel und vor Nachtdienst', () => {
-    expect(dutyForm(week, '2026-12-30')).toBeNull()
-    expect(dutyForm(week, '2026-12-31')?.factor).toBe(0.8)
+    expect(dutyForm(week, '2026-12-10')).toBeNull()
+    expect(dutyForm(week, '2026-12-11')?.factor).toBe(0.8)
     // Spät bis 20 Uhr, Früh ab 8 Uhr = 12 h, kein kurzer Wechsel
-    expect(dutyForm(week, '2026-12-27')).toBeNull()
-    expect(dutyForm(toShifts([{ ...S(26), end: at(26, 22) }, F(27)]), '2026-12-27')?.why).toContain('10 Stunden')
+    expect(dutyForm(week, '2026-12-07')).toBeNull()
+    expect(dutyForm(toShifts([{ ...S(6), end: at(6, 22) }, F(7)]), '2026-12-07')?.why).toContain('10 Stunden')
     expect(dutyForm(toShifts([N(20)]), '2026-12-20')?.factor).toBe(0.7)
-    expect(dutyForm(week, '2026-12-25')).toBeNull()
+    expect(dutyForm(week, '2026-12-05')).toBeNull()
   })
   it('warnt vorab vor einer langen Serie', () => {
-    expect(longRun(week, '2026-12-25', '2027-01-20')).toEqual({ n: 6, from: '2026-12-26', to: '2026-12-31' })
-    expect(longRun(week.slice(1), '2026-12-25', '2027-01-20')).toBeNull()
+    expect(longRun(week, '2026-12-05', '2026-12-31')).toEqual({ n: 6, from: '2026-12-06', to: '2026-12-11' })
+    expect(longRun(week.slice(1), '2026-12-05', '2026-12-31')).toBeNull()
   })
   it('Fenster: Frühdienst danach, Spätdienst davor, Nachtdienst vor dem Vorschlaf', () => {
     // Bett 22:45 (−75), Aufstehen 7 Uhr

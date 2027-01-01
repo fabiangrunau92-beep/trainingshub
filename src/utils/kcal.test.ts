@@ -4,16 +4,16 @@ import { bmr, kcalAvg, kcalDays, kcalRanges, trainKcal, type KcalBody } from './
 
 const act = (p: Partial<Activity>) => ({ id: 'a', date: '2026-12-02', start: '2026-12-02T10:00:00', type: 'Ride', name: '', durationSec: 3600, distanceM: null, load: 40, kcal: null, avgWatts: null, ...p }) as Activity
 const well = (date: string, p: Partial<WellnessDay> = {}) => ({ date, steps: null, weight: null, ...p }) as WellnessDay
-const body: KcalBody = { weight: 84, heightCm: 176, ageOn: (d) => +d.slice(0, 4) - 1992, sex: 'M' }
+const body: KcalBody = { weight: 70, heightCm: 170, ageOn: (d) => +d.slice(0, 4) - 1986, sex: 'M' }
 
 describe('Kalorien', () => {
   it('Grundumsatz nach Mifflin-St Jeor', () => {
-    expect(bmr(84, 176, 34, 'M')).toBe(1775)
-    expect(bmr(84, 176, 34, 'F')).toBe(1609)
+    expect(bmr(70, 170, 40, 'M')).toBe(1567.5)
+    expect(bmr(70, 170, 40, 'F')).toBe(1401.5)
   })
   it('Einheit ohne Ruheanteil, Ersatzwege ohne Kalorienwert', () => {
-    expect(trainKcal(act({ kcal: 600 }), 84, 2400)).toBe(500)
-    expect(trainKcal(act({ avgWatts: 150 }), 84, 2400)).toBe(440)
+    expect(trainKcal(act({ kcal: 600 }), 70, 2400)).toBe(500)
+    expect(trainKcal(act({ avgWatts: 150 }), 70, 2400)).toBe(440)
     expect(trainKcal(act({ type: 'Run', distanceM: 10000 }), 80, 2400)).toBe(800)
     expect(trainKcal(act({ type: 'WeightTraining' }), 80, 2400)).toBe(200)
   })

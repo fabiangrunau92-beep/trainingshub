@@ -1,6 +1,6 @@
 /**
- * Unplausible Gewichtssprünge ignorieren (Fabian 24.12.: ≈ 84 kg stimmt, einzelne 77,4-kg-Einträge in
- * Intervals – vermutlich aus einem verbundenen Profil – sind falsch).
+ * Unplausible Gewichtssprünge ignorieren (einzelne falsche Einträge in Intervals,
+ * vermutlich aus einem verbundenen Profil).
  * Verglichen wird mit dem Median der bis zu 5 nächsten Werte davor und, getrennt, danach (höchstens 45 Tage
  * entfernt, je mind. 4 Werte, sonst beide Seiten zusammen). Der Wert zählt, wenn er zu einer Seite passt oder
  * dazwischen liegt. Erlaubt sind 3 % (Tagesschwankung durch Wasser und Essen etwa 1–2 %) plus 0,15 % je Tag

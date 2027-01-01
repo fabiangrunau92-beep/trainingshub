@@ -31,13 +31,13 @@ describe('Dienste im Vergleich', () => {
     expect(dutyVerdict(dutyCompare(l, rows(0)), l)).toBe('Bisher macht es für deine Werte keinen klaren Unterschied, ob du Spätdienst oder frei hast.')
     expect(dutyVerdict(dutyCompare(l, rows(20).slice(0, 6)), l)).toBeNull()
   })
-  it('Fabians echte Tage ab 13.12.: Früh reicht, Spät am 1.1. komplett, Z offen', () => {
-    const shifts = toShifts([Z(9), F(11), F(12), F(13), F(16), S(17), F(18), Z(21), F(22), S(26), F(27), S(28), F(29), S(30), S(31)])
-    const v: [number, number, number][] = [[423, 34, 57], [508, 42, 55], [369, 35, 57], [491, 34, 57], [428, 39, 52], [435, 32, 56], [374, 47, 52], [332, 38, 55], [445, 38, 55], [435, 31, 57], [424, 37, 53], [415, 45, 53], [335, 48, 53], [434, 33, 56]]
-    const list = dutyCompare(shifts, v.map(([m, hrv, rhr], i) => row(`2026-12-${13 + i}`, { sleepH: m / 60, hrv, rhr })))
-    expect(list.map((x) => [x.group, x.nights, x.readyOn])).toEqual([['frueh', 5, null], ['spaet', 1, '2027-01-01'], ['tag', 1, null], ['frei', 7, null]])
-    expect(list[0].after.hrv?.mean).toBeCloseTo(39.8)
-    expect(list[3].after.hrv?.mean).toBeCloseTo(38.7, 1)
+  it('Früh reicht, Spät am 22.12. komplett, Z offen', () => {
+    // erfundene Dienste und Werte, Morgen vom 1. bis 14.12.
+    const shifts = toShifts([F(1), F(2), F(4), F(6), S(7), F(9), Z(11), S(15), S(17), S(19), S(21)])
+    const list = dutyCompare(shifts, Array.from({ length: 14 }, (_, i) => row(addDaysIso('2026-12-01', i), { sleepH: 7 + (i % 3) * 0.2, hrv: 50 + (i % 4), rhr: 60 + (i % 2) })))
+    expect(list.map((x) => [x.group, x.nights, x.readyOn])).toEqual([['frueh', 5, null], ['spaet', 1, '2026-12-22'], ['tag', 1, null], ['frei', 6, null]])
+    expect(list[0].after.hrv?.mean).toBeCloseTo(51.2)
+    expect(list[3].after.hrv?.mean).toBeCloseTo(51.17, 1)
     expect(Object.values(list[0].diff).some((d) => d?.clear)).toBe(false)
     expect(groupName('tag', shifts)).toBe('Z\u2011Dienst')
   })
