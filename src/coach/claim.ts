@@ -60,8 +60,8 @@ export const RULES = {
   rhr: { base: 14, baseMin: 7, eff: 6, week: 3, foreign: 0.3 },
   /** Nächte mit Messung in sieben Tagen */
   sleep: { week: 6, weekMin: 4 },
-  /** Gesamtwert aus mehreren Messungen: nie mehr als „erste Hinweise“ */
-  recovery: { parts: 2, max: 'emerging' as Level },
+  /** errechneter Gesamtwert eines einzigen Morgens: nie mehr als „beobachtet“ */
+  recovery: { parts: 2, max: 'observed' as Level },
   /** Modellwert: nie mehr als „erste Hinweise“; Tage Vorlauf, Einheiten, Anteil mit Last, sichtbarer Anstieg */
   load: { days: 35, sessions: 6, covered: 0.8, rise: 1.2, max: 'emerging' as Level },
   /** je Seite: Einheiten und verschiedene Wochen; Temperaturabstand in °C; Vielfaches des Standardfehlers */

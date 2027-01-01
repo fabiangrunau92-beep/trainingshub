@@ -39,6 +39,7 @@ describe('Beleg', () => {
   it('stützt sich bei einem einzelnen Morgen höchstens auf „beobachtet“', () => {
     const x = world({ hrv: (k) => (k < 1 ? 38 : w1(k)), rhr: (k) => (k < 1 ? 59 : w2(k)) })
     expect(level(x, 'signs1')).toBe('observed')
+    for (const f of all.flatMap((a) => a.p.findings)) if (f.claim.issues.includes('single')) expect(f.claim.level, f.id).toBe('observed')
   })
   it('zählt zusammenhängende Tage weniger', () => {
     const flip = Array.from({ length: 30 }, (_, i) => (i % 2 ? 1 : 0)), slow = Array.from({ length: 30 }, (_, i) => i)

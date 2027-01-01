@@ -169,7 +169,7 @@ export function factors(p: Picture): string {
   const neg = s.filter((f) => f.contribution < -0.15).map((f) => NAME[f.key][1]), pos = s.filter((f) => f.contribution > 0.15).map((f) => NAME[f.key][0])
   if (!neg.length && !pos.length) { const W: Record<string, string> = { hrv: 'HRV', rhr: 'Ruhepuls', sleep: 'Schlaf' }, n = ['hrv', 'rhr', 'sleep'].filter((k) => l.some((f) => f.key === k)).map((k) => W[k]); return `${list(n)} ${n.length > 1 ? 'liegen' : 'liegt'} nah an deinem Üblichen, deshalb gibt es beim Erholungswert keinen Ausschlag.` }
   if (!neg.length) return `Dafür ${pos.length > 1 ? 'sprechen' : 'spricht'} vor allem ${list(pos)}.`
-  return `Nach unten ${neg.length > 1 ? 'ziehen' : 'zieht'} sie vor allem ${list(neg)}.${pos.length ? ` ${cap(list(pos))} ${pos.length > 1 ? 'halten' : 'hält'} dagegen.` : ''}`
+  return `Den Erholungswert ${neg.length > 1 ? 'ziehen' : 'zieht'} vor allem ${list(neg)} nach unten.${pos.length ? ` ${cap(list(pos))} ${pos.length > 1 ? 'halten' : 'hält'} dagegen.` : ''}`
 }
 
 /** `said`: schon Gesagtes; im Gespräch kommt dann eine andere Fassung, solange es eine gibt */
