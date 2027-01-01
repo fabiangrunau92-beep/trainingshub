@@ -10,7 +10,9 @@ import { addDaysIso, type Activity } from '../utils/biometricsEngine'
 import { effOf, groupOf, type EffGroup } from '../utils/effect'
 import { buckets, distribution, zonesOf, type Distribution } from '../utils/load'
 import { nightEndingOn, type Shift } from '../utils/shifts'
+import type { HrGaps } from '../utils/hrWarning'
 import { SPORT_RE } from '../utils/sport'
+import { hrFaulty } from '../utils/streamAnalysis'
 
 export const NOW_DAYS = 42
 export const BEFORE_DAYS = 90
@@ -100,6 +102,9 @@ export function effort(a: Activity): Effort | null {
   const level = high >= 480 || (z.length >= 5 && sum(z.slice(3)) >= 1200) ? 'hard' : mid + high >= 1200 ? 'mid' : 'easy'
   return { level, mid: Math.round(mid / 60), high: Math.round(high / 60), by: z === a.powerZoneSecs ? 'Leistung' : 'Puls' }
 }
+/** Fiel der Puls aus, sind die Zonenzeiten nach Puls zu niedrig: Dann bleibt die Härte offen, statt fälschlich „locker“ zu heißen */
+export const withoutGaps = (acts: Activity[], gaps: HrGaps): Activity[] =>
+  acts.map((a) => { const g = gaps[a.id]; return g && hrFaulty(g[0], g[1]) && effort(a)?.by === 'Puls' ? { ...a, hrZoneSecs: null } : a })
 /** härteste Einheit eines Tages */
 export const topEffort = (acts: Activity[]): Effort | null => {
   const l = acts.map(effort).filter((e): e is Effort => !!e), rank = { easy: 0, mid: 1, hard: 2 }

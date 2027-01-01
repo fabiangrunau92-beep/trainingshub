@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { has } from './coachEngine'
-import { effort, rested } from './performance'
+import { effort, rested, withoutGaps } from './performance'
 import { rideGoal, rideText } from './rideGoal'
 import { isHardKind } from './sessions'
 import { act, back, DAY, regular, shift, world } from './testData'
@@ -126,6 +126,10 @@ describe('Wochenplan', () => {
     const z = (l: number[]) => effort(act(DAY, 'Ride', 60, { powerZoneSecs: l.map((m) => m * 60) }))?.level
     expect([z([30, 28, 2, 0, 0, 0, 0]), z([20, 18, 22, 0, 0, 0, 0]), z([30, 5, 5, 20, 0, 0, 0]), z([40, 12, 0, 0, 8, 0, 0])]).toEqual(['easy', 'mid', 'hard', 'hard'])
     expect(effort(act(DAY, 'WeightTraining', 60))).toBeNull()
+    // Pulsausfall: nach Puls offen, nach Leistung weiter messbar
+    const run = act(DAY, 'Run', 60), ride = act(DAY, 'Ride', 60), gaps = { [run.id]: [600, 3600] as [number, number], [ride.id]: [600, 3600] as [number, number] }
+    expect(withoutGaps([run, ride], gaps).map((a) => effort(a)?.level ?? null)).toEqual([null, 'easy'])
+    expect(withoutGaps([run], { [run.id]: [20, 3600] }).map((a) => effort(a)?.level)).toEqual(['easy'])
   })
   it('folgt Wünschen: frei, kürzer, lockerer, verschieben', () => {
     const base = world().plan, h = base.days.findIndex((d) => isHardKind(d.kind)), d = base.days[h]

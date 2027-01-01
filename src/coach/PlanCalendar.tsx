@@ -9,6 +9,7 @@ import { tick } from '../lib/haptics'
 import { useCoachStore } from '../store/coachStore'
 import { useExtras } from '../store/extrasStore'
 import { useShifts } from '../store/shiftStore'
+import { useVo2Store } from '../store/vo2Store'
 import { useUi } from '../store/uiStore'
 import { alpha, colors } from '../theme/tokens'
 import { addDaysIso } from '../utils/biometricsEngine'
@@ -17,6 +18,7 @@ import { KIND_LABEL, shiftOn, type ShiftKind } from '../utils/shifts'
 import { calDays, calSum, mondayOf, monthOf, monthStart, weekOf, type CalDay } from './calendar'
 import type { CoachNow } from './coachNow'
 import { Bars, btn, LEVELS, Session, SPORT } from './DaySession'
+import { withoutGaps } from './performance'
 import { periodText, reviewText, weekText } from './voice'
 import { levelOf, PERIOD_LABEL } from './weekPlan'
 
@@ -53,7 +55,8 @@ export function PlanCalendar({ now }: { now: CoachNow }) {
   const phase = useExtras((s) => s.phase), sick = useExtras((s) => s.sick)
   const week = view === 'week'
   const start = week ? addDaysIso(mondayOf(day), off * 7) : monthStart(day, off)
-  const acts = now.data?.activities
+  const gaps = useVo2Store((s) => s.g), all = now.data?.activities
+  const acts = useMemo(() => all && withoutGaps(all, gaps), [all, gaps])
   const days = useMemo(() => calDays(week ? weekOf(start) : monthOf(start), { day, acts: acts ?? [], plan: w.days, planned, edits, phase, sick }), [week, start, day, acts, w, planned, edits, phase, sick])
   const first = useMemo(() => (acts ?? []).reduce((m, a) => (a.date < m ? a.date : m), day), [acts, day])
   const last = days[days.length - 1].date
@@ -174,7 +177,7 @@ function Sum({ days, week }: { days: CalDay[]; week: boolean }) {
 /** Gemessene Härte des Tages mit den Minuten, aus denen sie folgt */
 function EffortLine({ d }: { d: CalDay }) {
   const e = d.effort
-  if (!e) return <p className="mb-2 text-[13px] leading-snug text-label">{d.sport === 'strength' ? 'Bei Kraft lässt sich aus Puls und Leistung nicht ablesen, wie hart es war.' : 'Zu dieser Einheit fehlen Zonenzeiten, deshalb bleibt offen, wie hart sie war.'}</p>
+  if (!e) return <p className="mb-2 text-[13px] leading-snug text-label">{d.sport === 'strength' ? 'Bei Kraft lässt sich aus Puls und Leistung nicht ablesen, wie hart es war.' : 'Zu dieser Einheit fehlen verlässliche Zonenzeiten, deshalb bleibt offen, wie hart sie war.'}</p>
   const l = LEVELS.find((x) => x.v === e.level)!
   return (
     <div data-effort={e.level} className="mb-2 flex items-center gap-3 rounded-md px-3 py-2" style={{ background: alpha(l.c, 12) }}>
