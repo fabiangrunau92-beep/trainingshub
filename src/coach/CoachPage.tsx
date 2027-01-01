@@ -52,6 +52,7 @@ export function Starters({ list, onPick }: { list: string[]; onPick: (q: string)
 
 /* ------------------------------------ Gespräch ------------------------------------ */
 
+const YES = /^(ja|jo|jep|gerne?|genau|klar|ok(ay)?|mach das|passt)( (bitte|gerne?|mach das|klar))?[.! ]*$/i
 type Extra = { next: string[]; actions?: Action[] }
 /** Knöpfe der letzten Antwort; nur für die offene Sitzung, im Speicher steht allein der Text */
 let last: { t: number; x: Extra } | null = null
@@ -74,7 +75,6 @@ function Chat({ now }: { now: CoachNow | null }) {
   const clock = useClockNow()
   const today = isoDay(useToday())
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [chat.length])
-  const send = (q: string) => { const x = q.trim(); if (!x || !now) return; tick(); ask(x, now); setText('') }
   const x = last && chat.at(-1)?.t === last.t ? last.x : null
   const act = (a: Action) => {
     tick()
@@ -83,6 +83,16 @@ function Chat({ now }: { now: CoachNow | null }) {
     setUsed(last.t)
     const t = Date.now()
     coachSay({ t, by: 'you', text: a.t }, { t: t + 1, by: 'coach', text: a.do === 'phase' ? (a.kind === 'normal' ? 'Die Phase ist beendet. Den Plan habe ich neu gerechnet, er beginnt vorsichtig.' : 'Ist eingestellt. Ich plane jetzt so, dass du in Ruhe gesund werden kannst.') : 'Erledigt, der Plan ist angepasst.', topic: 'week' })
+  }
+  const send = (q: string) => {
+    const m = q.trim()
+    if (!m || !now) return
+    // „Ja“ auf eine Rückfrage mit Knopf tut dasselbe wie der Knopf
+    const offer = used !== last?.t && YES.test(m) ? x?.actions?.find((a) => a.t.startsWith('Ja')) : undefined
+    setText('')
+    if (offer) return act(offer)
+    tick()
+    ask(m, now)
   }
   return (
     <>

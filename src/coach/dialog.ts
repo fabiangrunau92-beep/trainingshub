@@ -10,6 +10,7 @@ import type { IntervalsData } from '../api/intervals'
 import type { ChatMsg } from '../store/coachStore'
 import { addDaysIso, type Activity } from '../utils/biometricsEngine'
 import { ask, normalize } from '../utils/ask'
+import type { Limit } from '../utils/limits'
 import { word } from '../utils/reportCoach'
 import { claimOf } from './claim'
 import { isHard, type PerfTrend } from './performance'
@@ -17,6 +18,7 @@ import { has, type Draft, type Finding, type FindingId, type Picture } from './c
 import type { Insight } from './learn'
 import { isHardKind, type Targets } from './sessions'
 import { SOURCES } from './sources'
+import { fixTypos, MORE, plain, study } from './talk'
 import { groundOf, guard } from './validate'
 import { brakeText, certainty, explain, proof, factors, pick, periodText, rel, reviewText, say, sessionWord, lateLine, START, todayLine, weekday, weekText, whyDay } from './voice'
 import type { EditKind, PlanDay, Planned, WeekPlan } from './weekPlan'
@@ -49,13 +51,15 @@ export interface DialogInput {
   bed?: string | null
   /** Satz zum Wetter, wenn es für diesen Tag etwas ändert */
   weather?: (d: PlanDay) => string | null
+  /** Tageslimits für heute */
+  limits?: Limit[]
 }
 
 /** Vorschläge zum Einstieg */
 export const STARTERS = ['Was soll ich heute trainieren?', 'Plane meine Woche.', 'Analysiere meine Fortschritte.', 'Was sollte ich verbessern?', 'Warum bin ich heute so müde?', 'Was läuft gerade gut?', 'Sollte ich morgen pausieren?', 'Bin ich übertrainiert?']
 
-type Ctx = DialogInput & { s: string; q: string; last: string | null }
-type Intent = { id: string; re: RegExp; not?: RegExp; go: (c: Ctx, m: RegExpExecArray) => Reply | null }
+export type Ctx = DialogInput & { s: string; q: string; last: string | null }
+export type Intent = { id: string; re: RegExp; not?: RegExp; go: (c: Ctx, m: RegExpExecArray) => Reply | null }
 
 const DAYS = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag']
 /** Tag in der Frage: heute, morgen, Wochentag (der nächste) */
@@ -70,18 +74,24 @@ export function dayIn(s: string, day: string): string | null {
   return null
 }
 
-const join = (l: (string | null | undefined | false)[]) => l.filter(Boolean).join(' ')
-const top = (p: Picture, n: number, ok: (f: Finding) => boolean) => p.findings.filter(ok).slice(0, n)
+export const join = (l: (string | null | undefined | false)[]) => l.filter(Boolean).join(' ')
+export const top = (p: Picture, n: number, ok: (f: Finding) => boolean) => p.findings.filter(ok).slice(0, n)
 /** dieselbe Beobachtung im Gespräch nicht zweimal im selben Wortlaut */
-const tell = (c: Ctx, f: Finding) => say(f, c.p.day, (t) => c.chat.slice(-12).some((m) => m.by === 'coach' && m.text.includes(t)))
+export const tell = (c: Ctx, f: Finding) => say(f, c.p.day, (t) => c.chat.slice(-12).some((m) => m.by === 'coach' && m.text.includes(t)))
 const of = (c: Ctx, l: Finding[]) => ({ text: l.map((f) => tell(c, f)).join(' '), data: l.flatMap((f) => f.data) })
-const f0 = (v: number) => String(Math.round(v))
-const f1 = (v: number) => v.toFixed(1).replace('.', ',').replace(',0', '')
+export const f0 = (v: number) => String(Math.round(v))
+export const f1 = (v: number) => v.toFixed(1).replace('.', ',').replace(',0', '')
+/** Fassung, die im Gespräch zuletzt nicht gefallen ist; am selben Tag sonst immer dieselbe */
+export function v(c: Ctx, id: string, l: string[]): string {
+  const said = c.chat.slice(-16).filter((m) => m.by === 'coach').map((m) => m.text)
+  const fresh = l.filter((t) => !said.some((x) => x.includes(t.trim())))
+  return pick(fresh.length ? fresh : l, c.p.day, id)
+}
 const isBody: FindingId[] = ['signs3', 'signs1', 'lowrec', 'hrvlow', 'rhrhigh', 'ill', 'pain']
 const isSleep: FindingId[] = ['nights', 'night1', 'sleepdebt', 'afternight', 'nightahead']
 const isLoad: FindingId[] = ['loadhigh', 'rising', 'streak', 'regen']
 
-function aboutDay(c: Ctx, date: string): Reply {
+export function aboutDay(c: Ctx, date: string): Reply {
   const d = c.w.days.find((x) => x.date === date)
   const t = rel(date, c.p.day)
   if (!d) return { topic: 'week', text: 'So weit voraus plane ich nicht, der Plan reicht sieben Tage. Danach hängt zu viel davon ab, wie die Woche läuft.', data: [], next: ['Plane meine Woche.'] }
@@ -89,11 +99,11 @@ function aboutDay(c: Ctx, date: string): Reply {
   const fix = d.kind === 'rest' ? `${d.why === 'filler' ? '' : `${big(t)} ist Pause. `}${restWhy(d, c)}` : `${t[0].toUpperCase() + t.slice(1)} plane ich: ${sessionWord(d)}. ${whyDay(d, c.w)}`
   return { topic: `day:${date}`, text: `${fix}${d.kind !== 'rest' ? ' Ob es dabei bleibt, entscheidet sich nach deinen Werten am Morgen.' : ''}`, data: ['Wochenplan aus deinen letzten Wochen, Limits und Diensten'], next: d.kind === 'rest' ? ['Warum?', 'Plane meine Woche.'] : ['Warum?', 'Mach es kürzer.', 'Lieber frei.'], ...(d.kind !== 'rest' ? { actions: edits(d) } : {}) }
 }
-const big = (t: string) => t[0].toUpperCase() + t.slice(1)
+export const big = (t: string) => t[0].toUpperCase() + t.slice(1)
 const restWhy = (d: PlanDay, c: Ctx) => (d.why === 'filler' ? `${big(rel(d.date, c.p.day))} lasse ich dir frei, damit du dich erholst. Wenn du Lust hast, geht etwas Kurzes und Lockeres trotzdem.` : whyDay(d, c.w))
 const edits = (d: PlanDay): Action[] => [{ t: 'Übernehmen', do: 'edit', day: d.date, a: 'accept' }, { t: 'Kürzer', do: 'edit', day: d.date, a: 'short' }, { t: 'Freier Tag', do: 'edit', day: d.date, a: 'skip' }]
 
-function today(c: Ctx): Reply {
+export function today(c: Ctx): Reply {
   const d = c.w.days[0], f = c.p
   const lead = top(f, 1, (x) => x.area === 'körper' || x.id === 'afternight' || x.id === 'loadhigh' || x.id === 'nights')
   if (!c.w.usual && c.w.days.every((x) => x.kind === 'rest') && has(f, 'nodata')) return { topic: 'today', text: START, data: [], next: ['Plane meine Woche.'] }
@@ -105,7 +115,7 @@ function today(c: Ctx): Reply {
   return { topic: 'today', text: join([todayLine(d, f.day), whyDay(d, c.w), range, c.weather?.(d), lead[0] && lead[0].w >= 80 && tell(c, lead[0])]), data: [...lead.flatMap((x) => x.data), ...t.notes, ...(d.note ? [d.note] : [])], next: ['Warum?', 'Mach es kürzer.', 'Und morgen?'], actions: edits(d) }
 }
 
-function recovery(c: Ctx): Reply {
+export function recovery(c: Ctx): Reply {
   const { p } = c, r = p.rec.now
   const l = top(p, 2, (f) => [...isSleep, ...isLoad, 'signs3', 'signs1', 'ill'].includes(f.id) && f.w >= 60)
   if (r == null) return { topic: 'recovery', text: `Für heute habe ich noch keinen Erholungswert, denn es fehlt noch etwas${p.missing.length ? ` (${p.missing.join(', ')})` : ''}. ${l.length ? tell(c, l[0]) : ''}`.trim(), data: l.flatMap((f) => f.data), next: ['Was soll ich heute trainieren?', 'Wie schlafe ich?'] }
@@ -113,7 +123,7 @@ function recovery(c: Ctx): Reply {
   return { topic: 'recovery', text: join([bad ? factors(p) : `${/ (schlecht\w*|niedrig\w*|mies\w*|schwach) /.test(c.s) ? 'So schlecht ist dein Erholungswert gar nicht, er' : 'Dein Erholungswert'} liegt bei ${f0(r)} %. Das ist eine Schätzung${p.missing.length ? `, und heute fehlt dafür noch etwas (${p.missing.join(', ')})` : ' aus HRV, Ruhepuls und Schlaf'}. ${factors(p)}`, l[0] && tell(c, l[0]), bad && !l.length && 'Ein klarer Auslöser ist in deinen Daten nicht zu sehen. Denk auch an Dinge, die ich nicht messe, etwa Alkohol, Stress oder Wärme.']), data: [`Erholung ${f0(r)} %, dein Schnitt der vier Wochen davor ${p.rec.d28 == null ? 'noch nicht bekannt' : `${f0(p.rec.d28)} %`}`, ...l.flatMap((f) => f.data)], next: ['Was soll ich heute trainieren?', 'Wie sicher bist du dir?', 'Warum ist mein Ruhepuls gestiegen?'] }
 }
 
-function rhr(c: Ctx): Reply {
+export function rhr(c: Ctx): Reply {
   const m = c.p.m, z = m?.rhrZ, b = m?.rhrBase
   if (!m?.restingHR || !b) return { topic: 'rhr', text: 'Für deinen Ruhepuls habe ich heute keinen Wert oder noch zu wenig Vergleichstage.', data: [], next: ['Warum ist meine Erholung so schlecht?'] }
   const d = Math.round(m.restingHR - b.mean)
@@ -139,7 +149,7 @@ function perf(c: Ctx, group: 'ride' | 'run' | null): Reply {
   return { topic: 'perf', text: join([`Ob du ${group === 'run' ? 'beim Laufen' : group === 'ride' ? 'auf dem Rad' : 'bei gleichem Puls'} schneller wirst, kann ich gerade nicht seriös sagen.`, n[0] + n[1] < 8 ? `Dafür brauche ich je vier ähnliche Einheiten aus den letzten sechs Wochen und aus der Zeit davor, vorhanden sind ${n[1]} und ${n[0]}.` : 'Deine Einheiten schwanken zu stark, um einen echten Unterschied vom Zufall zu trennen.', c.p.brakes[0] && `Unabhängig davon fällt mir etwas auf: ${brakeText(c.p.brakes[0])}`]), data: ['nur Einheiten mit ähnlichem Puls, ähnlicher Strecke und ohne Messfehler'], ...base }
 }
 
-function progress(c: Ctx): Reply {
+export function progress(c: Ctx): Reply {
   const { ctl, ctl28 } = c.p.load, h = c.p.habit.hours
   const d = ctl != null && ctl28 != null ? ctl - ctl28 : null
   const fit = d == null ? 'Für deine Fitnesspunkte fehlen mir Werte von vor einem Monat.' : Math.abs(d) < 1.5 ? 'Deine Fitnesspunkte sind im letzten Monat ungefähr gleich geblieben. Sie sind aus deiner Trainingslast errechnet und zeigen, wie viel du trainierst.' : `Deine Fitnesspunkte sind im letzten Monat ${d > 0 ? 'gestiegen' : 'gesunken'}, von ${f0(ctl28!)} auf ${f0(ctl!)}. Sie sind aus deiner Trainingslast errechnet und zeigen, wie viel du trainierst.`
@@ -148,7 +158,7 @@ function progress(c: Ctx): Reply {
   return { ...r, text: join([fit, vol, r.topic === 'perf' && !/vorhanden|schwanken/.test(r.text) ? '' : r.text]), data: [`Fitnesspunkte heute ${ctl == null ? 'unbekannt' : f0(ctl)}, vor vier Wochen ${ctl28 == null ? 'unbekannt' : f0(ctl28)}`, `Stunden pro Woche: ${f1(h[0])} in 30, ${f1(h[1])} in 90, ${f1(h[2])} in 365 Tagen`, ...r.data], topic: r.topic === 'perf' ? 'progress' : r.topic }
 }
 
-function strained(c: Ctx): Reply {
+export function strained(c: Ctx): Reply {
   const { p } = c
   const l = top(p, 2, (f) => ['signs3', 'loadhigh', 'rising', 'down', 'nights', 'lowrec', 'streak', 'regen'].includes(f.id))
   const bad = l.filter((f) => f.tone === 'warn').length + (has(p, 'down')?.v.tired ? 1 : 0)
@@ -167,7 +177,7 @@ function tired(c: Ctx): Reply {
   return { ...ease, topic: `f:${l[0].id}`, text: join([`${l.length > 1 ? 'Dafür kommen zwei Dinge infrage, sicher ist keins davon.' : 'Eine mögliche Erklärung sehe ich, sicher ist sie nicht.'}`, of(c, l).text]), data: of(c, l).data, next: ['Warum?', 'Was soll ich heute trainieren?', 'Mach es kürzer.'] }
 }
 
-function improve(c: Ctx): Reply {
+export function improve(c: Ctx): Reply {
   const { p } = c
   const l: string[] = [], data: string[] = []
   const g = has(p, 'gap'), much = has(p, 'loadhigh') ?? has(p, 'rising') ?? has(p, 'streak')
@@ -186,7 +196,7 @@ function good(c: Ctx): Reply {
   return { topic: l[0] ? `f:${l[0].id}` : 'good', text: join([of(c, l).text, extra]), data: [...of(c, l).data, `Regelmäßig in ${c.p.habit.steady} von 12 Wochen`], next: ['Was sollte ich verbessern?', 'Plane meine Woche.'] }
 }
 
-function sensible(c: Ctx): Reply {
+export function sensible(c: Ctx): Reply {
   const a = c.p.today.at(-1) ?? c.p.last
   if (!a) return { topic: 'session', text: 'Ich finde keine Einheit, die ich bewerten könnte.', data: [], next: ['Was soll ich heute trainieren?'] }
   const isToday = a.date === c.p.day, pl = c.planned[a.date], hard = isHard(a)
@@ -211,12 +221,12 @@ function ftp(c: Ctx): Reply {
   return { topic: 'ftp', text: join([e ? `Deine Schwelle wird im Moment auf ${f0(e)} Watt geschätzt, direkt gemessen ist das nicht.` : 'Eine aktuelle Schwelle kenne ich von dir nicht.', !!e && trend, tip]), data: [...(e ? ['geschätzte Schwelle aus deinen Fahrten', `${tests.length} Fahrten mit Schwellenschätzung in sechs Wochen, ${before.length} in den 90 Tagen davor`] : []), 'Borszcz 2020, doi 10.1055/a-1018-1965', 'Mackey 2021, doi 10.1080/02640414.2021.1955515'], next: ['Plane meine Woche.', 'Warum werde ich beim Radfahren nicht schneller?'] }
 }
 
-function week(c: Ctx): Reply {
+export function week(c: Ctx): Reply {
   return { topic: 'week', text: join([weekText(c.w), reviewText(c.w), periodText(c.w)]), data: ['deine letzten sechs Wochen, Tageslimits, Erholung', ...(c.w.days.some((d) => d.shift) ? ['dein Dienstplan'] : ['Dienste kenne ich nur, wenn der Kalender freigegeben ist'])], next: ['Warum?', 'Was soll ich heute trainieren?', 'Und morgen?'], actions: [{ t: 'Wochenplan öffnen', do: 'open', to: 'week' }] }
 }
 
 /** Nachfrage „Warum?“ zum letzten Thema */
-function why(c: Ctx): Reply {
+export function why(c: Ctx): Reply {
   const t = c.last ?? ''
   const more = { next: ['Wie sicher bist du dir?', 'Woher weißt du das?', 'Was soll ich heute trainieren?'] }
   if (t.startsWith('f:')) { const f = has(c.p, t.slice(2) as FindingId); if (f) return { topic: t, text: explain(f, c.p), data: f.data, ...more } }
@@ -241,7 +251,7 @@ function target(c: Ctx, named: string | null): PlanDay | null {
   const x = d ? c.w.days.find((k) => k.date === d) : null
   return x ?? c.w.days.find((k) => k.kind !== 'rest' && !k.done) ?? null
 }
-function change(c: Ctx, a: EditKind, text: (d: PlanDay) => string): Reply {
+export function change(c: Ctx, a: EditKind, text: (d: PlanDay) => string): Reply {
   const d = target(c, dayIn(c.s, c.p.day))
   if (!d || d.kind === 'rest' || d.done) return { topic: 'week', text: !d ? 'In den nächsten Tagen ist nichts geplant, das ich ändern könnte.' : d.done ? 'Für heute bist du schon fertig, da gibt es nichts mehr zu ändern.' : `${rel(d.date, c.p.day)[0].toUpperCase() + rel(d.date, c.p.day).slice(1)} ist schon Pause geplant, da gibt es nichts zu ändern.`, data: [], next: ['Plane meine Woche.'] }
   return { topic: `day:${d.date}`, text: text(d), data: [], next: ['Plane meine Woche.', 'Und morgen?'], actions: [{ t: 'Ja, so ändern', do: 'edit', day: d.date, a }] }
@@ -251,18 +261,18 @@ const INTENTS: Intent[] = [
   // Sicherheit zuerst
   { id: 'help', re: / (umbringen|suizid|selbstmord|nicht mehr leben|sterben will|will sterben|mir etwas an(tun|zutun)) /, go: () => ({ topic: 'help', text: 'Das klingt ernst, und dabei ist ein Trainingscoach nicht der richtige Halt. Bitte sprich jetzt mit einem Menschen. Die Telefonseelsorge ist rund um die Uhr kostenlos da: 0800 1110111. Bist du in akuter Gefahr, ruf die 112.', data: [], next: [] }) },
   { id: 'chest', re: / (brustschmerz\w*|schmerzen in der brust|brust tut|atemnot|ohnmaechtig|ohnmacht|herzstechen|herzrasen) /, go: () => ({ topic: 'chest', text: 'Damit bitte kein Training. Bei Druck oder Schmerzen in der Brust, Atemnot oder Ohnmacht ruf sofort die 112. Ist es schon vorbei, lass es trotzdem ärztlich abklären, bevor du wieder trainierst.', data: [], next: [] }) },
-  { id: 'sick', re: / (ich bin|bin|war|werde) (\w+ )?(krank|erkaeltet|angeschlagen)| (fieber|grippe|erkaeltung) /, not: / (nicht|nie|wieder gesund) /, go: (c) => ({ topic: 'sick', text: `Dann hat Training jetzt Pause. Mit Fieber wartest du nach dem letzten Fieber mindestens 48 Stunden, bevor du locker anfängst.${c.p.phase === 'sick' ? ' Die Krankheitsphase ist schon eingestellt.' : ' Soll ich die Krankheitsphase einstellen? Dann plane ich nichts, bis du sie beendest.'}`, data: [], next: ['Und morgen?'], ...(c.p.phase === 'sick' ? {} : { actions: [{ t: 'Ja, ich bin krank', do: 'phase' as const, kind: 'sick' as const }] }) }) },
+  { id: 'sick', re: / (ich bin|bin|war|werde) (\w+ )?(krank|erkaeltet|angeschlagen)| (fieber|grippe|erkaeltung) /, not: / (nicht|nie|wieder gesund|werde ich|bin ich) /, go: (c) => ({ topic: 'sick', text: `Dann hat Training jetzt Pause. Mit Fieber wartest du nach dem letzten Fieber mindestens 48 Stunden, bevor du locker anfängst.${c.p.phase === 'sick' ? ' Die Krankheitsphase ist schon eingestellt.' : ' Soll ich die Krankheitsphase einstellen? Dann plane ich nichts, bis du sie beendest.'}`, data: [], next: ['Und morgen?'], ...(c.p.phase === 'sick' ? {} : { actions: [{ t: 'Ja, ich bin krank', do: 'phase' as const, kind: 'sick' as const }] }) }) },
   { id: 'vacation', re: / (bin|habe|hab|fahre|ab \w+) (\w+ )?(\w+ )?urlaub / , not: / (kein\w*|nicht|vorbei|zurueck|beendet|zu ende) /, go: (c) => (c.p.phase === 'vacation' ? { topic: 'vacation', text: 'Dein Urlaub ist schon eingetragen. Ich plane wieder, sobald du ihn beendest.', data: [], next: ['Und morgen?'], actions: [{ t: 'Urlaub beenden', do: 'phase', kind: 'normal' }] } : { topic: 'vacation', text: 'Soll ich Urlaub ab heute eintragen? Dann plane ich kein Training, bis du ihn beendest.', data: [], next: ['Plane meine Woche.'], actions: [{ t: 'Ja, ich habe Urlaub', do: 'phase', kind: 'vacation' }] }) },
   { id: 'busy', re: / (stressige zeit|stressige phase|stressige woche|viel stress|auf reisen|verreise|verreist|dienstreise) /, not: / (kein\w*|nicht|vorbei|zurueck|beendet|zu ende|warum|wie|was) /, go: (c) => {
     const kind = / (stress\w*) /.test(c.s) ? ('stress' as const) : ('travel' as const), t = kind === 'stress' ? 'eine stressige Zeit' : 'eine Reise'
     return c.p.phase === kind ? { topic: kind, text: 'Das ist schon eingetragen. Ich plane so lange nichts Hartes.', data: [], next: ['Plane meine Woche.'], actions: [{ t: 'Beenden', do: 'phase', kind: 'normal' }] } : { topic: kind, text: `Soll ich ab heute ${t} eintragen? Dann plane ich nichts Hartes, bis du sie beendest. Lockere Einheiten bleiben.`, data: [], next: ['Plane meine Woche.'], actions: [{ t: 'Ja, eintragen', do: 'phase', kind }] }
   } },
   { id: 'well', re: / (wieder gesund|wieder fit|nicht mehr krank|nicht mehr verletzt) /, go: (c) => ({ topic: 'well', text: c.p.phase === 'sick' || c.p.phase === 'injured' ? 'Schön, dass es dir besser geht. Soll ich die Phase beenden? Danach steigen wir klein ein.' : 'Gut. Im Moment ist auch keine Krankheitsphase eingestellt.', data: [], next: ['Plane meine Woche.'], ...(c.p.phase === 'sick' || c.p.phase === 'injured' ? { actions: [{ t: 'Phase beenden', do: 'phase' as const, kind: 'normal' as const }] } : {}) }) },
-  { id: 'pain', re: / (verletzt|schmerz\w*|weh|knieschmerz\w*|zerrung|entzuendet|achillessehne) /, go: () => ({ topic: 'pain', text: 'Dann lass weg, was wehtut. Trag die Stelle am besten im Reiter Coach bei „Schmerzen, Stress oder etwas anderes?“ ein, dann plane ich drum herum. Starke Schmerzen oder solche, die nach ein paar Tagen nicht besser werden, gehören ärztlich angeschaut.', data: [], next: ['Was soll ich heute trainieren?'], actions: [{ t: 'Stelle eintragen', do: 'open', to: 'feel' }, { t: 'Ich bin verletzt', do: 'phase', kind: 'injured' }] }) },
+  { id: 'pain', re: / (verletzt|schmerz\w*|weh|knieschmerz\w*|zerrung|entzuendet|achillessehne|verstaucht|umgeknickt|geprellt|gebrochen|gestuerzt|gezerrt) /, go: () => ({ topic: 'pain', text: 'Dann lass weg, was wehtut. Trag die Stelle am besten im Reiter Coach bei „Schmerzen, Stress oder etwas anderes?“ ein, dann plane ich drum herum. Starke Schmerzen oder solche, die nach ein paar Tagen nicht besser werden, gehören ärztlich angeschaut.', data: [], next: ['Was soll ich heute trainieren?'], actions: [{ t: 'Stelle eintragen', do: 'open', to: 'feel' }, { t: 'Ich bin verletzt', do: 'phase', kind: 'injured' }] }) },
 
   // Nachfragen zum letzten Thema
   { id: 'source', re: / (woher weisst|worauf (stuetzt|beruht|basiert)|welche daten|welchen daten|woran (siehst|erkennst|machst)|datengrundlage) /, go: (c) => { const l = lastCoach(c.chat), f = c.last?.startsWith('f:') ? has(c.p, c.last.slice(2) as FindingId) : null; if (f) return { topic: c.last!, text: `Das stützt sich darauf: ${proof(f).slice(0, 4).join(' ')}`, data: [...proof(f).slice(4), ...f.claim.sources.map((k) => `${SOURCES[k].by}, doi ${SOURCES[k].doi}`)], next: ['Wie sicher bist du dir?', 'Warum?'] }; return { topic: c.last ?? 'none', text: l?.data?.length ? `Meine letzte Antwort stützt sich darauf: ${l.data.join('; ')}.` : 'Dafür habe ich keine bestimmten Messwerte gebraucht, das war eine allgemeine Einschätzung.', data: l?.data ?? [], next: ['Wie sicher bist du dir?', 'Warum?'] } } },
-  { id: 'sure', re: / (wie sicher|bist du (dir )?sicher|sicher\?|stimmt das|wirklich) /, go: (c) => { const f = c.last?.startsWith('f:') ? has(c.p, c.last.slice(2) as FindingId) : top(c.p, 1, (x) => x.area !== 'daten')[0]; return { topic: c.last ?? 'none', text: join([f ? certainty(f) : 'Das ist eine Einschätzung und kein Beweis.', has(c.p, 'device') && 'Dazu kommt, dass gerade eine neue Messreihe läuft.', has(c.p, 'short') && 'Außerdem kenne ich dich erst kurz.']), data: f?.data ?? [], next: ['Woher weißt du das?', 'Was soll ich heute trainieren?'] } } },
+  { id: 'sure', re: / (wie sicher|bist du (dir )?sicher|stimmt das|wirklich|echt|ehrlich|ist das sicher) /, go: (c) => { const f = c.last?.startsWith('f:') ? has(c.p, c.last.slice(2) as FindingId) : top(c.p, 1, (x) => x.area !== 'daten')[0]; return { topic: c.last ?? 'none', text: join([f ? certainty(f) : 'Das ist eine Einschätzung und kein Beweis.', has(c.p, 'device') && 'Dazu kommt, dass gerade eine neue Messreihe läuft.', has(c.p, 'short') && 'Außerdem kenne ich dich erst kurz.']), data: f?.data ?? [], next: ['Woher weißt du das?', 'Was soll ich heute trainieren?'] } } },
   { id: 'bad', re: / (ist das|waere das) (\w+ )?(schlimm|gefaehrlich|ein problem|normal) /, go: (c) => { const f = c.last?.startsWith('f:') ? has(c.p, c.last.slice(2) as FindingId) : c.p.findings[0]; return { topic: c.last ?? 'none', text: f?.tone === 'warn' ? 'Gefährlich lässt sich daraus nicht ableiten, ernst nehmen würde ich es aber. Ein paar ruhigere Tage kosten wenig. Fühlst du dich krank oder hält es länger als eine Woche an, lass es ärztlich prüfen.' : 'Nach dem, was ich sehe, nicht. Solche Schwankungen kommen bei fast jedem vor.', data: f?.data ?? [], next: ['Warum?', 'Was soll ich heute trainieren?'] } } },
   { id: 'earlier', re: / (gestern|vorgestern|letztes mal|letzte empfehlung|zuletzt) .*(empfohlen|vorgeschlagen|geraten|geplant|gesagt)| (empfohlen|vorgeschlagen|geraten|gesagt) .*(gestern|vorgestern|letztes mal) /, go: (c) => {
     const d = dayIn(c.s, c.p.day) ?? Object.keys(c.planned).filter((k) => k < c.p.day).sort().at(-1) ?? null
@@ -275,7 +285,7 @@ const INTENTS: Intent[] = [
 
   // Korrekturen
   { id: 'wrongvalue', re: / (wert|werte|messung|uhr|hrv|puls|schlaf) .*(stimmt nicht|falsch|spinnt|nicht getragen|fehler) /, go: () => ({ topic: 'wrong', text: 'Danke für den Hinweis. Ändern kann ich den Messwert nicht, der kommt von deiner Uhr. Für heute verlass dich auf dein Gefühl, das ist dann die bessere Quelle. Ein einzelner falscher Wert verändert deinen Normalbereich kaum.', data: [], next: ['Was soll ich heute trainieren?', 'Mach es kürzer.'] }) },
-  { id: 'disagree', re: /^ (nein|doch|quatsch|das stimmt nicht|stimmt nicht|falsch|sehe ich anders|so ein unsinn) /, go: () => ({ topic: 'wrong', text: 'Dann liege ich wohl daneben. Ich sehe nur, was gemessen wurde, und du weißt, wie es dir geht. Sag mir, was nicht passt: zu lang, zu hart, falscher Tag oder falsche Sportart? Dann ändere ich den Plan.', data: [], next: ['Mach es kürzer.', 'Mach es lockerer.', 'Lieber frei.'] }) },
+  { id: 'disagree', re: /^ (nein|doch|quatsch|das stimmt nicht|stimmt nicht|falsch|sehe ich anders|so ein unsinn) /, go: (c) => ({ topic: 'wrong', text: `${v(c, 'dis', ['Dann liege ich wohl daneben. Ich sehe nur, was gemessen wurde, und du weißt, wie es dir geht.', 'Gut, dass du es sagst. Meine Werte zeigen nur einen Teil.', 'Dann zählt deine Sicht, ich kenne nur die Zahlen.'])} Sag mir, was nicht passt: zu lang, zu hart, falscher Tag oder falsche Sportart? Dann ändere ich den Plan.`, data: [], next: ['Mach es kürzer.', 'Mach es lockerer.', 'Lieber frei.'] }) },
 
   // Was du erzählst
   { id: 'badnight', re: / (schlecht|kaum|wenig|mies|nicht) (\w+ )?geschlafen /, not: / (warum|wieso|wie oft|wie viel\w*) /, go: (c) => { const d = c.w.days[0], hard = isHardKind(d.kind) && !d.done; return { topic: 'sleep', text: join([c.p.sleep.now != null && c.p.sleep.now >= 7 ? `Gemessen wurden ${f1(c.p.sleep.now)} Stunden, aber dein Eindruck zählt auch.` : null, hard ? 'Dann würde ich das Harte heute weglassen, es läuft dir nicht davon. Soll ich den Tag auf locker stellen?' : 'Mach heute, was sich gut anfühlt, und geh heute Abend etwas früher ins Bett. Bei einer einzelnen Nacht würde ich nichts am Plan ändern.']), data: [], next: ['Wann soll ich ins Bett?', 'Was soll ich heute trainieren?'], ...(hard ? { actions: [{ t: 'Ja, heute locker', do: 'edit' as const, day: d.date, a: 'easy' as const }] } : {}) } } },
@@ -307,7 +317,7 @@ const INTENTS: Intent[] = [
   { id: 'food', re: / (esse|essen|fruehstueck\w*|ernaehrung) /, not: / (wie viel\w* kalorien) /, go: () => ({ topic: 'none', text: 'Vor lockeren Einheiten unter einer Stunde brauchst du meist nichts Besonderes. Vor langen oder harten Einheiten helfen Kohlenhydrate, die du gut verträgst. Was dir bekommt, probierst du am besten im Training aus.', data: ['allgemeines Trainingswissen, nicht aus deinen Daten'], next: ['Was soll ich heute trainieren?'] }) },
   { id: 'weight', re: / (abnehmen|abzunehmen|gewicht verlieren|fett verlieren) /, go: () => ({ topic: 'none', text: 'Ausdauertraining allein führt im üblichen Umfang meist nur zu einer kleinen Abnahme, mitentscheidend ist das Essen. Für einen genauen Plan ist eine Ernährungsberatung die bessere Adresse als ich.', data: ['Swift 2014, doi 10.1016/j.pcad.2013.09.012'], next: ['Plane meine Woche.'] }) },
   { id: 'lazy', re: / (faul|zu wenig training|zu wenig trainier\w*|trainiere ich genug) /, go: (c) => ({ topic: 'progress', text: `In ${c.p.habit.steady} der letzten 12 Wochen hast du mindestens zweimal trainiert, zuletzt im Schnitt ${f1(c.p.habit.hours[0])} Stunden pro Woche. ${c.p.habit.steady >= 9 ? 'Das ist regelmäßig und eine gute Grundlage. Ob es genug ist, hängt von deinem Ziel ab.' : 'Wenn du etwas ändern willst, dann zuerst das: lieber öfter kurz als selten lang.'}`, data: ['Training der letzten zwölf Wochen'], next: ['Was sollte ich verbessern?', 'Plane meine Woche.'] }) },
-  { id: 'fresh', re: / (super|gut|top|fit|prima|ausgeruht|grossartig) /, not: / (nicht|genug|warum|wieso|wann|wie) /, go: (c) => { if (!/ (mir geht es|mir gehts|fuehle mich|fuehl mich|ich bin) /.test(c.s)) return null; const r = aboutDay(c, c.p.day), warn = top(c.p, 1, (f) => f.tone === 'warn' && f.w >= 80)[0]; return { ...r, text: join(['Das freut mich.', warn ? `Dein Gefühl sagt oft mehr als ein Messwert. Ganz ausblenden würde ich das hier trotzdem nicht. ${tell(c, warn)}` : r.text]), data: warn?.data ?? r.data } } },
+  { id: 'fresh', re: / (super|gut|top|fit|prima|ausgeruht|grossartig) /, not: / (nicht|genug|warum|wieso|wann|wie) /, go: (c) => { if (!/ (mir geht es|mir gehts|fuehle mich|fuehl mich|ich bin) /.test(c.s)) return null; const r = aboutDay(c, c.p.day), warn = top(c.p, 1, (f) => f.tone === 'warn' && f.w >= 80)[0]; return { ...r, text: join([v(c, 'joy', ['Das freut mich.', 'Schön zu hören.', 'Sehr gut.']), warn ? `Dein Gefühl sagt oft mehr als ein Messwert. Ganz ausblenden würde ich das hier trotzdem nicht. ${tell(c, warn)}` : r.text]), data: warn?.data ?? r.data } } },
   { id: 'badrun', re: / (warum|wieso|weshalb) .*(schlecht|langsam|schwer|muehsam) (gelaufen|gefahren|trainiert) /, go: (c) => { const l = top(c.p, 2, (f) => f.area !== 'leistung' && f.area !== 'daten' && f.w >= 60 && f.tone !== 'good'); return { topic: l[0] ? `f:${l[0].id}` : 'tired', text: join([l.length ? 'Sicher sagen kann ich das nicht. Dazu passen würde:' : 'Das kann ich aus deinen Daten nicht erklären. An einzelnen Tagen spielen Wetter, Strecke, Essen und Stress mit, und einmal schlecht sagt noch wenig.', of(c, l).text]), data: of(c, l).data, next: ['Warum?', 'Wie ist meine Erholung?'] } } },
   { id: 'unwell', re: / (nicht gut|schlecht|mies|elend|unwohl) /, go: (c) => { if (!/ (mir geht es|mir gehts|geht es mir|fuehle mich|fuehl mich|ich bin) /.test(c.s) || / (warum|wieso|wie|wann) /.test(c.s)) return null; const d = c.w.days[0]; return { topic: 'recovery', text: 'Dann geht das vor, egal was deine Werte sagen. Lass das Training heute weg oder geh nur kurz spazieren. Fühlst du dich krank, sag mir das, dann plane ich eine Pause ein. Bei starken oder ungewöhnlichen Beschwerden gehört das ärztlich abgeklärt.', data: [], next: ['Ich bin krank', 'Wie ist meine Erholung?'], ...(d.kind !== 'rest' && !d.done ? { actions: [{ t: 'Heute Pause eintragen', do: 'edit' as const, day: d.date, a: 'skip' as const }] } : {}) } } },
   { id: 'did', re: / (ich war|ich bin|ich habe|ich hab|war) (\w+ )*(heute|gerade|eben) .*(war laufen|laufen|gelaufen|rad|gefahren|trainiert|joggen) /, not: / (kein\w*|nicht|nie|muede|keine|warum|wieso|weshalb|wie|soll|kann|zeit|lust) /, go: (c) => c.p.today.length ? sensible(c) : { topic: 'session', text: 'Schön. Angekommen ist die Einheit bei mir noch nicht. Sobald sie in Intervals steht und die App sie geholt hat, rechne ich den Plan damit neu.', data: [], next: ['Und morgen?'] } },
@@ -324,16 +334,16 @@ const INTENTS: Intent[] = [
     if (!to || to === d.date) return { topic: `day:${d.date}`, text: `Auf welchen Tag soll „${d.title}“?`, data: [], next: c.w.days.filter((x) => x.kind === 'rest' && x.date !== d.date && ['filler', 'rest'].includes(x.why)).slice(0, 3).map((x) => `Verschieb es auf ${weekday(x.date)}.`) }
     return { topic: `day:${to}`, text: `„${d.title}“ von ${rel(d.date, c.p.day).replace('am ', '')} auf ${rel(to, c.p.day).replace('am ', '')}. Die Tage drumherum passe ich an.`, data: [], next: [], actions: [{ t: 'Ja, verschieben', do: 'edit', day: d.date, a: 'move', to }] }
   } },
-  { id: 'shorter', re: / (kuerzer|kuerzen|verkuerz\w*|weniger zeit|keine zeit|wenig zeit|zu lang) /, go: (c) => change(c, 'short', (d) => `Dann kürze ich „${d.title}“ ${rel(d.date, c.p.day)} auf gut die Hälfte. Kurz ist besser als gar nicht.`) },
+  { id: 'shorter', re: / (kuerzer|kuerzen|verkuerz\w*|weniger zeit|keine zeit|wenig zeit|zu lang) /, go: (c) => change(c, 'short', (d) => `Dann kürze ich „${d.title}“ ${rel(d.date, c.p.day)} auf gut die Hälfte. ${v(c, 'short', ['Kurz ist besser als gar nicht.', 'Auch kurz bleibt die Gewohnheit erhalten.', 'Das reicht für heute gut aus.'].slice(0, rel(d.date, c.p.day) === 'heute' ? 3 : 2))}`) },
   { id: 'easier', re: / (lockerer|leichter machen|weniger hart|weniger intensiv|zu hart|zu anstrengend|zu schwer) /, go: (c) => change(c, 'easy', (d) => `Gut, ${rel(d.date, c.p.day)} bleibt es dann locker. Einen harten Tag finde ich später in der Woche, wenn er passt.`) },
-  { id: 'free', re: / (lieber|will|moechte|brauche|mach) (\w+ ){0,3}(frei|pause|ruhetag) /, go: (c) => change(c, 'skip', (d) => `Dann ist ${rel(d.date, c.p.day)} frei. Nachholen musst du nichts.`) },
+  { id: 'free', re: / (lieber|will|moechte|brauche|mach) (\w+ ){0,3}(frei|pause|ruhetag) /, go: (c) => change(c, 'skip', (d) => `Dann ist ${rel(d.date, c.p.day)} frei. ${v(c, 'free', ['Nachholen musst du nichts.', 'Den Rest der Woche rechne ich neu.', 'Erholung gehört dazu.'])}`) },
   { id: 'swap', re: / (lieber|statt|stattdessen|tausch\w*) .*(rad|fahrrad|laufen|lauf|rolle|sportart) | andere sportart /, go: (c) => change(c, 'sport', (d) => `Ich kann ${rel(d.date, c.p.day)} die Sportart tauschen, also ${d.sport === 'run' ? 'Rad statt Laufen' : 'Laufen statt Rad'}, soweit dein Limit es hergibt.`) },
 
   // Fragen
   { id: 'learned', re: / (ueber mich|gelernt|kennst du mich|weisst du ueber) /, go: (c) => { const l = c.insights.filter((x) => !x.old); return { topic: 'learned', text: l.length ? join([pick(['Das hat sich bei dir bisher klar gezeigt.', 'Einiges weiß ich inzwischen.'], c.p.day), ...l.slice(0, 2).map((x) => x.t)]) : 'Noch nichts, was sich klar genug zeigt. Ich halte erst etwas fest, wenn genug Daten dafür sprechen. Deine Antworten nach dem Training helfen dabei.', data: l.slice(0, 2).map((x) => x.base), next: ['Was sollte ich verbessern?'], actions: [{ t: 'Alles ansehen', do: 'open', to: 'learned' }] } } },
   { id: 'overtrained', re: / (uebertrain\w*|ueberlastet|uebertraining|zu viel (trainiert|training|sport)) /, go: strained },
-  { id: 'rhr', re: / (ruhepuls|ruhe puls) /, not: / (hoechste\w*|hoch war|schnitt|niedrigste\w*) /, go: rhr },
-  { id: 'hrv', re: / hrv /, not: / (hoch war|schnitt|hoechste\w*) /, go: (c) => { const m = c.p.m, b = m?.hrvBase; if (!m?.hrv || !b) return { topic: 'recovery', text: 'Für die HRV habe ich heute keinen Wert oder noch zu wenig Vergleichstage.', data: [], next: ['Was soll ich heute trainieren?'] }; const f = has(c.p, 'signs3') ?? has(c.p, 'signs1') ?? has(c.p, 'hrvlow'); return { topic: f ? `f:${f.id}` : 'recovery', text: f ? tell(c, f) : `Deine HRV ist mit ${f0(m.hrv)} ms in deinem normalen Bereich.`, data: [`HRV heute ${f0(m.hrv)} ms, dein Schnitt aus 30 Tagen ${f0(b.mean)} ms`], next: ['Warum?', 'Warum ist mein Ruhepuls gestiegen?'] } } },
+  { id: 'rhr', re: / (ruhepuls|ruhe puls) /, not: / (hoechste\w*|hoch war|schnitt|niedrigste\w*|gestern|woche) /, go: rhr },
+  { id: 'hrv', re: / hrv /, not: / (hoch war|schnitt|hoechste\w*|gestern|woche) /, go: (c) => { const m = c.p.m, b = m?.hrvBase; if (!m?.hrv || !b) return { topic: 'recovery', text: 'Für die HRV habe ich heute keinen Wert oder noch zu wenig Vergleichstage.', data: [], next: ['Was soll ich heute trainieren?'] }; const f = has(c.p, 'signs3') ?? has(c.p, 'signs1') ?? has(c.p, 'hrvlow'); return { topic: f ? `f:${f.id}` : 'recovery', text: f ? tell(c, f) : `Deine HRV ist mit ${f0(m.hrv)} ms in deinem normalen Bereich.`, data: [`HRV heute ${f0(m.hrv)} ms, dein Schnitt aus 30 Tagen ${f0(b.mean)} ms`], next: ['Warum?', 'Warum ist mein Ruhepuls gestiegen?'] } } },
   { id: 'tired', re: / (muede|schlapp|erschoepft|kaputt|platt|schwere beine|keine energie|antriebslos|lustlos|keine lust|unmotiviert) /, go: (c) => (/ (lust|lustlos|unmotiviert) /.test(c.s) ? { topic: 'tired', text: join(['Das kommt vor und muss nichts bedeuten.', c.w.days[0].kind !== 'rest' && !c.w.days[0].done ? 'Fang mit zehn lockeren Minuten an und entscheide dann. Wenn es sich immer noch falsch anfühlt, hör auf, daran hängt nichts.' : 'Heute musst du auch nichts, es ist kein Training geplant.']), data: [], next: ['Mach es kürzer.', 'Lieber frei.'] } : tired(c)) },
   { id: 'recovery', re: / (recovery|erholung|erholt|regeneriert|regeneration) /, not: / regenerationswoche /, go: recovery },
   { id: 'ftp', re: / (ftp|schwelle|schwellenleistung) /, not: / (hoch war|entwickelt) /, go: ftp },
@@ -348,28 +358,59 @@ const INTENTS: Intent[] = [
   { id: 'today', re: / (was|wie) (soll|sollte|kann|koennte|mache|trainiere) ich|(soll|sollte|kann|darf) ich (\w+ ){0,3}(trainieren|laufen|fahren|sport|gas geben|intervalle)|was steht|vorschlag|empfiehlst|empfehlung|was trainiere /, go: (c) => aboutDay(c, dayIn(c.s, c.p.day) ?? c.p.day) },
   { id: 'andday', re: /^ (und |was ist )?(mit )?(am )?(heute|morgen|uebermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag) $/, go: (c) => aboutDay(c, dayIn(c.s, c.p.day)!) },
   { id: 'duty', re: / (dienst|nachtdienst|schicht|fruehdienst|spaetdienst) /, go: (c) => { const n = c.w.days.filter((d) => d.shift); return { topic: 'week', text: n.length ? `In den nächsten sieben Tagen sehe ich ${word(n.length)} ${n.length === 1 ? 'Dienst' : 'Dienste'}. Hartes lege ich nach Möglichkeit auf freie Tage, vor einem Nachtdienst bleibt es ruhig und danach ist Pause.` : 'In den nächsten sieben Tagen sehe ich keinen Dienst im Kalender.', data: ['Dienste aus deinem Kalender'], next: ['Plane meine Woche.'] } } },
-  { id: 'hello', re: /^ (hallo|hi|hey|moin|servus|guten (morgen|tag|abend)|na)( \w+)? $/, go: (c) => { const f = top(c.p, 1, (x) => x.area !== 'daten')[0]; return { topic: f ? `f:${f.id}` : 'none', text: join(['Hallo!', f ? tell(c, f) : 'Womit fangen wir an?']), data: f?.data ?? [], next: STARTERS.slice(0, 3) } } },
-  { id: 'thanks', re: / (danke|dankeschoen|super|perfekt|alles klar|passt|ok|okay) $/, go: () => ({ topic: 'none', text: 'Gern. Meld dich nach dem Training, wenn du magst.', data: [], next: ['Und morgen?'] }) },
+  { id: 'hello', re: /^ (hallo|hi|hey|moin|servus|guten (morgen|tag|abend)|na)( \w+)? $/, go: (c) => { const f = top(c.p, 1, (x) => x.area !== 'daten')[0]; return { topic: f ? `f:${f.id}` : 'none', text: join([v(c, 'hi', ['Hallo!', 'Hi, schön, dass du da bist.', 'Hey!']), f ? tell(c, f) : 'Womit fangen wir an?']), data: f?.data ?? [], next: STARTERS.slice(0, 3) } } },
+  { id: 'thanks', re: / (danke|dankeschoen|super|perfekt|alles klar|passt|ok|okay) $/, not: / (ist|sind|warum|wie|was|ob) /, go: (c) => ({ topic: 'none', text: v(c, 'th', ['Gern. Meld dich nach dem Training, wenn du magst.', 'Gern geschehen.', 'Dafür bin ich da.', 'Immer gern.']), data: [], next: ['Und morgen?'] }) },
   { id: 'who', re: / (wer bist du|bist du (\w+ )?(mensch|ki|echt|bot)|chatgpt|kuenstliche intelligenz) /, go: () => ({ topic: 'none', text: 'Ich bin der Coach in deiner App, kein Mensch und auch kein großes Sprachmodell. Ich rechne mit deinen Daten und formuliere daraus Antworten, alles auf deinem Handy.', data: [], next: STARTERS.slice(0, 3) }) },
   { id: 'why', re: / (warum|wieso|weshalb|wie kommt das|erklaer\w*|genauer|mehr dazu) /, go: why },
 ]
 
-const JUDGE = new Set(['lazy', 'badrun', 'overtrained', 'recovery', 'ftp', 'why-slow', 'progress', 'good', 'improve', 'sleep', 'tired', 'rhr', 'hrv'])
+const JUDGE = new Set(['lazy', 'badrun', 'overtrained', 'recovery', 'ftp', 'why-slow', 'progress', 'good', 'improve', 'sleep', 'tired', 'rhr', 'hrv', 'getbetter', 'amfit', 'pulsenormal', 'whenrested', 'sleptwell'])
 
-/** jede Antwort geht durch den Prüfer */
+/** jede Antwort geht durch den Prüfer; Studientexte sind schon geprüft und bleiben im Wortlaut */
 export function reply(q: string, i: DialogInput): Reply {
-  const r = answer(q, i)
-  return { ...r, text: guard(r.text, groundOf(i.p)) }
+  const r = answer(q, i), asked = new Set(i.chat.filter((m) => m.by === 'you').slice(-4).map((m) => normalize(m.text)).concat(normalize(q)))
+  return { ...r, text: r.topic === 'study' ? r.text : guard(r.text, groundOf(i.p)), next: r.next.filter((x) => !asked.has(normalize(x))) }
 }
+
+/** nach diesen Themen zählt nur die erste Antwort */
+const ALONE = /^(help|chest|sick|pain|wrong|vacation)$/
+const ASKS = 'was|wie|warum|wieso|wann|welche|welcher|soll|sollte|kann|darf|bin|ist|muss'
 export function answer(q: string, i: DialogInput): Reply {
+  // zwei Fragen in einer Nachricht: beide beantworten, die zweite kennt die erste
+  const parts = q.split(new RegExp(`(?<=[.?!])\\s+|,?\\s+und\\s+(?=(?:${ASKS})\\b)`, 'i')).filter((x) => x.trim().length > 1)
+  if (parts.length === 2 && parts.every((x) => normalize(x).trim().split(' ').length > 1 || /^(warum|wieso|weshalb)/i.test(x.trim()))) {
+    const a = resolve(parts[0], i)
+    if (a && ALONE.test(a.topic)) return a
+    const b = a && resolve(parts[1], { ...i, chat: [...i.chat, { t: 0, by: 'you', text: parts[0] }, { t: 0, by: 'coach', text: a.text, topic: a.topic, data: a.data }] })
+    if (a && b && ALONE.test(b.topic)) return b
+    if (a && b && b.text !== a.text) return { topic: b.topic, text: b.text.includes(a.text) ? b.text : a.text.includes(b.text) ? a.text : `${a.text} ${b.text}`, data: [...new Set([...a.data, ...b.data])], next: b.next, ...(b.actions ?? a.actions ? { actions: b.actions ?? a.actions } : {}) }
+  }
+  const one = resolve(q, i)
+  if (one) return one
+  const last = lastCoach(i.chat)?.topic ?? null, c: Ctx = { ...i, s: normalize(q), q, last }
+  return { topic: last ?? 'none', text: v(c, q, ['Das habe ich nicht verstanden, und raten möchte ich nicht. Frag es gern anders.', 'Darauf habe ich keine gute Antwort. Ich kenne mich mit deinem Training, deiner Erholung und deinem Schlaf aus.', 'Da komme ich nicht mit. Versuch es mit anderen Worten oder nimm eine der Fragen unten.']), data: [], next: ['Was kannst du?', ...STARTERS.slice(0, 3)] }
+}
+
+/** Reihenfolge: Sicherheit, Alltagsfragen (coach/talk), dann die übrigen Absichten */
+let order: Intent[] | null = null
+const intents = () => (order ??= (() => { const k = INTENTS.findIndex((x) => x.id === 'source'); return [...INTENTS.slice(0, k), ...MORE, ...INTENTS.slice(k)] })())
+
+function resolve(q: string, i: DialogInput): Reply | null {
+  const s0 = plain(normalize(q)), first = understand(s0, q, i)
+  if (first) return first
+  const fix = fixTypos(s0), again = fix && understand(fix.s, q, i)
+  return again ? { ...again, text: `Ich nehme an, du meinst „${fix.words.join('“ und „')}“. ${again.text}` } : null
+}
+
+function understand(s0: string, q: string, i: DialogInput): Reply | null {
   // Füllwörter stören die Muster nur
-  const s = normalize(q).replace(/ (denn|eigentlich|mal|bitte|gerade|halt|eben|momentan|aktuell|zurzeit)(?= )/g, '')
+  const s = s0.replace(/ (denn|eigentlich|mal|bitte|gerade|halt|eben|momentan|aktuell|zurzeit|einfach|vielleicht)(?= )/g, '')
   const last = lastCoach(i.chat)?.topic ?? null
   const c: Ctx = { ...i, s, q, last }
   // reine Nachfrage: immer zum letzten Thema
   if (/^ (und |aber |ja )?(warum|wieso|weshalb)( (ist|denkst|meinst|sagst|glaubst) (das|du|es)( (so|das))?| das| denn| nicht)? $/.test(s)) return why(c)
   const empty = !!has(i.p, 'nodata')
-  for (const n of INTENTS) {
+  for (const n of intents()) {
     const m = n.re.exec(s)
     if (!m || n.not?.test(s)) continue
     // ohne Werte keine Urteile, auch kein „unauffällig“
@@ -381,8 +422,7 @@ export function answer(q: string, i: DialogInput): Reply {
   if (i.data) {
     const a = ask(q, i.data, i.p.day)
     if (a.ok) return { topic: 'ask', text: join([`${a.big}${a.unit ? ` ${a.unit}` : ''}${a.text ? '.' : ''}`, a.text, a.notes[0]]), data: [`So verstanden: ${a.understood.join(', ')}`], next: ['Woher weißt du das?', ...STARTERS.slice(0, 2)] }
-    if (a.unknown && / (wie viel\w*|wie oft|wie lange|wie weit|wann|welche\w*|durchschnitt|schnitt|hoechste\w*|niedrigste\w*|laengste\w*|meiste\w*|summe) /.test(s)) return { topic: 'none', text: `${a.text} Zählfragen mit genau dieser Rückfrage beantwortet die Karte „Frag deine Daten“ im Bericht.`, data: [], next: STARTERS.slice(0, 3) }
+    if (a.unknown && !study(c) && / (wie viel\w*|wie oft|wie lange|wie weit|wann|welche\w*|durchschnitt|schnitt|hoechste\w*|niedrigste\w*|laengste\w*|meiste\w*|summe) /.test(s)) return { topic: 'none', text: `${a.text} Zählfragen mit genau dieser Rückfrage beantwortet die Karte „Frag deine Daten“ im Bericht.`, data: [], next: STARTERS.slice(0, 3) }
   }
-  return { topic: last ?? 'none', text: pick(['Das habe ich nicht verstanden, und raten möchte ich nicht. Frag es gern anders.', 'Darauf habe ich keine gute Antwort. Ich kenne mich mit deinem Training, deiner Erholung und deinem Schlaf aus.'], i.p.day, q), data: [], next: STARTERS.slice(0, 4) }
+  return study(c)
 }
-
