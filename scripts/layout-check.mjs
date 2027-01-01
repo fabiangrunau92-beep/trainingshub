@@ -10,6 +10,7 @@
  * ONLY=2 prüft nur diese Größe (Index in SIZES) – so laufen mehrere Größen gleichzeitig.
  * THEME=window prüft nur diese Kombination aus COMBOS.
  * TAB=Bericht prüft nur diesen Reiter (und die Einstellungen).
+ * TAB=Morgen prüft nur die Morgen-Abfrage.
  * TAB=Coach prüft nur die Coach-Seite. SHOT=Ordner legt davon Bilder ab, FRESH=1 heute noch ohne Training.
  * PERF=1 misst stattdessen, ob die App flüssig läuft (scripts/perf.mjs, npm run check:perf).
  * Daten werden gemockt, Ergebnis landet in /tmp/layout-report.json; Exit-Code 1 bei Fehlern.
@@ -266,6 +267,43 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     const inf = p.locator('[data-info]:visible')
     for (let i = 0, n = await inf.count(); i < n; i++) await checkSheet(`Erklärung ${await inf.nth(i).getAttribute('data-info')}`, inf.nth(i), [])
   }
+  // Morgen-Abfrage um 9 Uhr: Gefühl, wenige Fragen (eine davon aus dem Gespräch mit dem Coach), dann die Werte; danach kommt sie nicht wieder
+  const morning = async () => {
+    const bad = (el) => report.push({ w, z, theme, where: 'Morgen-Abfrage', kind: 'Morgen-Abfrage', el })
+    const look = async (n) => { await p.waitForTimeout(600); for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `Morgen-Abfrage › ${n}`, ...x }); if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/morgen-${n}-${w}${z !== 1 ? 'x' + z : ''}-${theme.split('+')[0]}.png` }) }
+    await p.addInitScript(() => {
+      if (sessionStorage.getItem('morgen')) return
+      sessionStorage.setItem('morgen', '1')
+      const set = (k, f) => { const o = JSON.parse(localStorage.getItem(k) ?? '{"state":{},"version":1}'); f(o.state); localStorage.setItem(k, JSON.stringify(o)) }
+      set('fh-extras', (s) => { s.briefSeen = '' })
+      const today = new Date().toLocaleDateString('sv')
+      set('fh-feel', (s) => { for (const k of ['log', 'answers']) s[k] = (s[k] ?? []).filter((x) => new Date(x.t).toLocaleDateString('sv') !== today) })
+      set('fh-journal', (s) => { if (s.entries) delete s.entries[today] })
+      set('fh-coach', (s) => { s.chat = [{ t: Date.now() - 864e5, by: 'you', text: 'Warum schlafe ich so schlecht?' }] })
+    })
+    const at = new Date(); at.setHours(9, 0, 0, 0)
+    await p.clock.install({ time: at })
+    await p.goto(URL0)
+    const dlg = p.getByRole('dialog', { name: /^Guten Morgen/ })
+    await dlg.waitFor({ timeout: 15000 }).catch(() => bad('geht nicht von selbst auf'))
+    await look('gefuehl')
+    await dlg.locator('[data-feel-pick="good"]').click({ timeout: 5000 }).catch(() => bad('Gefühl fehlt'))
+    const q = dlg.locator('[data-quiz-q]')
+    await q.first().waitFor({ timeout: 5000 }).catch(() => bad('Fragen fehlen'))
+    await look('fragen')
+    const n = await q.count()
+    if (n < 2 || n > 4) bad(`${n} Fragen`)
+    if (!(await dlg.getByText('zuletzt beim Coach').count())) bad('Thema aus dem Gespräch fehlt')
+    if (!(await p.evaluate(() => document.documentElement.hasAttribute('data-veil')))) bad('Werte dahinter lesbar')
+    await dlg.getByRole('button', { name: 'Ja', exact: true }).first().click({ timeout: 5000 }).catch(() => bad('Ja fehlt'))
+    await look('beantwortet')
+    await dlg.locator('[data-quiz-done]').click({ timeout: 5000 }).catch(() => bad('Fertig fehlt'))
+    await dlg.getByText('Bereitschaft').first().waitFor({ timeout: 5000 }).catch(() => bad('Werte fehlen danach'))
+    await look('werte')
+    const e = await p.evaluate(() => JSON.parse(localStorage.getItem('fh-journal'))?.state.entries[new Date().toLocaleDateString('sv')])
+    if (!e?.shown?.length || Object.values(e.asked).join() !== '1') bad('Antwort nicht gespeichert')
+  }
+  if (process.env.TAB === 'Morgen') { await morning(); await p.close(); continue }
   for (const t of TABS) {
     await p.getByRole('tab', { name: t, exact: true }).first().click({ timeout: 5000 }).catch(() => report.push({ w, z, theme, where: t, kind: 'Reiter fehlt', el: t }))
     // sieben Symbole: jedes groß genug zum Tippen
@@ -489,6 +527,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     // nur das Blatt prüfen (die Einstellungen liegen dahinter)
     for (const x of await upd.evaluate(audit)) report.push({ w, z, theme, where: 'App-Update', ...x })
   } else report.push({ w, z, theme, where: 'Einstellungen › System', kind: 'Update-Blatt fehlt', el: 'App-Update' })
+  if (!nokey && !process.env.TAB) await morning()
   await p.close()
 }
 await b.close()

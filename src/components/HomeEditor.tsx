@@ -56,7 +56,7 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
 const SWITCHES: { k: keyof HomePrefs; t: string; d: string }[] = [
   { k: 'greeting', t: 'Begrüßung', d: 'Name und Datum oben' },
   { k: 'weekStrip', t: 'Wochenleiste', d: 'Mo–So oben auf der Startseite' },
-  { k: 'checkin', t: 'Frage am Morgen', d: 'Wie fit fühlst du dich? Vor den Werten' },
+  { k: 'checkin', t: 'Abfrage am Morgen', d: 'Gefühl und wenige passende Fragen, vor den Werten' },
   { k: 'aurora', t: 'Farbschein', d: 'leuchtender Hintergrund bei den Ringen' },
   { k: 'compact', t: 'Kompakt', d: 'weniger Abstand zwischen Kacheln' },
 ]

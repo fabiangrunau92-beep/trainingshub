@@ -19,6 +19,8 @@ import { LimitCard } from './LimitCard'
 import { FeelAsk, FeelResult, useFeelOpen } from './FeelDataCard'
 import { useAutoRest } from './hooks'
 import { OutdoorCard } from './OutdoorCard'
+import { MorningLearned, QuizGate } from './MorningQuiz'
+import { useHome } from '../../store/homeStore'
 
 const hm = (h: number) => {
   const m = Math.round(h * 60)
@@ -44,7 +46,7 @@ export function SabbathCard() {
   )
 }
 
-/** Morgen-Check: beim ersten Öffnen am Tag (bis 14 Uhr) – erst die Frage nach dem Gefühl, dann Bereitschaft, Schlaf, Limit, Zeitfenster */
+/** Morgen-Check: beim ersten Öffnen am Tag (bis 14 Uhr) – erst das Gefühl und wenige passende Fragen, dann Bereitschaft, Schlaf, Limit, Zeitfenster */
 export function MorningBrief() {
   const today = useClockNow()
   const shifts = useShifts((s) => s.shifts)
@@ -62,6 +64,8 @@ export function MorningBrief() {
   const [open, setOpen] = useState(false)
   const [skip, setSkip] = useState<string | null>(null)
   const ask = useFeelOpen(today) && skip !== day
+  const checkin = useHome((s) => s.prefs.checkin)
+  const [quiz, setQuiz] = useState(false)
   useEffect(() => onOpenUi('morning', () => setOpen(true)), [])
   useEffect(() => {
     if (enabled && seen !== day && m && morningOpen(shifts, day, today.getHours() * 60 + today.getMinutes(), usualWake(wake), goal ?? 8, m.sleepSecs != null)) {
@@ -70,7 +74,7 @@ export function MorningBrief() {
     }
   }, [enabled, seen, day, m, today, shifts, wake, goal])
   // Solange die Frage offen ist, bleiben die Werte dahinter unlesbar
-  const veil = open && ask
+  const veil = open && (ask || quiz)
   useEffect(() => {
     document.documentElement.toggleAttribute('data-veil', veil)
     return () => document.documentElement.removeAttribute('data-veil')
@@ -92,12 +96,14 @@ export function MorningBrief() {
           </button>
         </div>
       ) : (
+      <QuizGate key={day} today={today} on={checkin} veil={setQuiz}>
       <div className="space-y-3">
         <div className="flex items-center gap-3">
           {lumoOn && <LumoFace mood={l?.mood ?? 'happy'} size={72} outfit={look.outfit} extra={look.extra} />}
           <p className="text-[14px] leading-snug">{l?.analysis ?? 'Die Werte von heute werden noch geladen.'}</p>
         </div>
         <FeelResult date={today} inSheet />
+        <MorningLearned day={day} />
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-lg border border-line p-3">
             <p className="label">Bereitschaft</p>
@@ -119,6 +125,7 @@ export function MorningBrief() {
           Weiter
         </button>
       </div>
+      </QuizGate>
       )}
     </Sheet>
   )

@@ -10,7 +10,7 @@ import { useShifts } from '../../store/shiftStore'
 import { colors } from '../../theme/tokens'
 import { MIN_SIDE } from '../../utils/feelModel'
 import { nightEndingOn } from '../../utils/shifts'
-import { habitImpact } from '../../utils/trends'
+import { habitImpact, type HabitImpact } from '../../utils/trends'
 import { Card } from '../Card'
 
 export const EVENING_Q = 'Vor dem Schlafen Alkohol oder spät gegessen?'
@@ -63,21 +63,24 @@ export function EveningDone({ change }: { change: () => void }) {
   )
 }
 
-const evenings = (n: number) => `${n} ${n === 1 ? 'Abend' : 'Abende'}`
+const daysN = (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`
 
-/** Was die Antworten zeigen: Erholungswert am Morgen danach, mit und ohne */
-export function HabitCard() {
+/** Alle Gewohnheiten gegen den Erholungswert; Morgen nach einem Nachtdienst zählen nicht */
+export function useHabitImpact(): HabitImpact[] {
   const { data } = useIntervals()
   const entries = useJournal((s) => s.entries)
   const shifts = useShifts((s) => s.shifts)
-  const list = useMemo(() => {
-    if (!data) return []
-    const days = Object.keys(entries).sort().map((d) => dayOf(data, d))
-    return habitImpact(days, entries, (d) => !!nightEndingOn(shifts, d)).filter((h) => h.key === 'alcohol' || h.key === 'lateMeal' || h.delta != null)
-  }, [data, entries, shifts])
-  if (!list.some((h) => h.withN + h.withoutN)) return null
+  return useMemo(() => (data ? habitImpact(Object.keys(entries).sort().map((d) => dayOf(data, d)), entries, (d) => !!nightEndingOn(shifts, d)) : []), [data, entries, shifts])
+}
+
+/** Was die Antworten zeigen: Erholungswert am Morgen danach, mit und ohne */
+export function HabitCard() {
+  const all = useHabitImpact()
+  const side = (h: HabitImpact) => Math.min(h.withN, h.withoutN)
+  const list = all.filter((h) => h.withN + h.withoutN).sort((a, b) => +b.clear - +a.clear || side(b) - side(a))
+  if (!list.length) return null
   return (
-    <Card title="Alkohol, spätes Essen und Erholung" info={<p>Ich vergleiche deinen Erholungswert am Morgen danach, mit und ohne, aus allen Tagen mit Antwort. Morgen nach einem Nachtdienst zählen nicht mit. Das ist ein Zusammenhang, keine Ursache: Auch Training, Uhrzeit und Anlass können dahinterstecken. Ältere Einträge aus dem Journal zählen mit.</p>}>
+    <Card title="Gewohnheiten und Erholung" info={<p>Ich vergleiche deinen Erholungswert am Morgen danach, mit und ohne, aus allen Tagen mit Antwort. Morgen nach einem Nachtdienst zählen nicht mit. Das ist ein Zusammenhang, keine Ursache: Auch Training, Uhrzeit und Anlass können dahinterstecken. Ältere Einträge aus dem Journal zählen mit.</p>}>
       <ul className="-my-1 divide-y divide-line">
         {list.map((h) => (
           <li key={h.key} className="py-2.5" data-habit={h.key}>
@@ -86,7 +89,7 @@ export function HabitCard() {
               {h.delta != null && h.clear && <span className="num shrink-0" style={{ color: h.delta >= 0 ? colors.recGreen : colors.recRed }}>{h.delta >= 0 ? '+' : '−'}{Math.abs(h.delta)} Punkte</span>}
             </div>
             <p className="mt-0.5 text-[13px] leading-snug text-label">
-              {h.delta == null ? `Noch zu wenig: ${evenings(h.withN)} mit, ${h.withoutN} ohne. Ab je ${MIN_SIDE} vergleiche ich.` : `${h.clear ? 'Klarer Unterschied beim Erholungswert' : 'Kein klarer Unterschied beim Erholungswert'}, ${evenings(h.withN)} mit und ${h.withoutN} ohne.`}
+              {h.delta == null ? `Noch zu wenig: ${daysN(h.withN)} ja, ${h.withoutN} nein. Ab je ${MIN_SIDE} vergleiche ich.` : `${h.clear ? 'Klarer Unterschied beim Erholungswert' : 'Kein klarer Unterschied beim Erholungswert'}, ${daysN(h.withN)} ja und ${h.withoutN} nein.`}
             </p>
           </li>
         ))}

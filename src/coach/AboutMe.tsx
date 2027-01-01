@@ -12,7 +12,7 @@ import { Sections } from '../components/Sections'
 import { success, tick } from '../lib/haptics'
 import { useCoachStore } from '../store/coachStore'
 import { useFeelLog } from '../store/feelStore'
-import { EVENINGS, eveningOf, useJournal } from '../store/journalStore'
+import { EVENINGS, eveningOf, HABITS, useJournal } from '../store/journalStore'
 import { colors } from '../theme/tokens'
 import { BIG, type Big } from '../utils/bigQuestions'
 import { PAIN_ON, spotName, topicOf, type Answer } from '../utils/feelAsk'
@@ -28,13 +28,15 @@ const btn = 'min-h-11 rounded-md border border-line px-3 text-[13px] font-semibo
 
 function LogCard() {
   const { answers, log, unanswer, remove } = useFeelLog()
-  const { entries, answer } = useJournal()
+  const { entries, answer, dropMorning } = useJournal()
   const late = Object.entries(entries).filter(([, e]) => e.evening != null).sort(([, a], [, b]) => a.evening! - b.evening!)
+  const dawn = Object.entries(entries).filter(([, e]) => Object.keys(e.asked ?? {}).length).sort(([a], [b]) => a.localeCompare(b))
   const [n, setN] = useState(8)
-  const all: { t: number; key: string; name: string; v: string; fill: string; del: () => void }[] = [
+  const all: { t: number; key: string; name: string; v: string; fill: string; del: () => void; day?: boolean }[] = [
     ...log.slice(-n).map((p) => ({ t: p.t, key: `f${p.t}`, name: 'Gefühl', v: FEEL_T[p.k], fill: FEEL_FILL[p.k], del: () => remove(p.t) })),
     ...answers.slice(-n).map((a: Answer) => ({ t: a.t, key: `${a.q}${a.t}${a.at ?? ''}`, name: a.at ? spotName(a.at) : topicOf(a.q).t, v: `${topicOf(a.q).o[a.v]}${a.on ? `, ${PAIN_ON.find((o) => o.id === a.on)!.s}` : ''}`, fill: LEVEL_FILL[a.v], del: () => unanswer(a) })),
     ...late.slice(-n).map(([d, e]) => ({ t: e.evening!, key: `e${d}`, name: 'Alkohol, spätes Essen', v: EVENINGS[eveningOf(e)!].t, fill: colors.label, del: () => answer(d, null) })),
+    ...dawn.slice(-n).map(([d, e]) => ({ t: new Date(`${d}T08:00:00`).getTime(), key: `m${d}`, name: 'Morgen-Abfrage', v: HABITS.filter((h) => e.asked![h.key] != null).map((h) => `${h.label} ${e.asked![h.key] ? 'ja' : 'nein'}`).join(', '), fill: colors.label, del: () => dropMorning(d), day: true })),
   ].sort((a, b) => b.t - a.t)
   if (!all.length) return null
   return (
@@ -43,12 +45,12 @@ function LogCard() {
         {all.slice(0, n).map((x) => (
           <li key={x.key} className="flex min-h-12 items-center gap-2.5 py-1 text-[13.5px]">
             <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: x.fill }} aria-hidden />
-            <span className="min-w-0 flex-1 leading-snug"><b className="font-semibold">{x.name}:</b> {x.v}<span className="block text-[12px] text-label">{when(x.t)}</span></span>
+            <span className="min-w-0 flex-1 leading-snug"><b className="font-semibold">{x.name}:</b> {x.v}<span className="block text-[12px] text-label">{x.day ? when(x.t).replace(/ [^ ]*$/, '') : when(x.t)}</span></span>
             <button type="button" aria-label={`${x.name} vom ${when(x.t)} löschen`} onClick={() => (tick(), x.del())} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center text-label"><Trash2 size={15} /></button>
           </li>
         ))}
       </ul>
-      {log.length + answers.length + late.length > n && <button type="button" onClick={() => setN(n + 20)} className="mt-2 min-h-11 text-[13px] font-semibold text-label">Ältere zeigen</button>}
+      {log.length + answers.length + late.length + dawn.length > n && <button type="button" onClick={() => setN(n + 20)} className="mt-2 min-h-11 text-[13px] font-semibold text-label">Ältere zeigen</button>}
     </Card>
   )
 }
@@ -197,7 +199,7 @@ export function AboutMe({ now }: { now: CoachNow | null }) {
         { id: 'causes', ch: 'feel', title: 'Was dein Gefühl beeinflusst', node: <CausesCard b={b} /> },
         { id: 'topics', ch: 'feel', title: 'Beschwerden und Kopf', node: <TopicsCard b={b} /> },
         { id: 'profiles', ch: 'feel', title: 'So sehen diese Tage aus', node: <ProfilesCard b={b} /> },
-        { id: 'habits', ch: 'feel', title: 'Alkohol, spätes Essen und Erholung', node: <HabitCard /> },
+        { id: 'habits', ch: 'feel', title: 'Gewohnheiten und Erholung', node: <HabitCard /> },
         { id: 'course', ch: 'feel', title: 'Dein Tagesverlauf', node: <CourseCard b={b} /> },
         { id: 'advice', ch: 'feel', title: 'Haben meine Ratschläge geholfen?', node: <AdviceCheckCard b={b} /> },
         { id: 'notes', ch: 'keep', title: 'Deine Rückmeldungen', node: <NotesCard now={now} /> },

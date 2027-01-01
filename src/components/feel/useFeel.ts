@@ -12,7 +12,7 @@ import { useShifts } from '../../store/shiftStore'
 import { activityLoad, addDaysIso } from '../../utils/biometricsEngine'
 import { adviceCheck, type AdviceCheck } from '../../utils/adviceCheck'
 import { bigQuestions, type Big } from '../../utils/bigQuestions'
-import { answerTips, nextAsk, topicStat, TOPICS, type Answer, type Ask, type TopicStat } from '../../utils/feelAsk'
+import { answerTips, nextAsk, rank, topicStat, TOPICS, type Answer, type Ask, type TopicStat } from '../../utils/feelAsk'
 import { causes, dayCourse, dayFeels, estimate, feelTips, idOfValue, learn, situation, wakeAt, type AnsKey, type Cause, type Estimate, type FeelCtx, type FeelId, type FeelModel, type FeelTip, type Situation, type Tap } from '../../utils/feelModel'
 import { gaps, profile, type Fact, type Gap } from '../../utils/profile'
 import { localDay, type Shift } from '../../utils/shifts'
@@ -115,6 +115,8 @@ export interface FeelNow {
   today: Tap[]
   tips: FeelTip[]
   ask: Ask | null
+  /** alle offenen Fragen, wichtigste zuerst (Morgen-Abfrage) */
+  asks: Ask[]
 }
 
 /** Alles für den Moment: Schätzung, letzte Eingabe, Gründe, Rat und nächste Frage */
@@ -142,7 +144,8 @@ export function useFeelNow(): FeelNow | null {
     const helped = new Set(b.advice.stats.filter((x) => x.clear === 1).map((x) => x.key))
   const tips = [...a, ...f].map((x) => (helped.has(x.key) ? { ...x, t: `${x.t} Das hat dir bisher geholfen.` } : x)).sort((x, y) => +(y.tone === 'warn') - +(x.tone === 'warn')).slice(0, 4)
     const loadOn = (d: string) => (b.ctx.acts.get(d) ?? []).reduce((s, x) => s + x.load, 0)
-    return { b, now, steps, e, tap, today: log.filter((x) => localDay(x.t) === day), tips, ask: nextAsk({ s: e.s, e, tap: tap?.k ?? null, lowDays, answers, skips, loadOn }) }
+    const q = { s: e.s, e, tap: tap?.k ?? null, lowDays, answers, skips, loadOn }
+    return { b, now, steps, e, tap, today: log.filter((x) => localDay(x.t) === day), tips, ask: nextAsk(q), asks: rank(q) }
   }, [b, data, now, log, answers, skips, day, hc])
 }
 

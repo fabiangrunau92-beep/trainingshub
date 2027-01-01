@@ -87,6 +87,8 @@ export interface AskInput {
 }
 export interface Ask { id: TopicId; q: string; why: string; /** bekannte Stelle, muss nicht neu gewählt werden */ at?: string }
 
+/** Grund für Fragen ohne besonderen Anlass */
+export const REGULAR = 'Eine kurze Frage zwischendurch, damit Zusammenhänge sichtbar werden.'
 export const ASKS_PER_DAY = 3
 const DAY = 86400000
 const last = (l: Answer[], q: TopicId) => l.findLast((a) => a.q === q) ?? null
@@ -103,17 +105,16 @@ export function rank(i: AskInput): Ask[] {
   const recent = (q: TopicId) => { const a = last(answers, q); return a && a.v > 0 && now - a.t < 3 * DAY ? a : null }
   const hour = new Date(now).getHours()
   const odd = s.hrvZ != null && s.rhrZ != null && s.hrvZ <= -1 && s.rhrZ <= -1
-  const REG = 'Eine kurze Frage zwischendurch, damit Zusammenhänge sichtbar werden.'
   const c: Record<TopicId, [number, string][]> = {
-    pain: [[15, REG]],
+    pain: [[15, REGULAR]],
     sore: [],
-    ill: [[4, REG]],
-    gut: [[6, REG]],
-    food: hour >= 11 ? [[8, REG]] : [],
-    stress: [[18, REG]],
-    mood: [[20, REG]],
-    drive: hour < 20 ? [[16, REG]] : [],
-    focus: s.awakeH >= 1 ? [[8, REG]] : [],
+    ill: [[4, REGULAR]],
+    gut: [[6, REGULAR]],
+    food: hour >= 11 ? [[8, REGULAR]] : [],
+    stress: [[18, REGULAR]],
+    mood: [[20, REGULAR]],
+    drive: hour < 20 ? [[16, REGULAR]] : [],
+    focus: s.awakeH >= 1 ? [[8, REGULAR]] : [],
   }
   const p = recent('pain')
   if (p) c.pain.push([100, `${when(p.t, now)} hattest du Schmerzen${p.at ? ` (${spotName(p.at)})` : ''}.`])
