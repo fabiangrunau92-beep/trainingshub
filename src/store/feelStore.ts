@@ -34,11 +34,16 @@ interface FeelState {
 }
 
 /** Die erste Eingabe des Tages bis 14 Uhr ist zugleich die Antwort am Morgen im Journal */
-function syncJournal(day: string, log: Tap[]) {
-  const j = useJournal.getState()
+const morningOf = (day: string, log: Tap[]) => {
   const first = log.find((x) => localDay(x.t) === day)
-  const feeling = first && new Date(first.t).getHours() < 14 ? FEEL_V[first.k] : null
-  if ((j.entries[day]?.feeling ?? null) === feeling) return
+  return first && new Date(first.t).getHours() < 14 ? FEEL_V[first.k] : null
+}
+function syncJournal(day: string, old: Tap[], log: Tap[]) {
+  const j = useJournal.getState()
+  const before = morningOf(day, old)
+  const feeling = morningOf(day, log)
+  // steht im Journal etwas anderes als die bisherige Eingabe, hast du es dort selbst bewertet: das bleibt
+  if (before === feeling || (j.entries[day]?.feeling ?? null) !== before) return
   j.save(day, { ...(j.entries[day] ?? emptyEntry), feeling })
 }
 
@@ -54,12 +59,13 @@ export const useFeelLog = create<FeelState>()(
         const t = last && tap.t <= last.t && last.t - tap.t < FIX_MS ? last.t + 1 : tap.t
         const log = [...old, { ...tap, t }].slice(-MAX)
         set({ log })
-        syncJournal(localDay(tap.t), log)
+        syncJournal(localDay(tap.t), old, log)
       },
       remove: (t) => {
-        const log = get().log.filter((x) => x.t !== t)
+        const old = get().log
+        const log = old.filter((x) => x.t !== t)
         set({ log })
-        syncJournal(localDay(t), log)
+        syncJournal(localDay(t), old, log)
       },
       answers: [],
       answer: (a) => set((s) => ({ answers: [...s.answers.filter((x) => !(x.q === a.q && x.at === a.at && a.t - x.t < FIX_MS)), a].slice(-MAX) })),

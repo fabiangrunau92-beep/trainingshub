@@ -5,6 +5,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { useSettings } from '../store/settingsStore'
 import { useUi, type TabId } from '../store/uiStore'
+import { DEFAULT_KINDS, kindById } from '../widgets/catalog'
 import { goBack } from '../lib/back'
 import { openUi, type OpenTarget } from './bus'
 
@@ -51,7 +52,7 @@ const OPEN: Record<string, OpenTarget> = { morning: 'morning', add: 'add', journ
 
 /** Widget-Platz → Ziel: aus dem gewählten Inhalt ableiten */
 function widgetTarget(slot: string): string {
-  const kind = useSettings.getState().widgetKinds[slot] ?? ''
+  const kind = kindById(useSettings.getState().widgetKinds[slot] ?? DEFAULT_KINDS[slot]).id
   if (kind === 'feel') return 'feel'
   if (/sleep|bed|bank/i.test(kind)) return 'sleep'
   if (/recovery|hrv|rhr|energy/i.test(kind)) return 'recovery'
@@ -75,7 +76,8 @@ export function route(url: string) {
   else if (host === 'tile') go(new Date().getHours() < 14 ? 'morning' : 'sleep')
   else if (host === 'tab' || host === 'open') go(arg)
   // nur für den automatischen Starttest: Schlüssel setzen, solange noch keiner hinterlegt ist
-  else if (host === 'setup' && arg && !useSettings.getState().apiKey) useSettings.getState().setApiKey(decodeURIComponent(arg))
+  // (nur dieser eine, sonst könnte ein fremder Link ein fremdes Konto einrichten)
+  else if (host === 'setup' && arg === 'smoketest-key' && !useSettings.getState().apiKey) useSettings.getState().setApiKey(arg)
 }
 
 /** Geteilter Inhalt: Text → Journal-Notiz vorschlagen; Dateien → Hinweis, wo ein Backup eingelesen wird */

@@ -3,7 +3,7 @@ import { isoDay } from '../api/intervals'
 import { useDaily, useIntervals } from '../api/queries'
 import { de1, hm, typeDe } from '../lib/format'
 import { useUi } from '../store/uiStore'
-import { addDaysIso } from '../utils/biometricsEngine'
+import { activityLoad, addDaysIso } from '../utils/biometricsEngine'
 import { nb } from '../utils/nb'
 import { monday } from '../utils/sport'
 
@@ -36,18 +36,21 @@ export function WeekStory() {
     const sl = avg(cur.map((r) => r.sleepH))
     const ctl0 = rows.find((r) => r.date >= addDaysIso(mon, -1))?.ctl
     const ctl1 = rows.at(-1)?.ctl
-    const top = [...acts].sort((a, b) => (b.load ?? 0) - (a.load ?? 0))[0]
+    // nur mit bekannter Last und Dauer vergleichen, sonst zählte eine Lücke als 0
+    const loads = acts.map((a) => ({ a, l: activityLoad(a) }))
+    const top = loads.every((x) => x.l != null) ? loads.sort((x, y) => y.l! - x.l!)[0]?.a : undefined
+    const timed = [...acts, ...prev].every((a) => a.durationSec != null)
     const out: string[] = []
     out.push(acts.length ? `${days === 1 ? 'Heute' : 'Seit Montag'} hast du ${acts.length === 1 ? 'einmal' : `${acts.length}-mal`} trainiert, zusammen ${hm(h)} h${km >= 1 ? ` und ${de1(km)} km` : ''}.` : 'Seit Montag gab es noch kein Training.')
-    if (hp > 0 && acts.length) {
+    if (timed && hp > 0 && acts.length) {
       const d = Math.round(((h - hp) / hp) * 100)
       out.push(Math.abs(d) < 10 ? 'Das ist etwa so viel wie in der gleichen Zeit letzte Woche.' : d > 0 ? `Das sind ${d} % mehr als im gleichen Zeitraum letzte Woche.` : `Das sind ${-d} % weniger als im gleichen Zeitraum letzte Woche.`)
     }
-    if (top && acts.length > 1) out.push(`Am meisten gefordert hat dich „${top.name || typeDe(top.type)}“ am ${WD[new Date(top.date + 'T12:00:00').getDay()]} mit ${hm(top.durationSec)} h.`)
+    if (top && acts.length > 1) out.push(`Am meisten gefordert hat dich „${top.name || typeDe(top.type)}“ am ${WD[new Date(top.date + 'T12:00:00').getDay()]}${top.durationSec ? ` mit ${hm(top.durationSec)} h` : ''}.`)
     if (rec != null) out.push(`Dein Erholungswert lag im Schnitt bei ${Math.round(rec)} %${recP != null ? (Math.abs(rec - recP) < 3 ? ', so wie in der Vorwoche' : rec > recP ? `, ${Math.round(rec - recP)} Punkte besser als in der Vorwoche` : `, ${Math.round(recP - rec)} Punkte schwächer als in der Vorwoche`) : ''}.`)
     if (sl != null) out.push(`Geschlafen hast du im Schnitt ${hm(sl * 3600)} h.`)
     if (ctl0 != null && ctl1 != null && Math.abs(ctl1 - ctl0) >= 0.5) out.push(`Deine Fitness ist um ${de1(Math.abs(ctl1 - ctl0))} Punkte ${ctl1 > ctl0 ? 'gestiegen' : 'gesunken'}.`)
-    const fazit = !acts.length ? 'Auch Pausen gehören dazu.' : rec != null && rec < 40 && hp > 0 && h > hp ? 'Das war mehr Training als sonst bei niedrigem Erholungswert. In den nächsten Tagen wäre etwas Ruhe sinnvoll.' : rec != null && rec >= 60 ? 'Du hast trainiert, und dein Erholungswert ist dabei gut geblieben.' : ''
+    const fazit = !acts.length ? 'Auch Pausen gehören dazu.' : rec != null && rec < 40 && timed && hp > 0 && h > hp ? 'Das war mehr Training als sonst bei niedrigem Erholungswert. In den nächsten Tagen wäre etwas Ruhe sinnvoll.' : rec != null && rec >= 60 ? 'Du hast trainiert, und dein Erholungswert ist dabei gut geblieben.' : ''
     return { out, fazit }
   }, [all, rows, end])
   return (

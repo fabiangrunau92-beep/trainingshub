@@ -51,7 +51,9 @@ public class FhNativePlugin extends Plugin {
         if (!Intent.ACTION_SEND.equals(a) && !Intent.ACTION_SEND_MULTIPLE.equals(a)) return null;
         JSObject o = new JSObject();
         o.put("type", i.getType());
-        o.put("text", i.getStringExtra(Intent.EXTRA_TEXT));
+        // manche Apps teilen formatierten Text, den getStringExtra verwirft
+        CharSequence text = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        o.put("text", text == null ? null : text.toString());
         o.put("subject", i.getStringExtra(Intent.EXTRA_SUBJECT));
         JSArray uris = new JSArray();
         if (Intent.ACTION_SEND.equals(a)) {

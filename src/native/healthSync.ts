@@ -1,6 +1,6 @@
 /** Health Connect automatisch abgleichen (beim Start, bei Rückkehr am neuen Tag, sonst höchstens alle 3 Stunden) */
 import { useEffect } from 'react'
-import { useHealth } from '../store/healthStore'
+import { useHealth, type SleepSession } from '../store/healthStore'
 import { useClockNow } from '../lib/clock'
 import { localDay } from '../utils/shifts'
 import { isNative } from './native'
@@ -18,13 +18,25 @@ export async function syncHours(days: number) {
 
 export async function syncHealth(): Promise<number> {
   const h = useHealth.getState()
-  const l = await readSleeps(30)
-  h.setSleeps(l)
-  h.setProbe(await probeHealth(7))
-  h.setDaily(await readDaily(30))
+  // der erste Tag des Abrufs ist angeschnitten
+  const from = localDay(Date.now() - 30 * 86400000)
+  // Schlaf nicht freigegeben: die anderen Werte trotzdem holen
+  let l: SleepSession[] | null = null
+  let why: unknown
+  try {
+    l = await readSleeps(30)
+    h.setSleeps(l, from)
+  } catch (e) {
+    why = e
+  }
+  const probe = await probeHealth(7)
+  h.setProbe(probe)
+  // gar nichts lesbar: kein erfolgreicher Abgleich
+  if (!l && Object.values(probe).every((n) => n < 0)) throw why
+  h.setDaily(await readDaily(30), from)
   await syncHours(30)
   h.setSync(Date.now())
-  return l.length
+  return l?.length ?? 0
 }
 
 /** „Aktualisieren“ oben holt auch Health Connect neu (höchstens alle 5 Minuten) */

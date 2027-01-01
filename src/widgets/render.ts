@@ -620,15 +620,17 @@ export function dims(size: WSize, aspect?: number | null): [number, number] {
   return a >= base ? [Math.round(h * a), h] : [w, Math.round(w / a)]
 }
 
-/** Auflösungsfaktor: scharf auch auf hochauflösenden Displays */
-const SCALE = 2
+/** Auflösungsfaktor: scharf auch auf hochauflösenden Displays. Android lehnt Widget-Bilder über dem 1,5-Fachen der Bildschirmfläche ab, daher Abstand halten */
+export const scaleFor = (w: number, h: number, screenPx: number) => Math.min(2, Math.sqrt((1.3 * screenPx) / (w * h)))
+const screenPx = () => (typeof screen === 'undefined' || !screen.width ? Infinity : screen.width * screen.height * (window.devicePixelRatio || 1) ** 2)
 
 export function draw(canvas: HTMLCanvasElement, size: WSize, s: Spec, aspect?: number | null) {
   const [w, h] = dims(size, aspect)
-  canvas.width = w * SCALE
-  canvas.height = h * SCALE
+  const k = scaleFor(w, h, screenPx())
+  canvas.width = Math.round(w * k)
+  canvas.height = Math.round(h * k)
   const c = canvas.getContext('2d')!
-  c.setTransform(SCALE, 0, 0, SCALE, 0, 0)
+  c.setTransform(k, 0, 0, k, 0, 0)
   c.imageSmoothingQuality = 'high'
   c.clearRect(0, 0, w, h)
   background(c, w, h, s)

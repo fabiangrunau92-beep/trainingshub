@@ -11,6 +11,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import android.util.AtomicFile;
 import java.io.File;
 import java.io.FileOutputStream;
 
@@ -52,9 +53,15 @@ public class WidgetBridgePlugin extends Plugin {
             return;
         }
         Context c = getContext();
-        try (FileOutputStream out = new FileOutputStream(fileFor(c, slot))) {
+        // erst vollständig schreiben, dann tauschen: scheitert es, bleibt das bisherige Bild
+        AtomicFile file = new AtomicFile(fileFor(c, slot));
+        FileOutputStream out = null;
+        try {
+            out = file.startWrite();
             out.write(Base64.decode(png, Base64.DEFAULT));
+            file.finishWrite(out);
         } catch (Exception e) {
+            if (out != null) file.failWrite(out);
             call.reject("Speichern fehlgeschlagen: " + e.getMessage());
             return;
         }

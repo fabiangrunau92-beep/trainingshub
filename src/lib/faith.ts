@@ -68,11 +68,15 @@ export function churchDay(date: string): ChurchDay {
   if (date <= `${y}-01-05`) return { ...base, season: 'Weihnachtszeit', color: 'weiß', feast: date === `${y}-01-01` ? 'Neujahr' : null, key: date === `${y}-01-01` ? 'newyear' : 'christmas' }
   if (date === `${y}-01-06`) return { ...base, season: 'Epiphaniaszeit', color: 'weiß', feast: 'Epiphanias', key: 'epiphany' }
   const ash = add(e, -46)
-  if (date < add(e, -63)) return { ...base, season: 'Epiphaniaszeit', color: 'grün', key: 'epiphany' }
+  // die Epiphaniaszeit endet mit der Woche (ab Sonntag), in die der 2. Februar fällt
+  const candle = `${y}-02-02`
+  const pre = add(candle, 7 - dow(candle))
+  if (date < pre && date < ash) return { ...base, season: 'Epiphaniaszeit', color: 'grün', key: 'epiphany' }
   if (date < ash) return { ...base, season: 'Vorpassionszeit', color: 'grün' }
   if (date < e) {
     if (date === add(e, -2)) return { ...base, season: 'Passionszeit', color: 'schwarz', feast: 'Karfreitag', key: 'goodfriday' }
-    return { ...base, season: 'Passionszeit', color: 'violett', feast: date === ash ? 'Aschermittwoch' : date === add(e, -3) ? 'Gründonnerstag' : date === add(e, -7) ? 'Palmsonntag' : null, key: date >= add(e, -7) ? 'goodfriday' : 'lent' }
+    if (date === add(e, -3)) return { ...base, season: 'Passionszeit', color: 'weiß', feast: 'Gründonnerstag', key: 'goodfriday' }
+    return { ...base, season: 'Passionszeit', color: 'violett', feast: date === ash ? 'Aschermittwoch' : date === add(e, -7) ? 'Palmsonntag' : null, key: date >= add(e, -7) ? 'goodfriday' : 'lent' }
   }
   if (date < add(e, 49)) {
     const feast = date === e ? 'Ostersonntag' : date === add(e, 1) ? 'Ostermontag' : date === add(e, 39) ? 'Himmelfahrt' : null

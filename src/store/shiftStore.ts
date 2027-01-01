@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { addDaysIso } from '../utils/biometricsEngine'
 import type { Shift } from '../utils/shifts'
 
 interface ShiftState {
@@ -33,7 +34,9 @@ export const useShifts = create<ShiftState>()(
           const cut = new Date(at - 180 * 86400000).toISOString().slice(0, 10)
           // abgedeckten Zeitraum ersetzen (gelöschte Dienste fallen raus), ältere behalten
           const keep = s.shifts.filter((x) => (x.day < from || x.day > to) && x.day >= cut)
-          return { shifts: [...keep, ...fresh].sort((a, b) => a.start - b.start), from: s.from && s.from < from ? s.from : from, to, at }
+          // schließt der neue Zeitraum nicht an, gilt die Lücke als unbekannt, nicht als frei
+          const joined = s.from && s.to && s.from < from && s.to >= addDaysIso(from, -1)
+          return { shifts: [...keep, ...fresh].sort((a, b) => a.start - b.start), from: joined ? s.from : from, to, at }
         }),
     }),
     { name: 'fh-shifts', version: 1 },

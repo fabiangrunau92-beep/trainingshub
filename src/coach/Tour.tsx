@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LumoFace } from '../components/lumo/LumoFace'
+import { keepTab } from '../components/Sheet'
 import { useBack } from '../lib/back'
 import { tick } from '../lib/haptics'
 import type { LumoMood } from '../lib/lumo'
@@ -32,10 +33,15 @@ export function Tour() {
   }
   const s = STEPS[step]
   useBack(!!s, done)
+  const box = useRef<HTMLDivElement>(null)
+  const open = !!s
+  useEffect(() => {
+    if (open) box.current?.focus({ preventScroll: true })
+  }, [open])
   return (
     <AnimatePresence>
       {s && (
-        <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label="Kurze Führung">
+        <motion.div ref={box} tabIndex={-1} onKeyDown={keepTab} className="fixed inset-0 z-50 flex items-end justify-center outline-none bg-black/60 p-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label="Kurze Führung">
           <motion.div key={step} className="card w-full max-w-sm p-5 text-center" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
             <div className="flex justify-center">
               <LumoFace size={96} mood={s.mood} />

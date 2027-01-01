@@ -6,7 +6,8 @@ const L = vi.hoisted(() => ({
   createChannel: vi.fn(),
   registerActionTypes: vi.fn(),
   addListener: vi.fn((_: string, _cb: Tap) => {}),
-  getPending: vi.fn(async () => ({ notifications: [] })),
+  getPending: vi.fn(async (): Promise<{ notifications: { id: number }[] }> => ({ notifications: [] })),
+  cancel: vi.fn(async (_: unknown) => {}),
   removeAllDeliveredNotifications: vi.fn(async () => {}),
   schedule: vi.fn(async (_: Call) => ({})),
 }))
@@ -42,4 +43,15 @@ it('Öffnen und Zurückkommen räumt gezeigte Hinweise weg (Zahl am App-Symbol),
   doc.visibilityState = 'visible'
   doc.back.forEach((f) => f())
   await vi.waitFor(() => expect(L.removeAllDeliveredNotifications).toHaveBeenCalledTimes(1))
+})
+
+it('Abschalten löscht auch „In 15 min erinnern“, und ein älterer Aufruf plant danach nichts mehr', async () => {
+  L.schedule.mockClear()
+  const order: string[] = []
+  L.getPending.mockImplementation(async () => { order.push('lesen'); await new Promise((r) => setTimeout(r, 5)); return { notifications: [{ id: 200 }, { id: 50200 }, { id: 5 }] } })
+  L.schedule.mockImplementation(async () => { order.push('planen'); return {} })
+  const bed = { id: 200, at: new Date(Date.now() + 36e5), title: 'x', body: 'y', channel: CH.sleep, action: 'snooze' as const }
+  await Promise.all([replaceAll([bed]), replaceAll([])])
+  expect(order).toEqual(['lesen', 'planen', 'lesen'])
+  expect(L.cancel.mock.calls.map(([c]) => c)).toEqual([{ notifications: [{ id: 200 }] }, { notifications: [{ id: 200 }, { id: 50200 }] }])
 })

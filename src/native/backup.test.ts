@@ -30,6 +30,13 @@ it('verschlüsseltes Backup ohne gespeicherten API-Key: der aktuelle bleibt', ()
   expect(out['fh-journal']).toBe('x')
 })
 
+describe('Beschädigter Export', () => {
+  it('wird ganz abgelehnt, kurze Merker sind erlaubt', () => {
+    for (const v of ['not-json', '', '[]', '{}']) expect(() => readExport({ stores: { 'fh-journal': v } }, 'k')).toThrow()
+    expect(readExport({ stores: { ...stores, 'fh-tour-v1': '1', 'fh-rest-show': '2027-01-01' } }, 'k')['fh-rest-show']).toBe('2027-01-01')
+  })
+})
+
 describe('Import des alten Formats', () => {
   const ok = { app: 'fitness-hub', journal: { '2026-01-02': { feeling: 4, note: 'gut', alcohol: 'ja' } }, profile: { birthYear: 1980, sex: 'F', kaputt: {} }, home: { widgets: [{ id: 'hero', size: 'half' }, { id: 'gibtsnicht' }, null], prefs: { aurora: false, accent: 3 } } }
   it('übernimmt Gültiges und lässt Unbekanntes weg', () => {

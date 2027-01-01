@@ -10,7 +10,7 @@ describe('Kalender-Freigabe', () => {
   beforeEach(() => {
     version = 3
     cal.mockReset()
-    useShifts.setState({ shifts: [], at: 0, granted: null, asked: true, hist: false })
+    useShifts.setState({ shifts: [], at: 0, granted: null, asked: true, hist: false, from: null, to: null })
   })
   it('fragt beim Tippen immer, auch wenn schon einmal gefragt wurde', async () => {
     cal.mockResolvedValue({ granted: false, events: [] })
@@ -40,5 +40,23 @@ describe('Kalender-Freigabe', () => {
     cal.mockResolvedValue({ granted: true, events: [{ title: 'Frühdienst', begin: +b, end: +b + 7.5 * 3600000 }] })
     expect(await syncShifts(true)).toBe('ok')
     expect(useShifts.getState().shifts).toHaveLength(1)
+  })
+  it('volle Antworten werden geteilt, kein Dienst fällt weg', async () => {
+    const DAY = 86400000
+    const noon = new Date().setHours(12, 0, 0, 0)
+    // 30 Termine am Tag: 49 Tage passen nicht in eine Antwort
+    const all = Array.from({ length: 50 * 30 }, (_, i) => ({ title: 'Termin', begin: noon + (Math.floor(i / 30) - 21) * DAY + i, end: noon + (Math.floor(i / 30) - 21) * DAY + i + 1 }))
+    all.push({ title: 'Frühdienst', begin: noon + 20 * DAY - 4 * 3600000, end: noon + 20 * DAY + 3 * 3600000 })
+    all.sort((a, b) => a.begin - b.begin)
+    cal.mockImplementation(async ({ back, ahead }: { back: number; ahead: number }) => ({ granted: true, events: all.filter((e) => e.end >= Date.now() - back * DAY && e.begin <= Date.now() + ahead * DAY).slice(0, 800) }))
+    expect(await syncShifts(true)).toBe('ok')
+    expect(useShifts.getState().shifts).toHaveLength(1)
+  })
+  it('lange nicht geöffnet: die Lücke wird nachgelesen', async () => {
+    useShifts.setState({ hist: true, from: '2020-01-01', to: '2020-02-01' })
+    cal.mockResolvedValue({ granted: true, events: [] })
+    await syncShifts(true)
+    expect(cal.mock.calls.some(([o]) => o.back === 180)).toBe(true)
+    expect(useShifts.getState().from! > '2020-02-01').toBe(true)
   })
 })

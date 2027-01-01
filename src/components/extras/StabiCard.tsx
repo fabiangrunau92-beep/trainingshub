@@ -41,6 +41,7 @@ export function StabiCard() {
   const { data } = useIntervals()
   const phase = useExtras((s) => s.phase?.kind)
   const done = useStabi((s) => s.done)
+  const total = useStabi((s) => s.total ?? s.done.length)
   const today = isoDay(useToday())
   const auto = useMemo(() => mainFocus(data?.activities ?? [], today), [data, today])
   const [own, setOwn] = useState<Focus | null>(null)
@@ -48,7 +49,7 @@ export function StabiCard() {
   const [play, setPlay] = useState(false)
   const focus = own ?? auto ?? 'hip'
   // nach jeder beendeten Routine kommen beim nächsten Mal andere Übungen; während sie läuft, bleibt der Ablauf stehen
-  const [seed, setSeed] = useState(done.length)
+  const [seed, setSeed] = useState(total)
   const r = useMemo(() => routine(focus, seed + extra), [focus, seed, extra])
   const month = done.filter((d) => d.date > addDaysIso(today, -28))
   const last = done.at(-1)
@@ -98,8 +99,8 @@ export function StabiCard() {
           focus={focus}
           onClose={() => {
             setPlay(false)
-            if (done.length === seed) return
-            setSeed(done.length)
+            if (total === seed) return
+            setSeed(total)
             setExtra(0)
           }}
         />

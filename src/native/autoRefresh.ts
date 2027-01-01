@@ -10,17 +10,20 @@ import { queryClient } from '../api/queries'
 import { mergeSnap, type IntervalsData } from '../api/intervals'
 import { useSettings } from '../store/settingsStore'
 import { isNative } from './native'
+import { acctOf } from './pulseShare'
 import { setClock } from '../lib/clock'
 
 const MIN = 60000
 
-async function applySnap(key: unknown[]) {
+async function applySnap(key: unknown[], acct: string) {
   if (!isNative()) return
   try {
     const { FhNative } = await import('./native')
     const { snap } = await FhNative.bgSnap()
     if (!snap) return
-    const s = JSON.parse(snap) as { at: number; wellness: unknown; activities: unknown }
+    const s = JSON.parse(snap) as { at: number; acct?: string; wellness: unknown; activities: unknown }
+    // vom bisherigen Konto geholt (ältere App-Dateien nennen es nicht)
+    if (s.acct && s.acct !== acct) return
     const prev = queryClient.getQueryData<IntervalsData>(key)
     if (prev && s.at > prev.fetchedAt) queryClient.setQueryData(key, mergeSnap(prev, s.wellness, s.activities, s.at))
   } catch {
@@ -35,7 +38,7 @@ export function useAutoRefresh() {
     if (!apiKey) return
     const key = ['intervals', athleteId, apiKey.slice(-4)]
     const refresh = async () => {
-      await applySnap(key)
+      await applySnap(key, acctOf(apiKey, athleteId))
       const d = queryClient.getQueryData<IntervalsData>(key)
       if (!d || Date.now() - d.fetchedAt > 15 * MIN) await queryClient.invalidateQueries({ queryKey: ['intervals'] })
     }

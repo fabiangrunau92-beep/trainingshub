@@ -9,6 +9,8 @@ export const CHANNEL = __CHANNEL__
 const REPO = 'fabiangrunau92-beep/trainingshub'
 const FILES = `https://github.com/${REPO}/releases/download/apk-${CHANNEL}`
 const RECHECK = 3 * 3600_000
+/** nach einem Fehler nicht bei jeder Rückkehr sofort wieder fragen */
+const RETRY = 15 * 60_000
 
 class UpdateError extends Error {}
 
@@ -47,16 +49,17 @@ async function fromApi(): Promise<RemoteBundle> {
 const reason = (e: unknown) => (e instanceof UpdateError ? e.message : 'Keine Verbindung zum Update-Server. Prüfe dein Internet und versuche es noch einmal.')
 
 let running: Promise<void> | null = null
-let lastCheck = 0
+let nextCheck = 0
 
 async function check(): Promise<void> {
   const { set } = useUpdate.getState()
   set({ status: 'checking', error: '' })
   try {
     const remote = (await fromManifest().catch(() => null)) ?? (await fromApi())
-    lastCheck = Date.now()
+    nextCheck = Date.now() + RECHECK
     set({ remote, status: sameVersion(remote.version, BUILD) ? 'current' : 'available' })
   } catch (e) {
+    nextCheck = Date.now() + RETRY
     set({ status: 'error', error: reason(e) })
   }
 }
@@ -119,6 +122,10 @@ export async function initUpdater(notify: (m: string) => void): Promise<void> {
   if (!Capacitor.isNativePlatform()) return
   const { CapacitorUpdater } = await import('@capgo/capacitor-updater')
   await CapacitorUpdater.notifyAppReady()
+  const { App } = await import('@capacitor/app')
+  await App.addListener('resume', () => {
+    if (Date.now() > nextCheck) void checkForUpdate()
+  })
   const { pending, set } = useUpdate.getState()
   if (pending) {
     set({ pending: '' })
@@ -126,12 +133,9 @@ export async function initUpdater(notify: (m: string) => void): Promise<void> {
     else {
       // neue Version startete nicht, Android-Teil ist zur vorherigen zurückgekehrt
       set({ open: true, status: 'error', later: pending, error: 'Das Update ließ sich nicht starten. Deine bisherige Version läuft weiter.' })
+      nextCheck = Date.now() + RECHECK
       return
     }
   }
   void checkForUpdate()
-  const { App } = await import('@capacitor/app')
-  await App.addListener('resume', () => {
-    if (Date.now() - lastCheck > RECHECK) void checkForUpdate()
-  })
 }

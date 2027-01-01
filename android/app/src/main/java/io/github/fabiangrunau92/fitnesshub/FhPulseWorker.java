@@ -79,9 +79,12 @@ public class FhPulseWorker extends Worker {
         if (cfgS == null || !allowed(c)) return Result.success();
         try {
             String body = read(c);
-            if (body == null || body.equals(sp.getString("pulse_sent", null))) return Result.success();
+            if (body == null) return Result.success();
             JSONObject cfg = new JSONObject(cfgS);
-            if (put(cfg.optString("auth"), cfg.optString("athlete", "0"), body)) sp.edit().putString("pulse_sent", body).apply();
+            // Marke samt Konto: ein neues Konto bekommt die Werte auch dann, wenn sie unverändert sind
+            String mark = FhWorker.acct(cfg) + "|" + body;
+            if (mark.equals(sp.getString("pulse_sent", null))) return Result.success();
+            if (put(cfg.optString("auth"), cfg.optString("athlete", "0"), body)) sp.edit().putString("pulse_sent", mark).apply();
         } catch (Exception e) {
             // nächster Lauf in 2 Stunden, spätestens beim Öffnen der App
         }

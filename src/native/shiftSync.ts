@@ -7,7 +7,7 @@ import { FhNative, isNative, nativeVersion } from './native'
 const BACK = 21
 const AHEAD = 28
 /** einmalig weiter zurück, für den Vergleich nach Dienstarten */
-const HIST = [180, 90]
+const HIST = 180
 /** mehr Termine liefert die native Seite nicht, der Rest fehlt dann */
 const CAP = 800
 const EVERY = 2 * 3600000
@@ -19,6 +19,16 @@ const NO_DIALOG_MS = 700
 
 /** ok · old = APK ohne Kalender · blocked = Android fragt nicht mehr · denied = abgelehnt · error */
 export type SyncResult = 'ok' | 'skip' | 'old' | 'blocked' | 'denied' | 'error'
+
+/** Zeitraum in Tagen (von, bis, heute = 0); volle Antworten halbieren, bis nichts mehr abgeschnitten ist */
+async function readCal(from: number, to: number, got?: CalEvent[]): Promise<CalEvent[]> {
+  const l = got ?? (await FhNative.calendarEvents({ back: -from, ahead: to, ask: false })).events
+  if (l.length < CAP || to - from <= 1) return l
+  const mid = Math.floor((from + to) / 2)
+  const all = [...(await readCal(from, mid)), ...(await readCal(mid, to))]
+  // ein Termin über die Grenze steht in beiden Hälften
+  return [...new Map(all.map((e) => [`${e.begin}|${e.end}|${e.title}`, e])).values()]
+}
 
 /** `force` = Knopf in den Einstellungen: sofort lesen und immer nach der Freigabe fragen */
 export async function syncShifts(force = false): Promise<SyncResult> {
@@ -33,14 +43,14 @@ export async function syncShifts(force = false): Promise<SyncResult> {
     st.set({ granted: r.granted })
     if (!r.granted) return ask && Date.now() - t0 < NO_DIALOG_MS ? 'blocked' : 'denied'
     const now = Date.now()
-    for (const back of st.hist ? [] : HIST) {
-      const h = await FhNative.calendarEvents({ back, ahead: -BACK, ask: false })
-      if (h.events.length >= CAP) continue
-      st.merge(toShifts(h.events), localDay(now - back * 86400000), localDay(now - BACK * 86400000), now)
-      break
+    const current = await readCal(-BACK, AHEAD, r.events)
+    // lange nicht geöffnet: die Lücke seit dem letzten Abgleich mitlesen
+    const gap = !!st.to && st.to < localDay(now - BACK * 86400000)
+    if (!st.hist || gap) {
+      st.merge(toShifts(await readCal(-HIST, -BACK)), localDay(now - HIST * 86400000), localDay(now - BACK * 86400000), now)
+      st.set({ hist: true })
     }
-    if (!st.hist) st.set({ hist: true })
-    st.merge(toShifts(r.events), localDay(now - BACK * 86400000), localDay(now + AHEAD * 86400000), now)
+    st.merge(toShifts(current), localDay(now - BACK * 86400000), localDay(now + AHEAD * 86400000), now)
     return 'ok'
   } catch (e) {
     console.warn('FH-SHIFTS', e)

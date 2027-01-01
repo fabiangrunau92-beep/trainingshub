@@ -9,7 +9,7 @@ import { useExtras } from '../../store/extrasStore'
 import { useNotify } from '../../store/notifyStore'
 import { useSettings } from '../../store/settingsStore'
 import { usualWake } from '../../utils/sleepPlan'
-import { nextFetchMin } from '../../utils/shifts'
+import { fetchDays, nextFetchMin } from '../../utils/shifts'
 import { useShifts } from '../../store/shiftStore'
 import { isoDay } from '../../api/intervals'
 import { useCoachNow } from '../../coach/coachNow'
@@ -50,10 +50,12 @@ export function NotifyScheduler() {
       // Hintergrund: Morgen-Hinweis mit echten Werten, falls die App nicht geöffnet wird
       const morning = n.on && n.kinds.morning
       const fetchMin = nextFetchMin(shifts, new Date(), usualWake(wake), sleepGoal)
+      const days = fetchDays(shifts, new Date(), usualWake(wake), sleepGoal)
+      const latest = Math.max(fetchMin, ...Object.values(days))
       // Abruf läuft immer (Daten für den nächsten Start), Hinweise nur wenn gewünscht
       void configureBackground(!!key, key, athlete, !morning ? [] : [
-        { id: 'morning', nid: 150, path: 'wellness/today', need: ['sleepSecs'], fromHour: 5, toHour: Math.min(23, Math.max(13, Math.floor(fetchMin / 60) + 3)), once: 'day', channel: CH.morning, title: 'Guten Morgen', body: 'Schlaf {sleepSecs:hm} h · HRV {hrv} ms · Ruhepuls {restingHR} – tippe für deinen Morgen-Check.', url: 'fitnesshub://open/morning' },
-      ], fetchMin)
+        { id: 'morning', nid: 150, path: 'wellness/today', need: ['sleepSecs'], fromHour: 5, toHour: Math.min(23, Math.max(13, Math.floor(latest / 60) + 3)), once: 'day', channel: CH.morning, title: 'Guten Morgen', body: 'Schlaf {sleepSecs:hm} h · HRV {hrv} ms · Ruhepuls {restingHR} – tippe für deinen Morgen-Check.', url: 'fitnesshub://open/morning' },
+      ], fetchMin, days)
     }, 1500)
     return () => clearTimeout(id)
   }, [plan, n.on, n.kinds.morning, key, athlete, wake, shifts, sleepGoal])

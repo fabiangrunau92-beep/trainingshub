@@ -30,19 +30,17 @@ const KEEP_DAYS = 1100
 const oldest = () => new Date(Date.now() - KEEP_DAYS * 86400000).toISOString().slice(0, 10)
 
 /**
- * Neue Werte in den Bestand einfügen, je Datum genau einer. Der erste Tag eines Abrufs ist angeschnitten:
+ * Neue Werte in den Bestand einfügen, je Datum genau einer. `edge` = erster Tag des Abrufs, er ist angeschnitten:
  * Gibt es ihn schon, bleibt der alte Wert.
  */
-export function mergeSleeps(old: SleepSession[], neu: SleepSession[]): SleepSession[] {
+export function mergeSleeps(old: SleepSession[], neu: SleepSession[], edge: string): SleepSession[] {
   const by = new Map(old.map((s) => [s.date, s]))
-  const first = neu.reduce((m, s) => (s.date < m ? s.date : m), '9999')
-  for (const s of neu) if (s.date !== first || !by.has(s.date)) by.set(s.date, s)
+  for (const s of neu) if (s.date !== edge || !by.has(s.date)) by.set(s.date, s)
   return [...by.values()].filter((s) => s.date >= oldest()).sort((a, b) => a.date.localeCompare(b.date))
 }
-export function mergeDaily(old: Record<string, HcDay>, neu: Record<string, HcDay>): Record<string, HcDay> {
-  const first = Object.keys(neu).sort()[0]
+export function mergeDaily(old: Record<string, HcDay>, neu: Record<string, HcDay>, edge: string): Record<string, HcDay> {
   const out = { ...old }
-  for (const [d, v] of Object.entries(neu)) out[d] = d === first ? { ...v, ...old[d] } : { ...old[d], ...v }
+  for (const [d, v] of Object.entries(neu)) out[d] = d === edge ? { ...v, ...old[d] } : { ...old[d], ...v }
   return Object.fromEntries(Object.entries(out).filter(([d]) => d >= oldest()).sort(([a], [b]) => a.localeCompare(b)))
 }
 
@@ -51,7 +49,7 @@ interface HealthState {
   setEnabled: (v: boolean) => void
   sleeps: SleepSession[]
   lastSleep: SleepSession | null
-  setSleeps: (l: SleepSession[]) => void
+  setSleeps: (l: SleepSession[], edge: string) => void
   lastSync: number
   setSync: (t: number) => void
   /** Werte je Typ der letzten 7 Tage (-1 = keine Freigabe) */
@@ -59,7 +57,7 @@ interface HealthState {
   setProbe: (p: Record<string, number>) => void
   /** Tageswerte je Datum */
   daily: Record<string, HcDay>
-  setDaily: (d: Record<string, HcDay>) => void
+  setDaily: (d: Record<string, HcDay>, edge: string) => void
   /** Puls und Schritte je Stunde, letzte 60 Tage */
   hours: HoursByDay
   /** Zeitpunkt des letzten Abrufs der Stundenwerte */
@@ -70,12 +68,14 @@ interface HealthState {
   /** dieses Handy sendet den Puls je Stunde an Intervals (native/pulseShare) */
   pulseOut: boolean
   setPulseOut: (v: boolean) => void
+  /** Konto, zu dem pulseSent gehört (Kürzel, kein Schlüssel) */
+  pulseFor: string
   /** je Tag, was Intervals nachweislich hat */
   pulseSent: Record<string, string>
   /** Zeitpunkt des letzten erfolgreichen Sendens */
   pulseAt: number
   pulseError: string | null
-  setPulseSent: (sent: Record<string, string>, at: number, error: string | null) => void
+  setPulseSent: (sent: Record<string, string>, at: number, error: string | null, acct: string) => void
   /** Puls vom anderen Handy je Tag (aus Intervals) */
   pulseIn: Record<string, string>
   setPulseIn: (l: Record<string, string>) => void
@@ -89,9 +89,9 @@ export const useHealth = create<HealthState>()(
       setEnabled: (enabled) => set({ enabled }),
       sleeps: [],
       lastSleep: null,
-      setSleeps: (l) =>
+      setSleeps: (l, edge) =>
         set((s) => {
-          const sleeps = mergeSleeps(s.sleeps, l)
+          const sleeps = mergeSleeps(s.sleeps, l, edge)
           return { sleeps, lastSleep: sleeps.at(-1) ?? null }
         }),
       lastSync: 0,
@@ -99,7 +99,7 @@ export const useHealth = create<HealthState>()(
       probe: {},
       setProbe: (probe) => set({ probe }),
       daily: {},
-      setDaily: (d) => set((s) => ({ daily: mergeDaily(s.daily, d) })),
+      setDaily: (d, edge) => set((s) => ({ daily: mergeDaily(s.daily, d, edge) })),
       hours: {},
       hoursAt: 0,
       setHours: (h, hoursAt) => set((s) => ({ hours: Object.fromEntries(Object.entries(overlayPulse(mergeHours(s.hours, h), s.pulseIn)).sort(([a], [b]) => a.localeCompare(b)).slice(-60)), hoursAt })),
@@ -107,10 +107,11 @@ export const useHealth = create<HealthState>()(
       setHrError: (hrError) => set({ hrError }),
       pulseOut: false,
       setPulseOut: (pulseOut) => set({ pulseOut, pulseSent: {}, pulseError: null, ...(pulseOut ? { pulseIn: {} } : {}) }),
+      pulseFor: '',
       pulseSent: {},
       pulseAt: 0,
       pulseError: null,
-      setPulseSent: (pulseSent, pulseAt, pulseError) => set({ pulseSent, pulseAt, pulseError }),
+      setPulseSent: (pulseSent, pulseAt, pulseError, pulseFor) => set({ pulseSent, pulseAt, pulseError, pulseFor }),
       pulseIn: {},
       setPulseIn: (l) =>
         set((s) => {

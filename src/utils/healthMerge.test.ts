@@ -10,12 +10,16 @@ const T = (d: number, h: number) => new Date(2026, 11, d, h).getTime()
 
 describe('Health Connect: sammeln ohne Doppelte', () => {
   it('Nächte: je Datum eine, alte bleiben, angeschnittener erster Tag überschreibt nicht', () => {
-    const r = mergeSleeps([s(40, 400), s(5, 420), s(4, 410)], [s(5, 90), s(4, 430), s(3, 440)])
+    const r = mergeSleeps([s(40, 400), s(5, 420), s(4, 410)], [s(5, 90), s(4, 430), s(3, 440)], iso(5))
     expect(r.map((x) => x.min)).toEqual([400, 420, 430, 440])
   })
   it('Tageswerte ebenso', () => {
-    const r = mergeDaily({ [iso(9)]: { resp: 14 }, [iso(3)]: { resp: 15 } } as never, { [iso(3)]: { resp: 9 }, [iso(2)]: { resp: 16 } } as never)
+    const r = mergeDaily({ [iso(9)]: { resp: 14 }, [iso(3)]: { resp: 15 } } as never, { [iso(3)]: { resp: 9 }, [iso(2)]: { resp: 16 } } as never, iso(3))
     expect(Object.values(r).map((x) => x.resp)).toEqual([14, 15, 16])
+  })
+  it('erste Tage nach der Freigabe: nur der Randtag des Abrufs ist geschützt', () => {
+    expect(mergeSleeps([s(0, 180)], [s(0, 480)], iso(30))[0].min).toBe(480)
+    expect(mergeDaily({ [iso(0)]: { steps: 1000 } } as never, { [iso(0)]: { steps: 5000 } } as never, iso(30))[iso(0)].steps).toBe(5000)
   })
   it('zwei Apps schreiben dieselbe Nacht: eine zählt, andere Nächte bleiben', () => {
     const l = [{ start: T(1, 0), end: T(1, 7), src: 'a' }, { start: T(2, 0), end: T(2, 7), src: 'a' }, { start: T(2, 1), end: T(2, 8), src: 'b' }, { start: T(3, 0), end: T(3, 6), src: 'b' }]

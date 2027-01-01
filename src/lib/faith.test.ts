@@ -22,6 +22,11 @@ describe('Kirchenjahr', () => {
     expect(churchDay('2026-12-24').feast).toBe('Heiligabend')
     expect(churchDay('2026-07-15').season).toBe('Trinitatiszeit')
   })
+  it('Epiphaniaszeit bis zur Woche um den 2. Februar, Gründonnerstag weiß', () => {
+    expect(['2027-01-31', '2027-02-06', '2027-02-07', '2027-02-10'].map((d) => churchDay(d).season)).toEqual(['Epiphaniaszeit', 'Epiphaniaszeit', 'Vorpassionszeit', 'Passionszeit'])
+    expect(['2025-02-02', '2025-02-09', '2024-02-04'].map((d) => churchDay(d).season)).toEqual(['Epiphaniaszeit', 'Vorpassionszeit', 'Vorpassionszeit'])
+    expect(churchDay('2027-03-25')).toMatchObject({ feast: 'Gründonnerstag', color: 'weiß' })
+  })
   it('Psalm der Woche 1..150', () => {
     const p = psalmOfWeek('2026-12-20')
     expect(p).toBeGreaterThanOrEqual(1)
