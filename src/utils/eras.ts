@@ -25,9 +25,11 @@ export function eraStarts(days: WellnessDay[]): string[] {
   let cur = m[0].s
   // HRV und Ruhepuls zählen mit: fehlt nur der Schlaf, war die Uhr trotzdem da
   const body = days.filter((w) => sig(w) || has(w.hrv) || has(w.restingHR)).map((w) => w.date)
+  // ein gemeinsamer Lauf durch beide Listen: bei Historien über viele Jahre sonst sehr langsam
+  let k = 1
   for (let i = 1; i < m.length; i++) {
-    const seen = body.filter((d) => d >= m[i - 1].d && d <= m[i].d)
-    const gap = seen.some((d, k) => k > 0 && (Date.parse(d) - Date.parse(seen[k - 1])) / 86400000 > ERA_GAP_DAYS)
+    let gap = false
+    for (; k < body.length && body[k] <= m[i].d; k++) if ((Date.parse(body[k]) - Date.parse(body[k - 1])) / 86400000 > ERA_GAP_DAYS && body[k - 1] >= m[i - 1].d) gap = true
     const next = m.slice(i, i + ERA_RUN)
     const swap = m[i].s !== cur && next.length === ERA_RUN && next.every((x) => x.s === m[i].s)
     if (!gap && !swap) continue

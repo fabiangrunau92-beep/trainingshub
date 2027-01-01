@@ -2,12 +2,13 @@
  * Prüfung auf flüssigen Lauf, aufgerufen über layout-check.mjs (gleiche erfundene Daten):
  *   npm run check:perf     (Vorschau muss laufen: npx vite preview --port 4173)
  * Der Prozessor wird 4-fach gebremst, um ein Handy anzunähern (kein Ersatz für das echte Gerät).
+ *  - Start: bis die Reiter da sind, und längste Blockade danach (Historie über 16 Jahre)
  *  - Reiterwechsel: Tippen bis zum nächsten gezeichneten Bild
  *  - Scrollen: längste Blockade des Hauptthreads und Anteil Bilder über 50 ms
  *  - Ruhe: wie viel der Hauptthread rechnet, wenn niemand etwas tut
  * Grenzen in LIMIT; überschritten → Befund, Exit-Code 1. Es zählt der Median aus RUNS Durchgängen.
  */
-export const LIMIT = { start: 6000, tab: 500, block: 200, slow: 25, idle: 40 }
+export const LIMIT = { start: 6000, boot: 2500, tab: 500, block: 200, slow: 25, idle: 40 }
 const RUNS = 3
 const med = (l) => [...l].sort((a, b) => a - b)[l.length >> 1]
 
@@ -19,6 +20,7 @@ export async function perf(p, url, tabs) {
   const out = []
   const add = (where, kind, val, unit, max) => out.push({ where, kind, val: Math.round(val), unit, max, bad: val > max })
 
+  await p.addInitScript(() => { window.__long = []; new PerformanceObserver((l) => window.__long.push(...l.getEntries().map((e) => e.duration))).observe({ type: 'longtask', buffered: true }) })
   const starts = []
   for (let i = 0; i < RUNS; i++) {
     const t = Date.now()
@@ -28,6 +30,7 @@ export async function perf(p, url, tabs) {
   }
   add('App', 'Start', med(starts), 'ms', LIMIT.start)
   await p.waitForTimeout(8000) // Startbild und Vorab-Aufbau der Reiter abwarten
+  add('App', 'Blockade beim Start', await p.evaluate(() => Math.max(0, ...window.__long)), 'ms', LIMIT.boot)
 
   const m = Object.fromEntries(tabs.map((t) => [t, { tab: [], block: [], slow: [], idle: [] }]))
   for (let i = 0; i < RUNS; i++) for (const t of tabs) {

@@ -443,6 +443,19 @@ export function erasOf(data: { wellness: WellnessDay[] }): string[] {
   return e
 }
 
+type DayIndex = { wBy: Map<string, WellnessDay>; loadBy: Map<string, number> }
+const dayIndexMemo = new WeakMap<object, DayIndex>()
+/** Tageswerte und Last je Datum, einmal je Datenstand statt in jeder Karte neu */
+function dayIndex(data: { wellness: WellnessDay[]; activities: Activity[] }): DayIndex {
+  let x = dayIndexMemo.get(data)
+  if (!x) {
+    const loadBy = new Map<string, number>()
+    for (const a of data.activities) loadBy.set(a.date, (loadBy.get(a.date) ?? 0) + (activityLoad(a) ?? 0))
+    dayIndexMemo.set(data, (x = { wBy: new Map(data.wellness.map((w) => [w.date, w])), loadBy }))
+  }
+  return x
+}
+
 /** `days` Tageszeilen bis `date` (ältester zuerst) */
 export function useDaily(date: Date, days: number): DailyRow[] {
   const { data } = useIntervals()
@@ -452,9 +465,7 @@ export function useDaily(date: Date, days: number): DailyRow[] {
   return useMemo(() => {
     if (!data) return []
     const eras = erasOf(data)
-    const wBy = new Map(data.wellness.map((w) => [w.date, w]))
-    const loadBy = new Map<string, number>()
-    for (const a of data.activities) loadBy.set(a.date, (loadBy.get(a.date) ?? 0) + (activityLoad(a) ?? 0))
+    const { wBy, loadBy } = dayIndex(data)
     const out: DailyRow[] = []
     for (let i = days - 1; i >= 0; i--) {
       const d = addDaysIso(end, -i)

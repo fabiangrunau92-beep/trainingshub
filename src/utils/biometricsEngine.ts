@@ -122,10 +122,16 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const round1 = (v: number) => Math.round(v * 10) / 10
 
+// Datum ↔ Tageszahl gemerkt: wird beim Start zehntausendfach gebraucht, und Date-Objekte sind langsam
+const dayNo = new Map<string, number>()
+const dayIso = new Map<number, string>()
 export function addDaysIso(iso: string, days: number): string {
-  const d = new Date(iso + 'T12:00:00Z')
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
+  let n = dayNo.get(iso)
+  if (n === undefined) dayNo.set(iso, (n = Math.floor(Date.parse(iso + 'T12:00:00Z') / 86400000)))
+  const t = n + Math.trunc(days)
+  let out = dayIso.get(t)
+  if (out === undefined) dayIso.set(t, (out = new Date(t * 86400000).toISOString().slice(0, 10)))
+  return out
 }
 
 /* ------------------------------ Baselines ------------------------------ */
