@@ -100,6 +100,7 @@ Abfrage: einmal 365 Tage, Cache 7 Tage im Gerät (react-query Persister). Keine 
 | Atemfrequenz, SpO₂ | I/NA | nur Anzeige, wenn geliefert | respiration, spO2 | /min, % | – | – | – |
 | Trainingsanalyse: Intensität | B | NP / eFTP des Tages, wenn die FTP in Intervals ≥ 5 % abweicht; Last grob ∝ IF² (nur als Hinweis, Wert aus Intervals bleibt stehen) | NP, FTP, icu_rolling_ftp | % | Coggan | eFTP ist geschätzt | workoutInsights.test |
 | Puls-Aussetzer | B | 0 oder < 40, oder < 65 % des oberen Drittels bei laufender Belastung, ab 5 s am Stück, ± 15 s; ab 60 s und 3 % der Zeit gelten Entkopplung, Zonen, Effizienz als unzuverlässig | Streams | s | eigene Regel | – | streamAnalysis.test |
+| Warnung Pulsausfall | B | letzte Einheit, höchstens 7 Tage alt, Lauf oder Rad ab 15 min: Ausfall ab 60 s und 3 % der Zeit, Puls unplausibel zur Leistung oder kein Ø-Puls, obwohl sonst meist vorhanden; Häufung in 14 Tagen | Streams, Ø-Puls | min | eigene Regel | – | hrWarning.test |
 | Einteilung, Pulsdrift aus Streams | B | 2. gegen 1. Hälfte ohne die ersten 5 min; Pausen > 10 s fallen weg | Streams | % | Friel (Entkopplung < 5 %) | – | streamAnalysis.test |
 | Bestwerte der Einheit | B | höchstes gleitendes Mittel 5 s/1/5/20 min; schnellste 400 m/1/5/10 km | Streams | W, min | – | – | streamAnalysis.test |
 | Auswertung 4 Wochen | B | 4 Wochen gegen die Zeit davor bzw. letzte Woche gegen die drei davor (utils/metricInsights.ts) | Tageswerte | – | – | beschreibend, keine Ursachen | metricInsights.test |
