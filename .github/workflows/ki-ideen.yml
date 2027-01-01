@@ -1,0 +1,37 @@
+name: KI-Ideenrunde
+
+on:
+  push:
+    branches: [ki-ideen]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ki-ideen
+
+jobs:
+  ideen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fitness-hub-v3
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node ideen.mjs app
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ideen
+          path: ideen.md
+          if-no-files-found: ignore
