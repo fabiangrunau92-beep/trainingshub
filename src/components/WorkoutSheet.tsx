@@ -137,7 +137,7 @@ function Body({ a }: { a: Activity }) {
         </section>
       )}
       {view === 'analysis' && <Analysis a={a} story={story} findings={findings} loading={loading} failed={!loading && (dq.isError || sq.isError)} />}
-      {view === 'curve' && <Curve a={a} stream={stream} detail={detail} best={bestRows({ a, stream, power, pace })} loading={sq.isLoading} />}
+      {view === 'curve' && <Curve a={a} stream={stream} detail={detail} best={bestRows({ a, stream, power, pace })} loading={sq.isLoading} retry={sq.isError ? () => void sq.refetch() : null} />}
       {view === 'compare' && <Compare a={a} all={all} />}
       {view === 'values' && <Values list={actValues(a, all, detail, hrBroken(stream) ? stream?.hrAvg : null)} loading={dq.isLoading} />}
     </>
@@ -197,7 +197,7 @@ function Analysis({ a, story, findings, loading, failed }: { a: Activity; story:
 
 /* ---------------------------------- Verlauf --------------------------------- */
 
-function Curve({ a, stream, detail, best, loading }: { a: Activity; stream: StreamInfo | null; detail: ActivityDetail | null; best: BestRow[]; loading: boolean }) {
+function Curve({ a, stream, detail, best, loading, retry }: { a: Activity; stream: StreamInfo | null; detail: ActivityDetail | null; best: BestRow[]; loading: boolean; /** gesetzt, wenn der Abruf fehlschlug */ retry: (() => void) | null }) {
   const sz = useSportZones(a.type)
   const hasPower = !!a.powerZoneSecs?.some((s) => s > 0)
   const [pick, setMode] = useState<'hr' | 'pw' | null>(null)
@@ -207,7 +207,7 @@ function Curve({ a, stream, detail, best, loading }: { a: Activity; stream: Stre
   const broken = !!a.hrIssue || hrBroken(stream)
   return (
     <div className="space-y-4">
-      {loading ? <div className="h-56 animate-pulse rounded-lg bg-line/40" /> : stream ? <WorkoutCurves s={stream} foot={isFoot(a.type)} noHr={!!a.hrIssue} /> : <p className="py-4 text-center text-sm text-label">Für diese Einheit gibt es keine Aufzeichnung.</p>}
+      {loading ? <div className="h-56 animate-pulse rounded-lg bg-line/40" /> : stream ? <WorkoutCurves s={stream} foot={isFoot(a.type)} noHr={!!a.hrIssue} /> : retry ? <div className="py-4 text-center text-sm text-label"><p>Die Aufzeichnung konnte nicht geladen werden.</p><button type="button" onClick={retry} className="mt-2 min-h-11 rounded-md border border-line px-4 font-semibold text-text active:bg-line/40">Nochmal laden</button></div> : <p className="py-4 text-center text-sm text-label">Für diese Einheit gibt es keine Aufzeichnung.</p>}
       <RouteMap id={a.id} />
       <section className="panel p-3">
         <div className="mb-2 flex min-h-9 items-center justify-between gap-2">

@@ -16,7 +16,7 @@ import { boxOf, type Kind } from '../utils/tracks'
 import { Card, Skeleton } from './Card'
 import { Segmented } from './Segmented'
 import { SightNote } from './SightNote'
-import { drawn, fit, loadBase, paint, spotAt, type Base, type Spot } from './mapPaint'
+import { drawn, fit, loadBase, localPoint, paint, spotAt, type Base, type Spot } from './mapPaint'
 
 const num = (v: number) => Math.round(v).toLocaleString('de-DE')
 
@@ -67,8 +67,7 @@ function WayMap({ leg, stops, kind, base }: { leg: Leg; stops: Stop[]; kind: Kin
           role="img"
           aria-label={`Karte: Weg von ${home.n} bis ${leg.last.n}`}
           onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect()
-            const hit = spotAt(spots.current, e.clientX - r.left, e.clientY - r.top)
+            const hit = spotAt(spots.current, ...localPoint(e.currentTarget, e))
             if (hit) tick()
             setSight(hit)
           }}

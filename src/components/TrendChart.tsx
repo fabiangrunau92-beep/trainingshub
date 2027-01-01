@@ -24,7 +24,7 @@ export const MAX_BRIDGE = 3
  * Zeitraum dort beginnen, wo Werte liegen (führende Tage ohne Wert weg), und kurze Lücken
  * für die Linie überbrücken. Lange Lücken werden nicht verbunden: dort gibt es keine Messung.
  */
-export function prepSeries<T extends TrendPoint>(data: T[]): (T & { line: number | null })[] {
+export function prepSeries<T extends TrendPoint>(data: T[], bridge = MAX_BRIDGE): (T & { line: number | null })[] {
   const first = data.findIndex((x) => x.value != null)
   if (first < 0) return []
   const d = data.slice(first)
@@ -39,7 +39,7 @@ export function prepSeries<T extends TrendPoint>(data: T[]): (T & { line: number
     while (j < out.length && out[j].value == null) j++
     const a = out[i - 1]?.value
     const b = out[j]?.value
-    if (j < out.length && a != null && b != null && j - i <= MAX_BRIDGE) {
+    if (j < out.length && a != null && b != null && j - i <= bridge) {
       for (let k = i; k < j; k++) out[k].line = a + ((b - a) * (k - i + 1)) / (j - i + 1)
     }
     i = j
@@ -48,16 +48,16 @@ export function prepSeries<T extends TrendPoint>(data: T[]): (T & { line: number
 }
 
 /** Linie mit optionalem Normalbereich (μ ± σ). Quermodus: Ø-Linie, 7-Tage-Schnitt, Hoch/Tief, feinere Achsen. Der angetippte Tag steht über dem Diagramm, damit nichts die Kurve verdeckt. */
-export function TrendChart({ data, color, unit, span, top, height = 160, onPick }: { data: TrendPoint[]; color: string; unit: string; /** kleinste gezeigte Spanne */ span: number; /** höchster möglicher Wert */ top?: number; height?: number; onPick?: (i: number) => void }) {
+export function TrendChart({ data, color, unit, span, top, height = 160, bridge, onPick }: { data: TrendPoint[]; color: string; unit: string; /** kleinste gezeigte Spanne */ span: number; /** höchster möglicher Wert */ top?: number; height?: number; /** längste überbrückte Lücke in Punkten, bei Wochenwerten 0 */ bridge?: number; onPick?: (i: number) => void }) {
   const wide = useWide()
   const id = useId()
   const [at, setAt] = useState<number | null>(null)
   const d = useMemo(() => {
-    const src = prepSeries(data)
+    const src = prepSeries(data, bridge)
     const vals = src.map((x) => x.value).filter((v): v is number => v != null)
     if (!vals.length) return null
     const rows = src.map((x, i) => {
-      const win = data.slice(Math.max(0, i - 6), i + 1).map((y) => y.value).filter((v): v is number => v != null)
+      const win = src.slice(Math.max(0, i - 6), i + 1).map((y) => y.value).filter((v): v is number => v != null)
       const o = !!x.old
       return { ...x, now: o ? null : x.value, was: o ? x.value : null, lineNow: o ? null : x.line, lineWas: o ? x.line : null, ma: win.length >= 3 ? win.reduce((a, b) => a + b, 0) / win.length : null }
     })
@@ -66,7 +66,7 @@ export function TrendChart({ data, color, unit, span, top, height = 160, onPick 
     const iMin = src.findIndex((x) => x.value === Math.min(...vals))
     const pos = (i: number) => (i < src.length * 0.15 ? ('right' as const) : i > src.length * 0.85 ? ('left' as const) : null)
     return { rows, axis: calmAxis([...vals, ...src.flatMap((x) => x.band ?? [])], span, top), mean, max: src[iMax], min: src[iMin], pMax: pos(iMax) ?? ('top' as const), pMin: pos(iMin) ?? ('bottom' as const), skip: data.length - src.length }
-  }, [data, span, top])
+  }, [data, span, top, bridge])
   if (!d) return <p className="py-6 text-center text-sm text-label">Keine Werte im Zeitraum.</p>
   // ab gut einem Monat an Punkten würden sie zur Perlenkette
   const dots = d.rows.length <= 32

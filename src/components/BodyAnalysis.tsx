@@ -10,7 +10,10 @@ const sign = (v: number) => (Math.abs(v) < 0.05 ? '±' : v > 0 ? '+' : '−')
 /** Körperanalyse: HRV-Stabilität (CV), Trends HRV/Ruhepuls/Gewicht über 4 Wochen, Kopplung Last → HRV */
 export function BodyAnalysis() {
   const date = useUi((s) => s.date)
-  const rows = useDaily(date, 35)
+  const all = useDaily(date, 35)
+  // HRV und Ruhepuls nur aus derselben Messreihe: Ein Uhrenwechsel ist kein Trend
+  const era = all.at(-1)?.era
+  const rows = all.map((r) => (r.era === era ? r : { ...r, hrv: null, rhr: null }))
   if (rows.length < 14) return null
   const last7 = rows.slice(-7)
   const prev = rows.slice(-35, -7)

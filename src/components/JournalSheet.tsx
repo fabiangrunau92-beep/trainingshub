@@ -43,17 +43,26 @@ export function JournalSheet() {
 const SHARED = 'fh-shared-text'
 /** Eintrag des Tages; ein aus einer anderen App geteilter Text (native/native.ts) steht am Ende der Notiz */
 function startEntry(day: string): JournalEntry {
-  const e = useJournal.getState().entries[day] ?? emptyEntry
-  const text = sessionStorage.getItem(SHARED)
-  return text ? { ...e, note: [e.note, text].filter(Boolean).join('\n') } : e
+  return withShared(useJournal.getState().entries[day] ?? emptyEntry, sessionStorage.getItem(SHARED))
 }
+const withShared = (e: JournalEntry, text: string | null): JournalEntry => (text ? { ...e, note: [e.note, text].filter(Boolean).join('\n') } : e)
 
 /** wird beim Öffnen neu gemountet → Startwerte aus dem Speicher */
 function JournalForm({ day }: { day: string }) {
   const { setJournalOpen, notify } = useUi(useShallow((s) => ({ setJournalOpen: s.setJournalOpen, notify: s.notify })))
   const save = useJournal((s) => s.save)
   const [e, setE] = useState<JournalEntry>(() => startEntry(day))
-  useEffect(() => sessionStorage.removeItem(SHARED), [])
+  useEffect(() => {
+    sessionStorage.removeItem(SHARED)
+    // während das Journal offen ist: an den Entwurf anhängen
+    const more = () => {
+      const text = sessionStorage.getItem(SHARED)
+      sessionStorage.removeItem(SHARED)
+      setE((x) => withShared(x, text))
+    }
+    window.addEventListener('fh-shared', more)
+    return () => window.removeEventListener('fh-shared', more)
+  }, [])
   const set = (p: Partial<JournalEntry>) => setE((x) => ({ ...x, ...p }))
   return (
     <>

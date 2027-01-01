@@ -245,7 +245,9 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       const cv = p.locator('[data-way]:visible')
       await p.locator('[data-way][data-spots]:visible').waitFor({ timeout: 5000 }).catch(() => {})
       const [x, y] = ((await cv.getAttribute('data-spots')) || '').split(' ')[0].split(',').map(Number)
-      if (y) await cv.click({ position: { x, y } })
+      // Symbole stehen in den Maßen der Karte; bei größerer Schrift ist die Seite vergrößert
+      const k = await cv.evaluate((e) => e.getBoundingClientRect().width / e.clientWidth)
+      if (y) await cv.click({ position: { x: x * k, y: y * k } })
       await p.locator('[data-sight]:visible').waitFor({ timeout: 2000 }).catch(() => {})
       if (!y || !(await p.locator('[data-sight]:visible').count())) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, kind: 'Sehenswürdigkeit fehlt', el: 'Karte' })
       for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, ...x })

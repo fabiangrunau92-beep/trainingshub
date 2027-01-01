@@ -5,16 +5,16 @@ import { GripVertical, Minus, Plus, RotateCcw } from 'lucide-react'
 import { ACCENT_LABEL, ACCENTS, WIDGETS } from '../home/widgets'
 import { useHasFloors } from './extras/HcCard'
 import { tick } from '../lib/haptics'
-import { useHome, type Accent, type HeroStyle, type HomePrefs, type TrendRange, type WidgetId, type WidgetItem } from '../store/homeStore'
+import { homeChapter, useHome, type Accent, type HeroStyle, type HomePrefs, type WidgetId, type WidgetItem } from '../store/homeStore'
 import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
+import { byChapter } from '../utils/chapters'
 import { Sheet } from './Sheet'
 
 function Item({ w }: { w: WidgetItem }) {
   const ctrl = useDragControls()
-  const { remove, resize } = useHome()
+  const { remove } = useHome()
   const def = WIDGETS[w.id]
-  const canResize = def.sizes.length > 1
   return (
     <Reorder.Item value={w} dragListener={false} dragControls={ctrl} className="flex min-h-14 items-center gap-2 rounded-xl border border-line bg-card px-2" whileDrag={{ scale: 1.03, boxShadow: '0 8px 24px rgba(0,0,0,.6)' }}>
       <button type="button" aria-label={`${def.title} verschieben`} onPointerDown={(e) => (tick(), ctrl.start(e))} className="grid h-11 w-9 touch-none place-items-center text-label">
@@ -24,15 +24,6 @@ function Item({ w }: { w: WidgetItem }) {
         <Thumb id={w.id} mini />
       </span>
       <span className="min-w-0 flex-1 truncate text-sm font-semibold">{def.title}</span>
-      <button
-        type="button"
-        disabled={!canResize}
-        onClick={() => (tick(), resize(w.id))}
-        className="min-h-9 rounded-lg border border-line px-2 text-xs font-semibold disabled:opacity-30"
-        aria-label={`Größe von ${def.title}: ${w.size === 'half' ? 'halbe Breite' : 'volle Breite'}`}
-      >
-        {(def.sizes.includes(w.size) ? w.size : def.sizes[0]) === 'half' ? '½' : '1/1'}
-      </button>
       <button type="button" onClick={() => (tick(), remove(w.id))} className="grid h-9 w-9 place-items-center rounded-full bg-rec-red/15 text-rec-red" aria-label={`${def.title} entfernen`}>
         <Minus size={16} />
       </button>
@@ -67,7 +58,6 @@ const SWITCHES: { k: keyof HomePrefs; t: string; d: string }[] = [
   { k: 'weekStrip', t: 'Wochenleiste', d: 'Mo–So oben auf der Startseite' },
   { k: 'checkin', t: 'Frage am Morgen', d: 'Wie fit fühlst du dich? Vor den Werten' },
   { k: 'aurora', t: 'Farbschein', d: 'leuchtender Hintergrund bei den Ringen' },
-  { k: 'showDeltas', t: 'Vergleich zu Ø 30 Tage', d: 'Plus/Minus unter den Werten' },
   { k: 'compact', t: 'Kompakt', d: 'weniger Abstand zwischen Kacheln' },
 ]
 
@@ -107,7 +97,9 @@ const CATS: [string, WidgetId[]][] = [
 /** Bearbeitungsmenü der Startseite */
 export function HomeEditor() {
   const { homeEditOpen, setHomeEditOpen, notify } = useUi(useShallow((s) => ({ homeEditOpen: s.homeEditOpen, setHomeEditOpen: s.setHomeEditOpen, notify: s.notify })))
-  const { widgets, prefs, setWidgets, add, setPref, reset } = useHome()
+  const { widgets: saved, prefs, setWidgets, add, setPref, reset } = useHome()
+  // dieselbe Ordnung nach Themen wie auf der Startseite
+  const widgets = byChapter(saved.map((w) => w.id), homeChapter).flatMap((g) => g.ids.map((id) => saved.find((w) => w.id === id)!))
   const hasFloors = useHasFloors()
   const missing = (Object.keys(WIDGETS) as WidgetId[]).filter((id) => !widgets.some((w) => w.id === id) && (id !== 'floors' || hasFloors))
 
@@ -151,7 +143,6 @@ export function HomeEditor() {
           onChange={(v) => setPref('accent', v)}
           options={(['zone', 'blue', 'green', 'violet', 'mono'] as Accent[]).map((a) => ({ v: a, t: ACCENT_LABEL[a], color: a === 'zone' ? `conic-gradient(${colors.recRed}, ${colors.recYellow}, ${colors.recGreen})` : ACCENTS[a] }))}
         />
-        <Choice<TrendRange> label="Trendlinien in Kacheln" value={prefs.trendRange} onChange={(v) => setPref('trendRange', v)} options={[{ v: 7, t: '7 Tage' }, { v: 14, t: '14 Tage' }, { v: 30, t: '30 Tage' }]} />
 
         <div className="mb-5 divide-y divide-line rounded-xl border border-line">
           {SWITCHES.map((s) => {

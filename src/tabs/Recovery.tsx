@@ -139,19 +139,19 @@ function RecoveryDay() {
             ({Math.round(m.hrvTrend.low)}–{Math.round(m.hrvTrend.high)} ms){m.hrvMethod === 'sdnn' ? ' · SDNN' : ' · rMSSD'}
           </p>
         )}
-        <TrendChart data={pts('hrv', (d) => d.hrvBase)} color={colors.recGreen} unit="ms" span={calm.hrv} />
+        <TrendChart bridge={long ? 0 : undefined} data={pts('hrv', (d) => d.hrvBase)} color={colors.recGreen} unit="ms" span={calm.hrv} />
       </Card>
       <Card title="Ruhepuls mit Normalbereich" help="rhr">
-        <TrendChart data={pts('rhr', (d) => d.rhrBase)} color={colors.recRed} unit="bpm" span={calm.rhr} />
+        <TrendChart bridge={long ? 0 : undefined} data={pts('rhr', (d) => d.rhrBase)} color={colors.recRed} unit="bpm" span={calm.rhr} />
       </Card>
       <div className={`grid grid-cols-2 gap-3 ${hasResp || hasSpo2 ? '' : 'hidden'}`}>
         <Card title="Atemfrequenz" help="resp">
           <p className="num text-2xl">{m?.respiration != null ? m.respiration.toFixed(1).replace('.', ',') : '–'}<span className="ml-1 text-xs font-normal text-label">/min</span></p>
-          <TrendChart data={pts('respiration', () => null)} color={colors.strain2} unit="/min" span={6} height={110} />
+          <TrendChart bridge={long ? 0 : undefined} data={pts('respiration', () => null)} color={colors.strain2} unit="/min" span={6} height={110} />
         </Card>
         <Card title="SpO2" help="spo2">
           <p className="num text-2xl">{m?.spO2 != null ? Math.round(m.spO2) : '–'}<span className="ml-1 text-xs font-normal text-label">%</span></p>
-          <TrendChart data={pts('spO2', () => null)} color={colors.sleep} unit="%" span={8} top={100} height={110} />
+          <TrendChart bridge={long ? 0 : undefined} data={pts('spO2', () => null)} color={colors.sleep} unit="%" span={8} top={100} height={110} />
         </Card>
       </div>
             </div>

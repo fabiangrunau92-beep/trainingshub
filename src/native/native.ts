@@ -84,6 +84,8 @@ function onShare(s: SharePayload | null) {
     } catch {
       /* ignorieren */
     }
+    // ist das Journal schon offen, hängt es den Text an, ohne Getipptes zu verlieren
+    window.dispatchEvent(new Event('fh-shared'))
     ui.setJournalOpen(true)
     ui.notify('Geteilten Text übernommen')
   } else if (s.uris?.length) {

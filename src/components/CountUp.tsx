@@ -10,11 +10,18 @@ export function CountUp({ value, format = (v) => String(Math.round(v)), duration
     const el = ref.current
     if (!el) return
     if (reduce) {
+      from.current = value
       el.textContent = format(value)
       return
     }
-    const c = animate(from.current, value, { duration, ease: [0.22, 1, 0.36, 1], onUpdate: (v) => (el.textContent = format(v)) })
-    from.current = value
+    const c = animate(from.current, value, {
+      duration,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (v) => {
+        from.current = v
+        el.textContent = format(v)
+      },
+    })
     return () => c.stop()
   }, [value, format, duration, reduce])
   return <span ref={ref}>{format(0)}</span>

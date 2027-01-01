@@ -31,6 +31,9 @@ export function ZonesCard() {
   const [days, setDays] = useState(28)
   const [want, setSrc] = useState<Src>('all')
   const ride = useSportZones('Ride')
+  const run = useSportZones('Run')
+  // Pulszeiten mischen Sportarten: Namen nur, wenn Rad und Laufen dieselben haben
+  const hrNames = ride?.hrZoneNames && ride.hrZoneNames.join() === run?.hrZoneNames?.join() ? ride.hrZoneNames : null
   const end = isoDay(date)
   const r = useMemo(() => {
     const win = (from: number, to: number) => (data?.activities ?? []).filter((a) => a.date > addDaysIso(end, -from) && a.date <= addDaysIso(end, -to))
@@ -58,7 +61,7 @@ export function ZonesCard() {
       info={
         <>
           <p>„Alle“ nimmt für jede Einheit die Wattzonen, wenn ein Wattmesser dabei war, sonst die Pulszonen. So rechnet auch Intervals.icu. Kraft, Workout und Yoga zählen nicht mit.</p>
-          <p>Locker sind Zone 1 und 2, mittel Zone 3 und 4, hart alles darüber. Der Sweet Spot überschneidet sich mit Zone 3 und 4 und zählt deshalb nicht zur Summe.</p>
+          <p>Bei 6 oder 7 Zonen sind Zone 1 und 2 locker, 3 und 4 mittel, der Rest hart. Bei 5 Zonen ist nur Zone 3 mittel, bei weniger nur Zone 1 locker und Zone 2 mittel. Der Sweet Spot überschneidet sich mit Zone 3 und 4 und zählt deshalb nicht zur Summe.</p>
           {r.d.pi != null && <p>Polarisations-Index nach Treff: {r.d.pi.toFixed(2).replace('.', ',')}, ab 2 gilt ein Training als polarisiert.</p>}
         </>
       }
@@ -67,7 +70,7 @@ export function ZonesCard() {
         <Segmented label="Zeitraum" value={days} onChange={setDays} options={[{ v: 28, t: '4 W' }, { v: 84, t: '12 W' }, { v: 365, t: '1 J' }]} />
         {srcs.length > 1 && <Segmented label="Grundlage" value={src} onChange={setSrc} options={srcs.map(([v, t]) => ({ v, t }))} />}
       </div>
-      <ZoneBars secs={total ? r.zones[src] : null} names={src === 'power' ? ride?.powerZoneNames : src === 'hr' ? ride?.hrZoneNames : null} />
+      <ZoneBars secs={total ? r.zones[src] : null} names={src === 'power' ? ride?.powerZoneNames : src === 'hr' ? hrNames : null} />
       {showSweet && (
         <div className="mt-2 text-xs">
           <div className="mb-0.5 flex items-baseline justify-between gap-2">

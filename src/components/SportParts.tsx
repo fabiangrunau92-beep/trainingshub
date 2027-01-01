@@ -1,5 +1,4 @@
 // oxlint-disable react/only-export-components -- Hook und die Teile, die ihn zeigen, gehören zusammen
-import { strideLength } from '../utils/predict'
 import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { isoDay } from '../api/intervals'
@@ -15,6 +14,7 @@ import { Card } from './Card'
 import { ChartBox } from './ChartBox'
 import { BAR_TIP } from './chartTip'
 import { AdviceCard } from './extras/Advice'
+import { useAdvise } from './extras/useAdvise'
 import { PowerCurveCard } from './PowerCurve'
 
 const d1 = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('de-DE') : v.toFixed(1).replace('.', ','))
@@ -71,12 +71,12 @@ type D = { d: ReturnType<typeof useSport> }
 export function SportForm({ d: { sport, s, b } }: D) {
   return (
     <div className="grid grid-cols-3 gap-2">
-      <Kpi k="VO₂max" v={b?.vo2.list.some((e) => e.key === 'watch' || e.key === 'train') ? b.vo2.best : null} unit="ml/kg" />
+      <Kpi k="VO₂max" v={b?.vo2.list.some((e) => e.key === 'watch' || e.key === 'train') ? b.vo2.best : null} unit="ml/kg/min" />
       {sport === 'ride' && <Kpi k="eFTP" v={b?.eftp ?? null} unit="W" />}
       {sport === 'ride' && <Kpi k="W/kg" v={b?.eftp && b.weight ? b.eftp / b.weight : null} />}
       <Kpi k={sport === 'ride' ? 'Effizienz (NP/HF)' : 'Effizienz'} v={s.ef} prev={s.efPrev} />
       {s.decoupling != null && <Kpi k="Entkopplung" v={s.decoupling} unit="%" />}
-      {s.cadence != null && <Kpi k={sport === 'ride' ? 'Ø Trittfrequenz' : 'Ø Schrittfrequenz'} v={sport === 'run' ? strideLength(1, s.cadence).spm : s.cadence} unit={sport === 'ride' ? 'U/min' : 'pro min'} />}
+      {s.cadence != null && <Kpi k={sport === 'ride' ? 'Ø Trittfrequenz' : 'Ø Schrittfrequenz'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : 'pro min'} />}
     </div>
   )
 }
@@ -141,7 +141,9 @@ export function SportJudge({ d: { coach } }: D) {
 }
 
 export function SportAdvice({ d: { s, sport } }: D) {
-  return <AdviceCard list={sportAdvice(s, sport)} max={4} />
+  // in einer Pause, am Tageslimit und beim Zurückblättern bleiben nur die Feststellungen
+  const advise = useAdvise(useUi((x) => x.date))
+  return <AdviceCard list={sportAdvice(s, sport).filter((a) => advise || a.tone !== 'tip')} max={4} />
 }
 
 export function SportIntensity({ d: { s } }: D) {

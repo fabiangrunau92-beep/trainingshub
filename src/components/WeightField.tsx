@@ -30,6 +30,7 @@ export function WeightField({ big = false }: { big?: boolean }) {
     <form className="flex items-center gap-1.5" onSubmit={(e) => (e.preventDefault(), void save())}>
       <input
         inputMode="decimal"
+        disabled={busy}
         value={val}
         onChange={(e) => setVal(e.target.value)}
         placeholder={b?.weight != null ? String(b.weight).replace('.', ',') : 'kg'}

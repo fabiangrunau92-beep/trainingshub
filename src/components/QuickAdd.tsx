@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Coffee, HeartPulse, NotebookPen, Salad, Scale, Smile, Sunrise, Activity } from 'lucide-react'
 import { useSmart } from '../store/smartStore'
 import { PhasePicker } from './extras/Phase'
@@ -50,7 +50,17 @@ const FOOD: NumDef[] = [
 export function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [mode, setMode] = useState<Mode>('menu')
   const setJournalOpen = useUi((s) => s.setJournalOpen)
-  const close = () => (setMode('menu'), onClose())
+  const visit = useRef(0)
+  const close = () => {
+    visit.current++
+    setMode('menu')
+    onClose()
+  }
+  /** beim Speichern merken, welches Blatt offen war: Ist es inzwischen zu, schließt die Antwort kein neues */
+  const begin = () => {
+    const v = visit.current
+    return () => v === visit.current && close()
+  }
   const addCoffee = useSmart((s) => s.addCoffee)
   const notify = useUi((s) => s.notify)
   const [phase, setPhase] = useState(false)
@@ -84,9 +94,9 @@ export function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void
           <p className="text-xs text-label">Intervals</p>
         </div>
       )}
-      {mode === 'feel' && <Feel onDone={close} />}
-      {mode === 'body' && <Nums defs={BODY} onDone={close} />}
-      {mode === 'food' && <Nums defs={FOOD} onDone={close} />}
+      {mode === 'feel' && <Feel begin={begin} />}
+      {mode === 'body' && <Nums defs={BODY} begin={begin} />}
+      {mode === 'food' && <Nums defs={FOOD} begin={begin} />}
     </Sheet>
     <PhasePicker open={phase} onClose={() => setPhase(false)} />
     </>
@@ -106,7 +116,7 @@ async function saveWellness(v: Record<string, number | string | null>, notify: (
   }
 }
 
-function Nums({ defs, onDone }: { defs: NumDef[]; onDone: () => void }) {
+function Nums({ defs, begin }: { defs: NumDef[]; begin: () => () => void }) {
   const notify = useUi((s) => s.notify)
   const [v, setV] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -114,6 +124,7 @@ function Nums({ defs, onDone }: { defs: NumDef[]; onDone: () => void }) {
   const save = async () => {
     const bad = filled.find((d) => !within(parseNum(v[d.k]), d.r))
     if (bad) return notify(`${bad.t}: bitte ${String(bad.r[0]).replace('.', ',')} bis ${bad.r[1].toLocaleString('de-DE')} ${bad.unit} eintragen`)
+    const onDone = begin()
     setBusy(true)
     if (await saveWellness(Object.fromEntries(filled.map((d) => [d.k, parseNum(v[d.k])])), notify)) onDone()
     setBusy(false)
@@ -123,7 +134,7 @@ function Nums({ defs, onDone }: { defs: NumDef[]; onDone: () => void }) {
       {defs.map((d) => (
         <label key={d.k} className="grid grid-cols-[1fr_110px_56px] items-center gap-2 text-sm">
           <span>{d.t}</span>
-          <input inputMode="decimal" value={v[d.k] ?? ''} onChange={(e) => setV({ ...v, [d.k]: e.target.value })} className="num min-h-11 rounded-md border border-line bg-transparent px-2 text-right" aria-label={d.t} />
+          <input inputMode="decimal" disabled={busy} value={v[d.k] ?? ''} onChange={(e) => setV({ ...v, [d.k]: e.target.value })} className="num min-h-11 rounded-md border border-line bg-transparent px-2 text-right" aria-label={d.t} />
           <span className="text-xs text-label">{d.unit}</span>
         </label>
       ))}
@@ -134,12 +145,13 @@ function Nums({ defs, onDone }: { defs: NumDef[]; onDone: () => void }) {
   )
 }
 
-function Feel({ onDone }: { onDone: () => void }) {
+function Feel({ begin }: { begin: () => () => void }) {
   const notify = useUi((s) => s.notify)
   const [v, setV] = useState<Record<string, number>>({})
   const [busy, setBusy] = useState(false)
   const save = async () => {
     const { apiKey, athleteId } = useSettings.getState()
+    const onDone = begin()
     setBusy(true)
     try {
       await putWellness(apiKey, athleteId, isoDay(new Date()), v)
@@ -162,6 +174,7 @@ function Feel({ onDone }: { onDone: () => void }) {
               <button
                 key={o}
                 type="button"
+                disabled={busy}
                 aria-pressed={v[f.k] === i + 1}
                 onClick={() => (tick(), setV({ ...v, [f.k]: i + 1 }))}
                 className={`min-h-10 rounded-lg border text-xs ${v[f.k] === i + 1 ? 'border-text bg-text text-bg font-semibold' : 'border-line'}`}

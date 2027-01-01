@@ -94,11 +94,18 @@ export function drawn(l: Line): Drawn {
   return { ...l, ...m }
 }
 
+/** Fingerpunkt in den Maßen der Karte: Bei größerer Schrift ist die ganze App vergrößert, das Rechteck also breiter als clientWidth */
+export function localPoint(el: HTMLElement, e: { clientX: number; clientY: number }): [number, number] {
+  const r = el.getBoundingClientRect()
+  const s = el.clientWidth ? r.width / el.clientWidth : 1
+  return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]
+}
+
 /** höchstens so nah, dass rund 50 km und damit bekannte Städte im Bild sind; näher geht es von Hand */
 export function fit(b: Box, w: number, h: number, pad = 20): View {
   const [x0, x1, y0, y1] = [wx(b.w), wx(b.e), wy(b.n), wy(b.s)]
   const k = Math.min((w - 2 * pad) / Math.max(x1 - x0, 1e-7), (h - 2 * pad) / Math.max(y1 - y0, 1e-7))
-  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: Math.min(2.2e5, Math.max(K_MIN, k)) }
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: Math.min(2.2e5, k) }
 }
 
 const mix = (a: string, pct: number, b: string) => `color-mix(in srgb, ${a} ${pct}%, ${b})`

@@ -16,8 +16,8 @@ import { WeightField } from './WeightField'
 import { APK_URL } from '../lib/links'
 import { BUILD, checkForUpdate } from '../lib/updater'
 import { useUpdate } from '../store/updateStore'
-import { useHome, type HomePrefs, type WidgetItem } from '../store/homeStore'
-import { useJournal, type JournalEntry } from '../store/journalStore'
+import { useHome } from '../store/homeStore'
+import { useJournal } from '../store/journalStore'
 import { useSettings } from '../store/settingsStore'
 import { useExtras } from '../store/extrasStore'
 import { BodyPicker, PlaceSearch, Wardrobe } from './extras/ExtrasSettings'
@@ -161,11 +161,16 @@ export function SettingsPage() {
       if (!/cancel/i.test(e instanceof Error ? e.message : String(e))) notify('Backup konnte nicht gespeichert werden')
     }
   }
-  const writeAndReload = (stores: Record<string, string>) => {
+  const writeAndReload = async (stores: Record<string, string>) => {
+    const { writeStores } = await import('../native/backup')
     notify('Backup wird wiederhergestellt …')
     // erst direkt vor dem Neuladen schreiben, damit offene Seiten nichts überschreiben
     setTimeout(() => {
-      for (const [k, v] of Object.entries(stores)) if (k.startsWith('fh-')) localStorage.setItem(k, v)
+      try {
+        writeStores(stores)
+      } catch {
+        return notify('Zu wenig Speicherplatz, es wurde nichts geändert')
+      }
       location.reload()
     }, 1200)
   }
@@ -174,26 +179,26 @@ export function SettingsPage() {
     if (txt.includes('"ct"') && txt.includes('"salt"')) {
       try {
         const { decrypt } = await import('../native/backup')
-        writeAndReload(await decrypt(txt, apiKey))
+        await writeAndReload(await decrypt(txt, apiKey))
       } catch {
         notify('Backup passt nicht zu diesem API-Key')
       }
       return
     }
     try {
-      const d = JSON.parse(txt) as { app?: string; stores?: unknown; journal?: Record<string, JournalEntry>; profile?: Manual; home?: { widgets?: WidgetItem[]; prefs?: Partial<HomePrefs> } }
+      const d = JSON.parse(txt) as { app?: string; stores?: unknown }
       if (d.app === 'fitness-hub' && d.stores) {
         const { readExport } = await import('../native/backup')
-        writeAndReload(readExport(d, apiKey))
+        await writeAndReload(readExport(d, apiKey))
         return
       }
-      if (d.app !== 'fitness-hub' || typeof d.journal !== 'object' || !d.journal) throw new Error()
-      useJournal.getState().replaceAll({ ...useJournal.getState().entries, ...d.journal })
-      if (d.profile) setManual({ ...manual, ...d.profile })
-      if (d.home?.widgets) useHome.getState().setWidgets(d.home.widgets)
-      const hp = d.home?.prefs
-      if (hp) useHome.setState((s) => ({ prefs: { ...s.prefs, ...hp } }))
-      notify(`${Object.keys(d.journal).length} Journal-Einträge importiert`)
+      const { readLegacy } = await import('../native/backup')
+      const old = readLegacy(d)
+      useJournal.getState().replaceAll({ ...useJournal.getState().entries, ...old.journal })
+      setManual({ ...manual, ...old.profile })
+      if (old.widgets) useHome.getState().setWidgets(old.widgets)
+      useHome.setState((s) => ({ prefs: { ...s.prefs, ...old.prefs } }))
+      notify(`${Object.keys(old.journal).length} Journal-Einträge importiert`)
     } catch {
       notify('Datei ist kein Fitness-Hub-Backup')
     }

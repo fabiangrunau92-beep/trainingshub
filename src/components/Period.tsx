@@ -191,8 +191,7 @@ function Compare({ id, rows }: { id: MetricId; rows: DailyRow[] }) {
                 {def.fmt(x.prev!)} → {def.fmt(x.now!)}
               </span>
               <span className="num rounded px-1.5 py-0.5 text-center text-xs whitespace-nowrap" style={{ background: alpha(c, 13), color: c }}>
-                {d >= 0 ? '+' : '−'}
-                {Math.abs(rel * 100).toFixed(0)} %
+                {!x.prev && d ? 'neu' : `${d >= 0 ? '+' : '−'}${Math.abs(rel * 100).toFixed(0)} %`}
               </span>
             </li>
           )
@@ -500,7 +499,8 @@ function PatternBars({ bars, color, from }: { bars: { label: string; v: number; 
   const max = Math.max(...bars.map((b) => b.v), 1e-9)
   const min = Math.min(...bars.map((b) => b.v))
   const lo = from ? min - (max - min) * 0.4 : Math.min(0, min)
-  const cur = bars[pick ?? Math.max(0, bars.findIndex((b) => b.mark))]
+  // nach neuen Daten kann es weniger Säulen geben als bei der Auswahl
+  const cur = (pick != null && bars[pick]) || bars[Math.max(0, bars.findIndex((b) => b.mark))]
   return (
     <div>
       <p className="mb-1.5 text-[13px]"><span className="text-label">{cur.label}: </span><span className="num">{cur.show}</span></p>
@@ -525,14 +525,27 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
   // Muster brauchen viele Tage, der Verlauf richtet sich nach der Auswahl
   const range = view === 'pattern' ? 365 : pick
   const { data } = useIntervals()
-  const first = data?.wellness[0]?.date
-  const allDays = first ? Math.max(30, Math.ceil((date.getTime() - Date.parse(first)) / 86400000) + 1) : 365
+  const def = METRICS[id]
+  // längere Zeiträume nur anbieten, wenn sie ältere Werte zeigen (auch die früherer Uhren)
+  const { year } = useYearTo(id)
+  const oldest = (data && firstValue(data, id)) || year.find((r) => def.get(r) != null)?.date
+  const depth = oldest ? Math.ceil((date.getTime() - Date.parse(oldest)) / 86400000) + 1 : 0
+  const allDays = oldest ? Math.max(30, depth) : 365
   // Spanne und Vergleich brauchen auch bei 7 Tagen mindestens einen Monat
   const rows = useDaily(date, range < 0 ? allDays : Math.max(30, range))
   const shown = useMemo(() => (range > 0 && range < rows.length ? rows.slice(-range) : rows), [rows, range])
-  const def = METRICS[id]
   const a = analyse(def, rows)
-  const patterns = useMemo(() => (view === 'pattern' ? metricPatterns(def, rows) : []), [view, def, rows])
+  // Muster aus einer Uhr: die Messreihe mit den meisten Werten, sonst sähe ein Uhrenwechsel wie ein Muster aus
+  const split = isDevice(id) && mixed(rows, def.get)
+  const own = useMemo(() => {
+    if (!split) return rows
+    const n = new Map<number | undefined, number>()
+    for (const r of rows) if (def.get(r) != null) n.set(r.era, (n.get(r.era) ?? 0) + 1)
+    const best = [...n].reduce((x, y) => (y[1] >= x[1] ? y : x))[0]
+    return rows.filter((r) => r.era === best)
+  }, [split, rows, def])
+  const week = split ? analyse(def, own) : a
+  const patterns = useMemo(() => (view === 'pattern' ? metricPatterns(def, own) : []), [view, def, own])
   const openWorkout = useUi((s) => s.openWorkout)
   const openAnalysis = useUi((s) => s.openAnalysis)
   // Training des gewählten Tages (das längste, wenn mehrere)
@@ -540,10 +553,6 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
     const acts = (data?.activities ?? []).filter((x) => x.date === d).sort((x, y) => (y.durationSec ?? 0) - (x.durationSec ?? 0))
     return acts.length ? () => (openAnalysis(null), openWorkout(acts[0].id)) : null
   }
-  // längere Zeiträume nur anbieten, wenn sie ältere Werte zeigen (auch die früherer Uhren)
-  const { year } = useYearTo(id)
-  const oldest = (data && firstValue(data, id)) || year.find((r) => def.get(r) != null)?.date
-  const depth = oldest ? Math.ceil((date.getTime() - Date.parse(oldest)) / 86400000) + 1 : 0
   const ranges = [{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }, { v: -1, t: 'Alles' }].filter((o, i) => i < 2 || o.v === pick || depth > [0, 0, 30, 90, 365][i])
   // frühere Uhr grau, Normalbereich nur aus der jetzigen
   const era = rows.at(-1)?.era
@@ -565,7 +574,7 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
       )}
       {a ? (
         view === 'pattern' && <>
-          <p className="text-xs text-label">Gerechnet mit den letzten 12 Monaten ({a.n} Tage mit Wert).</p>
+          <p className="text-xs text-label">Gerechnet mit den letzten 12 Monaten ({a.n} Tage mit Wert).{split && ` Bei den Mustern und Wochentagen zählt nur die Uhr mit den meisten Werten (${own.filter((r) => def.get(r) != null).length} Tage).`}</p>
           {TARGETS[id] ? <LinkCard id={id} rows={rows} /> : !SLOW.includes(id) && <Drivers id={id} rows={rows} />}
           {patterns.map((p) => (
             <Fold key={p.id} id={p.id} title={p.title} text={p.text}>
@@ -573,7 +582,7 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
               {p.rows && <Rows rows={p.rows} />}
             </Fold>
           ))}
-          {!SLOW.includes(id) && a && <WeekdayCard id={id} weekday={a.weekday} sd={a.sd} date={date} />}
+          {!SLOW.includes(id) && week && <WeekdayCard id={id} weekday={week.weekday} sd={week.sd} date={date} />}
         </>
       ) : (
         <p className="text-sm text-label">Zu wenig Werte.</p>
