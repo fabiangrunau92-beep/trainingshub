@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { TIP } from './chartTip'
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { LINE, MITER, colors } from '../theme/tokens'
+import { LINE, LINE_S, MITER, colors } from '../theme/tokens'
 import { useWide } from '../lib/useWide'
 import { calmAxis } from '../utils/dayChart'
 
@@ -11,6 +11,8 @@ export interface TrendPoint {
   full?: string
   value: number | null
   band?: [number, number] | null
+  /** Wert im Vorjahr: blasse Linie */
+  prev?: number | null
   /** mit einer früheren Uhr gemessen: grau */
   old?: boolean
 }
@@ -71,7 +73,7 @@ export function TrendChart({ data, color, unit, span, top, height = 160, bridge,
     const iMax = src.findIndex((x) => x.value === Math.max(...vals))
     const iMin = src.findIndex((x) => x.value === Math.min(...vals))
     const pos = (i: number) => (i < src.length * 0.15 ? ('right' as const) : i > src.length * 0.85 ? ('left' as const) : null)
-    return { rows, axis: calmAxis([...vals, ...src.flatMap((x) => x.band ?? [])], span, top), mean, max: src[iMax], min: src[iMin], pMax: pos(iMax) ?? ('top' as const), pMin: pos(iMin) ?? ('bottom' as const), skip: data.length - src.length }
+    return { rows, axis: calmAxis([...vals, ...src.flatMap((x) => x.prev ?? []), ...src.flatMap((x) => x.band ?? [])], span, top), mean, max: src[iMax], min: src[iMin], pMax: pos(iMax) ?? ('top' as const), pMin: pos(iMin) ?? ('bottom' as const), skip: data.length - src.length }
   }, [data, span, top, bridge])
   if (!d) return <p className="py-6 text-center text-sm text-label">Keine Werte im Zeitraum.</p>
   const last = d.rows.findLastIndex((x) => x.value != null)
@@ -83,6 +85,7 @@ export function TrendChart({ data, color, unit, span, top, height = 160, bridge,
         <span>{cur.full ?? cur.label}</span>
         <span className="num text-[13px] font-semibold" style={{ color: cur.value == null || cur.old ? colors.label : color }}>{cur.value == null ? 'kein Wert' : `${r1(cur.value)} ${unit}`}</span>
         {cur.band && <span>Normal {Math.round(cur.band[0])}–{Math.round(cur.band[1])}</span>}
+        {cur.prev != null && <span>Vorjahr {r1(cur.prev)}</span>}
         {cur.old && <span>frühere Uhr</span>}
       </p>
     <div className="[&_.recharts-surface]:outline-none" style={{ height: wide ? Math.round(height * 1.6) : height }} role="img" aria-label={`Verlauf in ${unit}`}>
@@ -101,6 +104,7 @@ export function TrendChart({ data, color, unit, span, top, height = 160, bridge,
           <Area dataKey="band" stroke="none" fill={color} fillOpacity={0.12} connectNulls activeDot={false} isAnimationActive={false} />
           {wide && <ReferenceLine y={d.mean} stroke={colors.label} strokeDasharray="4 4" label={{ value: `Ø ${r1(d.mean)}`, position: 'right', fill: colors.label, fontSize: 11 }} />}
           {wide && <Line dataKey="ma" stroke={color} strokeOpacity={0.45} strokeWidth={2.4} dot={false} activeDot={false} connectNulls isAnimationActive={false} />}
+          <Line type="linear" dataKey="prev" stroke={color} strokeWidth={LINE_S} strokeOpacity={0.5} strokeLinejoin="miter" strokeMiterlimit={MITER} dot={false} activeDot={false} isAnimationActive={false} />
           <Line type="linear" dataKey="lineWas" stroke={colors.label} strokeWidth={LINE} strokeLinejoin="miter" strokeMiterlimit={MITER} dot={false} activeDot={false} tooltipType="none" isAnimationActive={false} />
           <Area type="linear" dataKey="lineNow" stroke="none" fill={`url(#${id})`} baseValue={d.axis.lo} tooltipType="none" activeDot={false} isAnimationActive={false} />
           <Line type="linear" dataKey="lineNow" stroke={color} strokeWidth={LINE} strokeLinejoin="miter" strokeMiterlimit={MITER} dot={false} activeDot={false} tooltipType="none" isAnimationActive={false} />

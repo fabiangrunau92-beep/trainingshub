@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { useWide } from '../lib/useWide'
 import { useWidth } from '../lib/useWidth'
-import { LINE, MITER, colors } from '../theme/tokens'
+import { LINE, LINE_S, MITER, alpha, colors } from '../theme/tokens'
 import { fitLabels } from '../utils/buckets'
 import { areaUnder, curve, type Pt } from '../utils/curve'
 import { tick } from '../lib/haptics'
@@ -17,6 +17,8 @@ export interface Serie {
   label: string
   kind: 'bar' | 'line'
   values: (number | null)[]
+  /** derselbe Zeitraum im Vorjahr: blasse Linie ohne Zahlen */
+  prev?: (number | null)[] | null
   /** Wert einer früheren Uhr (grau); ohne Angabe gilt der Zeitraum */
   old?: boolean[]
   color: string
@@ -31,6 +33,8 @@ export interface Serie {
 }
 
 const AX = 11
+/** Vorjahr: blass in der Farbe der Linie (Grau gehört der früheren Uhr), vor Säulen hell */
+export const prevTone = (s: Pick<Serie, 'kind' | 'color'>) => (s.kind === 'bar' ? alpha(colors.text, 70) : alpha(s.color, 50))
 const wide = (t: string, size: number) => t.length * size * 0.6 + 1
 const TOP = 20
 
@@ -89,6 +93,10 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
     })
     return out
   }
+  const prevRuns = (s: Serie) => (s.prev ?? []).reduce<Pt[][]>((out, v, i, l) => {
+    if (v != null) i && l[i - 1] != null ? out[out.length - 1].push([x(i), y(s, v)]) : out.push([[x(i), y(s, v)]])
+    return out
+  }, [])
   /** Zahl unter den Punkt, wenn die andere Linie an dieser Stelle höher liegt */
   const under = (s: Serie, i: number) => {
     const o = series.find((q) => q !== s)
@@ -114,7 +122,7 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
     const i = Math.floor(((cx - box.left) / box.width * w - L) / step)
     if (i >= 0 && i < n) (tick(), onSel?.(i))
   }
-  const said = (i: number) => `${slots[i].full}: ${series.map((s) => `${s.label} ${s.values[i] == null ? 'kein Wert' : s.fmt(s.values[i]!)}`).join(', ')}`
+  const said = (i: number) => `${slots[i].full}: ${series.map((s) => `${s.label} ${s.values[i] == null ? 'kein Wert' : s.fmt(s.values[i]!)}${s.prev?.[i] != null ? `, im Vorjahr ${s.fmt(s.prev[i]!)}` : ''}`).join(', ')}`
   const act = onSel
     ? { role: 'slider' as const, tabIndex: 0, 'aria-valuemin': 0, 'aria-valuemax': n - 1, 'aria-valuenow': cur, 'aria-valuetext': n ? said(cur) : '', onClick: (e: React.MouseEvent<HTMLDivElement>) => pick(e.clientX, e.currentTarget.getBoundingClientRect()), onKeyDown: (e: React.KeyboardEvent) => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (d) (e.preventDefault(), onSel(Math.max(0, Math.min(n - 1, cur + d)))) } }
     : { role: 'img' as const }
@@ -153,6 +161,7 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
           const r = Math.min(1.5, H - top)
           return <path key={i} className="tone" opacity={slots[i].open ? 0.7 : 1} fill={`url(#${id}b${tones.indexOf(col(s, i))})`} d={`M${x(i) - bw / 2},${H}V${top + r}Q${x(i) - bw / 2},${top} ${x(i) - bw / 2 + r},${top}H${x(i) + bw / 2 - r}Q${x(i) + bw / 2},${top} ${x(i) + bw / 2},${top + r}V${H}Z`} />
         }))}
+        {series.map((s) => s.prev && <g key={`${s.label}v`} data-prev fill="none" stroke={prevTone(s)} strokeWidth={LINE_S} strokeLinejoin="miter" strokeMiterlimit={MITER}>{prevRuns(s).map((p) => <path key={p[0][0]} d={p.length > 1 ? curve(p) : `M${p[0][0] - 4} ${p[0][1]}h8`} />)}</g>)}
         {lines.map((s) => (
           <g key={s.label}>
             {runs(s).map((r) => r.p.length === 1 ? (

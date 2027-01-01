@@ -18,6 +18,8 @@ import { BodyAnalysis } from '../components/BodyAnalysis'
 import { useState } from 'react'
 import { useDaily, useDayMetrics, useSeries } from '../api/queries'
 import { METRICS } from '../lib/metricDefs'
+import { InfoLine } from '../components/Info'
+import { useLastYearRows, yearBefore } from '../lib/useLastYear'
 import { toBuckets } from '../utils/buckets'
 import { isDevice } from '../utils/eras'
 import { Card } from '../components/Card'
@@ -72,14 +74,17 @@ function RecoveryDay() {
   const series = useSeries(date, range)
   const series7 = useSeries(date, 7)
   const rows = useDaily(date, range)
+  const lastRows = useLastYearRows(range)
   const long = range > 45
   const calm = long ? CALM_WEEK : CALM
   /** Tageswerte, ab 90 Tagen Wochenschnitt; Werte einer früheren Uhr sind grau */
   const pts = (id: 'hrv' | 'rhr' | 'respiration' | 'spO2', b: (d: DayMetrics) => Baseline | null): TrendPoint[] => {
     const era = rows.at(-1)?.era
     const by = new Map(series.map((d) => [d.date, band(b(d))]))
-    return toBuckets(rows.map((r) => ({ date: r.date, v: METRICS[id].get(r), old: isDevice(id) && r.era !== era })), long ? 'week' : 'day', 'avg', long)
-      .map((x) => ({ label: short(x.from), full: long ? x.full.replace('Woche vom ', '') : undefined, value: x.v, old: x.old, band: by.get(x.to) ?? null }))
+    const unit = long ? 'week' : 'day'
+    const list = toBuckets(rows.map((r) => ({ date: r.date, v: METRICS[id].get(r), old: isDevice(id) && r.era !== era })), unit, 'avg', long)
+    const prev = yearBefore(METRICS[id], lastRows, era, list, unit).v
+    return list.map((x, i) => ({ label: short(x.from), full: long ? x.full.replace('Woche vom ', '') : undefined, value: x.v, old: x.old, band: by.get(x.to) ?? null, prev: prev?.[i] ?? null }))
   }
   // wie die Kurven, mit den Werten aus Health Connect
   const hasResp = rows.some((d) => d.respiration != null)
@@ -130,6 +135,11 @@ function RecoveryDay() {
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }]} />
       </div>
       {long && <p className="text-right text-[12px] text-label">Gezeigt ist der Schnitt je Woche.</p>}
+      {lastRows.some((r) => r.hrv != null || r.rhr != null) && (
+        <InfoLine of="Vorjahr" line="Blasse Linie: Vorjahr">
+          <p>{lastRows.some((r) => r.era !== rows.at(-1)?.era) ? 'Im Vorjahr hat eine andere Uhr gemessen. Jede Uhr misst etwas anders, deshalb sagt der Verlauf mehr als der genaue Abstand.' : 'Derselbe Zeitraum vor einem Jahr, gemessen mit derselben Uhr.'}</p>
+        </InfoLine>
+      )}
 
       <Card title="HRV mit Normalbereich" help="hrv">
         {m?.hrvTrend && (

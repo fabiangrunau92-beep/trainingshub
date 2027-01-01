@@ -13,8 +13,10 @@ import { isoDay } from '../api/intervals'
 import { PeriodView } from '../components/Period'
 import { BAR_TIP } from '../components/chartTip'
 import { useMemo, useState } from 'react'
-import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useDayMetrics, useIntervals, useSeries, useWellnessDay } from '../api/queries'
+import { Bar, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { METRICS } from '../lib/metricDefs'
+import { useLastYearRows, yearBefore } from '../lib/useLastYear'
+import { useDaily, useDayMetrics, useIntervals, useSeries, useWellnessDay } from '../api/queries'
 import { bankMonth, type BankMonth, type SleepBank } from '../utils/sleepBank'
 import { SLEEP_BASE_H } from '../utils/biometricsEngine'
 import { DayChart } from '../components/DayChart'
@@ -28,7 +30,7 @@ import { Segmented } from '../components/Segmented'
 import { toBuckets } from '../utils/buckets'
 import { hm } from '../lib/format'
 import { useUi } from '../store/uiStore'
-import { alpha, colors, ui } from '../theme/tokens'
+import { LINE_S, MITER, alpha, colors, ui } from '../theme/tokens'
 
 /** Saldo in Stunden; ausgeglichen ist 0:00, kein fehlender Wert */
 const bal = (h: number) => (Math.round(h * 60) ? hm(h * 3600) : '0:00')
@@ -153,13 +155,14 @@ function SleepDay() {
   const [range, setRange] = useState(7)
   const series = useSeries(date, range)
   const long = range > 45
-  const bars = (() => {
-    if (!long) return series.map((d) => ({ label: short(d.date), full: short(d.date), h: d.sleepSecs != null ? d.sleepSecs / 3600 : 0, pct: d.sleepPct }))
-    // ab 90 Tagen je Säule der Schnitt einer Woche
-    const week = (f: (d: (typeof series)[number]) => number | null) => toBuckets(series.map((d) => ({ date: d.date, v: f(d) })), 'week', 'avg', true)
-    const pct = new Map(week((d) => d.sleepPct).map((b) => [b.from, b.v]))
-    return week((d) => (d.sleepSecs != null ? d.sleepSecs / 3600 : null)).map((b) => ({ label: short(b.from), full: b.full, h: b.v ?? 0, pct: pct.get(b.from) ?? null }))
-  })()
+  const rows = useDaily(date, range)
+  const lastRows = useLastYearRows(range)
+  const unit = long ? 'week' : 'day'
+  // ab 90 Tagen je Säule der Schnitt einer Woche
+  const list = toBuckets(series.map((d) => ({ date: d.date, v: d.sleepSecs != null ? d.sleepSecs / 3600 : null })), unit, 'avg', long)
+  const pct = new Map(toBuckets(series.map((d) => ({ date: d.date, v: d.sleepPct })), unit, 'avg', long).map((b) => [b.from, b.v]))
+  const before = yearBefore(METRICS.sleepH, lastRows, rows.at(-1)?.era, list, unit)
+  const bars = list.map((b, i) => ({ label: short(b.from), full: long ? b.full : short(b.from), h: b.v ?? 0, pct: pct.get(b.from) ?? null, prev: before.v?.[i] ?? null }))
   const avgH = (() => {
     const v = series.map((d) => d.sleepSecs).filter((x): x is number => x != null)
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length / 3600 : null
@@ -222,12 +225,12 @@ function SleepDay() {
         </div>
         <ChartBox h={170} label={`Schlafdauer je Nacht mit Linie bei deinem Schlafziel von ${hm(line * 3600)} Stunden`}>
           <ResponsiveContainer>
-            <BarChart data={bars} margin={{ top: 6, right: 6, bottom: 0, left: -24 }}>
+            <ComposedChart data={bars} margin={{ top: 6, right: 6, bottom: 0, left: -24 }}>
               <XAxis dataKey="label" tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={14} />
               <YAxis tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} domain={[0, 10]} ticks={[0, 4, 8, 10]} />
               <Tooltip
                 {...BAR_TIP}
-                formatter={(v) => [`${hm(Number(v) * 3600)} h`, long ? 'Schlaf im Schnitt' : 'Schlaf']}
+                formatter={(v, n) => [v == null ? '–' : `${hm(Number(v) * 3600)} h`, n === 'prev' ? 'Vorjahr' : long ? 'Schlaf im Schnitt' : 'Schlaf']}
                 labelFormatter={(l, p) => p?.[0]?.payload?.full ?? l}
               />
               <ReferenceLine y={line} stroke={colors.label} strokeDasharray="3 3" />
@@ -236,10 +239,11 @@ function SleepDay() {
                   <Cell key={b.label} fill={b.pct != null && b.pct >= 85 ? colors.sleep : alpha(colors.sleep, 47)} />
                 ))}
               </Bar>
-            </BarChart>
+              {before.v && <Line dataKey="prev" stroke={alpha(colors.text, 70)} strokeWidth={LINE_S} strokeLinejoin="miter" strokeMiterlimit={MITER} dot={false} activeDot={false} isAnimationActive={false} />}
+            </ComposedChart>
           </ResponsiveContainer>
         </ChartBox>
-        <p className="mt-2 text-[12px] text-label">Gestrichelt: dein Schlafziel, {hm(line * 3600)} h.{long && ' Jede Säule ist der Schnitt einer Woche.'}</p>
+        <p className="mt-2 text-[12px] text-label">Gestrichelt: dein Schlafziel, {hm(line * 3600)} h.{long && ' Jede Säule ist der Schnitt einer Woche.'}{before.v && ' Helle Linie: Vorjahr.'}{before.v && before.other && ' Damals hat eine andere Uhr gemessen.'}</p>
       </Card>
           ) },
           { id: 'rhythm', ch: 'rhythm', title: 'Schlafrhythmus', node: <SleepRhythmCard /> },

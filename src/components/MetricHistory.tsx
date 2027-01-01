@@ -1,14 +1,16 @@
 import { ChevronRight } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { DailyRow } from '../api/queries'
 import { METRICS, type MetricDef, type MetricId } from '../lib/metricDefs'
+import { useLastYearRows, yearBefore } from '../lib/useLastYear'
 import { tick } from '../lib/haptics'
 import { colors, recoveryColor } from '../theme/tokens'
 import { toBuckets, unitFor, zeroTicks, type Unit } from '../utils/buckets'
 import { dayTicks } from '../utils/dayChart'
 import { nb } from '../utils/nb'
+import { InfoButton, InfoPanel } from './Info'
 import { Card } from './Card'
-import { HistoryChart, type Serie } from './HistoryChart'
+import { HistoryChart, prevTone, type Serie } from './HistoryChart'
 
 /** Mengen stehen als Säulen auf der Null, Körperwerte als Linie in ihrem eigenen Bereich */
 const BARS: MetricId[] = ['recovery', 'sleepH', 'sleepPct', 'sleepScore', 'strain', 'load', 'steps', 'floors']
@@ -41,14 +43,23 @@ const PER: Record<Unit, string> = { day: 'Tag', week: 'Woche', month: 'Monat', q
 export function MetricHistory({ id, rows, range, older, band, onDay }: { id: MetricId; rows: DailyRow[]; range: number; older: (r: DailyRow) => boolean; band: [number, number] | null; onDay: (date: string) => (() => void) | null }) {
   const def = METRICS[id]
   const [pick, setPick] = useState<string | null>(null)
+  const [why, setWhy] = useState(false)
+  const whyId = useId()
   const unit = unitFor(range, rows.length)
   const list = useMemo(() => toBuckets(rows.map((r) => ({ date: r.date, v: def.get(r), old: older(r) })), unit, def.agg, range > 0), [rows, def, unit, range, older])
   const values = list.map((b) => b.v)
+  const lastRows = useLastYearRows(range)
+  const before = useMemo(() => (range > 0 ? yearBefore(def, lastRows, rows.at(-1)?.era, list, unit) : { v: null, other: false }), [def, lastRows, rows, list, unit, range])
   if (!values.some((v) => v != null)) return <Card><p className="text-sm text-label">In diesem Zeitraum gibt es keinen Wert.</p></Card>
   const at = list.findIndex((b) => b.from === pick)
   const sel = at >= 0 ? at : list.findLastIndex((b) => b.v != null)
   const b = list[sel]
-  const s = serieOf(def, values)
+  const prev = before.v
+  // die Achse muss auch das Vorjahr fassen
+  const s: Serie = { ...serieOf(def, prev ? [...values, ...prev] : values), values, prev }
+  const both = prev ? values.flatMap((v, i) => (v != null && prev[i] != null ? [[v, prev[i]!]] : [])) : []
+  const mean = (k: 0 | 1) => both.reduce((a, q) => a + q[k], 0) / (def.agg === 'sum' ? 1 : both.length)
+  const u = def.unit ? ` ${def.unit}` : ''
   const open = unit === 'day' ? onDay(b.from) : null
   const what = unit === 'day' ? null : def.agg === 'sum' ? `Summe${b.open ? ' bisher' : ''}` : 'Schnitt je Tag'
   return (
@@ -61,6 +72,7 @@ export function MetricHistory({ id, rows, range, older, band, onDay }: { id: Met
             {b.v != null && def.unit && <span className="text-sm text-label">{def.unit}</span>}
             {b.v != null && what && <span className="text-[12px] text-label">{what}</span>}
           </p>
+          {prev && <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-label"><span className="h-0.5 w-4" style={{ background: prevTone(s) }} aria-hidden />Vorjahr <span className="num">{prev[sel] == null ? 'kein Wert' : `${def.fmt(prev[sel]!)}${u}`}</span></p>}
         </div>
         {open && (
           <button type="button" onClick={() => (tick(), open())} className="flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg border border-line pr-1.5 pl-3 text-[13px] font-semibold">
@@ -69,6 +81,13 @@ export function MetricHistory({ id, rows, range, older, band, onDay }: { id: Met
         )}
       </div>
       <HistoryChart key={`${id}${range}`} slots={list} series={[s]} band={unit === 'day' && s.kind === 'line' ? band : null} sel={sel} onSel={(i) => setPick(list[i].from)} height={190} label={`${def.label} je ${PER[unit]}`} />
+      {both.length > 1 && (
+        <div className="mt-2 flex items-center gap-1 text-[13px] leading-snug">
+          <p>{nb(`${def.agg === 'sum' ? 'Zusammen' : 'Im Schnitt'} ${def.fmt(mean(0))}${u}, im Vorjahr ${def.fmt(mean(1))}${u}.`)}</p>
+          {before.other && <InfoButton of="Vorjahr" open={why} id={whyId} onClick={() => setWhy(!why)} className="-mr-3" />}
+        </div>
+      )}
+      {before.other && why && both.length > 1 && <InfoPanel id={whyId} className="mt-2.5"><p>Im Vorjahr hat eine andere Uhr gemessen. Jede Uhr misst etwas anders, deshalb sagt der Verlauf mehr als der genaue Abstand.</p></InfoPanel>}
       <p className="mt-2 text-[12px] leading-snug text-label">
         {nb(unit === 'day' ? 'Tippe auf einen Tag, um ihn auszuwählen.' : `${isBar(id) ? 'Jede Säule' : 'Jede Zahl'} steht für ${unit === 'week' ? 'eine Woche' : unit === 'month' ? 'einen Monat' : unit === 'quarter' ? 'drei Monate' : 'ein Jahr'}, Antippen zeigt den Zeitraum.`)}
         {list.some((x) => x.old) && ' Grau: mit einer früheren Uhr gemessen. Jede Uhr misst etwas anders.'}

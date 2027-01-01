@@ -6,13 +6,14 @@ import { useWide } from '../lib/useWide'
 import { useWidth } from '../lib/useWidth'
 import { tick } from '../lib/haptics'
 import { isTodaySelected, useUi } from '../store/uiStore'
-import { MITER, colors } from '../theme/tokens'
+import { LINE_S, MITER, colors } from '../theme/tokens'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { fitLabels, zeroTicks } from '../utils/buckets'
 import { coast, fitnessTake, FORM_ZONES, formOf, formZone, type FitPoint, type FormZone } from '../utils/chartCoach'
 import { areaUnder, curve, type Pt } from '../utils/curve'
 import { NO_CARDIO } from '../utils/load'
 import { whatIfBase } from '../utils/whatIf'
+import { yearBack } from '../utils/lastYear'
 import { Card } from './Card'
 import { CoachTake } from './CoachTake'
 import { useAdvise } from './extras/useAdvise'
@@ -45,7 +46,7 @@ function runs(p: FitPoint[], get: (x: FitPoint) => number | null, at: (i: number
   return { past, next }
 }
 
-function Chart({ p, cur, setCur }: { p: FitPoint[]; cur: number; setCur: (i: number) => void }) {
+function Chart({ p, prev, cur, setCur }: { p: FitPoint[]; /** Fitness am selben Tag des Vorjahres */ prev: (number | null)[]; cur: number; setCur: (i: number) => void }) {
   const id = useId()
   const big = useWide()
   const [ref, w] = useWidth<HTMLDivElement>()
@@ -57,7 +58,7 @@ function Chart({ p, cur, setCur }: { p: FitPoint[]; cur: number; setCur: (i: num
   const x = (i: number) => L + (i / Math.max(1, n - 1)) * (w - L - R)
   const forms = p.map(formOf)
   const known = forms.filter((v): v is number => v != null)
-  const ticks = zeroTicks(Math.max(10, ...p.flatMap((q) => [q.ctl ?? 0, q.atl ?? 0])))
+  const ticks = zeroTicks(Math.max(10, ...p.flatMap((q) => [q.ctl ?? 0, q.atl ?? 0]), ...prev.map((v) => v ?? 0)))
   const top = ticks[ticks.length - 1]
   const y1 = (v: number) => 6 + (1 - v / top) * (H1 - 6)
   const F0 = H1 + GAP
@@ -65,6 +66,7 @@ function Chart({ p, cur, setCur }: { p: FitPoint[]; cur: number; setCur: (i: num
   const hi = Math.max(24, ...known.map((v) => v + 4))
   const y2 = (v: number) => F0 + (1 - (v - lo) / (hi - lo)) * H2
   const bottom = F0 + H2
+  const was = runs(p.map((q, i) => ({ date: q.date, ctl: prev[i], atl: null })), (q) => q.ctl, (i, v) => [x(i), y1(v)]).past
   const ctl = runs(p, (q) => q.ctl, (i, v) => [x(i), y1(v)])
   const atl = runs(p, (q) => q.atl, (i, v) => [x(i), y1(v)])
   const form = runs(p, (q) => (q.ahead ? q.ctl! - q.atl! : formOf(q)), (i, v) => [x(i), y2(v)])
@@ -99,6 +101,7 @@ function Chart({ p, cur, setCur }: { p: FitPoint[]; cur: number; setCur: (i: num
           </g>
         ))}
         {ctl.past.map((r) => <path key={r[0][0]} d={areaUnder(r, y1(0))} fill={`url(#${id}f)`} />)}
+        {was.map((r) => <path key={r[0][0]} data-prev d={curve(r)} {...line} stroke={colors.strain} strokeWidth={LINE_S} opacity={0.55} />)}
         {atl.past.map((r) => <path key={r[0][0]} d={curve(r)} {...line} stroke={colors.violet} strokeWidth={1.2} />)}
         {ctl.past.map((r) => <path key={r[0][0]} d={curve(r)} {...line} stroke={colors.strain} strokeWidth={1.6} />)}
         <path d={curve(atl.next)} {...line} stroke={colors.violet} strokeWidth={1.2} strokeDasharray="3 3" />
@@ -144,6 +147,9 @@ export function FitnessFormCard() {
     return { pts: first < 0 ? [] : live ? [...p, ...coast(p[p.length - 1], AHEAD, addDaysIso)] : p, take: fitnessTake(p, week, base?.perHour ?? null, advise) }
   }, [data, end, range, live, advise])
   if (pts.length < 14) return null
+  const ctlBy = new Map((data?.wellness ?? []).map((x) => [x.date, x.ctl ?? null]))
+  const prev = pts.map((q) => ctlBy.get(yearBack(q.date)) ?? null)
+  const hasPrev = prev.some((v) => v != null && v > 0)
   const at = sel ? pts.findIndex((q) => q.date === sel) : -1
   const cur = at >= 0 ? at : pts.findLastIndex((q) => !q.ahead)
   const c = pts[cur]
@@ -180,7 +186,13 @@ export function FitnessFormCard() {
           </button>
         ))}
       </div>
-      <Chart p={pts} cur={cur} setCur={(i) => setSel(pts[i].date)} />
+      <Chart p={pts} prev={hasPrev ? prev : pts.map(() => null)} cur={cur} setCur={(i) => setSel(pts[i].date)} />
+      {hasPrev && (
+        <p className="mt-1 flex items-center gap-1.5 text-[13px] text-label">
+          <span className="h-0.5 w-4" style={{ background: colors.strain, opacity: 0.55 }} aria-hidden />
+          Fitness im Vorjahr: {n0(prev[cur])}
+        </p>
+      )}
       {z && (
         <p className="mt-1 flex items-center gap-1.5 text-[13px] text-label">
           <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: ZONE[z.id] }} aria-hidden />
