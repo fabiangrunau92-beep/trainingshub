@@ -1,37 +1,27 @@
 name: KI-Ideenrunde
 
+# Einmalig, von Fabian freigegeben: legt das Ergebnis der ersten Runde im Branch ki-ergebnis ab.
 on:
   push:
     branches: [ki-ideen]
 
-permissions:
-  contents: read
-
-concurrency:
-  group: ki-ideen
+permissions: {}
 
 jobs:
-  ideen:
+  ablage:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    permissions:
+      contents: write
+      actions: read
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: fitness-hub-v3
-          path: app
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: node ideen.mjs app
-        env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ideen
-          path: ideen.md
-          if-no-files-found: ignore
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          LAUF: '53127371565'
+        run: |
+          gh run download "$LAUF" -R "$GITHUB_REPOSITORY" -n ideen -D neu
+          git init -q -b ki-ergebnis ablage
+          cp neu/ideen.md "ablage/$(date +%F)-$LAUF.md"
+          cd ablage
+          git add .
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Ergebnis der Runde $LAUF"
+          git push -q "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" ki-ergebnis
