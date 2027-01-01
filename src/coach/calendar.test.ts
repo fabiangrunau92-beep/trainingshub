@@ -37,4 +37,21 @@ describe('Trainingskalender', () => {
     expect(calDays(['2026-12-20'], { day: '2027-01-01', acts: [], plan: [], planned: {}, edits: [] })[0].state).toBe('none')
     expect(calSum([]).pct).toBeNull()
   })
+  it('zeigt jede Einheit von selbst, auch kurze und andere Sportarten, aber keine Arbeitswege', () => {
+    const one = (acts: Activity[], p: PlanDay[] = []) => calDays(['2027-01-01'], { day: '2027-01-01', acts, plan: p, planned: {}, edits: [] })[0]
+    expect(one([act('2027-01-01', 'Run', 12)])).toMatchObject({ state: 'done', sport: 'run', minutes: 12 })
+    expect(one([act('2027-01-01', 'Swim', 40)])).toMatchObject({ state: 'done', sport: 'other', minutes: 40 })
+    expect(one([{ ...act('2027-01-01', 'Walk', 40), commute: true }]).state).toBe('open')
+    // steht heute noch etwas an, erledigt es kein Spaziergang, ein Training schon
+    expect(one([act('2027-01-01', 'Walk', 40)], [plan('2027-01-01', 'easy')]).state).toBe('planned')
+    expect(one([act('2027-01-01', 'Run', 30)], [plan('2027-01-01', 'easy')]).state).toBe('done')
+  })
+  it('schätzt die Härte bei Kraft aus der Last, aber nie ohne Vergleich oder bei Pulsausfall', () => {
+    const str = (d: string, load: number, o = {}) => ({ ...act(d, 'WeightTraining', 45), load, ...o }) as Activity
+    const past = [1, 5, 9, 13, 17].map((n) => str(`2026-12-${String(n).padStart(2, '0')}`, 30))
+    const lv = (a: Activity, l = past) => calDays([a.date], { day: '2027-01-01', acts: [...l, a], plan: [], planned: {}, edits: [] })[0].level
+    expect([lv(str('2026-12-30', 45)), lv(str('2026-12-30', 30)), lv(str('2026-12-30', 20))]).toEqual(['hard', 'mid', 'easy'])
+    expect(lv(str('2026-12-30', 45), past.slice(2))).toBeNull()
+    expect(lv(str('2026-12-30', 45, { hrIssue: 'Puls ausgefallen' }))).toBeNull()
+  })
 })

@@ -1,11 +1,8 @@
 import { ChevronDown, MessageCircle } from 'lucide-react'
 import { useId, useState } from 'react'
 import { AboutMe } from '../coach/AboutMe'
-import { ask, Starters } from '../coach/CoachPage'
 import type { Area, Finding } from '../coach/coachEngine'
 import { useCoachNow, type CoachNow } from '../coach/coachNow'
-import { STARTERS } from '../coach/dialog'
-import { FeedbackCard } from '../coach/Feedback'
 import { SOURCES } from '../coach/sources'
 import { groundOf, guard } from '../coach/validate'
 import { brief, explain, greeting, proof, say } from '../coach/voice'
@@ -45,7 +42,6 @@ export function Coach() {
 }
 
 function Now({ now }: { now: CoachNow }) {
-  const open = useUi((s) => s.openCoach)
   const b = brief(now.p, now.w)
   const more = now.p.findings.filter((f) => !b.used.includes(f.id)).slice(0, 5)
   return (
@@ -54,11 +50,9 @@ function Now({ now }: { now: CoachNow }) {
       items={[
         { id: 'hero', title: 'Einschätzung', node: <Hero now={now} /> },
         { id: 'week', title: 'Trainingskalender', node: <PlanCalendar now={now} /> },
-        { id: 'feedback', title: 'Rückmeldung zur letzten Einheit', node: <FeedbackCard /> },
         { id: 'feel', title: 'Wie fühlst du dich?', node: <FeelCard /> },
-        { id: 'ride', title: 'Am Rad besser werden', node: <RideCard now={now} /> },
-        more.length > 0 && { id: 'more', title: 'Was mir sonst auffällt', node: <Card title="Was mir sonst auffällt" className="pb-1"><div className="-mt-1 divide-y divide-line">{more.map((f) => <Row key={f.id} f={f} now={now} />)}</div></Card> },
-        { id: 'ask', title: 'Worüber sollen wir reden?', node: <Card title="Worüber sollen wir reden?"><Starters list={STARTERS.slice(1, 5)} onPick={(q) => (ask(q, now), open('chat'))} /></Card> },
+        { id: 'ride', title: 'Am Rad besser werden', hint: 'Schwelle und was die Woche dafür tut', more: true, node: <RideCard now={now} /> },
+        more.length > 0 && { id: 'more', title: 'Was mir sonst auffällt', hint: `${more.length} ${more.length === 1 ? 'Beobachtung' : 'Beobachtungen'}`, more: true, node: <Card><div className="-my-2 divide-y divide-line">{more.map((f) => <Row key={f.id} f={f} now={now} />)}</div></Card> },
       ]}
     />
   )

@@ -208,13 +208,6 @@ export function sessionWord(d: PlanDay): string {
   return `${d.minutes} min ${d.kind === 'intervals' ? 'hart' : d.kind === 'tempo' ? 'zügig' : d.kind === 'long' ? 'ruhig und lang' : 'locker'} ${d.sport === 'run' ? 'laufen' : 'Rad fahren'}`
 }
 
-/** Ehrlicher Hinweis, wenn die eigene Wahl ungünstig liegt */
-export const riskText = (d: PlanDay): string | null =>
-  d.risk === 'gap' ? 'Das liegt zu nah an einer anderen harten Einheit. Ich rate zu locker, damit genug Abstand bleibt.'
-  : d.risk === 'form' ? 'Dein Erholungswert oder dein Gefühl spricht heute dagegen. Ich rate zu locker.'
-  : d.risk === 'day' ? 'Dienst oder Termin lassen an diesem Tag wenig Luft. Ich rate zu locker.'
-  : null
-
 /** Warum dieser Tag so geplant ist */
 export function whyDay(d: PlanDay, w: WeekPlan): string {
   const duty = d.shift ? KIND_LABEL[d.shift.kind] : ''

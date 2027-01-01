@@ -272,7 +272,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     for (const q of await p.locator('nav [role="tab"]').evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((r) => [r.width, r.height]))) if (q[0] < (w < 344 ? 40 : 44) || q[1] < 48) report.push({ w, z, theme, where: t, kind: 'Reiter zu schmal', el: `${Math.round(q[0])} × ${Math.round(q[1])}` })
     console.log("  ", t); await check(t)
     // die drei Alltagskarten müssen auf der Startseite stehen 
-    if (t === 'Heute' && !nokey) for (const k of ['outdoor', 'yearago', 'feel', 'look', 'find']) if (!(await p.locator(`[data-${k}]`).count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: k })
+    if (t === 'Heute' && !nokey) for (const k of ['outdoor', 'yearago', 'feel', 'look']) if (!(await p.locator(`[data-${k}]`).count())) report.push({ w, z, theme, where: t, kind: 'Karte fehlt', el: k })
     // Gefühl: zweimal tippen gibt zwei Einträge, danach ist kein Knopf mehr markiert, Löschen entfernt genau einen
     if (t === 'Heute' && !nokey) {
       const card = p.locator('[data-feel]:visible').first(), rows = () => p.evaluate(() => JSON.parse(localStorage.getItem('fh-feel'))?.state.log.length ?? 0)
@@ -391,6 +391,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     // krank und wieder gesund: dieselbe Phase wie auf der Startseite, der Plan macht so lange Pause
     const phaseNow = () => p.evaluate(() => JSON.parse(localStorage.getItem('fh-extras'))?.state.phase?.kind ?? null)
     for (const [k, off] of [['sick', true], ['injured', false], ['vacation', true], ['stress', false], ['travel', false]]) {
+      if (!(await p.locator(`[data-phase-set="${k}"]`).count())) await p.locator('[data-phase-open]').click().catch(() => bad('Phase lässt sich nicht öffnen', k))
       await p.locator(`[data-phase-set="${k}"]`).click().catch(() => bad('Phase fehlt', k)); await p.waitForTimeout(500)
       if ((await phaseNow()) !== k || (off && await p.locator('[data-calendar] [data-state="planned"]').count())) bad('Phase wirkt nicht', k)
       await audited(k); await shot(`phase-${k}`)
@@ -427,33 +428,33 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     if (list.filter(([d, s]) => d >= today && s !== 'open').length !== 7) bad('Plan hat nicht sieben Tage', JSON.stringify(list))
     await cal.getByRole('button', { name: 'Woche zurück' }).click(); await p.waitForTimeout(200)
     const n = list.length
-    let chosen = false
+    let chosen = false, shown = false
     for (let j = 0; j < n; j++) {
       const i = j % 7
       if (j === 7) { await next.click(); await p.waitForTimeout(200) }
       await rows.nth(i).click(); await p.waitForTimeout(250)
-      // Ablauf und Verschieben aufklappen
-      for (const name of ['Vorschlag für den Ablauf', 'Verschieben']) { const b = plan.getByRole('button', { name, exact: true }); if (await b.count()) { await b.click(); await p.waitForTimeout(80) } }
+      // Ablauf, Änderungen und Verschieben aufklappen; die Härte ist nur Anzeige, nichts zum Auswählen
+      for (const name of ['Vorschlag für den Ablauf', 'Passt mir nicht', 'Verschieben']) { const b = plan.getByRole('button', { name, exact: true }); if (await b.count()) { await b.click(); await p.waitForTimeout(80) } }
+      if (await plan.getByRole('radio').count()) bad('Härte lässt sich auswählen', `Tag ${i + 1}`)
       await audited(`Woche, Tag ${i + 1}`)
-      // selbst „Hart“ wählen: der Tag bleibt geplant und zeigt die eigene Wahl
-      const hard = plan.locator('[data-level="hard"]')
-      if (!chosen && await hard.count()) {
+      const run = plan.getByRole('button', { name: 'Lieber laufen', exact: true })
+      if (!shown && await plan.locator('[data-change]').count()) { shown = true; await plan.scrollIntoViewIfNeeded(); await shot('woche-tag') }
+      if (!chosen && await run.count()) {
         chosen = true
-        await hard.click(); await p.waitForTimeout(400)
-        if ((await plan.locator('[data-level="hard"]').getAttribute('aria-checked').catch(() => null)) !== 'true') bad('Intensität nicht übernommen', `Tag ${i + 1}`)
-        await audited(`Woche, Tag ${i + 1} hart`); await rows.nth(i).scrollIntoViewIfNeeded(); await shot('woche-tag')
         // auf Laufen wechseln: dort steht die Obergrenze in km
-        const run = plan.getByRole('button', { name: 'Lieber laufen', exact: true })
-        if (await run.count()) { await run.click(); await p.waitForTimeout(400); await audited(`Woche, Tag ${i + 1} Laufen`); await shot('lauf') }
+        await run.click(); await p.waitForTimeout(400); await audited(`Woche, Tag ${i + 1} Laufen`); await shot('lauf')
       }
       await rows.nth(i).click(); await p.waitForTimeout(80)
     }
-    if (!chosen) bad('kein Tag mit wählbarer Intensität', 'Plan')
-    await page.locator('[data-ridegoal]').scrollIntoViewIfNeeded().catch(() => bad('Karte fehlt', 'Am Rad besser werden')); await shot('rad')
+    if (!shown) bad('kein geplanter Tag zum Ändern', 'Plan')
     // Belege jeder Beobachtung aufgeklappt (Werte, Zeitraum, Stufe, Studien)
-    const notes = page.locator('section button[aria-expanded="false"].items-start')
-    for (let i = 0; i < 9 && await notes.count(); i++) await notes.first().click().catch(() => {})
-    await p.waitForTimeout(250); await audited('Belege')
+    if (await page.locator('[data-more="more"]').count()) {
+      await page.locator('[data-more="more"]').click(); await p.waitForTimeout(500)
+      const notes = p.locator('[role="dialog"] button[aria-expanded="false"].items-start')
+      for (let i = 0; i < 9 && await notes.count(); i++) await notes.first().click().catch(() => {})
+      await p.waitForTimeout(250); await audited('Belege'); await shot('belege')
+      await p.keyboard.press('Escape'); await p.waitForTimeout(500)
+    }
     await p.getByRole('tab', { name: 'Über dich', exact: true }).first().click(); await p.waitForTimeout(400); await shot('gelernt')
     if (await p.locator('[data-habit]').count()) { await p.locator('[data-habit]').first().evaluate((e) => e.scrollIntoView({ block: 'center' })); await shot('abende') } else if (w !== 390) bad('Karte fehlt', 'Alkohol, spätes Essen')
     await p.getByRole('tab', { name: 'Deine Woche', exact: true }).first().click(); await p.waitForTimeout(300)

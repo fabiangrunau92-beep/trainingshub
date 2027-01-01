@@ -1,5 +1,5 @@
-import { ChevronRight } from 'lucide-react'
-import { useMemo } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { isoDay } from '../../api/intervals'
 import { useIntervals } from '../../api/queries'
 import { de1, hm, typeDe } from '../../lib/format'
@@ -31,6 +31,7 @@ export function ActRow({ a, year }: { a: Activity; year?: boolean }) {
 export function YearAgoCard() {
   const date = useUi((s) => s.date)
   const { data } = useIntervals()
+  const [more, setMore] = useState(false)
   const y = useMemo(() => (data ? yearAgo(data.activities, data.wellness, isoDay(date)) : null), [data, date])
   if (!y) return null
   const { then: a, now: b } = y
@@ -48,12 +49,13 @@ export function YearAgoCard() {
       <Card title={isTodaySelected(date) ? 'Heute vor einem Jahr' : 'Ein Jahr davor'}>
         <p className="-mt-2 text-[12px] text-label">{label}</p>
         {y.acts.length ? (
-          <ul className="divide-y divide-line">{y.acts.map((x) => <ActRow key={x.id} a={x} />)}</ul>
+          <ul className="divide-y divide-line">{(more ? y.acts : y.acts.slice(0, 1)).map((x) => <ActRow key={x.id} a={x} />)}</ul>
         ) : (
           <p className="mt-2 text-[14px] leading-snug">An dem Tag hast du nicht trainiert.</p>
         )}
         {verdict && <p className="mt-2 text-[14px] leading-snug">{verdict}</p>}
-        <table className="mt-3 w-full border-t border-line text-[13px]">
+        <button type="button" data-yearago-more aria-expanded={more} onClick={() => (tick(), setMore(!more))} className="mt-1 -mb-2 flex min-h-11 w-full items-center gap-2 text-left text-[13px] font-semibold"><span className="flex-1">Vergleich mit heute{y.earlier.length > 0 && ' und frühere Jahre'}</span><ChevronDown size={16} className={`text-label transition-transform ${more ? 'rotate-180' : ''}`} aria-hidden /></button>
+        {more && <table className="mt-3 w-full border-t border-line text-[13px]">
           <thead>
             <tr className="text-[12px] text-label">
               <td className="pt-2" />
@@ -70,8 +72,8 @@ export function YearAgoCard() {
               </tr>
             ))}
           </tbody>
-        </table>
-        {y.earlier.length > 0 && (
+        </table>}
+        {more && y.earlier.length > 0 && (
           <div className="mt-2 border-t border-line pt-2">
             <p className="label">Derselbe Tag in früheren Jahren</p>
             <ul className="divide-y divide-line">{y.earlier.slice(0, 3).map((x) => <ActRow key={x.id} a={x} year />)}</ul>

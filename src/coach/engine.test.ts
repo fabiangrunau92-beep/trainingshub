@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDaysIso } from '../utils/biometricsEngine'
+import { addDaysIso, type Activity } from '../utils/biometricsEngine'
 import { has } from './coachEngine'
 import { effort, rested, withoutGaps } from './performance'
 import { rideGoal, rideText } from './rideGoal'
@@ -160,24 +160,29 @@ describe('Wochenplan', () => {
   })
 })
 
-describe('Grober Plan: Dauer vom Coach, Intensität selbst gewählt', () => {
-  const pickDay = (w: ReturnType<typeof world>['plan'], f: (d: (typeof w)['days'][number]) => boolean) => w.days.find((d) => !d.done && (d.sport === 'run' || d.sport === 'ride') && f(d))!
-  it('die eigene Wahl gilt, Dauer und Sportart bleiben, der Rat bleibt sichtbar', () => {
-    const d = pickDay(world().plan, (x) => !isHardKind(x.kind))
-    const e = { day: d.date, a: 'hard' as const, at: 1, kind: d.base, sport: d.sport! }
-    const x = world({ edits: [e] }).plan.days.find((y) => y.date === d.date)!
-    expect(x).toMatchObject({ kind: 'intervals', sport: d.sport, advice: 'easy' })
-    expect(Math.abs(x.minutes - d.minutes)).toBeLessThanOrEqual(10)
-    // „Kürzer“ hebt die Wahl nicht auf
+describe('Plan legt die Härte fest und richtet sich nach Gemachtem', () => {
+  const zones = (a: Activity, sec: number[]) => ({ ...a, hrZoneSecs: sec, powerZoneSecs: null })
+  it('„lieber locker“ gilt, auch zusammen mit „Kürzer“', () => {
+    const d = world().plan.days.find((x) => !x.done && isHardKind(x.kind))!
+    const e = { day: d.date, a: 'easy' as const, at: 1, kind: d.base, sport: d.sport! }
+    expect(world({ edits: [e] }).plan.days.find((y) => y.date === d.date)).toMatchObject({ kind: 'easy', sport: d.sport, why: 'wish' })
     const s = world({ edits: [e, { day: d.date, a: 'short', at: 2 }] }).plan.days.find((y) => y.date === d.date)!
-    expect(s.kind).toBe('intervals')
+    expect(s.kind).toBe('easy')
     expect(s.minutes).toBeLessThan(d.minutes)
   })
-  it('hart direkt nach hart: erlaubt, aber mit Hinweis', () => {
-    const w = world().plan, h = w.days.findIndex((d) => isHardKind(d.kind) && !d.done)
-    const next = w.days[h + 1] ?? w.days[h - 1]
-    const x = world({ edits: [{ day: w.days[h].date, a: 'hard', at: 1, kind: w.days[h].base, sport: w.days[h].sport! }, { day: next.date, a: 'hard', at: 2, kind: 'easy', sport: 'ride' }] }).plan
-    expect(x.days.some((d) => d.risk === 'gap' && d.advice === 'easy')).toBe(true)
+  it('heute härter als geplant: der nächste Tag wird sofort frei von Hartem', () => {
+    const plan = { kind: 'easy' as const, sport: 'ride' as const, minutes: 40, title: 'Locker', load: 25 }
+    const x = world({ train: (k) => (k === 0 ? [zones(act(DAY, 'Ride', 60), [300, 600, 600, 900, 900])] : regular(k)), planned: { [DAY]: plan } })
+    expect(x.plan.days[0]).toMatchObject({ done: true, kind: 'intervals' })
+    expect(x.plan.review.at(-1)).toMatchObject({ date: DAY })
+    expect(isHardKind(x.plan.days[1].kind)).toBe(false)
+  })
+  it('heute viel mehr Last als geplant, ohne Zonenzeiten: zählt auch', () => {
+    const plan = { kind: 'easy' as const, sport: 'ride' as const, minutes: 30, title: 'Locker', load: 20 }
+    const a = { ...act(DAY, 'Ride', 40), load: 90, hrZoneSecs: null, powerZoneSecs: null }
+    const x = world({ train: (k) => (k === 0 ? [a] : regular(k)), planned: { [DAY]: plan } })
+    expect(x.plan.review.at(-1)).toMatchObject({ date: DAY, state: 'more' })
+    expect(isHardKind(x.plan.days[1].kind)).toBe(false)
   })
   it('geplante Läufe schrauben die Obergrenze nicht hoch', () => {
     const w = world({ train: (k) => (k > 0 && k % 2 === 0 ? [act(back(k), 'Run', 30)] : []) })

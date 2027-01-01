@@ -44,11 +44,9 @@ const PERIOD: Record<PeriodId, { vol: number; hard: number }> = {
   base: { vol: 1.05, hard: 1 },
 }
 
-export type EditKind = 'accept' | 'skip' | 'short' | 'easy' | 'mid' | 'hard' | 'sport' | 'alt' | 'move'
-/** selbst gewählte Intensität */
+export type EditKind = 'accept' | 'skip' | 'short' | 'easy' | 'sport' | 'alt' | 'move'
+/** Härte einer Einheit: Kommendes legt der Plan fest, Gemachtes wird gemessen */
 export type Level = 'easy' | 'mid' | 'hard'
-const LEVEL: Record<Level, PlanKind> = { easy: 'easy', mid: 'tempo', hard: 'intervals' }
-const isLevel = (a: EditKind): a is Level => a in LEVEL
 export const levelOf = (k: PlanKind): Level => (k === 'intervals' ? 'hard' : k === 'tempo' ? 'mid' : 'easy')
 /** Wunsch zu einem Tag; der letzte gilt */
 export interface PlanEdit { day: string; a: EditKind; to?: string; at: number; /** was verschoben wurde */ kind?: PlanKind; sport?: PlanSport }
@@ -80,12 +78,8 @@ export interface PlanDay {
   known: boolean
   done: boolean
   edit: EditKind | null
-  /** Rat des Coaches zur Intensität; gewählt wird selbst */
-  advice: Level | null
-  /** geplante Art vor der eigenen Wahl */
+  /** geplante Art vor dem Wunsch „lieber locker“ */
   base: PlanKind
-  /** selbst gewählt, aber ungünstig: zu nah an einer harten Einheit, Erholung, Dienst oder Termin */
-  risk: 'gap' | 'form' | 'day' | null
   /** Obergrenze fürs Laufen an diesem Tag in km, aus den echten Läufen */
   maxKm: number | null
   /** die andere Ausdauersportart wäre an dem Tag auch möglich */
@@ -255,9 +249,9 @@ export function weekPlan(i: PlanInput): WeekPlan {
   const loadOf = (k: PlanKind, s: PlanSport | null, m: number) => (!s ? 0 : Math.round(m * rate[s] * (k === 'intervals' ? 1.4 : k === 'tempo' ? 1.25 : k === 'easy' ? 0.85 : 1)))
   const speed = (s: 'run' | 'ride') => { const l = l90.filter((a) => SPORT_RE[s].test(a.type) && a.avgSpeed).map((a) => a.avgSpeed!); return l.length ? med(l) : s === 'run' ? 2.1 : 6.5 }
 
-  // Intensität und übrige Wünsche gelten nebeneinander: „Hart“ und „Kürzer“ heben sich nicht auf
-  const edit = (d: string) => i.edits.filter((e) => e.day === d && !isLevel(e.a)).at(-1) ?? null
-  const level = (d: string) => i.edits.filter((e) => e.day === d && isLevel(e.a)).at(-1) ?? null
+  // „lieber locker“ und übrige Wünsche gelten nebeneinander: „Locker“ und „Kürzer“ heben sich nicht auf
+  const edit = (d: string) => i.edits.filter((e) => e.day === d && e.a !== 'easy').at(-1) ?? null
+  const level = (d: string) => i.edits.filter((e) => e.day === d && e.a === 'easy').at(-1) ?? null
   const moved = (d: string) => i.edits.filter((e) => e.a === 'move' && e.to === d && edit(e.day) === e).at(-1) ?? null
 
   /* ---- 1. Was geht an welchem Tag? ---- */
@@ -295,11 +289,12 @@ export function weekPlan(i: PlanInput): WeekPlan {
   const hardDays = new Set(i.acts.filter((a) => a.date >= addDaysIso(i.day, -7) && isSession(a) && (isHard(a) || unknownHard(a))).map((a) => a.date))
   // unerwartet viel am Vortag zählt wie eine harte Einheit
   const rev = review(i.planned, i.acts, i.day, i.edits)
-  for (const r of rev) if (r.state === 'more' || r.state === 'harder' || r.state === 'extra') hardDays.add(r.date)
+  // die Einheit von heute richtet die nächsten Tage sofort neu aus, nicht erst morgen
+  const now = doneToday ? review(i.planned, i.acts, i.day, i.edits, [0]).filter((r) => ['harder', 'more', 'extra', 'swapped'].includes(r.state)) : []
+  for (const r of [...rev, ...now]) if (r.state === 'more' || r.state === 'harder' || r.state === 'extra') hardDays.add(r.date)
   const far = (d: string) => [...hardDays].every((h) => Math.abs(between(h, d)) >= gapDays)
   const busy = (d: string) => pick.has(d) || (d === i.day && doneToday)
   const open = (s: Slot) => !s.off && !busy(s.d) && !(s.d === i.day && doneToday)
-  const risk = new Map<string, PlanDay['risk']>()
   for (const s of slots) {
     const own = edit(s.d), lv = level(s.d)
     // übernommene Einheiten bleiben stehen, solange der Tag sie hergibt
@@ -307,9 +302,7 @@ export function weekPlan(i: PlanInput): WeekPlan {
     if (!m?.kind || m.kind === 'rest' || s.off || !open(s)) continue
     const ok = !isHardKind(m.kind) || (s.hardOk && far(s.d))
     pick.set(s.d, { kind: ok ? m.kind : 'easy', why: ok ? 'hardwish' : 'easyafter' })
-    const hard = lv ? isHardKind(LEVEL[lv.a as Level]) : ok && isHardKind(m.kind)
-    if (hard && lv) risk.set(s.d, !far(s.d) ? 'gap' : s.hardOk ? null : s.d === i.day && (i.readiness === 'reduced' || i.readiness === 'rest' || i.ill || i.tired) ? 'form' : 'day')
-    if (hard) hardDays.add(s.d)
+    if (!lv && ok && isHardKind(m.kind)) hardDays.add(s.d)
   }
   let eased = false
   const hardIn = () => [...hardDays].filter((d) => d >= i.day).length + (rev.some((r) => (r.state === 'more' || r.state === 'harder') && between(r.date, i.day) <= 2) ? 1 : 0)
@@ -362,7 +355,7 @@ export function weekPlan(i: PlanInput): WeekPlan {
   const form = Math.floor(Date.parse(i.day) / 864e5 / 7)
   const days = slots.map((s, k): PlanDay => {
     const e = edit(s.d)
-    const base = { date: s.d, shift: s.shift, win: s.win, known: s.known, edit: e && e.a !== 'move' ? e.a : moved(s.d) ? ('move' as const) : level(s.d)?.a ?? null, note: null as string | null, done: false, advice: null as Level | null, base: 'rest' as PlanKind, risk: risk.get(s.d) ?? null, maxKm: null as number | null, capWhy: null as string | null, swap: false }
+    const base = { date: s.d, shift: s.shift, win: s.win, known: s.known, edit: e && e.a !== 'move' ? e.a : moved(s.d) ? ('move' as const) : level(s.d)?.a ?? null, note: null as string | null, done: false, base: 'rest' as PlanKind, maxKm: null as number | null, capWhy: null as string | null, swap: false }
     const rest = (why: Why, note: string | null = null): PlanDay => ({ ...base, kind: 'rest', sport: null, title: why === 'event' ? ev.name : 'Ruhetag', minutes: 0, intensity: '', steps: '', parts: [], load: 0, why, note })
     const step = (l: number) => { ctl += (l - ctl) / 42; atl += (l - atl) / 7 }
     if (k === 0 && doneToday) {
@@ -418,10 +411,8 @@ export function weekPlan(i: PlanInput): WeekPlan {
     } else if (m < want0 - 5 && room(sp) <= s.max) base.note = lim.find((x) => x.sport === sp)?.why ?? null
     const minutes = Math.max(15, down5(m))
     base.base = kind
-    base.advice = base.risk ? 'easy' : levelOf(kind)
     if (lv) {
-      // Rat und Wahl gleich: die Einheit bleibt, wie sie geplant war
-      if (levelOf(kind) !== lv.a) kind = LEVEL[lv.a as Level]
+      if (levelOf(kind) !== 'easy') kind = 'easy'
       why = 'wish'
     }
     // zu kurz für den üblichen Aufbau: Dauer und Intensität stehen, den Ablauf legt man selbst fest
@@ -438,8 +429,6 @@ export function weekPlan(i: PlanInput): WeekPlan {
     sim.push({ id: `plan-${s.d}`, date: s.d, start: `${s.d}T17:00:00`, type: sp === 'run' ? 'Run' : 'Ride', name: w.title, durationSec: w.minutes * 60, distanceM: w.minutes * 60 * speed(sp), load, hrZoneSecs: null, hrZones: null, powerZoneSecs: null, powerZones: null, ftp: null, avgHr: null, maxHr: null, kcal: null })
     return { ...base, kind, sport: sp, title: w.title, minutes: w.minutes, intensity: w.intensity, steps: w.steps, parts: w.parts, load, why }
   })
-  // die Einheit von heute zählt oben schon als harter Tag, hier geht es nur um den Satz dazu
-  const now = doneToday ? review(i.planned, i.acts, i.day, i.edits, [0]).filter((r) => ['harder', 'more', 'extra', 'swapped'].includes(r.state)) : []
   return { from: i.day, period, reason, days, minutes: days.reduce((s, d) => s + (d.sport !== 'strength' ? d.minutes : 0), 0), usual, hard: days.filter((d) => isHardKind(d.kind) && !d.done).length, goal, review: [...rev, ...now], eased, ctlEnd: ctl0 == null ? null : Math.round(ctl) }
 }
 

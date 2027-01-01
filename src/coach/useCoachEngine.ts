@@ -121,4 +121,4 @@ export function runAction(a: Action) {
   else useUi.getState().openCoach(a.to)
 }
 /** Übernehmen und Verschieben halten fest, was für eine Einheit gemeint war */
-export const editOf = (day: string, a: PlanEdit['a'], d?: PlanDay, to?: string): PlanEdit => ({ day, a, at: Date.now(), ...(to ? { to } : {}), ...((a === 'accept' || a === 'move' || a === 'easy' || a === 'mid' || a === 'hard') && d ? { kind: a === 'accept' || a === 'move' ? d.kind : d.base, ...(d.sport ? { sport: d.sport } : {}) } : {}) })
+export const editOf = (day: string, a: PlanEdit['a'], d?: PlanDay, to?: string): PlanEdit => ({ day, a, at: Date.now(), ...(to ? { to } : {}), ...((a === 'accept' || a === 'move' || a === 'easy') && d ? { kind: a === 'accept' || a === 'move' ? d.kind : d.base, ...(d.sport ? { sport: d.sport } : {}) } : {}) })

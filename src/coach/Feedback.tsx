@@ -1,14 +1,10 @@
 import { Check } from 'lucide-react'
-import { useState } from 'react'
 import { useIntervals } from '../api/queries'
-import { typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
-import { useClockNow, useToday } from '../lib/clock'
-import { isoDay } from '../api/intervals'
+import { useClockNow } from '../lib/clock'
 import { useCoachStore } from '../store/coachStore'
 import type { Activity } from '../utils/biometricsEngine'
 import { askAbout, questionsFor } from './learn'
-import { rel } from './voice'
 
 /** Einheit, zu der gerade eine Rückmeldung hilft (nicht nach jeder) */
 export function useAskAbout(): Activity | null {
@@ -50,22 +46,5 @@ export function Feedback({ a, skip }: { a: Activity; skip?: () => void }) {
         ) : open === 0 ? <Check size={18} className="text-rec-green" aria-hidden /> : null)}
       </div>
     </div>
-  )
-}
-
-/** Karte auf der Coach-Seite; bleibt nach der ersten Antwort stehen, bis die Seite neu geöffnet wird */
-export function FeedbackCard() {
-  const next = useAskAbout()
-  const note = useCoachStore((s) => s.note)
-  const day = isoDay(useToday())
-  const [a] = useState(next)
-  const [gone, setGone] = useState(false)
-  if (!a || gone) return null
-  return (
-    <section className="card p-4">
-      <h2 className="label mb-1">Kurze Rückmeldung</h2>
-      <p className="mb-3 text-[15px] leading-snug font-semibold">{a.name || typeDe(a.type)}, {rel(a.date, day)}</p>
-      <Feedback a={a} skip={() => (note(a.id, a.date, { skip: 1 }), setGone(true))} />
-    </section>
   )
 }

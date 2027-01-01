@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, BriefcaseMedical, Flame, HeartCrack, Palmtree, Plane, Sparkles, Sun, Thermometer, Waves } from 'lucide-react'
+import { Activity, BriefcaseMedical, ChevronDown, Flame, HeartCrack, Palmtree, Plane, Sparkles, Sun, Thermometer, Waves } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
 import { useDayMetrics } from '../../api/queries'
 import { useToday } from '../../lib/clock'
@@ -132,15 +132,19 @@ export function PhaseQuick() {
   const notify = useUi((s) => s.notify)
   const today = isoDay(useToday())
   const kind = phase?.kind ?? 'normal'
+  const [open, setOpen] = useState(false)
   const btn = 'flex min-h-12 items-center justify-center rounded-lg border border-line px-1 text-[13px] font-semibold whitespace-nowrap active:bg-line/60'
   if (!phase || kind === 'normal')
     return (
-      <div className="mt-2 grid grid-cols-6 gap-2" role="group" aria-label="Phase eintragen">
+      <>
+      <button type="button" data-phase-open aria-expanded={open} onClick={() => (tick(), setOpen(!open))} className="mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 text-[13px] font-semibold text-label">Krank, Urlaub oder etwas anderes?<ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden /></button>
+      {open && <div className="info-in mt-1 grid grid-cols-6 gap-2" role="group" aria-label="Phase eintragen">
         {QUICK.map((k, i) => {
           const p = PHASES[k]
           return <button key={k} type="button" data-phase-set={k} onClick={() => (tick(), set({ kind: k, since: today }), notify(`${p.t} eingetragen, der Plan ist angepasst`))} className={`${btn} gap-1.5 ${i < 3 ? 'col-span-2' : 'col-span-3'}`}><p.I size={15} color={p.c} className="shrink-0" aria-hidden />{p.t}</button>
         })}
-      </div>
+      </div>}
+      </>
     )
   const p = PHASES[kind], days = Math.max(1, Math.round((Date.parse(today) - Date.parse(phase.since)) / 864e5) + 1)
   const end = () => (tick(), set(null), notify(kind === 'sick' && days > 1 ? 'Gesund gemeldet, die ersten Tage plane ich nur locker' : 'Beendet, der Plan ist angepasst'))

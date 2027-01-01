@@ -1,5 +1,5 @@
-import { CalendarDays, ChevronRight, MessageCircle, TriangleAlert } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { CalendarDays, ChevronDown, ChevronRight, MessageCircle, TriangleAlert } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
 import { useBody, useDaily, useDayMetrics, useIntervals, useVo2Series } from '../api/queries'
 import { MIN_N } from '../utils/vo2train'
@@ -196,18 +196,20 @@ export function TrainingShort() {
     if (d === addDaysIso(now, -1)) return 'gestern'
     return d > addDaysIso(now, -7) ? WD[new Date(d + 'T12:00:00').getDay()] : `${d.slice(8, 10)}.${d.slice(5, 7)}.`
   }
+  const [tell, setTell] = useState(false)
   const warn = useMemo(() => last && hrWarning(last, gaps, all ?? [], end), [last, gaps, all, end])
   return (
     <Card title="Letztes Training und diese Woche" className="pb-2">
       <div className="-mt-2 divide-y divide-line">
         {last && <LinkRow title={last.name || typeDe(last.type)} sub={`${day(last.date)} · ${hm(last.durationSec)} h${last.distanceM ? ` · ${de1(last.distanceM / 1000)} km` : ''}`} onClick={() => openWorkout(last.id)} />}
         {warn && (
-          <div role="status" data-hr-warning className="flex gap-2.5 py-3">
-            <TriangleAlert size={18} className="mt-0.5 shrink-0" style={{ color: colors.recYellow }} aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">{warn.title}</p>
-              <p className="mt-0.5 text-[13px] leading-snug text-label">{warn.text}</p>
-            </div>
+          <div data-hr-warning>
+            <button type="button" aria-expanded={tell} onClick={() => (tick(), setTell(!tell))} className="flex min-h-11 w-full items-center gap-2.5 py-2 text-left text-sm font-semibold">
+              <TriangleAlert size={18} className="shrink-0" style={{ color: colors.recYellow }} aria-hidden />
+              <span className="min-w-0 flex-1">{warn.title}</span>
+              <ChevronDown size={16} className={`shrink-0 text-label transition-transform ${tell ? 'rotate-180' : ''}`} aria-hidden />
+            </button>
+            {tell && <p className="info-in pb-3 text-[13px] leading-snug text-label">{warn.text}</p>}
           </div>
         )}
         <LinkRow title="Diese Woche" sub={n ? `${n} ${n === 1 ? 'Einheit' : 'Einheiten'} · ${hm(h)} h${km > 0 ? ` · ${de1(km)} km` : ''}` : 'noch keine Einheit'} onClick={() => setTab('strain')} />

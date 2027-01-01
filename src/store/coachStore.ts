@@ -93,7 +93,9 @@ export const useCoachStore = create<CoachState>()(
     }),
     {
       name: 'fh-coach',
-      version: 1,
+      version: 2,
+      // v2: die Härte legt der Plan fest, früher selbst gewählte fällt weg
+      migrate: (p) => { const s = p as CoachState; return { ...s, edits: (s.edits ?? []).filter((e) => !['easy', 'mid', 'hard'].includes(e.a)) } },
       // ausgeschaltetes Merken: das Gespräch lebt nur, solange die App offen ist
       partialize: (s) => ({ ...s, chat: s.keepChat ? s.chat : [] }) as CoachState,
     },

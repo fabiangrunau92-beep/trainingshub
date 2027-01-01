@@ -1,4 +1,4 @@
-import { Bike, CalendarPlus, Check, ChevronDown, Dumbbell, Footprints, type LucideIcon } from 'lucide-react'
+import { Activity, Bike, CalendarPlus, Check, ChevronDown, Dumbbell, Footprints, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { postWorkout } from '../api/intervals'
 import { InfoButton, InfoPanel } from '../components/Info'
@@ -13,18 +13,19 @@ import { toClock } from '../utils/sleepPlan'
 import type { CoachNow } from './coachNow'
 import type { Action } from './dialog'
 import { runAction } from './useCoachEngine'
-import { riskText, weekday, whyDay } from './voice'
-import { levelOf, windowOf, type Level, type PlanDay } from './weekPlan'
+import { weekday, whyDay } from './voice'
+import { windowOf, type Level, type PlanDay } from './weekPlan'
 
-export const LEVELS: { v: Level; t: string; d: string; c: string }[] = [
-  { v: 'easy', t: 'Locker', d: 'Du kannst dabei in ganzen Sätzen reden.', c: colors.recGreen },
-  { v: 'mid', t: 'Zügig', d: 'Reden geht nur noch in kurzen Sätzen.', c: colors.recYellow },
-  { v: 'hard', t: 'Hart', d: 'Nach einigen Minuten brauchst du eine Pause.', c: colors.recRed },
+export const LEVELS: { v: Level; t: string; c: string }[] = [
+  { v: 'easy', t: 'Locker', c: colors.recGreen },
+  { v: 'mid', t: 'Zügig', c: colors.recYellow },
+  { v: 'hard', t: 'Hart', c: colors.recRed },
 ]
-export const SPORT: Record<'run' | 'ride' | 'strength', { t: string; I: LucideIcon; c: string }> = {
+export const SPORT: Record<'run' | 'ride' | 'strength' | 'other', { t: string; I: LucideIcon; c: string }> = {
   run: { t: 'Laufen', I: Footprints, c: colors.strain2 },
   ride: { t: 'Radfahren', I: Bike, c: colors.strain },
   strength: { t: 'Kraft', I: Dumbbell, c: colors.violet },
+  other: { t: 'Bewegung', I: Activity, c: colors.recGreen },
 }
 export const btn = 'min-h-11 rounded-md border border-line px-3 text-[13px] font-semibold active:bg-line/60'
 const km = (v: number) => fmtLimit(v, 'km')
@@ -34,42 +35,28 @@ export function Bars({ l }: { l: Level }) {
   const i = LEVELS.findIndex((x) => x.v === l)
   return (
     <span className="flex items-end gap-[3px]" role="img" aria-label={LEVELS[i].t}>
-      {[7, 11, 15].map((h, k) => <span key={h} className="w-1 rounded-[1px]" style={{ height: h, background: k <= i ? LEVELS[i].c : colors.line }} />)}
+      {[7, 11, 15].map((h, k) => <span key={h} className="w-1 rounded-[1px]" style={{ height: h, background: k <= i ? LEVELS[i].c : alpha(colors.label, 32) }} />)}
     </span>
   )
 }
 
-/** Ein Tag: Dauer, Obergrenze, Intensität zum Wählen und alles, was man daran ändern kann */
+/** Ein Tag: warum so geplant, Obergrenze, Ablauf; Änderungen erst auf Wunsch */
 export function Session({ d, now }: { d: PlanDay; now: CoachNow }) {
   const undo = useCoachStore((s) => s.undo)
   const edited = useCoachStore((s) => s.edits.some((e) => e.day === d.date || e.to === d.date))
   const [moving, setMoving] = useState(false)
+  const [change, setChange] = useState(false)
   const act = (a: Extract<Action, { do: 'edit' }>['a'], to?: string) => (tick(), setMoving(false), runAction({ t: '', do: 'edit', day: d.date, a, to }))
-  const rest = d.kind === 'rest', win = windowOf(d), lvl = levelOf(d.kind), weather = now.weather?.(d), risk = riskText(d)
+  const rest = d.kind === 'rest', win = windowOf(d), weather = now.weather?.(d)
   const endurance = d.sport === 'run' || d.sport === 'ride'
   return (
     <div className="space-y-3">
       <p className="text-[14px] leading-relaxed">{nb(whyDay(d, now.w))}{weather ? ` ${weather}` : ''}{win ? ` Zeit dafür ist von ${toClock(win[0])} bis ${toClock(win[1])} Uhr.` : ''}</p>
-      {!rest && !d.done && endurance && (
-        <div>
-          <p className="mb-1.5 flex items-center justify-between gap-2 text-[13px]"><span className="font-semibold">Wie intensiv, entscheidest du</span>{d.advice && <span className="text-label">Mein Rat: {LEVELS.find((x) => x.v === d.advice)!.t}</span>}</p>
-          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Intensität">
-            {LEVELS.map((x) => {
-              const on = lvl === x.v
-              return (
-                <button key={x.v} type="button" role="radio" aria-checked={on} data-level={x.v} onClick={() => act(x.v)} className="flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-md border text-[13px] font-semibold active:bg-line" style={{ borderColor: on ? x.c : colors.line, background: on ? alpha(x.c, 18) : undefined }}>
-                  <Bars l={x.v} />{x.t}
-                </button>
-              )
-            })}
-          </div>
-          <p className="mt-1.5 text-[13px] leading-snug text-label" role="status">{risk ?? LEVELS.find((x) => x.v === lvl)!.d}</p>
-        </div>
-      )}
       {d.maxKm != null && d.maxKm > 0 && !d.done && <RunCap d={d} />}
       {!rest && !d.done && endurance && <Detail d={d} now={now} />}
-      {!rest && !d.done && (
-        <div className="grid grid-cols-2 gap-2">
+      {!rest && !d.done && <button type="button" data-change aria-expanded={change} onClick={() => (tick(), setChange(!change), setMoving(false))} className={`flex w-full items-center justify-center gap-2 ${btn}`}>Passt mir nicht<ChevronDown size={16} className={`text-label transition-transform ${change ? 'rotate-180' : ''}`} aria-hidden /></button>}
+      {change && !rest && !d.done && (
+        <div className="info-in grid grid-cols-2 gap-2">
           <button type="button" onClick={() => act('short')} className={btn}>Kürzer</button>
           {d.swap ? <button type="button" onClick={() => act('sport')} className={btn}>{d.sport === 'run' ? 'Lieber Rad' : 'Lieber laufen'}</button> : null}
           <button type="button" aria-expanded={moving} onClick={() => (tick(), setMoving(!moving))} className={btn}>Verschieben</button>

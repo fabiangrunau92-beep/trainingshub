@@ -45,13 +45,12 @@ export function LastLookCard() {
             })}
           </dl>
         )}
-        {n.acts.slice(0, 3).map((a) => (
-          <button key={a.id} type="button" onClick={() => (tick(), open(a.id))} className="mt-1 flex min-h-11 w-full items-center gap-2 text-left text-[14px] active:bg-line/40">
-            <span className="min-w-0 flex-1 leading-snug">Neu: {typeDe(a.type)}{a.distanceM ? `, ${nb(`${de1(a.distanceM / 1000)} km`)}` : a.durationSec ? `, ${nb(`${hm(a.durationSec)} h`)}` : ''}</span>
+        {n.acts.length > 0 && (
+          <button type="button" onClick={() => (tick(), open(n.acts[0].id))} className="mt-1 -mb-2 flex min-h-11 w-full items-center gap-2 text-left text-[14px] active:bg-line/40">
+            <span className="min-w-0 flex-1 leading-snug">Neu: {typeDe(n.acts[0].type)}{n.acts[0].distanceM ? `, ${nb(`${de1(n.acts[0].distanceM / 1000)} km`)}` : n.acts[0].durationSec ? `, ${nb(`${hm(n.acts[0].durationSec)} h`)}` : ''}{n.acts.length > 1 && ` und ${n.acts.length - 1} weitere ${n.acts.length === 2 ? 'Einheit' : 'Einheiten'}`}</span>
             <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
           </button>
-        ))}
-        {n.acts.length > 3 && <p className="text-[13px] text-label">und {n.acts.length - 3} weitere {n.acts.length === 4 ? 'Einheit' : 'Einheiten'}</p>}
+        )}
       </Card>
     </div>
   )

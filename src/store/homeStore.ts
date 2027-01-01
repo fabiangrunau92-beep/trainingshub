@@ -106,7 +106,7 @@ const CH_OF = Object.fromEntries(Object.entries(CHAPTER_WIDGETS).flatMap(([c, l]
 export const homeChapter = (id: string): string | undefined => CH_OF[id as WidgetId]
 
 /** Startseite: das Wichtigste zuerst, danach ein Thema nach dem anderen. Phase und Ruhetag erscheinen nur, wenn sie zutreffen. */
-export const DEFAULT_WIDGETS: WidgetItem[] = (['hero', 'look', 'phase', 'sabbath', 'now', 'clash', 'advice', 'window', 'felt', 'values', 'training', 'kcal', 'floors', 'yearago', 'find', 'fact'] as WidgetId[]).map((id) => ({ id, size: 'full' }))
+export const DEFAULT_WIDGETS: WidgetItem[] = (['hero', 'look', 'phase', 'sabbath', 'now', 'clash', 'advice', 'window', 'felt', 'values', 'training', 'kcal', 'floors', 'yearago', 'fact'] as WidgetId[]).map((id) => ({ id, size: 'full' }))
 
 /** Standardkacheln bis v12: beim Aufräumen entfernt, selbst hinzugefügte bleiben erhalten */
 export const OLD_DEFAULTS: AnyId[] = ['hero', 'today', 'lumo', 'advice', 'phase', 'readiness', 'review', 'sabbath', 'limits', 'suggest', 'insights', 'tip', 'energy', 'points', 'week', 'weekstory', 'hrv', 'rhr', 'sleepDur', 'fitAge', 'activities', 'stille', 'gratitude']
@@ -154,7 +154,7 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 21,
+      version: 22,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
         type Old = { id: AnyId; size: WidgetSize }
@@ -260,6 +260,8 @@ export const useHome = create<HomeState>()(
             return has.has(id) ? [] : (has.add(id), [{ id, size: 'full' }])
           })
         }
+        // v22: Fundstück steht nur noch auf Wunsch da (Kachelauswahl), „vor einem Jahr“ blickt schon zurück
+        if (v < 22 && st?.widgets) st.widgets = st.widgets.filter((x) => x.id !== 'find')
         return st as never
       },
       merge: (p, c) => ({ ...c, ...(p as object), prefs: { ...DEFAULT_PREFS, ...((p as { prefs?: object })?.prefs ?? {}) } }),

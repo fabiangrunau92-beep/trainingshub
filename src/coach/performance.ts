@@ -87,7 +87,7 @@ export interface Effort {
   mid: number
   high: number
   /** woran gemessen */
-  by: 'Leistung' | 'Puls'
+  by: 'Leistung' | 'Puls' | 'Last'
 }
 /**
  * Wie hart war die Einheit wirklich? Aus den Zonenzeiten (Leistung, wo gemessen, sonst Puls), null = nicht messbar (z. B. Kraft).
@@ -104,7 +104,20 @@ export function effort(a: Activity): Effort | null {
 }
 /** Fiel der Puls aus, sind die Zonenzeiten nach Puls zu niedrig: Dann bleibt die Härte offen, statt fälschlich „locker“ zu heißen */
 export const withoutGaps = (acts: Activity[], gaps: HrGaps): Activity[] =>
-  acts.map((a) => { const g = gaps[a.id]; return g && hrFaulty(g[0], g[1]) && effort(a)?.by === 'Puls' ? { ...a, hrZoneSecs: null } : a })
+  acts.map((a) => { const g = gaps[a.id]; return g && hrFaulty(g[0], g[1]) && effort(a)?.by === 'Puls' ? { ...a, hrZoneSecs: null, hrIssue: 'Puls ausgefallen' } : a })
+const group = (a: Activity) => (['run', 'ride', 'strength'] as const).find((k) => SPORT_RE[k].test(a.type)) ?? a.type
+/**
+ * Ohne Zonenzeiten (z. B. Kraft) geschätzt: Trainingslast gegen die üblichen Einheiten derselben Sportart der 90 Tage davor.
+ * Eigene Faustregel: hart ab 30 % über, locker ab 25 % unter dem mittleren Wert. Nur zum Anzeigen, der Plan rechnet mit Gemessenem.
+ */
+export function guessEffort(a: Activity, acts: Activity[]): Effort | null {
+  if (a.hrIssue || !a.load) return null
+  const from = addDaysIso(a.date, -90), g = group(a)
+  const l = acts.filter((x) => x.date < a.date && x.date >= from && x.load && !x.hrIssue && group(x) === g).map((x) => x.load!)
+  if (l.length < 5) return null
+  const q = a.load / median(l)
+  return { level: q >= 1.3 ? 'hard' : q <= 0.75 ? 'easy' : 'mid', mid: 0, high: 0, by: 'Last' }
+}
 /** härteste Einheit eines Tages */
 export const topEffort = (acts: Activity[]): Effort | null => {
   const l = acts.map(effort).filter((e): e is Effort => !!e), rank = { easy: 0, mid: 1, hard: 2 }
