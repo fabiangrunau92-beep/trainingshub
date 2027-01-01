@@ -10,8 +10,9 @@ import { SOURCES } from '../coach/sources'
 import { groundOf, guard } from '../coach/validate'
 import { brief, explain, greeting, proof, say } from '../coach/voice'
 import { RideCard } from '../coach/RideCard'
-import { Week } from '../coach/WeekView'
+import { PlanCalendar } from '../coach/PlanCalendar'
 import { Card } from '../components/Card'
+import { PhaseQuick } from '../components/extras/Phase'
 import { FeelCard } from '../components/feel/FeelParts'
 import { LumoFace } from '../components/lumo/LumoFace'
 import { useLumoLook } from '../components/lumo/useLook'
@@ -54,7 +55,7 @@ function Now({ now }: { now: CoachNow }) {
         { id: 'hero', title: 'Einschätzung', node: <Hero now={now} /> },
         { id: 'feedback', title: 'Rückmeldung zur letzten Einheit', node: <FeedbackCard /> },
         { id: 'feel', title: 'Wie fühlst du dich?', node: <FeelCard /> },
-        { id: 'week', title: 'Deine Woche', node: <Week now={now} /> },
+        { id: 'week', title: 'Trainingskalender', node: <PlanCalendar now={now} /> },
         { id: 'ride', title: 'Am Rad besser werden', node: <RideCard now={now} /> },
         more.length > 0 && { id: 'more', title: 'Was mir sonst auffällt', node: <Card title="Was mir sonst auffällt" className="pb-1"><div className="-mt-1 divide-y divide-line">{more.map((f) => <Row key={f.id} f={f} now={now} />)}</div></Card> },
         { id: 'ask', title: 'Worüber sollen wir reden?', node: <Card title="Worüber sollen wir reden?"><Starters list={STARTERS.slice(1, 5)} onPick={(q) => (ask(q, now), open('chat'))} /></Card> },
@@ -91,6 +92,7 @@ function Hero({ now }: { now: CoachNow }) {
         {info && <InfoPanel id={id} className="mb-3"><DataOf list={used} /></InfoPanel>}
         <div className="space-y-2 text-[15px] leading-relaxed">{b.text.map((t) => <p key={t}>{nb(t)}</p>)}</div>
         <button type="button" data-chat onClick={() => (tick(), open('chat'))} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-text px-3 text-[14px] font-semibold text-bg active:opacity-80"><MessageCircle size={17} aria-hidden />Mit mir reden</button>
+        <PhaseQuick />
       </div>
     </section>
   )

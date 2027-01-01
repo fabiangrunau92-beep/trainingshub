@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Activity, BriefcaseMedical, Flame, HeartCrack, Palmtree, Plane, Sparkles, Sun, Thermometer, Waves } from 'lucide-react'
 import { isoDay } from '../../api/intervals'
 import { useDayMetrics } from '../../api/queries'
+import { useToday } from '../../lib/clock'
 import { tick } from '../../lib/haptics'
 import { useExtras, type PhaseKind } from '../../store/extrasStore'
 import { useUi } from '../../store/uiStore'
@@ -111,6 +112,42 @@ export function PhaseCard() {
       </div>
       <PhasePicker open={open} onClose={() => setOpen(false)} />
     </>
+  )
+}
+
+const QUICK = ['sick', 'injured', 'vacation'] as const
+const END: Partial<Record<PhaseKind, string>> = { sick: 'Wieder gesund', injured: 'Wieder fit', vacation: 'Urlaub beenden' }
+const PLAN: Partial<Record<PhaseKind, string>> = {
+  sick: 'Bis du dich gesund meldest, plane ich kein Training.',
+  injured: 'Bis du dich fit meldest, plane ich kein Laufen und nichts Hartes. Fahr nur Rad, wenn es nicht wehtut.',
+  vacation: 'Bis du ihn beendest, plane ich kein Training.',
+}
+
+/** Beim Coach: krank, verletzt oder Urlaub mit einem Tipp eintragen und genauso leicht beenden. Dieselbe Phase wie überall */
+export function PhaseQuick() {
+  const phase = useExtras((s) => s.phase)
+  const set = useExtras((s) => s.setPhase)
+  const notify = useUi((s) => s.notify)
+  const today = isoDay(useToday())
+  const kind = phase?.kind ?? 'normal'
+  const btn = 'flex min-h-12 items-center justify-center rounded-lg border border-line px-1 text-[13px] font-semibold whitespace-nowrap active:bg-line/60'
+  if (!phase || kind === 'normal')
+    return (
+      <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Phase eintragen">
+        {QUICK.map((k) => {
+          const p = PHASES[k]
+          return <button key={k} type="button" data-phase-set={k} onClick={() => (tick(), set({ kind: k, since: today }), notify(`${p.t} eingetragen, der Plan ist angepasst`))} className={`${btn} gap-1.5`}><p.I size={15} color={p.c} className="shrink-0" aria-hidden />{p.t}</button>
+        })}
+      </div>
+    )
+  const p = PHASES[kind], days = Math.max(1, Math.round((Date.parse(today) - Date.parse(phase.since)) / 864e5) + 1)
+  const end = () => (tick(), set(null), notify(kind === 'sick' && days > 1 ? 'Gesund gemeldet, die ersten Tage plane ich nur locker' : 'Beendet, der Plan ist angepasst'))
+  return (
+    <div data-phase-now={kind} className="mt-3 rounded-lg p-3" style={{ background: alpha(p.c, 12) }}>
+      <p className="flex items-center gap-1.5 text-[14px] font-semibold"><p.I size={16} color={p.c} className="shrink-0" aria-hidden />{p.t}, Tag {days}</p>
+      {PLAN[kind] && <p className="mt-0.5 text-[13px] leading-snug text-label">{PLAN[kind]}</p>}
+      <button type="button" data-phase-end onClick={end} className={`${btn} mt-2 w-full`}>{END[kind] ?? 'Phase beenden'}</button>
+    </div>
   )
 }
 

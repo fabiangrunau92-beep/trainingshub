@@ -71,7 +71,7 @@
   --color-bg: #0A1120;
   --color-card: #141F36;
   --color-line: #233254;
-  --color-text: #ffffff;
+  --color-text: #E9EEF8;
   --color-label: #8E9AB3;
   --color-rec-green: #4CC38A;
   --color-rec-yellow: #E3B05F;
@@ -95,7 +95,7 @@
   --color-bg: #0A1120;
   --color-card: #141F36;
   --color-line: #233254;
-  --color-text: #ffffff;
+  --color-text: #E9EEF8;
   --color-label: #8E9AB3;
   --color-rec-green: #4CC38A;
   --color-rec-yellow: #E3B05F;
@@ -106,6 +106,8 @@
   --color-violet: #A98BE8;
   --color-indigo: #7D8CE8;
   --color-danger: #E5484D;
+  --btn: #2F5590;
+  --on-btn: #EAF1FD;
   --g-green: var(--color-rec-green);
   --g-yellow: var(--color-rec-yellow);
   --g-red: var(--color-rec-red);
@@ -139,6 +141,8 @@
   --color-violet: #7150BF;
   --color-indigo: #4A58C2;
   --color-danger: #C22F36;
+  --btn: #2C629E;
+  --on-btn: #ffffff;
   --g-green: #22A567;
   --g-yellow: #EA9A0C;
   --g-red: #DE4587;
@@ -162,7 +166,7 @@
   --color-bg: #000000;
   --color-card: #0C0C0D;
   --color-line: #27272A;
-  --color-text: #F5F5F6;
+  --color-text: #E6E6EA;
   --color-label: #9A9AA2;
   --color-rec-green: #3DDC84;
   --color-rec-yellow: #FFC145;
@@ -173,6 +177,8 @@
   --color-violet: #B794FF;
   --color-indigo: #8C9BFF;
   --color-danger: #FF5A5F;
+  --btn: #22456F;
+  --on-btn: #E3EDF9;
   --g-green: var(--color-rec-green);
   --g-yellow: var(--color-rec-yellow);
   --g-red: var(--color-rec-red);
@@ -207,6 +213,8 @@
   --color-violet: #8A2FCB;
   --color-indigo: #3D33BE;
   --color-danger: #C4161C;
+  --btn: #D4161D;
+  --on-btn: #ffffff;
   --g-green: #18B04F;
   --g-yellow: #FF9A0A;
   --g-red: #F5266F;
@@ -244,6 +252,8 @@
   --color-violet: #D09BEA;
   --color-indigo: #9BA8F5;
   --color-danger: #FF6B52;
+  --btn: #35624A;
+  --on-btn: #F2F0E2;
   --g-green: var(--color-rec-green);
   --g-yellow: var(--color-rec-yellow);
   --g-red: var(--color-rec-red);
@@ -278,6 +288,8 @@
   --color-violet: #D39BFF;
   --color-indigo: #A3ABFF;
   --color-danger: #FF6F6F;
+  --btn: #54408C;
+  --on-btn: #FAF4E6;
   --g-green: var(--color-rec-green);
   --g-yellow: var(--color-rec-yellow);
   --g-red: var(--color-rec-red);
@@ -312,6 +324,8 @@
   --color-violet: #D585FF;
   --color-indigo: #98A3FF;
   --color-danger: #FF6464;
+  --btn: #FFE14D;
+  --on-btn: #130A2B;
   --g-green: var(--color-rec-green);
   --g-yellow: var(--color-rec-yellow);
   --g-red: var(--color-rec-red);
@@ -396,6 +410,8 @@ html {
   --k-color-violet: var(--color-violet);
   --k-color-indigo: var(--color-indigo);
   --k-color-danger: var(--color-danger);
+  --k-btn: var(--btn);
+  --k-on-btn: var(--on-btn);
   --k-g-green: var(--g-green);
   --k-g-yellow: var(--g-yellow);
   --k-g-red: var(--g-red);
@@ -427,6 +443,8 @@ html {
   --color-violet: var(--k-color-violet);
   --color-indigo: var(--k-color-indigo);
   --color-danger: var(--k-color-danger);
+  --btn: var(--k-btn);
+  --on-btn: var(--k-on-btn);
   --g-green: var(--k-g-green);
   --g-yellow: var(--k-g-yellow);
   --g-red: var(--k-g-red);
@@ -482,6 +500,12 @@ html {
   body[data-theme='cartoon'] main :is(button.border, .border.border-line):not(.card *) {
     background: var(--color-card);
   }
+}
+/* Hauptknöpfe und gewählte Felder: gedämpfte Farbe des Designs statt grellem Weiß (Fabian 01.01.2027) */
+.bg-text.text-bg {
+  background-color: var(--btn);
+  border-color: var(--btn);
+  color: var(--on-btn);
 }
 /* Leuchteffekt der Ringe nur auf dunklem Grund */
 :is(html[data-theme='light'], html[data-theme='cartoon']) .card circle[filter] {

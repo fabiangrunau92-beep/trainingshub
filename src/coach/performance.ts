@@ -79,14 +79,35 @@ export function perfTrend(acts: Activity[], day: string, group: EffGroup): PerfT
   return { group, verdict, pct, n, hr: Math.round(hr), at: [a * k, b * k], weeks: [weeks(l0), weeks(l1)], dTemp: t0 == null || t1 == null ? null : Math.abs(t1 - t0), sameSource: src(l0) === src(l1), se }
 }
 
-/** Harte Einheit: mindestens 8 min im harten oder 20 min im mittleren und harten Bereich */
-export function isHard(a: Activity): boolean {
+export interface Effort {
+  level: 'easy' | 'mid' | 'hard'
+  /** Minuten im mittleren und im harten Bereich */
+  mid: number
+  high: number
+  /** woran gemessen */
+  by: 'Leistung' | 'Puls'
+}
+/**
+ * Wie hart war die Einheit wirklich? Aus den Zonenzeiten (Leistung, wo gemessen, sonst Puls), null = nicht messbar (z. B. Kraft).
+ * Eigene Faustregel: hart ab 8 min im harten Bereich oder 20 min ab Zone 4, zügig ab 20 min im mittleren und harten Bereich.
+ */
+export function effort(a: Activity): Effort | null {
   const z = zonesOf(a)
-  if (!z) return false
+  if (!z) return null
   const [m, h] = buckets(z.length)
   const sum = (l: number[]) => l.reduce((s, x) => s + x, 0)
-  return sum(z.slice(h)) >= 480 || sum(z.slice(m)) >= 1200
+  const high = sum(z.slice(h)), mid = sum(z.slice(m)) - high
+  const level = high >= 480 || (z.length >= 5 && sum(z.slice(3)) >= 1200) ? 'hard' : mid + high >= 1200 ? 'mid' : 'easy'
+  return { level, mid: Math.round(mid / 60), high: Math.round(high / 60), by: z === a.powerZoneSecs ? 'Leistung' : 'Puls' }
 }
+/** härteste Einheit eines Tages */
+export const topEffort = (acts: Activity[]): Effort | null => {
+  const l = acts.map(effort).filter((e): e is Effort => !!e), rank = { easy: 0, mid: 1, hard: 2 }
+  return l.length ? l.reduce((a, b) => (rank[b.level] > rank[a.level] ? b : a)) : null
+}
+
+/** Harte Einheit im Sinn des Plans: zügig oder hart, danach braucht es Abstand */
+export const isHard = (a: Activity): boolean => { const e = effort(a); return !!e && e.level !== 'easy' }
 
 /** Ausdauer ab 45 min ohne Zonenzeiten könnte hart gewesen sein; für den Abstand im Plan zählt sie vorsichtshalber so */
 export const unknownHard = (a: Activity) => isCardio(a) && !zonesOf(a) && (a.durationSec ?? 0) >= 45 * 60

@@ -1,8 +1,6 @@
-import { Bike, CalendarPlus, Check, ChevronDown, Dumbbell, Footprints, Moon, type LucideIcon } from 'lucide-react'
+import { Bike, CalendarPlus, Check, ChevronDown, Dumbbell, Footprints, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { postWorkout } from '../api/intervals'
-import { Card } from '../components/Card'
-import { Chip } from '../components/Chip'
 import { InfoButton, InfoPanel } from '../components/Info'
 import { tick } from '../lib/haptics'
 import { useCoachStore } from '../store/coachStore'
@@ -11,30 +9,28 @@ import { useUi } from '../store/uiStore'
 import { alpha, colors } from '../theme/tokens'
 import { fmtLimit } from '../utils/limits'
 import { nb } from '../utils/nb'
-import { KIND_LABEL } from '../utils/shifts'
 import { toClock } from '../utils/sleepPlan'
 import type { CoachNow } from './coachNow'
 import type { Action } from './dialog'
 import { runAction } from './useCoachEngine'
-import { periodText, reviewText, riskText, weekday, weekText, whyDay } from './voice'
-import { levelOf, PERIOD_LABEL, windowOf, type Level, type PlanDay } from './weekPlan'
+import { riskText, weekday, whyDay } from './voice'
+import { levelOf, windowOf, type Level, type PlanDay } from './weekPlan'
 
-const LEVELS: { v: Level; t: string; d: string; c: string }[] = [
+export const LEVELS: { v: Level; t: string; d: string; c: string }[] = [
   { v: 'easy', t: 'Locker', d: 'Du kannst dabei in ganzen Sätzen reden.', c: colors.recGreen },
   { v: 'mid', t: 'Zügig', d: 'Reden geht nur noch in kurzen Sätzen.', c: colors.recYellow },
   { v: 'hard', t: 'Hart', d: 'Nach einigen Minuten brauchst du eine Pause.', c: colors.recRed },
 ]
-const SPORT: Record<'run' | 'ride' | 'strength', { t: string; I: LucideIcon; c: string }> = {
+export const SPORT: Record<'run' | 'ride' | 'strength', { t: string; I: LucideIcon; c: string }> = {
   run: { t: 'Laufen', I: Footprints, c: colors.strain2 },
   ride: { t: 'Radfahren', I: Bike, c: colors.strain },
   strength: { t: 'Kraft', I: Dumbbell, c: colors.violet },
 }
-const lookOf = (d: PlanDay) => (d.kind === 'rest' || !d.sport ? { t: 'Pause', I: Moon, c: colors.label } : SPORT[d.sport])
-const btn = 'min-h-11 rounded-md border border-line px-3 text-[13px] font-semibold active:bg-line/60'
+export const btn = 'min-h-11 rounded-md border border-line px-3 text-[13px] font-semibold active:bg-line/60'
 const km = (v: number) => fmtLimit(v, 'km')
 
 /** drei Balken wie beim Empfang: einer = locker, drei = hart */
-function Bars({ l }: { l: Level }) {
+export function Bars({ l }: { l: Level }) {
   const i = LEVELS.findIndex((x) => x.v === l)
   return (
     <span className="flex items-end gap-[3px]" role="img" aria-label={LEVELS[i].t}>
@@ -44,7 +40,7 @@ function Bars({ l }: { l: Level }) {
 }
 
 /** Ein Tag: Dauer, Obergrenze, Intensität zum Wählen und alles, was man daran ändern kann */
-function Session({ d, now }: { d: PlanDay; now: CoachNow }) {
+export function Session({ d, now }: { d: PlanDay; now: CoachNow }) {
   const undo = useCoachStore((s) => s.undo)
   const edited = useCoachStore((s) => s.edits.some((e) => e.day === d.date || e.to === d.date))
   const [moving, setMoving] = useState(false)
@@ -149,50 +145,5 @@ function ToCalendar({ d, why }: { d: PlanDay; why: string }) {
       {step === 'done' ? <Check size={16} aria-hidden /> : <CalendarPlus size={16} aria-hidden />}
       {step === 'idle' ? 'In den Intervals-Kalender' : step === 'confirm' ? 'Zum Bestätigen noch einmal tippen' : step === 'busy' ? 'Wird eingetragen …' : 'Eingetragen'}
     </button>
-  )
-}
-
-const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h` : `${m} min`)
-
-/** Wochenplan als Zeitleiste: Sportart, Dauer und fürs Laufen die Obergrenze; antippen öffnet den Tag */
-export function Week({ now }: { now: CoachNow }) {
-  const { w } = now
-  const [open, setOpen] = useState<string | null>(null)
-  const r = reviewText(w), ctl = now.p.load.ctl
-  const sum = (s: PlanDay['sport']) => w.days.reduce((n, d) => n + (d.sport === s ? d.minutes : 0), 0)
-  const total = (['run', 'ride', 'strength'] as const).map((s) => ({ s, m: sum(s) })).filter((x) => x.m > 0)
-  return (
-    <Card title="Deine Woche" action={<Chip c={w.period === 'regen' || w.period === 'pause' ? colors.sleep : colors.strain}>{PERIOD_LABEL[w.period]}</Chip>} info={<><p>Der Plan ist bewusst grob: Sportart und Dauer schlage ich vor, die Intensität wählst du. Er wird jeden Tag neu gerechnet, aus deinen letzten sechs Wochen, deinen Tageslimits, der Erholung, deinem Dienstplan und deinem Ziel. Ausgefallenes wird nicht einfach angehängt.</p><p>Zwischen zwei harten Einheiten rate ich zu mindestens 48 Stunden, und nach mindestens vier vollen Wochen kommt bei Müdigkeit eine leichtere. Beides sind Faustregeln.</p>{w.ctlEnd != null && ctl != null && <p>Setzt du alles so um, liegt deine Fitness danach bei etwa {w.ctlEnd} Punkten, heute sind es {Math.round(ctl)}. Das ist eine Schätzung.</p>}</>}>
-      <p className="text-[15px] leading-relaxed">{nb(weekText(w))}{r ? ` ${nb(r)}` : ''}</p>
-      <p className="mt-1.5 text-[13px] leading-relaxed text-label">{periodText(w).slice(PERIOD_LABEL[w.period].length + 2)}</p>
-      {total.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {total.map(({ s, m }) => { const { I, t, c } = SPORT[s]; return <span key={s} className="flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13px]" style={{ background: alpha(c, 16) }}><I size={15} color={c} aria-hidden />{t} <b className="num">{hours(m)}</b></span> })}
-        </div>
-      )}
-      <ol className="mt-3 -mb-2">
-        {w.days.map((d, i) => {
-          const on = open === d.date, { t, I, c } = lookOf(d), rest = d.kind === 'rest'
-          const sub = [d.done ? 'Erledigt' : null, !rest && `${d.minutes} min`, d.maxKm && !d.done ? `höchstens ${km(d.maxKm)}` : null, d.shift && KIND_LABEL[d.shift.kind], d.why === 'wish' && rest ? 'dein freier Tag' : null].filter(Boolean)
-          return (
-            <li key={d.date} className="relative">
-              {/* Linie der Zeitleiste, verbindet die Symbole */}
-              {i < 6 && <span className="absolute top-12 bottom-[-0.5rem] left-[3.9rem] w-px bg-line" aria-hidden />}
-              <button type="button" aria-expanded={on} onClick={() => (tick(), setOpen(on ? null : d.date))} className="flex min-h-16 w-full items-center gap-3 py-2 text-left">
-                <span className="w-8 shrink-0 text-center leading-tight"><span className={`block text-[14px] ${i === 0 ? 'font-bold' : 'font-semibold'}`}>{weekday(d.date).slice(0, 2)}</span><span className="num block text-[12px] text-label">{+d.date.slice(8)}.{+d.date.slice(5, 7)}.</span></span>
-                <span className="relative grid size-10 shrink-0 place-items-center rounded-full border-2" style={{ borderColor: rest ? colors.line : c, background: d.done ? c : `color-mix(in srgb, ${c} ${rest ? 0 : 20}%, var(--color-card))`, color: d.done ? colors.card : c }}>{d.done ? <Check size={18} strokeWidth={3} aria-hidden /> : <I size={rest ? 15 : 18} aria-hidden />}</span>
-                <span className="min-w-0 flex-1">
-                  <span className={`block leading-snug ${rest ? 'text-[14px] text-label' : 'text-[16px] font-bold'}`}>{t}</span>
-                  {sub.length > 0 && <span className="block text-[13px] leading-snug text-label">{nb(sub.join(', '))}</span>}
-                </span>
-                {!rest && !d.done && d.sport !== 'strength' && <Bars l={levelOf(d.kind)} />}
-                <ChevronDown size={16} className={`shrink-0 text-label transition-transform ${on ? 'rotate-180' : ''}`} aria-hidden />
-              </button>
-              {on && <div className="info-in relative mb-2 rounded-lg border border-line bg-card p-3"><Session d={d} now={now} /></div>}
-            </li>
-          )
-        })}
-      </ol>
-    </Card>
   )
 }

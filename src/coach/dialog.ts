@@ -23,7 +23,7 @@ import type { EditKind, PlanDay, Planned, WeekPlan } from './weekPlan'
 
 export type Action =
   | { t: string; do: 'edit'; day: string; a: EditKind; to?: string }
-  | { t: string; do: 'phase'; kind: 'sick' | 'injured' | 'normal' }
+  | { t: string; do: 'phase'; kind: 'sick' | 'injured' | 'vacation' | 'normal' }
   | { t: string; do: 'open'; to: 'week' | 'learned' | 'feel' }
 
 export interface Reply {
@@ -252,6 +252,7 @@ const INTENTS: Intent[] = [
   { id: 'help', re: / (umbringen|suizid|selbstmord|nicht mehr leben|sterben will|will sterben|mir etwas an(tun|zutun)) /, go: () => ({ topic: 'help', text: 'Das klingt ernst, und dabei ist ein Trainingscoach nicht der richtige Halt. Bitte sprich jetzt mit einem Menschen. Die Telefonseelsorge ist rund um die Uhr kostenlos da: 0800 1110111. Bist du in akuter Gefahr, ruf die 112.', data: [], next: [] }) },
   { id: 'chest', re: / (brustschmerz\w*|schmerzen in der brust|brust tut|atemnot|ohnmaechtig|ohnmacht|herzstechen|herzrasen) /, go: () => ({ topic: 'chest', text: 'Damit bitte kein Training. Bei Druck oder Schmerzen in der Brust, Atemnot oder Ohnmacht ruf sofort die 112. Ist es schon vorbei, lass es trotzdem ärztlich abklären, bevor du wieder trainierst.', data: [], next: [] }) },
   { id: 'sick', re: / (ich bin|bin|war|werde) (\w+ )?(krank|erkaeltet|angeschlagen)| (fieber|grippe|erkaeltung) /, not: / (nicht|nie|wieder gesund) /, go: (c) => ({ topic: 'sick', text: `Dann hat Training jetzt Pause. Mit Fieber wartest du nach dem letzten Fieber mindestens 48 Stunden, bevor du locker anfängst.${c.p.phase === 'sick' ? ' Die Krankheitsphase ist schon eingestellt.' : ' Soll ich die Krankheitsphase einstellen? Dann plane ich nichts, bis du sie beendest.'}`, data: [], next: ['Und morgen?'], ...(c.p.phase === 'sick' ? {} : { actions: [{ t: 'Ja, ich bin krank', do: 'phase' as const, kind: 'sick' as const }] }) }) },
+  { id: 'vacation', re: / (bin|habe|hab|fahre|ab \w+) (\w+ )?(\w+ )?urlaub / , not: / (kein\w*|nicht|vorbei|zurueck|beendet|zu ende) /, go: (c) => (c.p.phase === 'vacation' ? { topic: 'vacation', text: 'Dein Urlaub ist schon eingetragen. Ich plane wieder, sobald du ihn beendest.', data: [], next: ['Und morgen?'], actions: [{ t: 'Urlaub beenden', do: 'phase', kind: 'normal' }] } : { topic: 'vacation', text: 'Soll ich Urlaub ab heute eintragen? Dann plane ich kein Training, bis du ihn beendest.', data: [], next: ['Plane meine Woche.'], actions: [{ t: 'Ja, ich habe Urlaub', do: 'phase', kind: 'vacation' }] }) },
   { id: 'well', re: / (wieder gesund|wieder fit|nicht mehr krank|nicht mehr verletzt) /, go: (c) => ({ topic: 'well', text: c.p.phase === 'sick' || c.p.phase === 'injured' ? 'Schön, dass es dir besser geht. Soll ich die Phase beenden? Danach steigen wir klein ein.' : 'Gut. Im Moment ist auch keine Krankheitsphase eingestellt.', data: [], next: ['Plane meine Woche.'], ...(c.p.phase === 'sick' || c.p.phase === 'injured' ? { actions: [{ t: 'Phase beenden', do: 'phase' as const, kind: 'normal' as const }] } : {}) }) },
   { id: 'pain', re: / (verletzt|schmerz\w*|weh|knieschmerz\w*|zerrung|entzuendet|achillessehne) /, go: () => ({ topic: 'pain', text: 'Dann lass weg, was wehtut. Trag die Stelle am besten im Reiter Coach bei „Schmerzen, Stress oder etwas anderes?“ ein, dann plane ich drum herum. Starke Schmerzen oder solche, die nach ein paar Tagen nicht besser werden, gehören ärztlich angeschaut.', data: [], next: ['Was soll ich heute trainieren?'], actions: [{ t: 'Stelle eintragen', do: 'open', to: 'feel' }, { t: 'Ich bin verletzt', do: 'phase', kind: 'injured' }] }) },
 
@@ -265,7 +266,7 @@ const INTENTS: Intent[] = [
     if (!d || !pl) return { topic: 'earlier', text: 'Aus dieser Zeit habe ich keine Empfehlung gespeichert.', data: [], next: ['Was soll ich heute trainieren?'] }
     const r = c.w.review.find((x) => x.date === d), t = rel(d, c.p.day)
     const was = pl.kind === 'rest' ? 'Pause' : `„${pl.title}“, ${pl.minutes} Minuten`
-    return { topic: 'earlier', text: join([`${t[0].toUpperCase() + t.slice(1)} hatte ich dir ${was} vorgeschlagen.`, r && (r.state === 'missed' ? 'Trainiert hast du an dem Tag nicht.' : r.state === 'done' ? 'So hast du es auch gemacht.' : r.state === 'more' ? 'Geworden ist es deutlich mehr.' : r.state === 'extra' ? 'Trainiert hast du trotzdem.' : r.state === 'swapped' ? 'Daraus wurde eine lockere Einheit.' : 'Es ist etwas kürzer geworden.')]), data: ['gespeicherter Plan dieses Tages'], next: ['Plane meine Woche.', 'Und morgen?'] }
+    return { topic: 'earlier', text: join([`${t[0].toUpperCase() + t.slice(1)} hatte ich dir ${was} vorgeschlagen.`, r && (r.state === 'missed' ? 'Trainiert hast du an dem Tag nicht.' : r.state === 'done' ? 'So hast du es auch gemacht.' : r.state === 'more' ? 'Geworden ist es deutlich mehr.' : r.state === 'harder' ? 'Nach den Zonenzeiten war die Einheit härter als geplant.' : r.state === 'extra' ? 'Trainiert hast du trotzdem.' : r.state === 'swapped' ? 'Daraus wurde eine lockere Einheit.' : 'Es ist etwas kürzer geworden.')]), data: ['gespeicherter Plan dieses Tages'], next: ['Plane meine Woche.', 'Und morgen?'] }
   } },
 
   // Korrekturen

@@ -226,7 +226,7 @@ export function whyDay(d: PlanDay, w: WeekPlan): string {
     case 'restrule': return d.note ?? 'Dein Körper braucht heute Erholung.'
     case 'stop': return d.note ?? 'Für heute ist es genug.'
     case 'rest': return 'Heute steht nichts mehr an, schlaf dich gut aus.'
-    case 'sick': return 'Du bist krank. Ich plane wieder, sobald du die Phase beendest.'
+    case 'sick': return 'Du bist krank. Ich plane wieder, sobald du dich gesund meldest.'
     case 'vacation': return 'Du hast Urlaub, da gibt es kein Soll. Wenn du Lust hast, beweg dich nach Gefühl.'
     case 'limit': return d.kind !== 'rest' ? 'Etwas Hartes hätte hier gepasst, aber dein Limit lässt gerade nur eine kurze lockere Einheit zu.' : d.note ?? 'Dein Tageslimit lässt hier nicht mehr zu.'
     case 'event': return 'Das ist dein Tag.'
@@ -267,6 +267,7 @@ export function weekText(w: WeekPlan): string {
   const on = w.days.filter((d) => d.kind !== 'rest' && !d.done), did = w.days[0].done ? w.days[0] : null
   if (w.period === 'pause') return 'Im Moment plane ich nichts, denn du machst Pause. Sobald du die Phase beendest, geht es mit einem kleinen Einstieg weiter.'
   if (!on.length && w.usual === 0) return START
+  if (!on.length && w.days.some((d) => d.why === 'vacation')) return 'Du hast Urlaub eingetragen, deshalb plane ich kein Training. Wenn du Lust hast, beweg dich nach Gefühl.'
   if (!on.length) return 'In den nächsten sieben Tagen finde ich keinen guten Platz für Training. Das ist in Ordnung, Erholung zählt auch.'
   const hard = w.days.filter((d) => isHardKind(d.kind) && !d.done)
   const long = w.days.find((d) => d.kind === 'long')
@@ -286,6 +287,7 @@ export function reviewText(w: WeekPlan): string | null {
     if (!isHardKind(r.plan.kind)) return `${cap(was(r))} ${t} ist ausgefallen. Nachholen musst du ${r.plan.kind === 'strength' ? 'es' : 'sie'} nicht, der Plan läuft einfach weiter.`
     return next ? `${was(r)} hat ${t} nicht geklappt. ${cap(rel(next.date, w.from))} passt der harte Reiz besser in deine Woche, deshalb steht er jetzt dort.` : `${was(r)} hat ${t} nicht geklappt. Ich hole das nicht nach, weil in den nächsten Tagen kein Platz mit genug Abstand ist.`
   }
+  if (r.state === 'harder') return `${cap(t)} war etwas Lockeres geplant, nach den Zonenzeiten war die Einheit aber härter. ${next ? `Das ist eingerechnet, die nächste harte Einheit kommt mit Abstand ${rel(next.date, w.from)}.` : 'Das ist eingerechnet, etwas Hartes kommt in den nächsten sieben Tagen nicht dazu.'}`
   if (r.state === 'more') return `${cap(t)} war deutlich mehr, als geplant war. Das ist in den nächsten Tagen schon eingerechnet.`
   if (r.state === 'extra') return `${cap(t)} war eigentlich Pause, du hast aber kräftig trainiert. Das ist in den nächsten Tagen schon eingerechnet.`
   if (r.state === 'swapped' && !isHardKind(r.plan.kind)) return r.plan.sport === 'strength' ? `${cap(t)} war Kraft geplant, geworden ist es Ausdauer. Nachholen musst du das nicht.` : `${cap(t)} war Ausdauer geplant, geworden ist es Kraft. Das ist in Ordnung, der Plan läuft weiter.`

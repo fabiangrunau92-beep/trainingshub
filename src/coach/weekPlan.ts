@@ -20,7 +20,7 @@ import type { ReadinessLevel } from '../utils/readiness'
 import { ACWR_MIN_WEEK, isTrainDay } from '../utils/science'
 import { KIND_LABEL, nightEndingOn, shiftOn, wakeOn, type Shift } from '../utils/shifts'
 import { SPORT_RE } from '../utils/sport'
-import { isCardio, isHard, unknownHard, isSession } from './performance'
+import { isCardio, isHard, topEffort, unknownHard, isSession } from './performance'
 import { isHardKind, minFor, workout, type PlanKind, type PlanSport } from './sessions'
 
 export const PLAN_DAYS = 7
@@ -94,7 +94,7 @@ export interface PlanDay {
   capWhy: string | null
 }
 
-export type MissKind = 'missed' | 'swapped' | 'more' | 'less' | 'done' | 'extra'
+export type MissKind = 'missed' | 'swapped' | 'more' | 'harder' | 'less' | 'done' | 'extra'
 export interface Review { date: string; plan: Planned; state: MissKind; min: number; load: number }
 
 export interface WeekPlan {
@@ -108,7 +108,7 @@ export interface WeekPlan {
   usual: number
   hard: number
   goal: { g: Goal; plan: GoalPlan } | null
-  /** letzte drei Tage gegen den Plan */
+  /** letzte drei Tage und die Einheit von heute gegen den Plan */
   review: Review[]
   /** harte Einheit entfiel, weil die Form zu tief fiele */
   eased: boolean
@@ -191,9 +191,9 @@ export function periodOf(i: PlanInput, goal: WeekPlan['goal']): Pick<WeekPlan, '
   return weeks.filter((n) => n >= 3).length >= 5 ? { period: 'build', reason: 'steady' } : { period: 'base', reason: 'unsteady' }
 }
 
-/** Letzte drei Tage: Was war geplant, was ist daraus geworden? */
-export function review(planned: Record<string, Planned>, acts: Activity[], day: string, edits: PlanEdit[]): Review[] {
-  return [3, 2, 1].flatMap((k): Review[] => {
+/** Letzte drei Tage (oder die Tage `ks` zurück): Was war geplant, was ist daraus geworden? */
+export function review(planned: Record<string, Planned>, acts: Activity[], day: string, edits: PlanEdit[], ks = [3, 2, 1]): Review[] {
+  return ks.flatMap((k): Review[] => {
     const date = addDaysIso(day, -k), plan = planned[date]
     const e = edits.filter((x) => x.day === date).at(-1)
     if (!plan || e?.a === 'skip' || e?.a === 'move') return []
@@ -203,7 +203,10 @@ export function review(planned: Record<string, Planned>, acts: Activity[], day: 
     if (plan.kind === 'rest') return did.length && (did.some(isHard) || load >= 40) ? r('extra') : []
     if (!did.length) return r('missed')
     if (plan.load > 0 && load > plan.load * 1.5 && load - plan.load >= 20) return r('more')
-    if (isHardKind(plan.kind) && !did.some(isHard)) return r('swapped')
+    // locker geplant, nach den Zonenzeiten aber zügig oder hart; eine selbst gewählte Intensität steht schon im Plan
+    if (!isHardKind(plan.kind) && plan.sport !== 'strength' && did.some(isHard)) return r('harder')
+    // ohne Zonenzeiten lässt sich nicht sagen, dass es locker war
+    if (isHardKind(plan.kind) && !did.some(isHard) && !did.some(unknownHard)) return r('swapped')
     // Kraft geplant, aber Ausdauer gemacht, oder umgekehrt
     if ((plan.sport === 'strength') !== did.some((a) => SPORT_RE.strength.test(a.type)) && (plan.sport === 'strength' || !did.some(isCardio))) return r('swapped')
     return r(min < plan.minutes * 0.6 ? 'less' : 'done')
@@ -292,7 +295,7 @@ export function weekPlan(i: PlanInput): WeekPlan {
   const hardDays = new Set(i.acts.filter((a) => a.date >= addDaysIso(i.day, -7) && isSession(a) && (isHard(a) || unknownHard(a))).map((a) => a.date))
   // unerwartet viel am Vortag zählt wie eine harte Einheit
   const rev = review(i.planned, i.acts, i.day, i.edits)
-  for (const r of rev) if (r.state === 'more' || r.state === 'extra') hardDays.add(r.date)
+  for (const r of rev) if (r.state === 'more' || r.state === 'harder' || r.state === 'extra') hardDays.add(r.date)
   const far = (d: string) => [...hardDays].every((h) => Math.abs(between(h, d)) >= gapDays)
   const busy = (d: string) => pick.has(d) || (d === i.day && doneToday)
   const open = (s: Slot) => !s.off && !busy(s.d) && !(s.d === i.day && doneToday)
@@ -309,7 +312,7 @@ export function weekPlan(i: PlanInput): WeekPlan {
     if (hard) hardDays.add(s.d)
   }
   let eased = false
-  const hardIn = () => [...hardDays].filter((d) => d >= i.day).length + (rev.some((r) => r.state === 'more' && between(r.date, i.day) <= 2) ? 1 : 0)
+  const hardIn = () => [...hardDays].filter((d) => d >= i.day).length + (rev.some((r) => (r.state === 'more' || r.state === 'harder') && between(r.date, i.day) <= 2) ? 1 : 0)
   // die letzten drei Tage zählen mit, damit nach zwei harten Tagen nicht gleich zwei weitere folgen
   const recent = [...hardDays].filter((d) => d < i.day && d >= addDaysIso(i.day, -3)).length
   while (hardIn() + Math.max(0, recent - 1) < hardWant) {
@@ -365,8 +368,9 @@ export function weekPlan(i: PlanInput): WeekPlan {
     if (k === 0 && doneToday) {
       step(todayLoad)
       const top = today.reduce((a, b) => ((b.durationSec ?? 0) > (a.durationSec ?? 0) ? b : a))
+      const lv = topEffort(today)?.level, top3 = lv === 'easy' ? null : lv
       const sp: PlanSport = SPORT_RE.run.test(top.type) ? 'run' : SPORT_RE.ride.test(top.type) ? 'ride' : 'strength'
-      return { ...base, kind: today.some(isHard) ? 'tempo' : sp === 'strength' ? 'strength' : 'endurance', sport: sp, title: top.name || 'Training', minutes: Math.round(mins(today)), intensity: '', steps: '', parts: [], load: Math.round(todayLoad), why: 'done', done: true }
+      return { ...base, kind: top3 ? (top3 === 'hard' ? 'intervals' : 'tempo') : sp === 'strength' ? 'strength' : 'endurance', sport: sp, title: top.name || 'Training', minutes: Math.round(mins(today)), intensity: '', steps: '', parts: [], load: Math.round(todayLoad), why: 'done', done: true }
     }
     const p = pick.get(s.d)
     if (s.off || !p) { step(0); return s.off ? rest(s.off.why, s.off.note) : rest(s.shift?.kind === 'nacht' ? 'night' : 'filler') }
@@ -434,7 +438,9 @@ export function weekPlan(i: PlanInput): WeekPlan {
     sim.push({ id: `plan-${s.d}`, date: s.d, start: `${s.d}T17:00:00`, type: sp === 'run' ? 'Run' : 'Ride', name: w.title, durationSec: w.minutes * 60, distanceM: w.minutes * 60 * speed(sp), load, hrZoneSecs: null, hrZones: null, powerZoneSecs: null, powerZones: null, ftp: null, avgHr: null, maxHr: null, kcal: null })
     return { ...base, kind, sport: sp, title: w.title, minutes: w.minutes, intensity: w.intensity, steps: w.steps, parts: w.parts, load, why }
   })
-  return { from: i.day, period, reason, days, minutes: days.reduce((s, d) => s + (d.sport !== 'strength' ? d.minutes : 0), 0), usual, hard: days.filter((d) => isHardKind(d.kind) && !d.done).length, goal, review: rev, eased, ctlEnd: ctl0 == null ? null : Math.round(ctl) }
+  // die Einheit von heute zählt oben schon als harter Tag, hier geht es nur um den Satz dazu
+  const now = doneToday ? review(i.planned, i.acts, i.day, i.edits, [0]).filter((r) => ['harder', 'more', 'extra', 'swapped'].includes(r.state)) : []
+  return { from: i.day, period, reason, days, minutes: days.reduce((s, d) => s + (d.sport !== 'strength' ? d.minutes : 0), 0), usual, hard: days.filter((d) => isHardKind(d.kind) && !d.done).length, goal, review: [...rev, ...now], eased, ctlEnd: ctl0 == null ? null : Math.round(ctl) }
 }
 
 /** freies Fenster mit Uhrzeit, harte Einheiten mit Abstand zum Schlaf */

@@ -377,9 +377,20 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     const audited = async (where) => { for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `Coach › ${where}`, ...x }) }
     await p.goto(URL0); await p.waitForTimeout(2000)
     await shot('start')
+    await p.locator('[data-coach]:visible').first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await shot('start-tag')
     await p.locator('[data-coach]:visible').first().click().catch(() => bad('Coach nicht erreichbar', 'Deine Woche'))
     await p.waitForTimeout(600); await shot('coach'); await check('Coach › Deine Woche')
-    const page = p.locator('[data-plan]'), plan = page.locator('ol')
+    // krank und wieder gesund: dieselbe Phase wie auf der Startseite, der Plan macht so lange Pause
+    const phaseNow = () => p.evaluate(() => JSON.parse(localStorage.getItem('fh-extras'))?.state.phase?.kind ?? null)
+    for (const [k, off] of [['sick', true], ['injured', false], ['vacation', true]]) {
+      await p.locator(`[data-phase-set="${k}"]`).click().catch(() => bad('Phase fehlt', k)); await p.waitForTimeout(500)
+      if ((await phaseNow()) !== k || (off && await p.locator('[data-calendar] [data-state="planned"]').count())) bad('Phase wirkt nicht', k)
+      await audited(k); await shot(`phase-${k}`)
+      if (k === 'vacation') { await p.locator('[data-calendar]').evaluate((e) => e.closest('section').scrollIntoView()); await p.waitForTimeout(200); await shot('urlaub-kalender') }
+      await p.locator('[data-phase-end]').click().catch(() => bad('Phase lässt sich nicht beenden', k)); await p.waitForTimeout(400)
+      if ((await phaseNow()) !== null) bad('Phase endet nicht', k)
+    }
+    const page = p.locator('[data-plan]'), plan = page.locator('[data-daypanel]'), cal = page.locator('[data-calendar]')
     // Nachfrage des Coaches mit allen Themen, Schmerz bis zur Körperfigur
     await page.locator('[data-feel-more]').click().catch(() => bad('Themen fehlen', 'Schmerzen, Stress'))
     await p.waitForTimeout(250); await audited('Themen')
@@ -387,10 +398,31 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     if (!(await page.locator('[data-body]').count())) bad('Körperfigur fehlt', 'Schmerz')
     await shot('schmerz')
     await page.locator('[data-feel-more]').click()
-    const rows = plan.locator(':scope > li > button'), n = await rows.count()
-    if (n !== 7) bad('Plan hat nicht sieben Tage', String(n))
+    await cal.evaluate((e) => e.closest('section').scrollIntoView()); await p.waitForTimeout(300); await shot('woche')
+    // Monat: jeder Tag ein Feld, auch der Vormonat
+    const view = async (t) => { await cal.locator('xpath=ancestor::section').getByRole('radio', { name: t, exact: true }).click(); await p.waitForTimeout(250) }
+    await view('Monat'); await audited('Monat'); await shot('monat')
+    const back = cal.getByRole('button', { name: 'Monat zurück' })
+    if (await back.isEnabled()) { await back.click(); await p.waitForTimeout(250); await audited('Vormonat'); if (await cal.locator('[data-day]').count() < 28) bad('Monat unvollständig', 'Vormonat'); await cal.locator('[data-state="done"]').first().click().catch(() => bad('keine erledigte Einheit', 'Vormonat')); await p.waitForTimeout(250); await audited('Vormonat, Tag'); await shot('vormonat') }
+    await view('Woche')
+    // diese und nächste Woche: jeden Tag öffnen
+    const today = await p.evaluate(() => new Date().toLocaleDateString('sv'))
+    const rows = cal.locator('[data-day]'), list = []
+    const next = cal.getByRole('button', { name: 'Woche vor' })
+    for (let k = 0; k < 2; k++) {
+      if (await rows.count() !== 7) bad('Woche hat nicht sieben Tage', String(k))
+      if (k) { await audited('Nächste Woche'); await shot('naechste') }
+      list.push(...(await rows.evaluateAll((l) => l.map((e) => [e.dataset.day, e.dataset.state]))))
+      if (!(await next.isEnabled())) break
+      await next.click(); await p.waitForTimeout(200)
+    }
+    if (list.filter(([d, s]) => d >= today && s !== 'open').length !== 7) bad('Plan hat nicht sieben Tage', JSON.stringify(list))
+    await cal.getByRole('button', { name: 'Woche zurück' }).click(); await p.waitForTimeout(200)
+    const n = list.length
     let chosen = false
-    for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const i = j % 7
+      if (j === 7) { await next.click(); await p.waitForTimeout(200) }
       await rows.nth(i).click(); await p.waitForTimeout(250)
       // Ablauf und Verschieben aufklappen
       for (const name of ['Vorschlag für den Ablauf', 'Verschieben']) { const b = plan.getByRole('button', { name, exact: true }); if (await b.count()) { await b.click(); await p.waitForTimeout(80) } }
@@ -409,7 +441,6 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       await rows.nth(i).click(); await p.waitForTimeout(80)
     }
     if (!chosen) bad('kein Tag mit wählbarer Intensität', 'Plan')
-    await rows.first().evaluate((e) => e.closest('section').scrollIntoView()); await p.waitForTimeout(200); await shot('woche')
     await page.locator('[data-ridegoal]').scrollIntoViewIfNeeded().catch(() => bad('Karte fehlt', 'Am Rad besser werden')); await shot('rad')
     // Belege jeder Beobachtung aufgeklappt (Werte, Zeitraum, Stufe, Studien)
     const notes = page.locator('section button[aria-expanded="false"].items-start')

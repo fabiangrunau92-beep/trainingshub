@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { has } from './coachEngine'
-import { rested } from './performance'
+import { effort, rested } from './performance'
 import { rideGoal, rideText } from './rideGoal'
 import { isHardKind } from './sessions'
 import { act, back, DAY, regular, shift, world } from './testData'
@@ -103,6 +103,29 @@ describe('Wochenplan', () => {
     const x = world({ train: (k) => (k === 1 ? [act(back(1), 'Ride', 150)] : regular(k)), planned })
     expect(x.plan.review[0].state).toBe('more')
     expect(isHardKind(x.plan.days[0].kind)).toBe(false)
+  })
+  it('erkennt selbst, dass eine lockere Einheit hart war, und stellt die nächsten Tage um', () => {
+    const planned: Record<string, Planned> = { [back(1)]: { kind: 'easy', sport: 'ride', minutes: 45, title: 'Locker', load: 45 } }
+    const as = (hard: boolean) => world({ train: (k) => (k === 1 ? [act(back(1), 'Ride', 50, { hard })] : regular(k)), planned }).plan
+    const easy = as(false), x = as(true)
+    expect(easy.review[0].state).toBe('done')
+    expect(x.review[0].state).toBe('harder')
+    // mindestens 48 Stunden Abstand und nicht mehr harte Tage als sonst
+    for (const d of x.days.filter((d) => isHardKind(d.kind))) expect(between(back(1), d.date)).toBeGreaterThanOrEqual(2)
+    expect(x.hard).toBeLessThan(easy.hard)
+    expect(reviewText(x)).toContain('nach den Zonenzeiten war die Einheit aber härter')
+  })
+  it('auch die Einheit von heute zählt sofort', () => {
+    const planned: Record<string, Planned> = { [DAY]: { kind: 'easy', sport: 'ride', minutes: 45, title: 'Locker', load: 45 } }
+    const x = world({ train: (k) => (k === 0 ? [act(DAY, 'Ride', 50, { hard: true })] : regular(k)), planned }).plan
+    expect(x.days[0]).toMatchObject({ done: true, kind: 'intervals' })
+    expect(x.review.at(-1)).toMatchObject({ date: DAY, state: 'harder' })
+    expect(isHardKind(x.days[1].kind)).toBe(false)
+  })
+  it('misst locker, zügig, hart und lässt offen, was nicht messbar ist', () => {
+    const z = (l: number[]) => effort(act(DAY, 'Ride', 60, { powerZoneSecs: l.map((m) => m * 60) }))?.level
+    expect([z([30, 28, 2, 0, 0, 0, 0]), z([20, 18, 22, 0, 0, 0, 0]), z([30, 5, 5, 20, 0, 0, 0]), z([40, 12, 0, 0, 8, 0, 0])]).toEqual(['easy', 'mid', 'hard', 'hard'])
+    expect(effort(act(DAY, 'WeightTraining', 60))).toBeNull()
   })
   it('folgt Wünschen: frei, kürzer, lockerer, verschieben', () => {
     const base = world().plan, h = base.days.findIndex((d) => isHardKind(d.kind)), d = base.days[h]

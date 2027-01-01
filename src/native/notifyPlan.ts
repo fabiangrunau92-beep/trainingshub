@@ -62,6 +62,8 @@ export function planNotices({ now, n, t, wake, sh, sleepGoal, data, rows, rest, 
   /** Aufstehzeit eines Tages nach Dienstplan */
   const upAt = (d: Date) => wakeOn(shifts, isoDay(d), wake[d.getDay()] ? toMin(wake[d.getDay()]) : 480, sleepGoal)
   const sick = phase?.kind === 'sick' || phase?.kind === 'injured'
+  // krank, verletzt, Urlaub oder Ruhephase: nicht an Training oder Ziele erinnern
+  const off = sick || phase?.kind === 'vacation' || phase?.kind === 'rest'
   // kurz nach Mitternacht gehört die Bettzeit noch zum Vortag
   const early = now.getHours() < 4
   for (let d = early ? -1 : 0; d < 7; d++) {
@@ -76,7 +78,7 @@ export function planNotices({ now, n, t, wake, sh, sleepGoal, data, rows, rest, 
     // Ruhetag
     if (n.kinds.restday && d === 0 && rest) out.push({ id: 500 + d, at: at(now, d, upAt(day) + 30), title: 'Ruhetag', body: 'Heute ist Ruhetag: Zeit für Gott und dich. Statt Training ein Gebetsspaziergang.', channel: CH.info, url: 'fitnesshub://open/morning' })
     // Herausforderungen 18 Uhr
-    if (n.kinds.challenge && d === 0 && data && !rest) {
+    if (n.kinds.challenge && d === 0 && data && !rest && !off) {
       const today = isoDay(now)
       for (const c of challenges) {
         const def = CHALLENGES.find((x) => x.id === c.id)
@@ -99,7 +101,7 @@ export function planNotices({ now, n, t, wake, sh, sleepGoal, data, rows, rest, 
     if (c) out.push({ id: 900 + c.nr, at: at(now, 1, upAt(d) + 45), title: c.title, body: c.body, channel: CH.train, url: 'fitnesshub://open/coach' })
   }
   // lange Pause
-  if (n.kinds.nudge && data && !sick && phase?.kind !== 'rest') {
+  if (n.kinds.nudge && data && !off) {
     const last = data.activities.reduce((m, a) => (a.date > m ? a.date : m), '')
     const days = last ? Math.round((Date.parse(isoDay(now)) - Date.parse(last)) / 86400000) : 0
     if (days >= 2) out.push({ id: 700, at: at(now, days >= 3 ? 0 : 1, 17 * 60), title: 'Trainingspause', body: `Seit ${Math.max(3, days)} Tagen keine Einheit. 20 lockere Minuten reichen, um die Gewohnheit zu halten.`, channel: CH.train, url: 'fitnesshub://tab/training' })
