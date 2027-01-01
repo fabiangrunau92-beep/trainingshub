@@ -4,6 +4,8 @@ import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
 import { activityLoad, strainFromLoad, type Activity } from '../utils/biometricsEngine'
+import { hrFault } from '../utils/hrWarning'
+import { useVo2Store } from '../store/vo2Store'
 import { Card } from './Card'
 import { useIntervals } from '../api/queries'
 import { compareActivity } from '../utils/actCompare'
@@ -11,6 +13,7 @@ import { compareActivity } from '../utils/actCompare'
 export function ActivityList({ acts }: { acts: Activity[] }) {
   const openWorkout = useUi((s) => s.openWorkout)
   const all = useIntervals().data?.activities ?? []
+  const gaps = useVo2Store((s) => s.g)
   return (
     <Card title="Aktivitäten">
         {acts.length === 0 ? (
@@ -20,6 +23,7 @@ export function ActivityList({ acts }: { acts: Activity[] }) {
             {acts.map((a) => {
               const load = activityLoad(a)
               const cmp = compareActivity(a, all)
+              const fault = hrFault(a, gaps, all)?.kind
               const tone = cmp.items.some((i) => i.good === true) ? colors.recGreen : cmp.items.some((i) => i.good === false) ? colors.recRed : colors.label
               return (
                 <li key={a.id}>
@@ -30,7 +34,7 @@ export function ActivityList({ acts }: { acts: Activity[] }) {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{a.name || typeDe(a.type)}</span>
                       <span className="block text-xs text-label">
-                        {typeDe(a.type)} · {a.start.slice(11, 16)} · {hm(a.durationSec)} h{a.avgHr ? ` · Ø ${Math.round(a.avgHr)} bpm` : a.hrIssue ? ' · Puls unplausibel ⚠' : ''}
+                        {typeDe(a.type)} · {a.start.slice(11, 16)} · {hm(a.durationSec)} h{fault === 'gap' ? ' · Puls ausgefallen ⚠' : a.avgHr ? ` · Ø ${Math.round(a.avgHr)} bpm` : a.hrIssue ? ' · Puls unplausibel ⚠' : fault === 'none' ? ' · kein Puls ⚠' : ''}
                       </span>
                       {cmp.headline && (
                         <span className="mt-0.5 flex items-center gap-1 text-xs" style={{ color: tone }}>

@@ -281,6 +281,12 @@ export function analyseStreams(raw: RawStreams): StreamInfo | null {
 /** ab 60 s und 3 % Ausfall gilt der Puls einer Einheit als unzuverlässig */
 export const hrFaulty = (badSec: number, sec: number) => badSec >= 60 && badSec / sec >= 0.03
 
+/** Sekunden ohne brauchbaren Puls und Länge der Aufzeichnung; ganz ohne Puls zählt jede Sekunde */
+export function hrGap(raw: RawStreams): [bad: number, sec: number] {
+  const s = toSeconds(raw)
+  return [cleanHr(s)?.badSec ?? s.t.length, s.t.length]
+}
+
 /**
  * Ø-Puls ohne einzelne Aussetzer mit der Leistung (wie Normalized Power) bzw. dem Tempo derselben Sekunden.
  * null = Puls unbrauchbar: Setzt der Sensor länger aus, ist auch dem Rest der Aufzeichnung nicht zu trauen.
