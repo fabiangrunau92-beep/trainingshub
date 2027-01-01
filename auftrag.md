@@ -2,7 +2,11 @@ Die App ist ein Trainings-, Schlaf- und Erholungscoach für Menschen, die laufen
 
 Vorgaben:
 - Alles soll automatisch aus den vorhandenen Daten kommen. Keine Tagebuch- oder Kalenderpflege.
-- Der Seitenaufbau bleibt. Keine neuen Reiter. Der Reiter „Coach“ mit dem Wochenplan ist neu.
+- In dieser Runde geht es nur um Übersichtlichkeit, Anordnung und Design. Keine neuen Funktionen, Werte oder Kacheln. Umordnen, zusammenlegen, zuklappen, umbenennen und weglassen ist ausdrücklich erwünscht, auch über Seiten hinweg. Höchstens sieben Reiter, weniger ist erlaubt.
+- Ziel in den Worten der Person: „Man soll die App instinktiv benutzen können.“ Sie nutzt ein Handy mit 360 bis 390 Pixel Breite, meist mit einer Hand.
+- Bleibt so: die gezeichnete Figur (ohne Bewegung), Erklärungen nur hinter einem i, Fragen als Überschriften, Diagramme ohne abgerundete Spitzen, Schrift nie unter 12 Pixel, keine weißen Knöpfe, wählbare Designs.
+- Im dunklen Design ist der Hintergrundschein seit heute pink, das ist gewollt. Grün, Gelb und Rosa bedeuten gut, mittel und schlecht.
+- Alte Auswertungen dürfen nicht verschwinden, sie dürfen nur eine Ebene tiefer rutschen.
 - Keine Wecker, keine Abzeichen, keine Fußballbegriffe, keine Ranglisten mit anderen, kein Ernährungstagebuch.
 - Kein Server, kein Konto, keine externe KI in der App. Gesundheitsdaten bleiben auf dem Handy.
 - Keine Diagnosen. Keine Aussage ohne Beleg. Nenne nur Studien, bei denen du dir sicher bist, und sag dazu, wenn du unsicher bist. Schätzungen müssen als Schätzung erkennbar sein.

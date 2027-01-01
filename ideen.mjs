@@ -26,18 +26,16 @@ function ueberblick() {
   const kacheln = lies('src/home/widgets.tsx').split('\n').flatMap((z) => { const m = /title: '([^']+)', desc: '([^']+)'/.exec(z); return m ? [`${m[1]}: ${m[2]}`] : [] })
   return `README:\n${lies('README.md')}\n\nKENNZAHLEN:\n${kennzahlen.join('; ')}\n\nWÄHLBARE KACHELN DER STARTSEITE:\n${kacheln.join('\n')}`
 }
+const SEITEN = ['Overview', 'Coach', 'Sleep', 'Recovery', 'Strain', 'Fitness', 'Points', 'Records', 'FitnessAge', 'Report'].map((f) => `src/tabs/${f}.tsx`)
 const CODE = {
-  1: () => block([...dateien('src/coach').filter((f) => /(coachEngine|weekPlan|voice|dialog|learn|claim|performance|judge|notice)\.ts$/.test(f)), ...utils('limits', 'readiness')]),
-  2: () => block([...utils('brain', 'drivers', 'effect', 'metricInsights', 'patterns', 'science', 'sleepPerf', 'readiness', 'limits', 'insights'), 'src/coach/learn.ts']),
-  3: () => `\nDATEIEN:\n${['src/components', 'src/components/extras', 'src/coach', 'src/utils'].flatMap(dateien).join('\n')}`,
-  4: () => block([...dateien('src/tabs'), 'src/home/today.tsx']),
-  5: () => block(['src/theme/tokens.ts', 'src/index.css', 'src/components/Card.tsx', 'src/components/BottomNav.tsx', 'src/components/Header.tsx', 'src/components/PageHero.tsx', 'src/home/today.tsx', 'src/tabs/Overview.tsx', 'src/tabs/Coach.tsx', 'src/coach/WeekView.tsx', 'src/components/feel/FeelParts.tsx']),
-  6: () => block(['src/tabs/Coach.tsx', ...['WeekView.tsx', 'RideCard.tsx', 'rideGoal.ts', 'AboutMe.tsx', 'weekPlan.ts', 'sessions.ts', 'voice.ts'].map((f) => `src/coach/${f}`), ...utils('limits'), 'src/components/feel/FeelParts.tsx']),
-  7: () => block([...utils('leagues', 'rank'), 'src/components/League.tsx', 'src/store/lumoStore.ts', 'src/components/lumo/useLumo.ts', 'src/components/lumo/LumoCard.tsx', 'src/components/lumo/HeroScene.tsx', 'src/tabs/Fitness.tsx']),
+  1: () => block(['src/App.tsx', ...SEITEN, ...['BottomNav', 'Header', 'Sections', 'Settings'].map((f) => `src/components/${f}.tsx`), 'src/store/homeStore.ts', 'src/home/today.tsx']),
+  2: () => block([...SEITEN, 'src/home/today.tsx', 'src/store/homeStore.ts', 'src/components/Sections.tsx', 'src/components/feel/FeelParts.tsx', 'src/coach/PlanCalendar.tsx', 'src/coach/AboutMe.tsx']),
+  3: () => block(['src/theme/tokens.ts', 'src/index.css', ...['Card', 'BottomNav', 'Header', 'PageHero', 'Sections'].map((f) => `src/components/${f}.tsx`), 'src/home/today.tsx', 'src/home/widgets.tsx', 'src/tabs/Coach.tsx', 'src/tabs/Sleep.tsx', 'src/tabs/Recovery.tsx', 'src/coach/PlanCalendar.tsx', 'src/coach/DaySession.tsx', 'src/components/feel/FeelParts.tsx']),
 }
 
 /** Bilder mit erfundenen Daten, nur für Modelle, die sehen können */
-const BILDER = { 5: ['1-dunkel.jpg', '2-hell.jpg'], 6: ['1-dunkel.jpg', '2-hell.jpg'], 7: ['3-stufen.jpg', '1-dunkel.jpg'] }
+const ALLE = ['1-heute-coach-schlaf.jpg', '2-erholung-training.jpg', '3-fitness-bericht.jpg']
+const BILDER = { 1: ALLE, 2: ALLE, 3: ALLE }
 const sieht = new Set()
 const mitBild = (model, nr, text) => !sieht.has(model) || !BILDER[nr] ? text : [{ type: 'text', text }, ...BILDER[nr].map((f) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${readFileSync(new URL(`bilder/${f}`, import.meta.url)).toString('base64')}` } }))]
 
@@ -101,7 +99,7 @@ for (const a of aufgaben) {
     if (anfragen >= ANFRAGEN - MAX) { fehler.push(`${model}, Aufgabe ${a.nr}: Tagesmenge erreicht`); continue }
     try {
       const text = await frag(model,
-        'Du bist ein erfahrener Sportwissenschaftler und App-Entwickler und prüfst gründlich. Antworte auf Deutsch. Erfinde keine Funktionen, Dateien oder Studien. Was du nicht sicher weißt, kennzeichnest du.',
+        'Du bist ein erfahrener Gestalter für Handy-Apps und App-Entwickler und prüfst gründlich. Antworte auf Deutsch. Erfinde keine Funktionen, Dateien oder Studien. Was du nicht sicher weißt, kennzeichnest du.',
         mitBild(model, a.nr, `${auftrag}\n\n${a.text}\n\nDie App:\n${material}`))
       antworten.push({ nr: a.nr, model, text })
       if (a === aufgaben[0]) dabei.push(model)
