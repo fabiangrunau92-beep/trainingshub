@@ -20,7 +20,7 @@ import { useHome } from '../store/homeStore'
 import { useJournal } from '../store/journalStore'
 import { keyEncrypted, useSettings } from '../store/settingsStore'
 import { useExtras } from '../store/extrasStore'
-import { BodyPicker, PlaceSearch, Wardrobe } from './extras/ExtrasSettings'
+import { BodyPicker, PlaceSearch } from './extras/ExtrasSettings'
 import { HealthConnectRow, LockRow, NotifySettings, ShiftRow } from './extras/NativeSettings'
 import { WakeSettings } from './SleepPlan'
 import { openUi } from '../native/bus'
@@ -437,8 +437,6 @@ export function SettingsPage() {
               </div>
               <PlaceSearch />
               <BodyPicker />
-              <div className="px-3.5 pt-3 text-[13px] font-medium">Lumo-Garderobe</div>
-              <Wardrobe />
             </Section>
 
             <Section title="Bedienung">

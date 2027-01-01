@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Extra } from '../lib/lumoOutfit'
 import { localDay } from '../utils/shifts'
 
 export interface Goal {
@@ -47,9 +46,6 @@ interface ExtrasState {
   /** Ruhetag 0 = So … 6 = Sa, null = aus */
   restDay: number | null
   setRestDay: (d: number | null) => void
-  /** gewähltes Lumo-Accessoire (null = täglich überraschen) */
-  wardrobe: Extra | null
-  setWardrobe: (e: Extra | null) => void
   /** Ort für Wetter */
   place: { name: string; lat: number; lon: number } | null
   setPlace: (p: ExtrasState['place']) => void
@@ -82,8 +78,6 @@ export const useExtras = create<ExtrasState>()(
       sick: null,
       restDay: null,
       setRestDay: (restDay) => set({ restDay }),
-      wardrobe: null,
-      setWardrobe: (wardrobe) => set({ wardrobe }),
       place: null,
       setPlace: (place) => set({ place }),
       briefSeen: '',

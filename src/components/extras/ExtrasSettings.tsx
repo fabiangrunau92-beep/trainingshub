@@ -1,14 +1,11 @@
-import { useToday } from '../../lib/clock'
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { LocateFixed, Lock, MapPin, Search } from 'lucide-react'
-import { useStandings } from '../../api/queries'
 import { tick } from '../../lib/haptics'
-import { EXTRA_LABEL, EXTRA_TIER, WARDROBE, type Extra } from '../../lib/lumoOutfit'
 import { useExtras } from '../../store/extrasStore'
 import { BODY_NAMES, useLumoBodyStore } from '../../store/lumoStore'
 import { geocode } from '../../utils/weather'
 import { LumoFace } from '../lumo/LumoFace'
-import { CARRY, PROUD, STILL } from '../lumo/poses'
+import { PROUD, STILL } from '../lumo/poses'
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 
@@ -121,46 +118,6 @@ export function BodyPicker() {
               {!open && (
                 <span className="absolute top-1 right-1 flex items-center gap-0.5 text-[12px] text-label">
                   <Lock size={10} /> {i + 1}
-                </span>
-              )}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-/** Lumo-Garderobe: Accessoires werden mit der besten Liga freigeschaltet */
-export function Wardrobe() {
-  const now = useToday()
-  const st = useStandings(now)
-  const w = useExtras((s) => s.wardrobe)
-  const set = useExtras((s) => s.setWardrobe)
-  const top = useMemo(() => (st ? Math.max(0, ...Object.values(st).map((x) => x.now?.league ?? 0)) : 0), [st])
-  const items: (Extra | null)[] = [null, ...[...WARDROBE].sort((a, b) => EXTRA_TIER[a] - EXTRA_TIER[b])]
-  return (
-    <div className="px-3.5 py-3">
-      <p className="mb-2 text-[12px] text-label">Neue Teile mit jeder höheren Stufe in einem Bereich. Deine beste Stufe: {top + 1} von 12.</p>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2">
-        {items.map((e) => {
-          const need = e ? EXTRA_TIER[e] : 0
-          const open = top >= need
-          const on = w === e
-          return (
-            <button
-              key={e ?? 'auto'}
-              type="button"
-              disabled={!open}
-              onClick={() => (tick(), set(e))}
-              className={`relative flex flex-col items-center rounded-md border p-1.5 ${on ? 'border-text bg-line' : 'border-line'} ${open ? '' : 'opacity-45'}`}
-              aria-pressed={on}
-            >
-              <LumoFace size={48} outfit="headband" extra={e ?? 'none'} pose={CARRY} />
-              <span className="mt-0.5 w-full text-center text-[12px] leading-tight break-words hyphens-auto">{EXTRA_LABEL[e ?? 'none']}</span>
-              {!open && (
-                <span className="absolute top-1 right-1 flex items-center gap-0.5 text-[12px] text-label">
-                  <Lock size={10} /> {need + 1}
                 </span>
               )}
             </button>
