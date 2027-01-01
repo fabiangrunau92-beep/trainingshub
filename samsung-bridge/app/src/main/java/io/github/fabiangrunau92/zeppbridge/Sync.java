@@ -106,10 +106,16 @@ final class Sync {
             Rules.Check k = Rules.check(m, pairs);
             for (Map.Entry<String, EnumMap<Rules.Metric, Double>> e : days.entrySet()) {
                 Double v = e.getValue().get(m);
+                if (h.asleep && e.getKey().equals(today.toString())) continue;
                 if (Rules.write(m, k, v, num(there.get(e.getKey()), m.field), num(mine, e.getKey() + m.field))) body(put, e.getKey()).put(m.field, Math.round(v));
             }
             EnumMap<Rules.Metric, Double> t = days.get(today.toString());
             JSONObject x = new JSONObject().put("check", k.name()).put("n", pairs.size());
+            int seen = 0;
+            double diff = 0;
+            for (EnumMap<Rules.Metric, Double> v : days.values()) if (v.get(m) != null) seen++;
+            for (double[] p : pairs) diff += Math.abs(p[0] - p[1]) / pairs.size();
+            x.put("seen", seen).put("diff", diff);
             if (t != null && t.get(m) != null) x.put("hc", t.get(m));
             Double tv = num(there.get(today.toString()), m.field);
             if (tv != null && tv > 0) x.put("iv", tv);
@@ -157,7 +163,7 @@ final class Sync {
         // Protokoll: wann der Schlaf von heute zum ersten Mal da war
         if (h.sleepArrived != null && !today.toString().equals(sp.getString("seenDay", ""))) ed.putString("seenDay", today.toString()).putLong("seenAt", Instant.now().toEpochMilli());
         ed.apply();
-        st.put("metrics", ms).put("sent", sent).put("pulseDays", pulse.size());
+        st.put("asleep", h.asleep).put("metrics", ms).put("sent", sent).put("pulseDays", pulse.size());
     }
 
     private static JSONObject body(Map<String, JSONObject> m, String d) throws org.json.JSONException {

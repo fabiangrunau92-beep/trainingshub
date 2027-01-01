@@ -65,6 +65,8 @@ final class Health {
     /** wann der Schlaf von heute in Health Connect ankam; null = noch nicht da */
     Instant sleepArrived;
     Instant lastPulse;
+    /** die Nacht läuft vielleicht noch: Werte von heute sind erst ein Zwischenstand */
+    boolean asleep;
 
     Health(Context c) {
         this.c = c;
@@ -142,6 +144,14 @@ final class Health {
         }
     }
 
+    /** Zeitpunkt des neuesten Pulswerts nach `from`, 0 = keiner */
+    private long lastSample(Instant from) throws Exception {
+        long t = 0;
+        if (has(c, HEART)) for (HeartRateRecord r : read(HeartRateRecord.class, from))
+            for (HeartRateRecord.HeartRateSample s : r.getSamples()) t = Math.max(t, s.getTime().toEpochMilli());
+        return t;
+    }
+
     /** Schlaf, Ruhepuls, HRV je Tag. Eine Nacht zählt zum Tag des Aufwachens. */
     Map<String, EnumMap<Rules.Metric, Double>> days(LocalDate from) throws Exception {
         Map<String, EnumMap<Rules.Metric, Double>> out = new TreeMap<>();
@@ -155,9 +165,9 @@ final class Health {
             }
             Night today = nights.get(LocalDate.now(zone).toString());
             sleepArrived = today == null ? null : today.written;
+            asleep = today != null && !Rules.over(today.end.toEpochMilli(), lastSample(today.end), Instant.now().toEpochMilli());
             for (Map.Entry<String, Night> e : nights.entrySet())
-                // kurz warten, ob die Nacht vorbei ist; schläft man weiter, ersetzt der nächste Durchgang den eigenen Wert
-                if (e.getValue().end.isBefore(Instant.now().minusSeconds(600))) put(out, e.getKey(), Rules.Metric.SLEEP, e.getValue().asleep);
+                put(out, e.getKey(), Rules.Metric.SLEEP, e.getValue().asleep);
         }
         if (has(c, RHR)) for (RestingHeartRateRecord r : read(RestingHeartRateRecord.class, start))
             put(out, r.getTime().atZone(zone).toLocalDate().toString(), Rules.Metric.RHR, (double) r.getBeatsPerMinute());

@@ -85,6 +85,15 @@ public class SyncTest {
         s.getOutputStream().flush();
     }
 
+    void insert(List<Record> l) throws Exception {
+        CompletableFuture<InsertRecordsResponse> f = new CompletableFuture<>();
+        c.getSystemService(HealthConnectManager.class).insertRecords(l, Runnable::run, new OutcomeReceiver<InsertRecordsResponse, HealthConnectException>() {
+            public void onResult(InsertRecordsResponse r) { f.complete(r); }
+            public void onError(HealthConnectException e) { f.completeExceptionally(e); }
+        });
+        f.get(60, TimeUnit.SECONDS);
+    }
+
     @Test
     public void fuelltLueckenUndUeberschreibtNichts() throws Exception {
         ZoneId z = ZoneId.systemDefault();
@@ -105,15 +114,16 @@ public class SyncTest {
             // Intervals: heute leer, gestern Ruhepuls von Zepp leicht anders, HRV überall deutlich anders gemessen
             if (i > 0) days.put(d, new JSONObject().put("id", d).put("sleepSecs", 27000).put("restingHR", 51 + i).put("hrv", 60 + i));
         }
-        CompletableFuture<InsertRecordsResponse> f = new CompletableFuture<>();
-        c.getSystemService(HealthConnectManager.class).insertRecords(l, Runnable::run, new OutcomeReceiver<InsertRecordsResponse, HealthConnectException>() {
-            public void onResult(InsertRecordsResponse r) { f.complete(r); }
-            public void onError(HealthConnectException e) { f.completeExceptionally(e); }
-        });
-        f.get(60, TimeUnit.SECONDS);
+        insert(l);
         String t = now.minusSeconds(3600).atZone(z).toLocalDate().toString();
         String y = now.minusSeconds(3600 + 86400).atZone(z).toLocalDate().toString();
 
+        // nach dem Schlaf noch kein Puls: könnte ein Zwischenstand sein
+        assertTrue(Sync.run(c));
+        assertFalse(days.get(t).has("sleepSecs"));
+        assertFalse(days.get(t).has("restingHR"));
+        Instant p = now.minusSeconds(300);
+        insert(List.of(new HeartRateRecord.Builder(meta, p, p.plusSeconds(60), List.of(new HeartRateRecord.HeartRateSample(60, p))).build()));
         boolean ok = Sync.run(c);
         assertTrue(Sync.prefs(c).getString("status", "") + calls, ok);
         JSONObject d = days.get(t);

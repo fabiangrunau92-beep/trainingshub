@@ -35,6 +35,15 @@ public class RulesTest {
     }
 
     @Test
+    public void nachtErstFertigWennDanachPulsKam() {
+        long m = 60000L;
+        assertFalse("Abgleich mitten in der Nacht", Rules.over(300 * m, 300 * m, 330 * m));
+        assertTrue(Rules.over(300 * m, 316 * m, 320 * m));
+        assertFalse("kein Puls", Rules.over(300 * m, 0, 330 * m));
+        assertTrue(Rules.over(300 * m, 0, 390 * m));
+    }
+
+    @Test
     public void pulsFormatWieFitnessHub() {
         Integer[] h = new Integer[24];
         h[0] = 48;

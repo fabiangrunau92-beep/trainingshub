@@ -63,6 +63,14 @@ final class Rules {
         return (hour >= 4 && hour < 11) || agoMs < 0 || agoMs >= 50 * 60000L;
     }
 
+    /**
+     * Ist die Nacht zu Ende? Gleicht Zepp nachts ab, endet der Schlaf scheinbar beim letzten Messwert (1.1.: 4:13 statt 8:23 h).
+     * Fertig ist er erst, wenn danach noch mindestens 15 Minuten Puls gemessen wurde; ohne Puls nach 90 Minuten.
+     */
+    static boolean over(long end, long lastPulse, long now) {
+        return now - end >= 90 * 60000L || lastPulse - end >= 15 * 60000L;
+    }
+
     // Puls je Stunde, gleiches Format wie src/utils/pulseCode.ts in Fitness Hub
 
     static final String PULSE = "FhPuls";

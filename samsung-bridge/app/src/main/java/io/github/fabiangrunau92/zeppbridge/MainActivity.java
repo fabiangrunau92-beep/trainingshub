@@ -129,21 +129,23 @@ public class MainActivity extends Activity {
         JSONObject ms = st.optJSONObject("metrics");
         if (ms != null) {
             row(c, "Puls je Stunde", st.has("pulseAt") ? "bis " + new SimpleDateFormat("H", Locale.GERMANY).format(new Date(st.optLong("pulseAt"))) + " Uhr" : "kein Puls in Health Connect", st.has("pulseAt"));
-            for (Rules.Metric m : Rules.Metric.values()) metric(c, m, ms.optJSONObject(m.name()));
+            for (Rules.Metric m : Rules.Metric.values()) metric(c, m, ms.optJSONObject(m.name()), st.optBoolean("asleep"));
             row(c, "Schlaf von Zepp angekommen", st.has("sleepAt") ? when(st.optLong("sleepAt")) : "heute noch nicht", st.has("sleepAt"));
         }
         Button b = button(c, "Jetzt übertragen", v -> sync());
         b.setEnabled(!busy);
     }
 
-    private void metric(LinearLayout c, Rules.Metric m, JSONObject x) {
+    private void metric(LinearLayout c, Rules.Metric m, JSONObject x, boolean asleep) {
         if (x == null) return;
         String ch = x.optString("check");
         boolean iv = x.has("iv"), hc = x.has("hc");
         String s = iv ? fmt(m, x.optDouble("iv")) + (x.optBoolean("mine") ? ", von hier gesendet" : ", steht in Intervals")
+            : x.optInt("seen") == 0 ? "Zepp liefert keine Werte an Health Connect"
             : !hc ? "heute nicht in Health Connect"
+            : asleep ? "wartet, bis die Nacht vorbei ist"
             : "WAIT".equals(ch) ? "wartet, Vergleich " + x.optInt("n") + " von " + Rules.NEED + " Tagen"
-            : "DIFF".equals(ch) ? "nicht gesendet, weicht von Zepp in Intervals ab" : "wird gesendet";
+            : "DIFF".equals(ch) ? "nicht gesendet, im Schnitt " + (m == Rules.Metric.SLEEP ? Math.round(x.optDouble("diff") / 60) + " min" : String.valueOf(Math.round(x.optDouble("diff")))) + " neben dem Wert in Intervals" : "wird gesendet";
         row(c, m.label, s, iv);
     }
 
