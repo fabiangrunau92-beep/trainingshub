@@ -24,11 +24,11 @@ export function LumoCard({ ctx, compact }: { ctx: LumoContext; compact?: boolean
   const name = useSettings((s) => s.lumoName) || 'Lumo'
   const look = useLumoLook(ctx)
   if (!l || !on) return null
-  if (ctx === 'home') return <DayLine name={name} faith={faith} mood={l.mood} outfit={look.outfit} extra={look.extra} />
+  if (ctx === 'home') return <DayLine name={name} faith={faith} mood={l.mood} outfit={look.outfit} extra={look.extra} scene={look.scene} />
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="card flex items-center gap-2.5 px-2.5 py-2">
       <div className="shrink-0">
-        <LumoFace mood={l.mood} size={56} outfit={look.outfit} extra={look.extra} />
+        <LumoFace mood={l.mood} size={56} outfit={look.outfit} extra={look.extra} scene={look.scene} />
       </div>
       <div className="min-w-0 flex-1 border-l border-line pl-2.5">
         {faith && (
@@ -46,7 +46,7 @@ export function LumoCard({ ctx, compact }: { ctx: LumoContext; compact?: boolean
 }
 
 /** Startseite: Lumos Tagessatz (Lage, Grund, was tun) mit christlichem Gedanken darin statt eigener Verszeile */
-function DayLine({ name, faith, mood, outfit, extra }: { name: string; faith: boolean; mood: LumoMood; outfit: Outfit; extra: Extra }) {
+function DayLine({ name, faith, mood, outfit, extra, scene }: { name: string; faith: boolean; mood: LumoMood; outfit: Outfit; extra: Extra; scene?: string }) {
   const date = useUi((s) => s.date)
   const m = useDayMetrics(date)
   const sug = useSuggestion(date)
@@ -59,7 +59,7 @@ function DayLine({ name, faith, mood, outfit, extra }: { name: string; faith: bo
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="card flex items-start gap-2.5 px-3 py-2.5">
       <div className="shrink-0">
-        <LumoFace mood={mood} size={56} outfit={outfit} extra={extra} />
+        <LumoFace mood={mood} size={56} outfit={outfit} extra={extra} scene={scene} />
       </div>
       <p className="min-w-0 flex-1 text-[13.5px] leading-snug">
         <span className="font-semibold">{name}: </span>

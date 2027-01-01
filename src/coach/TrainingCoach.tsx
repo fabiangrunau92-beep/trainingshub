@@ -8,6 +8,7 @@ import { useAcwr } from '../components/extras/smartHooks'
 import { useStop } from '../components/extras/hooks'
 import { LimitsWithAmpel } from '../components/extras/LimitCard'
 import { LumoFace } from '../components/lumo/LumoFace'
+import { useLumoLook } from '../components/lumo/useLook'
 import { de1, hm, typeDe } from '../lib/format'
 import { tick } from '../lib/haptics'
 import { useUi } from '../store/uiStore'
@@ -18,6 +19,7 @@ import { activityLoad, addDaysIso, strainFromLoad } from '../utils/biometricsEng
 /** Training oben: animierte Kachel, der Datentrainer als roter Faden (Ampel → Form → Woche → heute) */
 export function TrainingCoach() {
   const date = useUi((s) => s.date)
+  const look = useLumoLook('training')
   const a = useAcwr()
   const w = useWellnessDay(date)
   const stop = useStop(date)
@@ -32,7 +34,7 @@ export function TrainingCoach() {
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="card relative overflow-hidden px-3.5 py-3" style={{ background: `linear-gradient(135deg, ${alpha(colors.strain, 15)}, transparent 55%), var(--color-card)` }}>
       <div className="relative flex items-center gap-3">
         <div className="say-face shrink-0">
-          <LumoFace size={72} mood={mood} outfit="headband" scene="training" />
+          <LumoFace size={72} mood={mood} outfit="headband" scene={look.scene ?? 'training'} />
         </div>
         <div className="min-w-0 flex-1">
           <p className="say text-[14px] leading-snug">

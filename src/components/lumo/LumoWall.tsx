@@ -1,4 +1,4 @@
-import { WARDROBE, EXTRA_LABEL, type Outfit } from '../../lib/lumoOutfit'
+import { WARDROBE, EXTRA_LABEL, type Extra, type Outfit } from '../../lib/lumoOutfit'
 import type { LumoMood } from '../../lib/lumo'
 import { LumoFace } from './LumoFace'
 import { CARRY, POSES, STILL } from './poses'
@@ -8,13 +8,15 @@ const OUTFITS: Outfit[] = ['headband', 'helmet', 'nightcap', 'towel', 'medal', '
 const STAGES = [0, 3, 7, 11]
 const HAND_EXTRA = new Set<string>(['balloon', 'bottle', 'umbrella', 'suitcase', 'egg', 'wand', 'heartballoon', 'coffee', 'bible', 'guitar', 'mic', 'dumbbell', 'trophy', 'flag', 'kite', 'lantern'])
 
-/** Prüfansicht (?poses oder ?poses=5): alle Haltungen auf einer Stufe */
+/** Prüfansicht (?poses oder ?poses=5, dazu &seite, &outfit=helmet, &extra=beanie): alle Haltungen auf einer Stufe */
 export function PoseWall({ stage }: { stage: number }) {
+  const only = new URLSearchParams(location.search)
+  const list = POSES.filter((x) => !only.has('seite') || x.side)
   return (
     <div className="grid grid-cols-10 gap-x-3 gap-y-2 bg-bg p-4">
-      {POSES.map((x, i) => (
+      {list.map((x, i) => (
         <div key={x.id} className="text-center text-xs text-text">
-          <LumoFace size={128} stage={stage} pose={x} />
+          <LumoFace size={128} stage={stage} pose={x} outfit={(only.get('outfit') as Outfit) ?? 'headband'} extra={(only.get('extra') as Extra) ?? 'none'} />
           {i + 1} {x.id}
         </div>
       ))}

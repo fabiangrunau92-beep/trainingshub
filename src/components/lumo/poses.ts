@@ -1,11 +1,12 @@
 /**
- * 100 feste Haltungen für Lumo. Jede Haltung ist ein Standbild: Arme und Beine je zwei Winkel (siehe nerdArt),
+ * Feste Haltungen für Lumo, von vorn (p) und von der Seite (q). Jede Haltung ist ein Standbild: Arme und Beine je zwei Winkel (siehe nerdArt),
  * dazu Neigung, Gesicht und Gegenstände. Auswahl passend zu Szene und Stimmung, zuletzt gezeigte zuletzt.
  */
 import type { ArmPose, Face, LegPose } from './nerdArt'
 import type { PropRef } from './nerdProps'
+import type { SideArm, SideLeg, SideSpec } from './sideArt'
 
-export type PoseTag = 'run' | 'ride' | 'gym' | 'walk' | 'water' | 'winter' | 'yoga' | 'rest' | 'bed' | 'sofa' | 'lie' | 'lab' | 'desk' | 'food' | 'travel' | 'party' | 'win' | 'faith' | 'sick' | 'happy' | 'calm' | 'cheer' | 'think' | 'tired' | 'sleepy'
+export type PoseTag = 'run' | 'ride' | 'gym' | 'walk' | 'water' | 'winter' | 'indoor' | 'treadmill' | 'yoga' | 'rest' | 'bed' | 'sofa' | 'lie' | 'lab' | 'desk' | 'food' | 'travel' | 'party' | 'win' | 'faith' | 'sick' | 'happy' | 'calm' | 'cheer' | 'think' | 'tired' | 'sleepy'
 
 export interface Pose {
   id: string
@@ -19,6 +20,8 @@ export interface Pose {
   air?: number
   face?: Face
   props?: readonly PropRef[]
+  /** von der Seite gezeichnet (sideArt), Arme und Beine stehen dann hier */
+  side?: SideSpec
 }
 
 /* Arme */
@@ -50,17 +53,64 @@ const sit: [LegPose, LegPose] = [[14, 2, 0.45], [14, 2, 0.45]]
 const lotus: [LegPose, LegPose] = [[82, -84], [82, -84]]
 const kick: [LegPose, LegPose] = [[4, 0], [76, 70, 1, 1, 30]]
 const knee: [LegPose, LegPose] = [[56, -10], [20, 86, 0.8, 0.8, 40]]
-const cycle: [LegPose, LegPose] = [[16, -4, 0.7], [30, -8, 1]]
 const crossed: [LegPose, LegPose] = [[-6, -14], [-2, -6]]
 const tree: [LegPose, LegPose] = [[0, 0], [62, -74]]
 
 const p = (id: string, tags: string, L: ArmPose, R: ArmPose, o: Omit<Pose, 'id' | 'tags' | 'arms'> = {}): Pose => ({ id, tags: tags.split(' ') as PoseTag[], arms: [L, R], ...o })
 
+/** Haltung von der Seite, Blick nach rechts; Arme und Beine: hinten, vorn */
+const q = (id: string, tags: string, arms: [SideArm, SideArm], legs: [SideLeg, SideLeg], side: Omit<SideSpec, 'arms' | 'legs'> = {}, o: Omit<Pose, 'id' | 'tags' | 'arms' | 'side'> = {}): Pose => ({ id, tags: tags.split(' ') as PoseTag[], arms: [hang, hang], side: { arms, legs, ...side }, ...o })
+const bars: [SideArm, SideArm] = ['hold', 'hold']
+const stride: [SideLeg, SideLeg] = [[-24, -92, -78], [56, -12, 12]]
+const stride2: [SideLeg, SideLeg] = [[62, -20, 10], [-18, -84, -66]]
+const walk: [SideLeg, SideLeg] = [[-16, -34, -24], [22, 6, 8]]
+const seat: [SideLeg, SideLeg] = [[84, 4], [78, -4]]
+const stand: [SideLeg, SideLeg] = [[6, 0], [-4, -4]]
+
 export const POSES: readonly Pose[] = [
+  // Rad, von der Seite
+  q('rennrad', 'ride', bars, bars, { lean: 42, head: 6, scene: 'bike' }),
+  q('freihaendig', 'ride cheer', [[70, 104], [-62, -84]], bars, { lean: 4, scene: 'bike' }, { face: 'laugh' }),
+  q('radgruss', 'ride happy', [[122, 168], 'hold'], bars, { lean: 24, scene: 'bike' }, { face: 'wink' }),
+  q('radsieg', 'ride cheer', [[150, 166], [-158, -172]], bars, { lean: -4, scene: 'bike' }, { face: 'laugh', props: ['stars'] }),
+  q('rolle', 'ride indoor', bars, bars, { lean: 40, head: 12, scene: 'trainer' }, { face: 'grit', props: ['sweat'] }),
+  q('rolletrinken', 'ride indoor tired', ['hold', [44, 138]], bars, { lean: 24, scene: 'trainer' }, { face: 'bliss', props: ['R:bottle', 'sweat'] }),
+  q('rollesieg', 'ride indoor cheer', [[150, 166], 'hold'], bars, { lean: 14, scene: 'trainer' }, { face: 'laugh', props: ['stars'] }),
+  q('radtrinken', 'ride tired', ['hold', [44, 138]], bars, { lean: 24, scene: 'bike' }, { face: 'bliss', props: ['R:bottle'] }),
+  q('radaero', 'ride', bars, bars, { lean: 62, head: 8, scene: 'bike' }, { face: 'grit' }),
+  q('radberg', 'ride', bars, bars, { lean: 34, head: 10, scene: 'climb', rot: -11 }, { face: 'grit', props: ['sweat'] }),
+  q('radschieben', 'ride walk tired', bars, walk, { lean: 8, scene: 'push' }),
+  // Laufen und Gehen, von der Seite
+  q('sprintseite', 'run', [[58, 150], [-58, 34]], stride, { lean: 20, head: 6, air: 10, scene: 'speed' }, { face: 'grit' }),
+  q('joggen', 'run happy', [[-46, 40], [34, 122]], stride2, { lean: 8 }),
+  q('laufbandseite', 'run treadmill', [[44, 130], [-48, 38]], stride, { lean: 8, scene: 'treadmill' }, { props: ['sweat'] }),
+  q('berglauf', 'run', [[52, 142], [-50, 36]], stride, { lean: 24, head: 8, scene: 'hill', rot: -12 }, { face: 'grit', props: ['sweat'] }),
+  q('weitsprung', 'run cheer', [[120, 150], [-70, -40]], [[-58, -76, -60], [76, 50, 20]], { lean: 10, air: 44 }, { face: 'laugh' }),
+  q('hundelauf', 'run walk happy', [[-44, 40], [40, 78]], stride2, { lean: 6, scene: 'dog' }),
+  q('gehen', 'walk calm happy', [[26, 42], [-24, -4]], walk, { lean: 2 }),
+  q('wanderstock', 'walk travel', [[-20, 6], [40, 84]], walk, { lean: 8, scene: 'hike' }),
+  q('schirmgang', 'walk', [[-18, 8], [40, 134]], walk, {}, { props: ['R:umbrella'] }),
+  q('koffer', 'travel happy', [[30, 66], [-30, -36]], walk, { scene: 'case' }),
+  q('treppeseite', 'walk run', [[40, 118], [-36, 20]], [[-4, -14], [74, -4]], { lean: 10, scene: 'stairs' }),
+  // Kraft, Wasser, Schnee, von der Seite
+  q('liegestuetz', 'gym', [[4, 0], [2, 0]], [[-72, -72, -60], [-72, -72, -60]], { lean: 72, head: 30, scene: 'mat' }, { face: 'grit' }),
+  q('hockehantel', 'gym', [[-20, 158], [-34, 166]], [[88, -24], [82, -26]], { lean: 30, head: 6, scene: 'bar' }, { face: 'grit' }),
+  q('boxhieb', 'gym', [[84, 90], [30, 138]], [[-26, -36, -20], [34, -6]], { lean: 12, scene: 'bag' }, { face: 'grit' }),
+  q('rudergeraet', 'gym', bars, bars, { lean: -12, scene: 'rower' }, { props: ['sweat'] }),
+  q('kraulen', 'water', [[150, 120], [84, 88]], [[-82, -78, -70], [-96, -88, -70]], { lean: 78, head: 24, scene: 'water' }, { face: 'grit' }),
+  q('langlauf', 'winter', [[52, 92], [-34, 6]], [[-24, -46, -28], [38, -8]], { lean: 20, head: 6, scene: 'ski' }),
+  q('schlittenfahrt', 'winter cheer', bars, bars, { lean: -14, scene: 'sled' }, { face: 'laugh' }),
+  // Ruhe und Daten, von der Seite
+  q('bettseite', 'bed sleepy rest', [[104, 84], [98, 80]], [[92, 88], [90, 90]], { lean: -76, head: -70, scene: 'bed' }, { face: 'sleepy' }),
+  q('lesesessel', 'rest calm sofa think', [[34, 96], [26, 84]], seat, { lean: -12, head: 8, scene: 'chair' }, { props: ['R:book'] }),
+  q('teesessel', 'rest calm sofa tired', [[20, 60], [22, 112]], seat, { lean: -14, head: 2, scene: 'chair' }, { face: 'bliss', props: ['R:tea'] }),
+  q('schreibtisch', 'desk lab think', bars, seat, { lean: 8, scene: 'desk' }, { face: 'think' }),
+  q('knien', 'faith calm rest', [[40, 142], [34, 144]], [[2, -92, -84], [0, -92, -84]], { lean: 8, head: 18 }, { face: 'bliss' }),
+  q('weitblick', 'walk calm happy', [[104, 110], [-30, 60]], stand, { lean: 2 }),
   // Laufen und Gehen
   p('sprint', 'run', swing, pump, { legs: run, lean: 8, face: 'grit', props: ['speed'] }),
   p('jog', 'run happy', pump, swing, { legs: run2, lean: 4 }),
-  p('laufband', 'run', pump, swing, { legs: run2, props: ['treadmill', 'sweat'] }),
+  p('laufband', 'run treadmill', pump, swing, { legs: run2, props: ['treadmill', 'sweat'] }),
   p('zieleinlauf', 'run win cheer', up, up, { legs: run, face: 'laugh', props: ['ribbon', 'stars'] }),
   p('startschuss', 'run', [30, 20], hip, { legs: knee, lean: 10, face: 'grit' }),
   p('zeitcheck', 'run gym think', [30, -96, 'front'], hip, { legs: step, tilt: -8, face: 'wow' }),
@@ -75,13 +125,6 @@ export const POSES: readonly Pose[] = [
   p('regen', 'walk', hang, lift, { legs: step, props: ['R:umbrella'], tilt: -5 }),
   p('laterne', 'walk calm faith', hang, point, { legs: step, props: ['R:lantern'] }),
   p('seilspringen', 'run gym', [46, 74], [46, 74], { legs: [[6, 30, 1, 0.9, 20], [6, 30, 1, 0.9, 20]], air: 18, props: ['rope'], face: 'laugh' }),
-  // Rad
-  p('rennrad', 'ride', [40, -30, 'front'], [42, 60, 'front'], { legs: cycle, air: 34, lean: 4, props: ['bike'] }),
-  p('freihaendig', 'ride cheer', wide, wide, { legs: cycle, air: 34, props: ['bike'], face: 'laugh' }),
-  p('radgruss', 'ride happy', [40, -30, 'front'], wave, { legs: cycle, air: 34, props: ['bike'], face: 'wink' }),
-  p('radsieg', 'ride cheer', up, up, { legs: cycle, air: 34, props: ['bike', 'confetti'], face: 'laugh' }),
-  p('rolle', 'ride', [36, -20, 'front'], [40, 62, 'front'], { legs: cycle, air: 30, props: ['trainer', 'sweat'], face: 'grit' }),
-  p('radtrinken', 'ride tired', [40, -30, 'front'], lift, { legs: cycle, air: 34, props: ['bike', 'R:bottle'], face: 'bliss' }),
   // Kraft
   p('ueberkopf', 'gym', bar, bar, { legs: spread, props: ['barbell'], face: 'grit' }),
   p('kniebeuge', 'gym', [58, 158], [58, 158], { legs: squat, props: ['barbell', 'sweat'], face: 'grit' }),
@@ -170,7 +213,9 @@ export const POSES: readonly Pose[] = [
 
 const ID = new Map(POSES.map((x) => [x.id, x]))
 export const poseById = (id: string) => ID.get(id) ?? STILL
-/** neutrale Haltung für Kleidungs-Vorschau und kleine Ausschnitte (zählt nicht zu den 100) */
+/** Accessoires, die auch am Kopf im Profil richtig sitzen */
+export const SIDE_OK = new Set<string>(['none', 'santa', 'party', 'crown', 'beanie', 'cowboy', 'bandana', 'scarf', 'sunglasses', 'nerd', 'swimgoggles', 'halo', 'flower', 'leaf', 'clover', 'sunflower'])
+/** neutrale Haltung für Kleidungs-Vorschau und kleine Ausschnitte (zählt nicht zu den Haltungen) */
 export const STILL: Pose = { id: 'still', tags: [], arms: [hang, hang] }
 export const PROUD: Pose = { id: 'stolz', tags: [], arms: [flex, flex] }
 export const CARRY: Pose = { id: 'halten', tags: [], arms: [hip, lift] }
@@ -178,6 +223,9 @@ export const CARRY: Pose = { id: 'halten', tags: [], arms: [hip, lift] }
 /** Haltungen je Szene im Seitenkopf */
 const SCENE: [RegExp, PoseTag[]][] = [
   [/^(bike|velodrome|pass)$/, ['ride']],
+  [/^indoor$/, ['indoor']],
+  [/^treadmill$/, ['treadmill']],
+  [/^walk$/, ['walk']],
   [/^(track|finish|forest|bridge)$/, ['run']],
   [/^(city|rainwalk|autumnpark|meadow|garden|summit)$/, ['walk']],
   [/^(beach|train|plane|camping|balloon|lighthouse)$/, ['travel', 'calm']],
@@ -196,7 +244,7 @@ const SCENE: [RegExp, PoseTag[]][] = [
   [/^(xmas|fireworks|easter)$/, ['party', 'win']],
 ]
 
-/** Ohne Szene: gute Laune darf fast alles, müde und schlapp nur Passendes. So kommen alle 100 vor. */
+/** Ohne Szene: gute Laune darf fast alles, müde und schlapp nur Passendes. So kommen alle vor. */
 const DOWN: readonly PoseTag[] = ['sick', 'tired', 'sleepy']
 const byMood = (x: Pose, mood: string) => {
   const has = (...t: PoseTag[]) => t.some((q) => x.tags.includes(q))
@@ -207,6 +255,9 @@ const byMood = (x: Pose, mood: string) => {
   if (mood === 'sleepy') return has('sleepy', 'bed')
   return has(mood as PoseTag)
 }
+
+/** Rolle und Laufband nur, wenn wirklich drinnen trainiert wurde */
+const INDOOR: readonly PoseTag[] = ['indoor', 'treadmill']
 
 const KEY = 'fh-lumo-poses'
 const load = (): string[] => {
@@ -221,22 +272,24 @@ const chosen = new Map<string, Pose>()
 
 /**
  * Haltung für eine Stelle der App: wechselt bei jedem Öffnen und spätestens nach zwei Stunden.
- * Aus den passenden Haltungen kommt die, die am längsten nicht zu sehen war.
+ * free: Lumo hält schon etwas; side: das Accessoire passt auch von der Seite. Aus den passenden Haltungen kommt die, die am längsten nicht zu sehen war.
  */
-export function poseFor(key: string, mood: string, scene?: string, free = false): Pose {
-  const k = `${key}|${mood}|${scene ?? ''}|${free}|${Math.floor(Date.now() / 72e5)}`
+export function poseFor(key: string, mood: string, scene?: string, free = false, side = true): Pose {
+  const k = `${key}|${mood}|${scene ?? ''}|${free}|${side}|${Math.floor(Date.now() / 72e5)}`
   const hit = chosen.get(k)
   if (hit) return hit
   recent ??= load()
   const tags = (scene && SCENE.find(([r]) => r.test(scene))?.[1]) || null
   const weary = mood === 'tired' || mood === 'sleepy'
-  const fits = (x: Pose) => !free || !x.props?.some((q) => q[1] === ':')
-  let pool = POSES.filter((x) => fits(x) && (tags ? x.tags.some((t) => tags.includes(t)) : byMood(x, mood)))
+  // in der Hand etwas Eigenes: nur Haltungen mit freier Hand
+  const fits = (x: Pose) => (side || !x.side) && (!free || !x.props?.some((r) => r[1] === ':'))
+  let pool = POSES.filter((x) => fits(x) && (tags ? x.tags.some((t) => tags.includes(t)) && INDOOR.every((t) => !x.tags.includes(t) || tags.includes(t)) : byMood(x, mood)))
   // müde Stimmung hat Vorrang vor Jubel an der gleichen Stelle
   if (tags && weary) {
     const calm = pool.filter((x) => !x.tags.includes('cheer') && !x.tags.includes('win'))
     if (calm.length) pool = calm
   }
+  if (!pool.length) pool = POSES.filter((x) => fits(x) && byMood(x, mood))
   if (!pool.length) pool = POSES.filter(fits)
   const age = (x: Pose) => recent!.lastIndexOf(x.id)
   const oldest = Math.min(...pool.map(age))

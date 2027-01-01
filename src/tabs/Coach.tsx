@@ -80,7 +80,7 @@ function Hero({ now }: { now: CoachNow }) {
           <div className="flex items-center"><p className="text-[13px] text-label">{greeting(hour, name || null).replace(/\.$/, '')}</p><InfoButton of="Einschätzung" open={info} id={id} onClick={() => setInfo(!info)} /></div>
           <p className="headline text-[22px] leading-tight font-bold">{b.head}</p>
         </div>
-        {lumo && <div className="-mb-1 shrink-0"><LumoFace mood={tone} size={112} outfit={look.outfit} extra={look.extra} spot="coach" /></div>}
+        {lumo && <div className="-mb-1 shrink-0"><LumoFace mood={tone} size={112} outfit={look.outfit} extra={look.extra} scene={look.scene} spot="coach" /></div>}
       </div>
       <div className="border-t border-line p-4">
         {info && <InfoPanel id={id} className="mb-3"><DataOf list={used} /></InfoPanel>}

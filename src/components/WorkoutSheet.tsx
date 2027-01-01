@@ -20,6 +20,7 @@ import { useCoachStore } from '../store/coachStore'
 import { ShareButton } from './extras/ShareStudio'
 import { BarRows, FindingList, Fold, Rows } from './Findings'
 import { LumoFace } from './lumo/LumoFace'
+import { sceneOf } from './lumo/sportScene'
 import { RouteMap } from './RouteMap'
 import { Segmented } from './Segmented'
 import { Sheet } from './Sheet'
@@ -157,7 +158,7 @@ function Analysis({ a, story, findings, loading, failed }: { a: Activity; story:
         <section className="panel p-3" style={{ background: `linear-gradient(160deg, ${alpha(TONE[story.tone], 20)}, transparent 70%)`, borderColor: alpha(TONE[story.tone], 45) }}>
           <div className="flex items-start gap-2.5">
             <div className="shrink-0">
-              <LumoFace size={40} mood={story.tone === 'good' ? 'cheer' : story.tone === 'warn' ? 'think' : 'happy'} />
+              <LumoFace size={52} mood={story.tone === 'good' ? 'cheer' : story.tone === 'warn' ? 'think' : 'happy'} scene={sceneOf(a.type, a.indoor)} spot={a.id} />
             </div>
             <div className="min-w-0">
               <p className="label">Fazit</p>

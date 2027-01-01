@@ -1,7 +1,7 @@
 import { EXTRA2 } from './extras2'
 import type { Extra2 } from '../../lib/lumoOutfit'
 import { motion } from './still'
-import { STILL, poseFor, type Pose } from './poses'
+import { SIDE_OK, STILL, poseFor, type Pose } from './poses'
 import { clampStage, nerdArt, type Eyewear, type Face } from './nerdArt'
 import { useLumoBody } from '../../store/lumoStore'
 import { useExtras } from '../../store/extrasStore'
@@ -250,16 +250,21 @@ const WEAR: Record<string, Eyewear> = { sunglasses: 'sun', nerd: 'horn', swimgog
 const Raw = ({ a }: { a: string }) => (a ? <g dangerouslySetInnerHTML={{ __html: a }} /> : null)
 
 /**
- * Lumo: Datenforscher im Comic-Stil als festes Bild (nerdArt) in einer von 100 Haltungen (poses).
+ * Lumo: Datenforscher im Comic-Stil als festes Bild (nerdArt) von vorn oder von der Seite (poses).
  * Ohne `pose` sucht poseFor eine Haltung passend zu Szene und Stimmung aus. Bis 40 px nur Kopf und Schultern.
  */
-export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra = 'none', ambient = 'none', stage, scene, pose, spot = '' }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; stage?: number; scene?: string; pose?: Pose; /** Stelle in der App, damit nebeneinander verschiedene Haltungen stehen */ spot?: string }) {
+export function LumoFace({ mood = 'happy', size = 72, outfit: wanted = 'headband', extra = 'none', ambient = 'none', stage, scene, pose, spot = '' }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; stage?: number; scene?: string; pose?: Pose; /** Stelle in der App, damit nebeneinander verschiedene Haltungen stehen */ spot?: string }) {
   const auto = useLumoBody()
   const body = clampStage(stage ?? auto)
   const sick = useExtras((x) => x.phase?.kind === 'sick') && stage == null
   const bust = size <= 40
   const held = HELD.has(extra)
-  const ps = pose ?? (bust ? STILL : poseFor(`${spot}${size}${outfit}`, sick ? 'sick' : mood, sick ? 'doctor' : scene, held))
+  const ps = pose ?? (bust ? STILL : poseFor(`${spot}${size}${wanted}`, sick ? 'sick' : mood, sick ? 'doctor' : scene, held, SIDE_OK.has(extra)))
+  // draußen auf dem Rad immer mit Helm, auf der Rolle ohne
+  const riding = ps.side?.scene === 'bike' || ps.side?.scene === 'climb'
+  const outfit = riding && !HATS.has(extra) ? 'helmet' : ps.side && wanted === 'helmet' ? 'headband' : wanted
+  // Zipfel hängen im Profil nach hinten
+  const back = ps.side ? 'translate(100 0) scale(-1 1)' : undefined
   const hat = HEADGEAR.includes(outfit) || HATS.has(extra)
   const base: Face = mood === 'happy' || mood === 'calm' ? (stage == null ? 'happy' : 'own') : mood
   const face: Face = sick ? 'tired' : mood === 'tired' || mood === 'sleepy' ? (ps.face === 'bliss' || ps.face === 'sleepy' ? ps.face : mood) : (ps.face ?? base)
@@ -286,14 +291,18 @@ export function LumoFace({ mood = 'happy', size = 72, outfit = 'headband', extra
           <g transform={art.lean}>
             <Raw a={art.behind} />
             <Raw a={art.front} />
-            <g transform={`rotate(${art.head.tilt} 100 ${art.head.y})`}>
-              <g transform={`translate(100 ${art.head.y}) scale(${art.head.scale}) translate(-100 -140)`}>
+            <g transform={`rotate(${art.head.tilt} ${art.head.x} ${art.head.y})`}>
+              <g transform={`translate(${art.head.x} ${art.head.y}) scale(${art.head.scale}) translate(-100 -140)`}>
                 <Raw a={art.head.art} />
                 {/* Mützen und Schmuck: Kopf-Koordinaten der Accessoires (Augen bei y = 57) */}
                 <g transform="translate(100 100) scale(2.33) translate(-50 -57)">
-                  {outfit !== 'headband' && <OutfitArt o={outfit} sleepy={sleeping} />}
+                  {outfit !== 'headband' && (
+                    <g transform={outfit === 'nightcap' ? back : undefined}>
+                      <OutfitArt o={outfit} sleepy={sleeping} />
+                    </g>
+                  )}
                   {!held && WEAR[extra] !== 'sun' && WEAR[extra] !== 'horn' && WEAR[extra] !== 'swim' && !(extra === 'cape' && body >= 5) && (
-                    <g transform={LOW.has(extra) ? 'translate(0 9)' : undefined}>
+                    <g transform={LOW.has(extra) ? 'translate(0 9)' : extra === 'santa' ? back : undefined}>
                       <ExtraArt e={extra} />
                     </g>
                   )}

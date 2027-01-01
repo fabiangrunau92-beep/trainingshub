@@ -17,7 +17,7 @@ export function SayLine({ ctx, mood, children, className = '' }: { ctx: LumoCont
     <div className={`flex items-center gap-3 ${className}`}>
       {on && (
         <div className="say-face shrink-0">
-          <LumoFace mood={mood ?? l?.mood ?? 'happy'} size={64} outfit={look.outfit} extra={look.extra} />
+          <LumoFace mood={mood ?? l?.mood ?? 'happy'} size={64} outfit={look.outfit} extra={look.extra} scene={look.scene} />
         </div>
       )}
       <div className="say min-w-0 flex-1 text-[14px] leading-snug">{typeof text === 'string' ? nb(text) : text}</div>
