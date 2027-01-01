@@ -10,7 +10,8 @@ import { SPORT_RE } from './sport'
 export const TIERS = 12
 const SPORT = ['Einsteiger', 'Gelegenheitssportler', 'Freizeitsportler', 'Hobbysportler', 'Engagierter Hobbysportler', 'Ambitionierter Hobbysportler', 'Amateursportler', 'Ambitionierter Amateur', 'Wettkampfsportler', 'Leistungssportler', 'Elite', 'Profi']
 const SLEEP = ['Nachteule', 'Kurzschläfer', 'Unruhiger Schläfer', 'Gelegenheitsschläfer', 'Solider Schläfer', 'Regelmäßiger Schläfer', 'Erholsamer Schläfer', 'Guter Schläfer', 'Sehr guter Schläfer', 'Schlafkünstler', 'Schlafmeister', 'Schlaf-Elite']
-const RECOVERY = ['Ausgelaugt', 'Angeschlagen', 'Belastet', 'Wechselhaft', 'Stabilisierend', 'Stabil', 'Belastbar', 'Gut erholt', 'Sehr belastbar', 'Robust', 'Top-Regeneration', 'Elite-Regeneration']
+// Namen für die Werte, nicht für den Zustand des Körpers (Regel des Coaches: nie „ausgelaugt“ oder „gut erholt“ behaupten)
+const RECOVERY = ['Ganz am Anfang', 'Erste Schritte', 'Im Kommen', 'Wechselhaft', 'Auf gutem Weg', 'Stabil', 'Solide', 'Gute Werte', 'Sehr gute Werte', 'Robust', 'Top-Werte', 'Spitzenwerte']
 export const LEAGUE_COLORS = ['#8A94A6', '#7FA7B8', '#6BC3D3', '#55C2A8', '#4CC38A', '#7CC36A', '#A7C45A', '#4E9FE0', '#7D8CE8', '#A98BE8', '#D59BE0', '#E3B05F']
 
 export type Domain = 'fitness' | 'sleep' | 'recovery' | 'training' | 'run' | 'ride'
@@ -62,6 +63,36 @@ export function standing(parts: Part[], d: Domain = 'fitness'): Standing | null 
   const league = Math.min(TIERS - 1, Math.floor(score / step))
   const inLeague = ((score - league * step) / step) * 10
   return { score, league, name: tierNames(d)[league], inLeague, zone: inLeague >= 8 && league < TIERS - 1 ? 'up' : inLeague < 2 && league > 0 ? 'down' : 'mid', parts }
+}
+
+/** aufgerundet, damit der genannte Wert sicher reicht */
+const up1 = (v: number) => f1(Math.ceil(v * 10 - 1e-9) / 10)
+
+/** Rohwert, der zu einem Teilwert (0–1) gehört; nur für Teile, die du selbst beeinflussen kannst */
+const RAW_AT: Record<string, (v: number) => string> = {
+  'run.km': (v) => `${Math.ceil(v * 70)} km pro Woche`,
+  'run.n': (v) => `${up1(v * 5)} Läufe pro Woche`,
+  'ride.h': (v) => `${up1(v * 15)} Stunden Rad pro Woche`,
+  'ride.ctl': (v) => `${Math.ceil(v * 110)} Fitnesspunkte`,
+  'ride.wkg': (v) => `${up1(1.5 + v * 4)} Watt je kg`,
+  'training.freq': (v) => `${up1(v * 6)} Einheiten pro Woche`,
+  'training.ctl': (v) => `${Math.ceil(v * 100)} Fitnesspunkte`,
+  'sleep.dur': (v) => `${Math.ceil(75 + v * 25)} % deines Schlafziels im Schnitt`,
+  'sleep.hit': (v) => `${Math.ceil(v * 100)} % der Nächte im Ziel`,
+}
+const FITNESS = ['sport1', 'sport2', 'training', 'sleep']
+
+/** Was genau zur nächsten Stufe fehlt, je Teil für sich gerechnet (alles andere bleibt gleich); das Nächstliegende zuerst */
+export function nextSteps(s: Standing, d: Domain): string[] {
+  if (s.league >= TIERS - 1) return []
+  const ws = s.parts.reduce((a, p) => a + p.w, 0)
+  const miss = (tierMin(s.league + 1) - s.score) / 100
+  return s.parts
+    .map((p) => ({ p, v: clamp01(p.v) + (miss * ws) / p.w, at: d === 'fitness' ? (FITNESS.includes(p.k) ? (v: number) => `${p.label} auf ${Math.ceil(v * 100)} Punkte` : undefined) : RAW_AT[`${d}.${p.k}`] }))
+    .filter((x) => x.at && x.v <= 1)
+    .sort((a, b) => a.v - a.p.v - (b.v - b.p.v))
+    .slice(0, 2)
+    .map((x) => x.at!(x.v))
 }
 
 /**

@@ -4,11 +4,14 @@ import { ChevronRight } from 'lucide-react'
 import { Sheet } from './Sheet'
 import { useStandings, type DomainStanding } from '../api/queries'
 import { tick } from '../lib/haptics'
+import { useExtras } from '../store/extrasStore'
 import { useUi } from '../store/uiStore'
 import { LINE, MITER, alpha, colors, ui } from '../theme/tokens'
-import { DOMAIN_LABEL, LEAGUE_COLORS, tierMin, tierNames, TIERS, type Domain } from '../utils/leagues'
+import { DOMAIN_LABEL, LEAGUE_COLORS, nextSteps, tierMin, tierNames, TIERS, type Domain } from '../utils/leagues'
 
 const PINK = colors.recRed
+/** Krank oder verletzt eingetragen: Ein Minus ist dann zu erwarten und wird nicht als Warnung gezeigt */
+const useSparing = () => useExtras((s) => s.phase?.kind === 'sick' || s.phase?.kind === 'injured')
 
 /** Stufen-Abzeichen: Schild, Winkel je Unterstufe, Stern ab Stufe 9, Kranz ab 11 */
 export function TierBadge({ tier, size = 48, dim = false }: { tier: number; size?: number; dim?: boolean }) {
@@ -69,6 +72,7 @@ export function LeagueCard({ d, big = false, figure }: { d: Domain; big?: boolea
   const date = useUi((s) => s.date)
   const all = useStandings(date)
   const [open, setOpen] = useState(false)
+  const spare = useSparing()
   const s = all?.[d]
   if (!s?.now) return null
   const n = s.now
@@ -97,11 +101,11 @@ export function LeagueCard({ d, big = false, figure }: { d: Domain; big?: boolea
             <div className="mt-0.5 flex items-center gap-2 text-xs">
               <span className="num">{f1(n.score)} Pkt.</span>
               {delta != null && Math.abs(delta) >= 0.1 && (
-                <span className="num" style={{ color: delta > 0 ? colors.recGreen : PINK }}>
+                <span className="num" style={{ color: delta > 0 ? colors.recGreen : spare ? colors.label : PINK }}>
                   {delta > 0 ? '▲' : '▼'} {f1(Math.abs(delta))}
                 </span>
               )}
-              {n.zone !== 'mid' && (
+              {spare && d === 'fitness' ? <span className="text-label">Auskurieren geht vor</span> : n.zone !== 'mid' && !(spare && n.zone === 'down') && (
                 <span className="rounded-sm px-1.5 py-px text-[12px] font-semibold" style={{ background: alpha(n.zone === 'up' ? colors.recGreen : PINK, 20), color: n.zone === 'up' ? colors.recGreen : PINK }}>
                   {n.zone === 'up' ? 'Nächste Stufe nah' : 'Stufe wackelt'}
                 </span>
@@ -141,6 +145,9 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
   const bands = Array.from({ length: TIERS }, (_, i) => ({ i, a: tierMin(i), b: i < TIERS - 1 ? tierMin(i + 1) : 100 })).filter((t) => t.b > lo && t.a < hi)
   const path = hist.map((h, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(h.score).toFixed(1)}`).join(' ')
   // größter Hebel = meiste noch fehlende Punkte
+  const steps = nextSteps(n, s.d)
+  const kind = useExtras((x) => x.phase?.kind)
+  const spare = kind === 'sick' || kind === 'injured' ? kind : null
   const room = (p: (typeof n.parts)[number]) => (1 - Math.max(0, Math.min(1, p.v))) * p.w
   const weakest = [...n.parts].sort((a, b) => room(b) - room(a))[0]
   return (
@@ -205,7 +212,15 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
         </ul>
       </div>
 
-      {weakest && n.league < TIERS - 1 && (
+      {spare ? (
+        <div className="rounded-lg border border-line p-3 text-[13px] leading-snug">Du hast {spare === 'sick' ? 'eine Krankheit' : 'eine Verletzung'} eingetragen. Ein Minus ist in dieser Zeit normal, das Aufholen hat Zeit.</div>
+      ) : steps.length > 0 ? (
+        <div className="rounded-lg border p-3 text-[13px] leading-snug" style={{ borderColor: alpha(c, 40), background: alpha(c, 8) }}>
+          <p className="font-semibold">Das fehlt bis {names[n.league + 1]}</p>
+          <p className="mt-0.5">{steps.join(' oder ')}, wenn alles andere gleich bleibt.</p>
+          {(s.d === 'run' || steps.some((x) => x.startsWith('Laufen'))) && <p className="mt-1 text-label">Beim Laufen gilt weiter die Obergrenze deines Coaches, steigere also langsam.</p>}
+        </div>
+      ) : weakest && n.league < TIERS - 1 && (
         <div className="rounded-lg border p-3 text-xs leading-snug" style={{ borderColor: alpha(c, 40), background: alpha(c, 8) }}>
           <span className="font-semibold">So steigst du auf: </span>
           „{weakest.label}“ hat den größten Hebel – hier sind noch die meisten Punkte zu holen.
@@ -243,6 +258,7 @@ export function LeagueTable() {
   const date = useUi((s) => s.date)
   const all = useStandings(date)
   const [open, setOpen] = useState<Domain | null>(null)
+  const spare = useSparing()
   if (!all) return null
   const ds: Domain[] = ['run', 'ride', 'training', 'recovery', 'sleep']
   return (
@@ -265,7 +281,7 @@ export function LeagueTable() {
                 <p className="truncate text-xs font-semibold">{s.now.name}</p>
               </div>
               <span className="num text-xs">{Math.round(s.now.score)}</span>
-              <span className="w-8 text-right text-[12px]" style={{ color: delta > 0.1 ? colors.recGreen : delta < -0.1 ? PINK : undefined }}>
+              <span className="w-8 text-right text-[12px]" style={{ color: delta > 0.1 ? colors.recGreen : delta < -0.1 && !spare ? PINK : undefined }}>
                 {delta > 0.1 ? '▲' : delta < -0.1 ? '▼' : '•'}
               </span>
               </button>

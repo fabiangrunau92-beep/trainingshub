@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { useIntervals, useStandings } from '../api/queries'
+import { useExtras } from './extrasStore'
 import { useUi } from './uiStore'
 
 export const BODY_NAMES = ['Stubenhocker', 'Schrittzähler', 'Hobbyforscher', 'Puls-Profi', 'Knopfsprenger', 'Nahtplatzer', 'Muskeldoktor', 'Datentier', 'Fetzenheld', 'Kraftwerk', 'Datengigant', 'Ultra-Titan'] as const
@@ -40,8 +41,8 @@ export const useLumoBody = () => useLumoBodyStore((s) => Math.min(s.pick ?? s.no
 
 /** einmal in der App: Figur aus Gesamtfitness-Rang ableiten, Aufstieg melden */
 export function useLumoBodySync() {
-  const now = useToday()
-  const st = useStandings(now)
+  const today = useToday()
+  const st = useStandings(today)
   const notify = useUi((s) => s.notify)
   const { data } = useIntervals()
   useEffect(() => {
@@ -53,7 +54,10 @@ export function useLumoBodySync() {
     const ref = last ? [...w].reverse().find((x) => x.date <= new Date(new Date(last.date).getTime() - 28 * 864e5).toISOString().slice(0, 10)) : undefined
     const heavier = last?.weight != null && ref?.weight != null && last.weight > ref.weight * 1.02
     const next = Math.max(0, Math.min(BODY_MAX, tier - (heavier ? 1 : 0)))
-    const { stage, setStage, setNow } = useLumoBodyStore.getState()
+    const { stage, now, setStage, setNow } = useLumoBodyStore.getState()
+    // krank oder verletzt: Die Figur wird in dieser Zeit nicht runder
+    const kind = useExtras.getState().phase?.kind
+    if (next < now && (kind === 'sick' || kind === 'injured')) return
     setNow(next)
     if (next > stage) {
       setStage(next)

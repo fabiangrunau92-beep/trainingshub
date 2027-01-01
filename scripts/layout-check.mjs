@@ -255,6 +255,12 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, ...x })
     }
     if (await p.locator('[data-kcal]:visible').count()) await checkSheet('Kalorien', p.locator('[data-kcal]:visible'), [])
+    // Rang: Blatt mit dem nächsten Schritt
+    if (t === 'Fitness' && !nokey) {
+      const rang = p.locator('button[aria-label^="Rang "]:visible')
+      if (process.env.SHOT && await rang.count()) { await rang.first().click(); await p.waitForTimeout(1200); await p.getByText(/^Das fehlt bis|hat den größten Hebel/).first().scrollIntoViewIfNeeded().catch(() => {}); await p.screenshot({ path: `${process.env.SHOT}/rang-${w}-${theme.split('+')[0]}.png` }); await p.keyboard.press('Escape'); await p.waitForTimeout(400) }
+      await checkSheet('Rang', rang, [])
+    }
     // Wissenskarte: Blatt mit Quelle öffnen (auf jeder Seite außer Bericht und Coach Pflicht)
     if (!t.startsWith('Bericht') && !t.startsWith('Coach')) await checkSheet(`Wissen ${t}`, p.locator('[data-fact]:visible'), [])
     const inf = p.locator('[data-info]:visible')
