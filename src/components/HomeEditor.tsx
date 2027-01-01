@@ -126,7 +126,7 @@ export function HomeEditor() {
                       <Thumb id={id} />
                       <span className="flex items-center gap-1.5 px-2 py-1.5">
                         <Plus size={14} className="shrink-0 text-rec-green" />
-                        <span className="truncate text-xs font-semibold">{WIDGETS[id].title}</span>
+                        <span className="min-w-0 text-xs leading-tight font-semibold break-words hyphens-auto">{WIDGETS[id].title}</span>
                       </span>
                     </button>
                   ))}
