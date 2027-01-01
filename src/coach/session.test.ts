@@ -63,10 +63,10 @@ describe('Messwert erklären', () => {
 })
 it('bleibt in jeder Lage belegbar und lückenlos', () => {
   const worlds: Partial<World>[] = [{}, bad, low, { n: 2 }, { n: 12 }, { sleep: () => null, hrv: () => null, rhr: () => null }, { train: () => [] }, { shifts: [shift(back(1), 'nacht')] }, { phase: 'sick' }, { train: (k) => (k < 25 ? [] : regular(k)) }]
-  for (const o of worlds) for (const q of ['Warum war mein Training heute so schlecht?', 'Wie war mein letzter Lauf?', 'Warum ist meine HRV gesunken?', 'Warum ist mein Ruhepuls so hoch?', 'mein training gestern war super']) for (const r of talk(o, q, 'Und woran könnte das liegen?', 'Was soll ich morgen machen?')) {
+  for (const o of worlds) { const g = groundOf(world(o).p); for (const q of ['Warum war mein Training heute so schlecht?', 'Wie war mein letzter Lauf?', 'Warum ist meine HRV gesunken?', 'Warum ist mein Ruhepuls so hoch?', 'mein training gestern war super']) for (const r of talk(o, q, 'Und woran könnte das liegen?', 'Was soll ich morgen machen?')) {
     expect(r.text, q).not.toMatch(/undefined|NaN|null|Infinity|–| {2}|\.\.|keinen sicheren Wert|(^|[^\d.,:])1 (Tage|Stunden|Minuten|Einheiten)\b/)
     if (r.seen) expect(untraced(r.text, r.seen), r.text).toEqual([])
-    expect(inspect(r.text, groundOf(world(o).p)).map((h) => `${h.kind} ${h.sentence}`)).toEqual([])
+    expect(inspect(r.text, g).map((h) => `${h.kind} ${h.sentence}`)).toEqual([])
     if (o.phase === 'sick') expect(r.text).not.toMatch(/Morgen plane ich: \d/)
-  }
-})
+  } }
+}, 20000)

@@ -59,8 +59,10 @@ type Extra = { next: string[]; actions?: Action[] }
 let last: { t: number; x: Extra } | null = null
 export function ask(q: string, now: CoachNow) {
   const s = useCoachStore.getState()
-  const r = reply(q, { ...now, planned: s.planned, chat: s.chat })
+  const r = reply(q, { ...now, planned: s.planned, chat: s.chat, memos: s.memos, edits: s.edits })
   const t = Date.now()
+  if (r.memo) s.memo({ t, ...r.memo })
+  if (r.forget != null) s.dropMemo(r.forget)
   last = { t: t + 1, x: { next: r.next, actions: r.actions } }
   s.say({ t, by: 'you', text: q }, { t: t + 1, by: 'coach', text: r.text, topic: r.topic, data: r.data })
 }

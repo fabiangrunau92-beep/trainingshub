@@ -23,11 +23,12 @@ import { isHardKind, type Targets } from './sessions'
 import { SOURCES } from './sources'
 import { makeFixer, plain, wordsOf } from './lang'
 import { MORE, study } from './talk'
+import { ABOUT, prefer, type Memo } from './about'
 import { explainDay } from './session'
 import { lookup, untraced } from './values'
 import { groundOf, guard, sentences } from './validate'
 import { brakeText, certainty, explain, proof, factors, pick, periodText, rel, reviewText, say, sessionWord, lateLine, START, todayLine, weekday, weekText, whyDay } from './voice'
-import type { EditKind, PlanDay, Planned, WeekPlan } from './weekPlan'
+import type { EditKind, PlanDay, PlanEdit, Planned, WeekPlan } from './weekPlan'
 
 export type Action =
   | { t: string; do: 'edit'; day: string; a: EditKind; to?: string }
@@ -44,6 +45,10 @@ export interface Reply {
   actions?: Action[]
   /** Zahlen mit Herkunft; steht im Text eine andere, fällt der Satz weg */
   seen?: Set<string>
+  /** zum Merken gesagt; speichert erst die Oberfläche */
+  memo?: Omit<Memo, 't'>
+  /** diesen Merkzettel löschen */
+  forget?: number
 }
 
 export interface DialogInput {
@@ -55,6 +60,9 @@ export interface DialogInput {
   data: IntervalsData | null
   /** Tageszeilen wie auf der Startseite, Schritte auch aus Health Connect */
   rows?: DailyRow[]
+  /** Merkzettel und Wünsche zum Plan */
+  memos?: Memo[]
+  edits?: PlanEdit[]
   /** Dienste, falls der Kalender freigegeben ist */
   shifts?: Shift[]
   /** Bereiche für die heutige Einheit */
@@ -410,7 +418,7 @@ export function answer(q: string, i: DialogInput): Reply {
 
 /** Reihenfolge: Sicherheit, Alltagsfragen (coach/talk), dann die übrigen Absichten */
 let order: Intent[] | null = null
-const intents = () => (order ??= (() => { const k = INTENTS.findIndex((x) => x.id === 'source'), safe = MORE.filter((x) => SAFE.has(x.id)); return [...INTENTS.slice(0, k), ...safe, { id: 'explain', re: /./, go: explainDay }, { id: 'value', re: /./, go: lookup }, ...MORE.filter((x) => !SAFE.has(x.id)), ...INTENTS.slice(k)] })())
+const intents = () => (order ??= (() => { const k = INTENTS.findIndex((x) => x.id === 'source'), safe = MORE.filter((x) => SAFE.has(x.id)); return [...INTENTS.slice(0, k), ...safe, ...ABOUT, { id: 'explain', re: /./, go: explainDay }, { id: 'value', re: /./, go: lookup }, ...MORE.filter((x) => !SAFE.has(x.id)), ...INTENTS.slice(k)] })())
 const SAFE = new Set(['dizzy', 'headache', 'meds'])
 let fixer: ReturnType<typeof makeFixer> | null = null
 /** kennt jedes Wort, das in einem Muster steht */
@@ -438,7 +446,7 @@ function understand(s0: string, q: string, i: DialogInput): Reply | null {
     // ohne Werte keine Urteile, auch kein „unauffällig“
     if (empty && JUDGE.has(n.id)) return { topic: 'f:nodata', text: 'Das kann ich noch nicht beurteilen, denn ich habe erst wenige Tage mit Werten von dir. Nach etwa zwei Wochen mit Uhr und ein paar Einheiten sieht das anders aus.', data: [], next: ['Was soll ich heute trainieren?', 'Plane meine Woche.'] }
     const r = n.go(c, m)
-    if (r) return r
+    if (r) return prefer(c, r)
   }
   // Zählen und Nachschlagen
   if (i.data) {

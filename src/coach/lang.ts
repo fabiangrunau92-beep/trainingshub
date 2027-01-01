@@ -15,7 +15,7 @@ const SAY: [RegExp, string][] = [
   [/ (ausm) /g, ' aus dem '], [/ (aufm) /g, ' auf dem '], [/ (beim) (training|lauf) /g, ' im $2 '], [/ (gabs) /g, ' gab es '], [/ (wars) /g, ' war es '], [/ (gehts) /g, ' geht es '], [/ (hats) /g, ' hat es '], [/ (habs|hab) /g, ' habe '],
   [/ (heut|heude|hoite|heuet) /g, ' heute '], [/ (gestan|gestarn|gesdern|gestren|gerstern|gersten|gestrn|gester) /g, ' gestern '], [/ (morge|morgn) /g, ' morgen '], [/ (jz|jetz|jezt|jetzt grad|grad|grade) /g, ' '],
   [/ (heist|heiss(?= das)|haist) /g, ' heisst '], [/ (weist|weiss) du /g, ' weisst du '], [/ (gehn) /g, ' gehen '], [/ (schlafn) /g, ' schlafen '], [/ (laufn) /g, ' laufen '], [/ (fahrn) /g, ' fahren '], [/ (machn) /g, ' machen '],
-  [/ (schlaf|mach|fahr|trainier|lauf|brauch|geh|nehm|schaff|werd|wuerd) ich /g, ' $1e ich '], [/ (bock) /g, ' lust '], [/ (kp|ka|keine ahnung) /g, ' '], [/ (nen|nem|ne|ner|n) (?!$)/g, ' eine '],
+  [/ (schlaf|mach|fahr|trainier|lauf|brauch|geh|nehm|schaff|werd|wuerd|reagier|vertrag|verkraft) ich /g, ' $1e ich '], [/ (bock) /g, ' lust '], [/ (kp|ka|keine ahnung) /g, ' '], [/ (nen|nem|ne|ner|n) (?!$)/g, ' eine '],
   [/ (radln|radeln|biken|radfahrn) /g, ' radfahren '], [/ (joggn) /g, ' joggen '], [/ (trainiern|trainirn|treniren) /g, ' trainieren '], [/ (std|stdn) /g, ' stunden '], [/ (kilometa|klm|kilometr) /g, ' kilometer '], [/ (ruhe puls|ruhpuls) /g, ' ruhepuls '], [/ (h r v|hvr|hrf|hrw) /g, ' hrv '],
 ]
 /** zweimal, weil sich benachbarte Kurzformen ein Leerzeichen teilen */

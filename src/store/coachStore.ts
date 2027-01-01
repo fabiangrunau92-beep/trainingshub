@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { Memo } from '../coach/about'
 import type { Insight } from '../coach/learn'
 import type { PlanEdit, Planned } from '../coach/weekPlan'
 
@@ -60,6 +61,10 @@ interface CoachState {
   edits: PlanEdit[]
   edit: (e: PlanEdit) => void
   undo: (day: string) => void
+  /** ausdrücklich zum Merken Gesagtes */
+  memos: Memo[]
+  memo: (m: Memo) => void
+  dropMemo: (t: number) => void
   /** Plan je Tag, wie er an diesem Tag stand */
   planned: Record<string, Planned>
   plan: (day: string, p: Planned) => void
@@ -70,7 +75,7 @@ interface CoachState {
   forget: () => void
 }
 
-const EMPTY = { notes: {}, insights: [], banned: [], chat: [], edits: [], planned: {}, told: {} }
+const EMPTY = { notes: {}, insights: [], banned: [], chat: [], edits: [], planned: {}, told: {}, memos: [] }
 
 export const useCoachStore = create<CoachState>()(
   persist(
@@ -87,6 +92,8 @@ export const useCoachStore = create<CoachState>()(
       setKeepChat: (keepChat) => set({ keepChat }),
       edit: (e) => set((s) => ({ edits: [...s.edits.filter((x) => !(x.day === e.day && x.a === e.a)), e].slice(-60) })),
       undo: (day) => set((s) => ({ edits: s.edits.filter((x) => x.day !== day && x.to !== day) })),
+      memo: (m) => set((s) => ({ memos: [...s.memos.filter((x) => x.text !== m.text), m].slice(-40) })),
+      dropMemo: (t) => set((s) => ({ memos: s.memos.filter((x) => x.t !== t) })),
       plan: (day, p) => set((s) => ({ planned: trim({ ...s.planned, [day]: p }, MAX_DAYS) })),
       tell: (id, day) => set((s) => ({ told: { ...s.told, [id]: day } })),
       forget: () => set({ ...EMPTY }),

@@ -571,7 +571,13 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     }
     if ((await p.evaluate(() => JSON.parse(localStorage.getItem('fh-coach'))?.state.chat.length)) !== 10) bad('Gespräch nicht gespeichert', 'Chat')
     await shot('gespraech')
+    // Merkzettel: im Gespräch gesagt, unter „Über dich“ zu sehen
+    await dlg.getByRole('textbox').fill('Merk dir, dass ich montags nach dem Frühdienst nur wenig Zeit für ein Training habe und lieber abends fahre'); await dlg.getByRole('button', { name: 'Senden' }).click(); await p.waitForTimeout(600)
     await p.keyboard.press('Escape'); await p.waitForTimeout(500)
+    await p.getByRole('tab', { name: 'Über dich', exact: true }).first().click(); await p.waitForTimeout(400)
+    const memo = p.getByText('dass ich montags nach dem Frühdienst').first()
+    if (await memo.count()) { await memo.evaluate((e) => e.scrollIntoView({ block: 'center' })); await audited('Merkzettel'); await shot('merkzettel') } else bad('Karte fehlt', 'Das hast du mir gesagt')
+    await p.getByRole('tab', { name: 'Deine Woche', exact: true }).first().click(); await p.waitForTimeout(300)
     if (await dlg.count()) bad('Seite schließt nicht', 'Zurück')
   }
   if (process.env.TAB === 'Coach') { await p.close(); continue }

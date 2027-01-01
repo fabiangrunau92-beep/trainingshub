@@ -19,6 +19,7 @@ import { PAIN_ON, spotName, topicOf, type Answer } from '../utils/feelAsk'
 import { FEEL_T } from '../utils/feelModel'
 import { nb } from '../utils/nb'
 import type { Fact, Group } from '../utils/profile'
+import { MEMO_KIND } from './about'
 import type { CoachNow } from './coachNow'
 
 const clock = (t: number) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
@@ -147,6 +148,24 @@ function NotesCard({ now }: { now: CoachNow | null }) {
   )
 }
 
+/** ausdrücklich zum Merken Gesagtes, einzeln löschbar */
+function MemoCard() {
+  const { memos, dropMemo } = useCoachStore()
+  if (!memos.length) return null
+  return (
+    <Card title="Das hast du mir gesagt" info={<p>Schreib dem Coach „Merk dir, dass …“, „Ich mag …“ oder „Mein Ziel ist …“. Steht eine Sportart im Plan, die du nicht magst, bietet er dir einen Tausch an.</p>}>
+      <ul className="-my-1 divide-y divide-line">
+        {[...memos].reverse().map((m) => (
+          <li key={m.t} className="flex min-h-12 items-center gap-2 py-1">
+            <p className="min-w-0 flex-1 text-[14px] leading-snug wrap-anywhere">{m.text}<span className="block text-[12px] text-label">{MEMO_KIND[m.kind]}, {when(m.t)}</span></p>
+            <button type="button" aria-label="Notiz löschen" onClick={() => (tick(), dropMemo(m.t))} className="-mr-2 grid size-11 shrink-0 place-items-center text-label"><Trash2 size={15} /></button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
 function MemoryCard() {
   const s = useCoachStore()
   const [sure, setSure] = useState(false)
@@ -202,6 +221,7 @@ export function AboutMe({ now }: { now: CoachNow | null }) {
         { id: 'habits', ch: 'feel', title: 'Gewohnheiten und Erholung', node: <HabitCard /> },
         { id: 'course', ch: 'feel', title: 'Dein Tagesverlauf', node: <CourseCard b={b} /> },
         { id: 'advice', ch: 'feel', title: 'Haben meine Ratschläge geholfen?', node: <AdviceCheckCard b={b} /> },
+        { id: 'memos', ch: 'keep', title: 'Das hast du mir gesagt', node: <MemoCard /> },
         { id: 'notes', ch: 'keep', title: 'Deine Rückmeldungen', node: <NotesCard now={now} /> },
         { id: 'log', ch: 'keep', title: 'Deine letzten Eingaben', node: <LogCard /> },
         { id: 'oldnotes', ch: 'keep', title: 'Frühere Notizen', node: <OldNotesCard /> },
