@@ -37,7 +37,7 @@ export interface Distribution {
 }
 
 /** Index-Grenzen low/mid/high für n Zonen (Intervals: 7 HF-Zonen Coggan, oder 5) */
-const buckets = (n: number): [number, number] => (n >= 7 ? [2, 4] : n === 6 ? [2, 4] : n === 5 ? [2, 3] : [1, 2])
+export const buckets = (n: number): [number, number] => (n >= 7 ? [2, 4] : n === 6 ? [2, 4] : n === 5 ? [2, 3] : [1, 2])
 
 /** zählt in Intervals nicht zur Ausdauer: Kraft, Workout und Yoga */
 export const NO_CARDIO = /^(WeightTraining|Workout|Yoga)$/i

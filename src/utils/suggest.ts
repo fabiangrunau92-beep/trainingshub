@@ -4,6 +4,7 @@
  * sonst Grundlage (Zone 2); bei niedriger Bereitschaft Ruhe. Dauer skaliert mit CTL.
  */
 import type { Limit } from './limits'
+import { workout } from '../coach/sessions'
 import type { ReadinessLevel } from './readiness'
 
 export type SuggestSport = 'run' | 'ride'
@@ -32,28 +33,18 @@ export function suggest(o: { level: ReadinessLevel | null; score: number | null;
   const base = sp === 'ride' ? 45 + ctl * 0.9 : 30 + ctl * 0.6
   const hr = sp === 'run' ? ' HR' : ''
   const tsb = o.tsb ?? 0
+  const of = (kind: 'easy' | 'endurance' | 'tempo' | 'intervals', minutes: number) => { const w = workout(kind, sp, minutes)!; return { kind, sport: sp, title: w.title, minutes, intensity: w.intensity, steps: w.steps } }
   if (o.level === 'rest' || (o.score != null && o.score < 30) || tsb < -30) {
     return { kind: 'rest', sport: null, title: 'Ruhetag', minutes: 30, intensity: 'sehr locker', why: 'Bereitschaft niedrig bzw. Form tief im Minus – heute zählt die Erholung.', steps: '- 30m Z1' + hr }
   }
   if (o.level === 'reduced' || tsb < -20) {
-    const m = round5(base * 0.8)
-    return { kind: 'easy', sport: sp, title: sp === 'ride' ? 'Lockere Grundlage' : 'Lockerer Dauerlauf', minutes: m, intensity: 'Zone 1–2', why: 'Reduzierte Bereitschaft: Durchblutung fördern, keine neue Ermüdung.', steps: `- ${m}m Z2${hr}` }
+    return { ...of('easy', round5(base * 0.8)), why: 'Reduzierte Bereitschaft: Durchblutung fördern, keine neue Ermüdung.' }
   }
   const recentHard = o.hardDaysAgo != null && o.hardDaysAgo < 2
-  if (o.level === 'high' && !recentHard && tsb > -15) {
-    // Dauer nie kürzer als die Bausteine zusammen (Einrollen, Intervalle, Ausrollen)
-    const m = Math.max(sp === 'ride' ? 65 : 45, round5(base))
-    if (sp === 'ride')
-      return { kind: 'intervals', sport: sp, title: 'VO₂max-Intervalle 5 × 4 min', minutes: m, intensity: 'Zone 5', why: 'Hohe Bereitschaft und frische Form – ideal für einen Qualitätsreiz.', steps: `- 15m Z2\n5x\n- 4m Z5\n- 4m Z1\n\n- ${Math.max(10, m - 55)}m Z2` }
-    return { kind: 'intervals', sport: sp, title: 'Intervalle 5 × 3 min', minutes: m, intensity: 'Zone 4–5', why: 'Hohe Bereitschaft und frische Form – ideal für einen Qualitätsreiz.', steps: `- 15m Z2 HR\n5x\n- 3m Z5 HR\n- 2m Z1 HR\n\n- ${Math.max(5, m - 40)}m Z2 HR` }
-  }
-  if (!recentHard && tsb > -10) {
-    const m = Math.max(sp === 'ride' ? 70 : 50, round5(base * 1.1))
-    if (sp === 'ride') return { kind: 'tempo', sport: sp, title: 'Sweet Spot 3 × 10 min', minutes: m, intensity: 'Zone 3–4', why: 'Normale Bereitschaft: kontrollierter Reiz knapp unter der Schwelle.', steps: `- 15m Z2\n3x\n- 10m 88-94%\n- 5m Z1\n\n- ${Math.max(10, m - 60)}m Z2` }
-    return { kind: 'tempo', sport: sp, title: 'Tempodauerlauf 3 × 8 min', minutes: m, intensity: 'Zone 3', why: 'Normale Bereitschaft: kontrollierter Tempo-Reiz.', steps: `- 15m Z2 HR\n3x\n- 8m Z3 HR\n- 2m Z1 HR\n\n- ${Math.max(5, m - 45)}m Z2 HR` }
-  }
-  const m = round5(base * 1.2)
-  return { kind: 'endurance', sport: sp, title: sp === 'ride' ? 'Grundlagenfahrt' : 'Grundlagenlauf', minutes: m, intensity: 'Zone 2', why: recentHard ? 'Harte Einheit liegt kurz zurück – Grundlage baut weiter auf, ohne zu überladen.' : 'Grundlage ist der größte Hebel für deine Fitness (80 % locker).', steps: `- ${m}m Z2${hr}` }
+  // Dauer nie kürzer als die Bausteine zusammen (Einrollen, Intervalle, Ausrollen)
+  if (o.level === 'high' && !recentHard && tsb > -15) return { ...of('intervals', Math.max(sp === 'ride' ? 65 : 45, round5(base))), why: 'Hohe Bereitschaft und frische Form – ideal für einen Qualitätsreiz.' }
+  if (!recentHard && tsb > -10) return { ...of('tempo', Math.max(sp === 'ride' ? 70 : 50, round5(base * 1.1))), why: sp === 'ride' ? 'Normale Bereitschaft: kontrollierter Reiz knapp unter der Schwelle.' : 'Normale Bereitschaft: kontrollierter Tempo-Reiz.' }
+  return { ...of('endurance', round5(base * 1.2)), why: recentHard ? 'Harte Einheit liegt kurz zurück – Grundlage baut weiter auf, ohne zu überladen.' : 'Grundlage ist der größte Hebel für deine Fitness (80 % locker).' }
 }
 
 /** Vorschlag auf das Tageslimit kürzen (utils/limits): kürzer heißt dann auch locker statt Intervalle */

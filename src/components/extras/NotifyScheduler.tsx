@@ -11,6 +11,10 @@ import { useSettings } from '../../store/settingsStore'
 import { usualWake } from '../../utils/sleepPlan'
 import { nextFetchMin } from '../../utils/shifts'
 import { useShifts } from '../../store/shiftStore'
+import { isoDay } from '../../api/intervals'
+import { useCoachNow } from '../../coach/coachNow'
+import { NOTICE_IDS } from '../../coach/notice'
+import { useCoachStore } from '../../store/coachStore'
 import { useAutoRest } from './hooks'
 
 /** plant alle lokalen Hinweise neu, sobald sich Daten oder Einstellungen ändern (nur in der App) */
@@ -28,15 +32,21 @@ export function NotifyScheduler() {
   const { shifts } = sh
   const rows = useDaily(now, 45)
   const auto = useAutoRest(now)
+  const coach = useCoachNow((s) => s.now)
+  const told = useCoachStore((s) => s.told)
   const plan = useMemo<Planned[]>(
-    () => planNotices({ now, n, t: t && { balanceH: t.bank.balanceH, paybackMin: t.b.paybackMin, targetH: t.targetH }, wake, sh, sleepGoal, data: data ?? null, rows, rest: !!auto?.rest, challenges, goals, phase }),
-    [n, t, wake, auto, challenges, goals, phase, data, rows, now, sleepGoal, sh],
+    () => planNotices({ now, n, t: t && { balanceH: t.bank.balanceH, paybackMin: t.b.paybackMin, targetH: t.targetH }, wake, sh, sleepGoal, data: data ?? null, rows, rest: !!auto?.rest, challenges, goals, phase, coach: coach && { p: coach.p, w: coach.w }, told }),
+    [coach, told, n, t, wake, auto, challenges, goals, phase, data, rows, now, sleepGoal, sh],
   )
 
   useEffect(() => {
     if (!isNative()) return
     const id = setTimeout(() => {
-      void replaceAll(plan).catch(() => {})
+      void replaceAll(plan).then(() => {
+        const c = plan.find((x) => x.id >= 900 && x.id < 1000)
+        const id = c && NOTICE_IDS[c.id - 900]
+        if (c && id && useCoachStore.getState().told[id] !== isoDay(c.at)) useCoachStore.getState().tell(id, isoDay(c.at))
+      }).catch(() => {})
       // Hintergrund: Morgen-Hinweis mit echten Werten, falls die App nicht geöffnet wird
       const morning = n.on && n.kinds.morning
       const fetchMin = nextFetchMin(shifts, new Date(), usualWake(wake), sleepGoal)

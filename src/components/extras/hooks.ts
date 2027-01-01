@@ -17,6 +17,9 @@ import { dayLimits, type Limit } from '../../utils/limits'
 import { dutyForm, trainWindow, type TrainWindow } from '../../utils/duty'
 import { useTonight } from '../../lib/useTonight'
 import { capSuggestion, suggest, type Suggestion } from '../../utils/suggest'
+import { whyDay } from '../../coach/voice'
+import { useCoachNow } from '../../coach/coachNow'
+import type { WeekPlan } from '../../coach/weekPlan'
 import { forecast, sky, type Sky } from '../../utils/weather'
 
 /** Automatischer Ruhetag aus Ampel, Form, Bereitschaft und Trainingstagen am Stück */
@@ -79,7 +82,11 @@ export function useDataStatus(date: Date): DataStatus | null {
 
 /** Trainingsvorschlag für ein Datum, mit höchstens drei Gründen */
 export function useSuggestion(date: Date): Suggestion | null {
-  const core = useSuggestionCore(date)
+  const old = useSuggestionCore(date)
+  const day = isoDay(date)
+  // heute kommt der Vorschlag aus dem Wochenplan des Coaches, damit beide nie Verschiedenes sagen
+  const w = useCoachNow((s) => (s.now?.w.from === day ? s.now.w : null))
+  const core = useMemo(() => (w ? fromPlan(w, old) : old), [w, old])
   const limits = useLimits(date)
   // der Vorschlag darf nie über dem Tageslimit liegen
   const s = useMemo(() => (core ? capSuggestion(core, limits.find((l) => l.sport === core.sport) ?? null) : null), [core, limits])
@@ -88,7 +95,6 @@ export function useSuggestion(date: Date): Suggestion | null {
   const rows = useDaily(date, 3)
   const shifts = useShifts((x) => x.shifts)
   const auto = useAutoRest(date)
-  const day = isoDay(date)
   return useMemo(() => {
     if (!s) return null
     const last = rows.at(-1)
@@ -106,8 +112,18 @@ export function useSuggestion(date: Date): Suggestion | null {
       afterNight: nightEndingOn(shifts, day) != null,
       shiftToday: today ? `Heute hast du ${KIND_LABEL[today.kind]} von ${toClock(minOfDay(today.start))} bis ${toClock(minOfDay(today.end))} Uhr.` : null,
     })
-    return { ...s, reasons: s.capped ? [s.why, ...r].slice(0, 3) : r, provisional: !!st?.provisional }
-  }, [s, st, m, rows, shifts, auto, day])
+    return { ...s, reasons: s.capped || w ? [s.why, ...r.filter((x) => x !== s.why && !s.why.includes(x))].slice(0, 3) : r, provisional: !!st?.provisional }
+  }, [s, st, m, rows, shifts, auto, day, w])
+}
+
+/** Tag 0 des Wochenplans als Vorschlag; bei Krankheit, Ruhephase und Ruhetag bleiben die bisherigen Texte */
+function fromPlan(w: WeekPlan, old: Suggestion | null): Suggestion | null {
+  const d = w.days[0]
+  if (['sick', 'vacation', 'restrule'].includes(d.why) && old?.kind === 'rest') return old
+  if (d.done) return { kind: 'rest', sport: null, title: 'Training geschafft', minutes: 0, intensity: 'Erholen', why: 'Für heute steht nichts mehr an.', steps: '' }
+  if (d.kind === 'rest') return { kind: 'rest', sport: null, title: 'Ruhetag', minutes: 0, intensity: 'frei', why: whyDay(d, w), steps: '' }
+  const sport = d.sport === 'strength' ? null : d.sport
+  return { kind: d.kind === 'long' ? 'endurance' : d.kind === 'strength' ? 'easy' : d.kind, sport, title: d.title, minutes: d.minutes, intensity: d.intensity, why: whyDay(d, w), steps: d.steps }
 }
 
 function useSuggestionCore(date: Date): Suggestion | null {

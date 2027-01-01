@@ -1,5 +1,7 @@
 import { startClock, useToday } from './lib/clock'
 import { Tour } from './coach/Tour'
+import { CoachPage } from './coach/CoachPage'
+import { CoachSync } from './coach/useCoachEngine'
 import { useWidgetSync } from './widgets/sync'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
@@ -212,6 +214,8 @@ export default function App() {
       <AnalysisSheet />
       <HomeEditor />
       <SettingsPage />
+      {hasKey && <CoachSync />}
+      <CoachPage />
       {hasKey && <MorningBrief />}
       {hasKey && <NotifyScheduler />}
       <UpdateSheet />

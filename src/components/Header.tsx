@@ -2,7 +2,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { format, isYesterday } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, RefreshCw, Settings } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MessageCircle, RefreshCw, Settings } from 'lucide-react'
 import { tick } from '../lib/haptics'
 import { isTodaySelected, useUi } from '../store/uiStore'
 
@@ -22,7 +22,7 @@ const iconBtn =
   'grid h-10 w-10 place-items-center rounded-full text-text active:bg-line/70 transition-colors disabled:opacity-30'
 
 export function Header({ syncing, lastSync, onRefresh }: Props) {
-  const { date, shiftDate, resetDate, setSettingsOpen } = useUi(useShallow((s) => ({ date: s.date, shiftDate: s.shiftDate, resetDate: s.resetDate, setSettingsOpen: s.setSettingsOpen })))
+  const { date, shiftDate, resetDate, setSettingsOpen, openCoach } = useUi(useShallow((s) => ({ date: s.date, shiftDate: s.shiftDate, resetDate: s.resetDate, setSettingsOpen: s.setSettingsOpen, openCoach: s.openCoach })))
   const today = isTodaySelected(date)
 
   return (
@@ -68,6 +68,10 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
 
         {/* Rechts: Einstellungen */}
         <div className="flex items-center justify-self-end">
+          {/* unter 360 px fehlt der Platz, dort führt die Karte „Dein Tag“ zum Coach */}
+          <button type="button" className={`${iconBtn} max-[359px]:hidden`} onClick={() => (tick(), openCoach('chat'))} aria-label="Coach fragen">
+            <MessageCircle size={18} />
+          </button>
           <button type="button" className={iconBtn} onClick={() => (tick(), setSettingsOpen(true))} aria-label="Einstellungen">
             <Settings size={18} />
           </button>

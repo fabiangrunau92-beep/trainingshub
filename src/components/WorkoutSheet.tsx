@@ -15,6 +15,8 @@ import type { ActivityDetail } from '../api/intervals'
 import type { StreamInfo } from '../utils/streamAnalysis'
 import { GROUPS, hrBroken, isFoot, isRide, nextTime, paceOf, workoutInsights, type Finding, type Tone } from '../utils/workoutInsights'
 import { workoutStory } from '../utils/workoutStory'
+import { Feedback, useAskAbout } from '../coach/Feedback'
+import { useCoachStore } from '../store/coachStore'
 import { ShareButton } from './extras/ShareStudio'
 import { BarRows, FindingList, Fold, Rows } from './Findings'
 import { LumoFace } from './lumo/LumoFace'
@@ -74,6 +76,10 @@ function Body({ a }: { a: Activity }) {
     return workoutInsights(input).map((f) => ({ ...f, more: workoutMore(f, input) }))
   }, [a, all, data, detail, stream, wind, power, pace])
   const loading = dq.isLoading || sq.isLoading
+  // Rückmeldung: wenn der Coach fragt oder schon eine da ist; einmal sichtbar bleibt sie bis zum Schließen
+  const asked = useAskAbout()
+  const noted = useCoachStore((s) => s.notes[a.id])
+  const [rate] = useState(asked?.id === a.id || (!!noted && !noted.skip))
   const load = activityLoad(a)
   const foot = isFoot(a.type)
   const ride = isRide(a.type)
@@ -124,6 +130,12 @@ function Body({ a }: { a: Activity }) {
       <div className="mb-3">
         <SubTabs value={view} onChange={setView} options={[{ v: 'analysis', t: 'Analyse' }, { v: 'curve', t: 'Verlauf' }, { v: 'compare', t: 'Vergleich' }, { v: 'values', t: 'Werte' }]} />
       </div>
+      {view === 'analysis' && rate && (
+        <section className="panel mb-3 p-3">
+          <h3 className="label mb-2">Deine Rückmeldung</h3>
+          <Feedback a={a} />
+        </section>
+      )}
       {view === 'analysis' && <Analysis a={a} story={story} findings={findings} loading={loading} failed={!loading && (dq.isError || sq.isError)} />}
       {view === 'curve' && <Curve a={a} stream={stream} detail={detail} best={bestRows({ a, stream, power, pace })} loading={sq.isLoading} />}
       {view === 'compare' && <Compare a={a} all={all} />}

@@ -9,6 +9,9 @@ import { dayLimits, fmtLimit } from '../utils/limits'
 import { afterDaySleep, nightAhead, type ShiftPlan } from '../utils/nightAhead'
 import { wakeOn } from '../utils/shifts'
 import { toClock, toMin } from '../utils/sleepPlan'
+import { coachNotice } from '../coach/notice'
+import type { Picture } from '../coach/coachEngine'
+import type { WeekPlan } from '../coach/weekPlan'
 import { CH, type Planned } from './notify'
 
 type Extras = ReturnType<typeof useExtras.getState>
@@ -27,6 +30,9 @@ export interface PlanInput {
   challenges: Extras['challenges']
   goals: Extras['goals']
   phase: Extras['phase']
+  /** Coach: Beobachtungen von heute und der Plan für morgen */
+  coach?: { p: Picture; w: WeekPlan } | null
+  told?: Record<string, string>
 }
 
 const at = (base: Date, dayOffset: number, min: number) => {
@@ -48,7 +54,7 @@ const quiet = (min: number, from: string, to: string) => {
   return a > b ? min >= a || min < b : min >= a && min < b
 }
 
-export function planNotices({ now, n, t, wake, sh, sleepGoal, data, rows, rest, challenges, goals, phase }: PlanInput): Planned[] {
+export function planNotices({ now, n, t, wake, sh, sleepGoal, data, rows, rest, challenges, goals, phase, coach, told }: PlanInput): Planned[] {
   if (!n.on || !t) return []
   const out: Planned[] = []
   const debt = Math.max(0, -t.balanceH)
@@ -86,6 +92,11 @@ export function planNotices({ now, n, t, wake, sh, sleepGoal, data, rows, rest, 
     const d = at(now, off, 0)
     const lim = dayLimits(data.activities, isoDay(d), { pause: null, duty: dutyForm(shifts, isoDay(d)) })
     if (lim.length) out.push({ id: 600, at: at(now, off, upAt(d) + 30), title: 'Dein Limit heute', body: `${lim.map((l) => `${l.sport === 'run' ? 'Laufen' : 'Rad'} ${l.max > 0 ? `höchstens ${fmtLimit(l.max, l.unit)}` : 'heute Pause'}`).join(', ')}. Bei schlechter Erholung weniger.`, channel: CH.train, url: 'fitnesshub://tab/training' })
+  }
+  // Coach: höchstens ein Hinweis, am nächsten Morgen. Wer die App vorher öffnet, liest es dort, der Hinweis rückt dann weiter oder entfällt
+  if (n.kinds.coach && coach && !sick && !early) {
+    const d = at(now, 1, 0), c = coachNotice(coach.p, coach.w, told ?? {}, isoDay(d))
+    if (c) out.push({ id: 900 + c.nr, at: at(now, 1, upAt(d) + 45), title: c.title, body: c.body, channel: CH.train, url: 'fitnesshub://open/coach' })
   }
   // lange Pause
   if (n.kinds.nudge && data && !sick && phase?.kind !== 'rest') {
