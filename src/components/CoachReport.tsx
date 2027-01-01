@@ -11,7 +11,7 @@ import { ChartBox } from './ChartBox'
 import { LumoFace } from './lumo/LumoFace'
 import { useLumoLook } from './lumo/useLook'
 
-const BODY = 'text-[15px] leading-relaxed'
+const BODY = 'text-[15px] leading-normal'
 const FORM = { frisch: colors.recGreen, 'im Gleichgewicht': colors.strain2, müde: colors.recYellow }
 
 function Stat({ value, label, sub, c }: { value: ReactNode; label: string; sub: string; c: string }) {
@@ -31,7 +31,7 @@ export function CoachNow({ c, day }: { c: Coach; day: string }) {
   const on = useSettings((s) => s.lumo)
   const look = useLumoLook('fitness')
   return (
-    <section className="card p-4">
+    <section className="card px-3.5 py-3">
       <div className="flex items-center gap-3">
         {on && (
           <div className="shrink-0" aria-hidden>

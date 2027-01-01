@@ -64,7 +64,7 @@ export function CaffeineTile() {
   const lastClock = new Date(r.last)
   const lastTxt = r.last < now ? 'heute keinen mehr' : `bis ${String(lastClock.getHours()).padStart(2, '0')}:${String(lastClock.getMinutes()).padStart(2, '0')}`
   return (
-    <div className="card h-full p-3.5">
+    <div className="card h-full px-3.5 py-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="label">Koffein</p>
@@ -326,7 +326,7 @@ export function FieldTile({ slot }: { slot: string }) {
   const v = f.get(w, x)
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="card block h-full w-full p-3.5 text-left">
+      <button type="button" onClick={() => setOpen(true)} className="card block h-full w-full px-3.5 py-3 text-left">
         <p className="label">{f.t}</p>
         <p className="num text-xl">
           {v == null ? '–' : (f.fmt ?? int)(v)}

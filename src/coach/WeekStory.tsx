@@ -54,7 +54,7 @@ export function WeekStory() {
     return { out, fazit }
   }, [all, rows, end])
   return (
-    <div className="card p-3.5">
+    <div className="card px-3.5 py-3">
       <p className="label mb-1.5">Wochenrückblick</p>
       <p className="min-w-0 text-[13.5px] leading-snug">
         {nb(story.out.join(' '))} <span className="font-semibold">{story.fazit}</span>

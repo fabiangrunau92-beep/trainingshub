@@ -92,7 +92,7 @@ export function KcalTile() {
   const d = k?.day
   return (
     <>
-      <button type="button" data-kcal onClick={() => (tick(), setOpen(true))} className="card block w-full p-4 text-left active:opacity-90" aria-label="Kalorien: Statistik öffnen">
+      <button type="button" data-kcal onClick={() => (tick(), setOpen(true))} className="card block w-full px-3.5 py-3 text-left active:opacity-90" aria-label="Kalorien: Statistik öffnen">
         <span className="flex items-center justify-between">
           <span className="label">Kalorien</span>
           <ChevronRight size={16} className="text-label" aria-hidden />
@@ -215,7 +215,7 @@ export function KcalView() {
   const all = [...sum.values()].reduce((a, b) => a + b, 0)
   const diff = change(v.now, v.prev, len)
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <Card title={k.today ? 'Heute bis jetzt' : dm(d.date)} info={<p>Geschätzt. Passiv ist dein Grundumsatz aus Gewicht, Größe und Alter. Aktiv kommt aus Training und Schritten{v.watch ? ' oder von der Uhr, wenn sie mehr misst' : ''}.</p>}>
         <p className="mb-2.5"><span className="num text-3xl">{int(d.total ?? d.train + d.passive)}</span> <span className="text-sm text-label">{d.total == null ? 'kcal ohne Alltag, Schritte fehlen' : 'kcal gesamt'}</span></p>
         <Split train={d.train} daily={d.daily ?? 0} passive={d.passive} />

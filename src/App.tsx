@@ -193,8 +193,8 @@ export default function App() {
                     <MotionConfig reducedMotion={on && !reduceMotion ? 'user' : 'always'}>
                     {INTRO[t] && heroes && t !== 'report' && t !== 'coach' && <Hero id={t as HeroId} title={INTRO[t]![0]} sub={INTRO[t]![1]} />}
                     {INTRO[t] && (!heroes || t === 'report' || t === 'coach') && (
-                      <div className="mb-3 flex items-center justify-between px-1">
-                        <h1 className="text-2xl font-bold tracking-tight">{INTRO[t]![0]}</h1>
+                      <div className="mb-2 flex items-center justify-between px-1">
+                        <h1 className="text-[22px] leading-tight font-bold tracking-tight">{INTRO[t]![0]}</h1>
                         <span className="bang" aria-hidden><span>{BANG[t]}</span></span>
                       </div>
                     )}

@@ -173,21 +173,23 @@ export function RideAnalysis() {
           const r = rideTime(x.d, x.h, { ftp, riderKg: kg, bikeKg: bike, cda: 'cda' in x ? x.cda : undefined })
           const pct = Math.round((r.watts / ftp) * 100)
           return (
-            <div key={x.k} className="rounded-md border border-line p-2.5">
+            <div key={x.k} className="rounded-md border border-line px-2.5 py-2">
               <div className="flex items-start justify-between gap-1">
                 <span className="text-[12px] leading-tight font-medium">{x.label}</span>
                 <svg viewBox="0 0 40 22" className="h-5 w-9 shrink-0" aria-hidden>
                   <path d={PROFILE[x.k]} fill="none" stroke={colors.strain} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
-              <p className="num mt-1 text-xl leading-none">{clockS(r.sec)}</p>
-              <p className="mt-1 text-[12px] text-label">
+              <p className="num mt-0.5 text-xl leading-none">{clockS(r.sec)}</p>
+              <p className="mt-0.5 text-[12px] text-label">
                 <span className="num text-text">{f1(r.kmh)}</span> km/h · <span className="num text-text">{Math.round(r.watts)}</span> W
               </p>
-              <div className="mt-1.5 h-1 rounded-sm bg-line" title={`${pct} % der eFTP`}>
-                <div className="h-full rounded-sm" style={{ width: `${Math.min(100, pct)}%`, background: colors.strain }} />
+              <div className="mt-1 flex items-center gap-2">
+                <div className="h-1 min-w-0 flex-1 rounded-sm bg-line">
+                  <div className="h-full rounded-sm" style={{ width: `${Math.min(100, pct)}%`, background: colors.strain }} />
+                </div>
+                <p className="shrink-0 text-[12px] leading-tight text-label">{pct} % eFTP</p>
               </div>
-              <p className="mt-0.5 text-[12px] text-label">{pct} % eFTP</p>
             </div>
           )
         })}

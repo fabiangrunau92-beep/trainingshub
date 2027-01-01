@@ -9,14 +9,14 @@ const TONE = { good: colors.recGreen, ok: colors.strain, warn: colors.recYellow,
 export function CoachTake({ t }: { t: Take | null }) {
   if (!t) return null
   return (
-    <div className="mt-4 border-t border-line pt-3">
+    <div className="mt-3 border-t border-line pt-2.5">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-[14px] font-bold">Einschätzung</h3>
         <Chip c={TONE[t.tone]}>{t.chip}</Chip>
       </div>
-      <p className="mt-1.5 text-[14px] leading-relaxed">{nb(t.text.join(' '))}</p>
+      <p className="mt-1 text-[14px] leading-normal">{nb(t.text.join(' '))}</p>
       {t.tip && (
-        <p className="mt-2 text-[14px] leading-relaxed">
+        <p className="mt-1.5 text-[14px] leading-normal">
           <strong className="font-bold">Mein Rat:</strong> {nb(t.tip)}
         </p>
       )}

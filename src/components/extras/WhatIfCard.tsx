@@ -107,8 +107,8 @@ export function WhatIfCard() {
           </p>
         </div>
         <Curve b={b} usual={usual} then={then} />
-        <p className="mt-3 text-[15px] leading-relaxed">{text}</p>
-        {more != null && <p className="mt-1 text-[15px] leading-relaxed">Das sind aber {more} % mehr Stunden als zuletzt, steigere dich deshalb lieber über mehrere Wochen dorthin.</p>}
+        <p className="mt-3 text-[15px] leading-normal">{text}</p>
+        {more != null && <p className="mt-1 text-[15px] leading-normal">Das sind aber {more} % mehr Stunden als zuletzt, steigere dich deshalb lieber über mehrere Wochen dorthin.</p>}
       </Card>
     </div>
   )

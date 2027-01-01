@@ -165,7 +165,7 @@ export function MonthCard({ page }: { page: 'training' | 'sleep' | 'recovery' })
   const list = useMemo<Point[]>(() => (page === 'training' ? monthTraining(rows, acts ?? [], isoDay(date)) : page === 'sleep' ? monthSleep(rows, goal) : monthRecovery(rows)).map((p) => ({ ...p, more: monthMore(p, page, rows, acts ?? []) })), [page, rows, acts, date, goal])
   if (!list.length) return null
   return (
-    <section className="card p-4">
+    <section className="card px-3.5 py-3">
       <h2 className="label">Auswertung der letzten 4 Wochen</h2>
       <FindingList list={list} />
     </section>

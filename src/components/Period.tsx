@@ -84,7 +84,7 @@ function StatTile({ id, len }: { id: MetricId; len: number }) {
 export function PeriodView({ metrics, day, extra }: { metrics: MetricId[]; day: ReactNode; extra?: (len: number) => ReactNode }) {
   const period = useUi((s) => s.period)
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <PeriodSwitch />
       {period === 'day' ? (
         day
@@ -362,7 +362,7 @@ function CoachTop({ id }: { id: MetricId }) {
     x.rank != null && x.rank > 10 && `Platz ${x.rank} von ${x.n} Tagen ${x.one ? 'mit dieser Uhr' : 'im letzten Jahr'}.`,
   ].filter((q): q is string => !!q)
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <Card>
         <div className="flex items-start gap-3">
           <div className="shrink-0">
@@ -444,7 +444,7 @@ type MetricView = 'analysis' | 'curve' | 'pattern'
 function AnalysisBody({ id }: { id: MetricId }) {
   const [view, setView] = useState<MetricView>('analysis')
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <SubTabs value={view} onChange={setView} options={[{ v: 'analysis', t: 'Analyse' }, { v: 'curve', t: 'Verlauf' }, { v: 'pattern', t: 'Muster' }]} />
       {view === 'analysis' ? <MetricAnalysis id={id} /> : <MetricCurve id={id} view={view} />}
     </div>
@@ -474,7 +474,7 @@ function MetricAnalysis({ id }: { id: MetricId }) {
     ...metricPoints(def, year, data?.activities ?? []).map((p) => ({ ...p, more: metricMore(p, def, year) })),
   ], [def, year, data, next, now, late, evening])
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <CoachTop id={id} />
       {id === 'weight' && <WeightClassCard />}
       {why.length > 0 && (
@@ -561,7 +561,7 @@ function MetricCurve({ id, view }: { id: MetricId; view: MetricView }) {
   const f = (v: number) => `${def.fmt(v)}${def.unit ? ' ' + def.unit : ''}`
   const isOld = useCallback((r: DailyRow) => older && r.era !== era, [older, era])
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {view === 'curve' && (
         <>
       <div className="flex justify-center">

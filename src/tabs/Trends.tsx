@@ -21,7 +21,7 @@ export function Trends() {
   const pts = useDaily(date, 90).map((w) => ({ label: short(w.date), ctl: w.ctl != null ? Math.round(w.ctl) : null }))
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <Card title="Fitnesspunkte" onClick={() => openInfo('points')} help="points">
         <div className="mb-2 flex items-center gap-3">
           <SummitScene size={84} progress={body?.points ? body.points.points / Math.max(1, body.points.peak) : 0.5} />

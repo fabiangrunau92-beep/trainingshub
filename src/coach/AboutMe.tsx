@@ -123,12 +123,12 @@ function LearnedCard() {
           <ul className="-mt-1 divide-y divide-line">
             {cur.map((x) => (
               <li key={x.id} className="flex items-start gap-1 py-3">
-                <div className="min-w-0 flex-1"><p className="text-[15px] leading-relaxed">{nb(x.t)}</p><p className="mt-1 text-[12px] leading-snug text-label">{nb(x.base)}. Seit {dm(x.since)}, geprüft am {dm(x.checked)}.</p></div>
+                <div className="min-w-0 flex-1"><p className="text-[15px] leading-normal">{nb(x.t)}</p><p className="mt-1 text-[12px] leading-snug text-label">{nb(x.base)}. Seit {dm(x.since)}, geprüft am {dm(x.checked)}.</p></div>
                 <button type="button" onClick={() => (tick(), s.ban(x.id))} aria-label="Erkenntnis löschen" className="grid size-11 shrink-0 place-items-center rounded-full text-label active:bg-line"><Trash2 size={17} /></button>
               </li>
             ))}
           </ul>
-        ) : <p className="text-[15px] leading-relaxed">Noch hat sich nichts klar genug gezeigt. Mit mehr Trainingstagen und deinen Rückmeldungen nach den Einheiten wird das besser.</p>}
+        ) : <p className="text-[15px] leading-normal">Noch hat sich nichts klar genug gezeigt. Mit mehr Trainingstagen und deinen Rückmeldungen nach den Einheiten wird das besser.</p>}
         {old.length > 0 && <p className="border-t border-line pt-3 text-[13px] leading-snug text-label">Hält den neuen Daten nicht mehr stand: {old.map((x) => x.t).join(' ')}</p>}
       </Card>
   )
@@ -141,7 +141,7 @@ function NotesCard({ now }: { now: CoachNow | null }) {
   if (!notes.length) return null
   return (
         <Card title="Deine Rückmeldungen">
-          <p className="text-[14px] leading-relaxed">Du hast {notes.length === 1 ? 'eine Einheit' : `${notes.length} Einheiten`} bewertet.</p>
+          <p className="text-[14px] leading-normal">Du hast {notes.length === 1 ? 'eine Einheit' : `${notes.length} Einheiten`} bewertet.</p>
           <ul className="mt-1 divide-y divide-line">{notes.slice(0, 5).map((n) => <li key={n.id} className="flex items-center gap-2"><p className="min-w-0 flex-1 truncate text-[13px]">{nameOf(n.id)} <span className="text-label">{dm(n.day)}</span></p><button type="button" onClick={() => (tick(), s.dropNote(n.id))} aria-label="Rückmeldung löschen" className="grid size-11 shrink-0 place-items-center rounded-full text-label active:bg-line"><Trash2 size={17} /></button></li>)}</ul>
         </Card>
   )
@@ -159,7 +159,7 @@ function MemoryCard() {
         </Card>
       )}
       <Card title="Was ich mir merke">
-        <p className="text-[14px] leading-relaxed">Gespräch, Rückmeldungen, Planänderungen und Erkenntnisse liegen nur auf diesem Handy und in deinem Backup.</p>
+        <p className="text-[14px] leading-normal">Gespräch, Rückmeldungen, Planänderungen und Erkenntnisse liegen nur auf diesem Handy und in deinem Backup.</p>
         <label className="mt-2 flex min-h-12 items-center justify-between gap-3 text-[14px]">
           Gespräch nach dem Schließen behalten
           <input type="checkbox" checked={s.keepChat} onChange={(e) => (tick(), s.setKeepChat(e.target.checked))} className="size-6 accent-[var(--color-rec-green)]" />

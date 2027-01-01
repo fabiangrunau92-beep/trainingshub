@@ -171,7 +171,7 @@ function SleepDay() {
   const versesOn = useSettings((s) => s.verses)
   const nv = wisdomFor(isoDay(date), ['night', 'rest'])
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <Sections
         page="sleep"
         title="Schlaf"

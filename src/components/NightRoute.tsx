@@ -70,7 +70,7 @@ export function NightRoute({ s, needH }: { s: Shift; needH: number }) {
   return (
     <div data-nightroute>
       <Card title="Fahrplan für die Nacht">
-        <p className="-mt-1 mb-4 text-[15px] leading-relaxed">
+        <p className="-mt-1 mb-4 text-[15px] leading-normal">
           Dein {KIND_LABEL[s.kind]} geht von {clock(s.start)} bis {clock(s.end)} Uhr. Danach brauchst du {hm(nightPlan(s, needH).needMin * 60)} h Schlaf.
         </p>
         <ol>

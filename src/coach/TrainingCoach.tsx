@@ -29,7 +29,7 @@ export function TrainingCoach() {
   const say = `${s2}${wRel == null ? (s3 ? ` Du ${s3}.` : '') : s3 ? ` und ${s3}.` : '.'}${stop ? ` ${stop}` : ''}`
   const mood = a?.zone === 'danger' ? 'tired' : tsb != null && tsb > 5 ? 'cheer' : 'happy'
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="card relative overflow-hidden p-3.5" style={{ background: `linear-gradient(135deg, ${alpha(colors.strain, 15)}, transparent 55%), var(--color-card)` }}>
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="card relative overflow-hidden px-3.5 py-3" style={{ background: `linear-gradient(135deg, ${alpha(colors.strain, 15)}, transparent 55%), var(--color-card)` }}>
       <div className="relative flex items-center gap-3">
         <div className="say-face shrink-0">
           <LumoFace size={72} mood={mood} outfit="headband" scene="training" />

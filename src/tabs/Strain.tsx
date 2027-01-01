@@ -69,7 +69,7 @@ function StrainDay() {
   const stop = useStop(date)
   const state = !m || !t ? null : stop ? 'Für heute genug.' : m.strain < t[0] ? `Noch ${de1(t[0] - m.strain)} bis zum Zielbereich.` : m.trainStrain > t[1] ? 'Über dem Ziel – Erholung einplanen.' : m.strain > t[1] ? 'Durch Alltagsschritte über dem Ziel, nicht durch Training.' : 'Im Zielbereich.'
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <Card className="overflow-hidden" onClick={() => openInfo('strain')}>
         <Aurora color={colors.strain} />
         <div className="relative flex flex-col items-center">
@@ -190,7 +190,7 @@ export function Strain() {
   // gibt es die Sportart nicht mehr, zurück zur Übersicht
   const sub = subs.includes(pick) ? pick : 'all'
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {subs.length > 1 && <SubTabs value={sub} options={subs.map((v) => ({ v, t: LABEL[v] }))} onChange={setSub} />}
       {sub === 'all' ? (
         <Sections

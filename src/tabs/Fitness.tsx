@@ -54,7 +54,7 @@ function StepsView() {
     if (weakest != null) advice.push({ tone: 'tip', t: `${WD[weakest]} ist dein schwächster Tag – ein fester Spaziergang hilft.` })
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <div className="grid grid-cols-3 gap-2">
         <Kpi k="Ø 30 Tage" v={a?.mean ?? null} />
         <Kpi k="Ziel erreicht" v={hit != null ? hit * 100 : null} unit="%" />
@@ -91,7 +91,7 @@ export function Fitness() {
   )
   useEffect(() => onOpenUi('body', () => (setTab('age'), setSub('body'))), [setTab])
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <SubTabs value={sub} options={(['points', 'records', 'body'] as Sub[]).map((v) => ({ v, t: LABEL[v] }))} onChange={setSub} />
       {sub === 'points' ? (
         <Points />

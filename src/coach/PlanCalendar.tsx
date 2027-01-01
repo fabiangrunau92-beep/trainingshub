@@ -88,7 +88,7 @@ export function PlanCalendar({ now }: { now: CoachNow }) {
 
         {sel && <DayPanel d={sel} now={now} duty={shiftOn(shifts, sel.date)?.kind ?? null} />}
 
-        {last >= day && <p data-plantext className="mt-3 text-[14.5px] leading-relaxed">{r && <b className="font-semibold" style={{ color: colors.strain }}>Plan angepasst: </b>}{nb(r ?? weekText(w))}</p>}
+        {last >= day && <p data-plantext className="mt-3 text-[14.5px] leading-normal">{r && <b className="font-semibold" style={{ color: colors.strain }}>Plan angepasst: </b>}{nb(r ?? weekText(w))}</p>}
       </div>
     </Card>
   )
@@ -210,7 +210,7 @@ function DayPanel({ d, now, duty }: { d: CalDay; now: CoachNow; duty: ShiftKind 
         </ul>
       )}
       {d.state === 'done' && <EffortLine d={d} />}
-      {text && <p className="text-[14px] leading-relaxed">{nb(text)}</p>}
+      {text && <p className="text-[14px] leading-normal">{nb(text)}</p>}
       {d.plan && <Session key={d.date} d={d.plan} now={now} />}
     </div>
   )

@@ -166,7 +166,7 @@ function Feel({ begin }: { begin: () => () => void }) {
     }
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {FEEL.map((f) => (
         <div key={f.k}>
           <p className="mb-1 text-xs text-label">{f.t}</p>

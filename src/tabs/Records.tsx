@@ -88,7 +88,7 @@ export function Records() {
       chapters={CHAPTERS}
       items={[
         !!peak && { id: 'peak', ch: 'all', title: 'Höchste Fitness', node: (
-        <div className="card relative overflow-hidden p-4" style={{ borderColor: alpha(colors.recYellow, 40), background: `radial-gradient(120% 90% at 90% 0%, ${alpha(colors.recYellow, 20)}, transparent 60%), var(--color-card)` }}>
+        <div className="card relative overflow-hidden px-3.5 py-3" style={{ borderColor: alpha(colors.recYellow, 40), background: `radial-gradient(120% 90% at 90% 0%, ${alpha(colors.recYellow, 20)}, transparent 60%), var(--color-card)` }}>
           <div className="flex items-center gap-3">
             <Trophy size={40} style={{ color: colors.recYellow }} aria-hidden />
             <div className="flex-1">
@@ -108,7 +108,7 @@ export function Records() {
         ) },
         rec.all.length > 0 && { id: 'all', ch: 'all', title: 'Allzeit-Rekorde', node: <Card title="Über alle Sportarten"><RecList l={rec.all} color={colors.recYellow} /></Card> },
         { id: 'totals', ch: 'all', title: 'Insgesamt', node: (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
       <div className="grid grid-cols-3 gap-2 text-center">
         {[
           ['Einheiten', rec.totals.n.toLocaleString('de-DE')],

@@ -86,7 +86,7 @@ function Answer({ a, q }: { a: AskAnswer; q: string }) {
         {a.big}
         {a.unit && <span className="ml-1.5 text-lg text-label">{a.unit}</span>}
       </p>
-      {a.text && <p className="mt-2 text-[15px] leading-relaxed">{a.text}</p>}
+      {a.text && <p className="mt-2 text-[15px] leading-normal">{a.text}</p>}
       {a.bars.length > MANY ? <Columns bars={a.bars} /> : a.bars.length > 1 && <Bars bars={a.bars} />}
       {hits.length > 0 && <ul className="mt-3 divide-y divide-line border-t border-line">{hits.map((h, i) => <Hit key={`${h.id ?? h.date}-${i}`} h={h} />)}</ul>}
       {a.hits.length > HITS && !all && (
@@ -144,7 +144,7 @@ export function AskCard() {
         {r?.ok && <Answer key={asked} a={r} q={asked} />}
         {r && !r.ok && (
           <div className="mt-3" aria-live="polite">
-            <p className="text-[15px] leading-relaxed">{r.text}</p>
+            <p className="text-[15px] leading-normal">{r.text}</p>
             {r.unknown && (
               <button type="button" onClick={() => run(asked, true)} className="mt-2 min-h-11 rounded-md border border-line px-3 text-left text-[13px] font-semibold">
                 Ohne {r.unknown.map((w) => `„${w}“`).join(', ')} rechnen

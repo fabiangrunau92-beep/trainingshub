@@ -238,7 +238,7 @@ export function TrackMap() {
   if (!data) return null
   if (have && !left && !all.length) return <p className="py-4 text-sm text-label">{error ? `${error}.` : 'Noch keine Einheit mit GPS-Strecke in Intervals.'}</p>
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {(kinds.size > 1 || years.length > 1) && (
         <div className="flex flex-wrap gap-2">
           {kinds.size > 1 && <Segmented label="Sportart" value={kind} onChange={setKind} options={[{ v: 'all', t: 'Alle' }, { v: 'ride', t: 'Rad' }, { v: 'foot', t: 'Zu Fuß' }]} />}

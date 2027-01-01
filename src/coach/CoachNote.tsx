@@ -16,10 +16,9 @@ export function CoachView({ j }: { j: Judgement | null; compact?: boolean }) {
   const tone = LEVEL_TONE[j.level]
   const c = TONE[tone]
   return (
-    <div className="mt-1">
-      <p className="text-[13px] font-semibold" style={{ color: c }}>{j.chip}</p>
-      <p className="min-w-0 text-[13.5px] leading-snug">{nb(j.text)}</p>
-    </div>
+    <p className="mt-0.5 min-w-0 text-[13.5px] leading-snug">
+      <span className="font-semibold" style={{ color: c }}>{j.chip}.</span> {nb(j.text)}
+    </p>
   )
 }
 
@@ -32,7 +31,7 @@ export function CoachList({ items }: { items: { k: string; v: number | null | un
   const list = items.filter((i) => i.v != null)
   if (!list.length) return null
   return (
-    <div className="space-y-2.5" onClick={(e) => e.stopPropagation()}>
+    <div className="space-y-1" onClick={(e) => e.stopPropagation()}>
       {list.map((i) => (
         <CoachRow key={i.k} {...i} />
       ))}
@@ -46,7 +45,7 @@ function CoachRow({ k, v, show }: { k: string; v: number | null | undefined; sho
   if (!j) return null
   const a = k in ANALYSABLE ? (k as MetricId) : null
   return (
-    <button type="button" data-analysis={a ?? undefined} disabled={!a} onClick={() => a && (tick(), open(a))} className="block w-full rounded-md px-1 py-1 text-left enabled:active:bg-line/50">
+    <button type="button" data-analysis={a ?? undefined} disabled={!a} onClick={() => a && (tick(), open(a))} className="block w-full rounded-md py-1 text-left enabled:active:bg-line/50">
       <p className="flex items-center gap-1 text-[14px] font-semibold">
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
           <span>

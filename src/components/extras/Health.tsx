@@ -98,7 +98,7 @@ export function LabsCard() {
       </div>
       <Sheet open={!!draft} onClose={() => setDraft(null)} title="Laborwerte prüfen">
         {draft && (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <label className="flex items-center justify-between gap-2 text-sm">
               Datum des Befunds
               <input type="date" max={today} value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} className="rounded-md border border-line bg-transparent px-2 py-1.5" />
@@ -195,7 +195,7 @@ export function VaccineCard() {
         <Plus size={16} /> Impfung eintragen
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Impfung eintragen">
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <select value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-md border border-line bg-transparent px-2 py-2 text-sm">
             {VACCINES.map((v) => (
               <option key={v.name}>{v.name}</option>

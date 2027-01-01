@@ -12,19 +12,19 @@ export function Card({ title, children, className = '', onClick, action, info, h
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className={`card relative p-4 ${onClick ? 'cursor-pointer active:scale-[0.985] transition-transform' : ''} ${className}`}
+      className={`card relative px-3.5 py-3 ${onClick ? 'cursor-pointer active:scale-[0.985] transition-transform' : ''} ${className}`}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={onClick ? (e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()) : undefined}
     >
       {(title || action) && (
-        <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="mb-2 flex items-center justify-between gap-2">
           {title && (info || help ? <div className="flex min-w-0 items-center"><h2 className="label">{title}</h2><InfoButton of={title} open={help ? undefined : open} id={id} onClick={() => (help ? useUi.getState().openInfoDirect(help) : setOpen(!open))} className="-mr-3" /></div> : <h2 className="label">{title}</h2>)}
           {action}
         </div>
       )}
-      {info && open && <InfoPanel id={id} className="mb-3">{info}</InfoPanel>}
+      {info && open && <InfoPanel id={id} className="mb-2.5">{info}</InfoPanel>}
       {children}
     </motion.section>
   )

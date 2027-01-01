@@ -211,7 +211,7 @@ function MonthReport() {
     return coachReport({ report: r, rows, acts: data.activities, days: data.wellness, day: end, now, phase, stop, goals, free })
   }, [r, data, rows, end, now, phase, stop, goals, shifts])
   if (!r) return null
-  if (!r.metrics.length) return <p className="card p-4 text-sm text-label">Für diese 30 Tage liegen noch keine Daten vor.</p>
+  if (!r.metrics.length) return <p className="card px-3.5 py-3 text-sm text-label">Für diese 30 Tage liegen noch keine Daten vor.</p>
   const sum = SUMMARY.map(([v, sign, t]) => ({ v, sign, t, names: r.metrics.filter((m) => m.verdict === v).map((m) => m.title) })).filter((x) => x.names.length)
   return (
     <Sections
@@ -228,11 +228,11 @@ function MonthReport() {
           ch: 'sum',
           title: 'Ergebnis',
           node: (
-            <section className="card p-4">
+            <section className="card px-3.5 py-3">
               <h2 className="label">
                 {dm(r.from)} bis {dm(r.to)}
               </h2>
-              {c?.month && <p className="mt-2 text-[15px] leading-relaxed">{nb(c.month)}</p>}
+              {c?.month && <p className="mt-2 text-[15px] leading-normal">{nb(c.month)}</p>}
               <dl className="mt-4 space-y-2 border-t border-line pt-3">
                 {sum.map((x) => (
                   <div key={x.v} className="flex gap-2 text-[14px] leading-snug">
@@ -279,7 +279,7 @@ function MonthReport() {
 export function Report() {
   const [sub, setSub] = useState<'month' | 'year'>('month')
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <SubTabs value={sub} options={[{ v: 'month', t: '30 Tage' }, { v: 'year', t: 'Dein Jahr' }]} onChange={setSub} />
       {sub === 'month' ? <MonthReport /> : <JourneyCard />}
     </div>

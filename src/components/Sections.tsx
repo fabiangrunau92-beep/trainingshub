@@ -135,7 +135,7 @@ export function Sections({ page, items, chapters = [] }: { page: string; title?:
             const more = g.ids.map((id) => byId[id]).filter((x) => x.more)
             return (
               <Chapter key={g.id} title={def?.title} lead={def?.lead}>
-                <div className={`space-y-3 ${main.length + (more.length ? 1 : 0) > 1 ? 'md:block md:columns-2 md:gap-4 md:space-y-0 [&>div]:md:mb-4 [&>div]:md:break-inside-avoid' : ''}`}>
+                <div className={`space-y-2.5 ${main.length + (more.length ? 1 : 0) > 1 ? 'md:block md:columns-2 md:gap-4 md:space-y-0 [&>div]:md:mb-4 [&>div]:md:break-inside-avoid' : ''}`}>
                   {main.map((x) => (
                     <div key={x.id} data-item={x.id} className="empty:hidden">{x.node}</div>
                   ))}

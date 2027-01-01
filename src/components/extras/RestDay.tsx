@@ -55,7 +55,7 @@ function Thanks() {
   const week = thanks.filter((x) => x.date > isoDay(new Date(Date.now() - 7 * 864e5))).slice(-7).reverse()
   const today = thanks.some((x) => x.date === day)
   return (
-    <div className="card p-4">
+    <div className="card px-3.5 py-3">
       <p className="mb-2 flex items-center gap-2 text-base font-semibold">
         <Heart size={16} className="text-rec-red" aria-hidden /> Wofür bist du heute dankbar?
       </p>
@@ -96,8 +96,8 @@ export function RestDayView({ why, show }: { why: string; show: () => void }) {
   const evening = now.getHours() >= 17
   const thought = wisdomFor(isoDay(now), ['rest', 'thanks'], 5)
   return (
-    <div className="space-y-3">
-      <div className="card relative overflow-hidden p-4" style={{ background: `linear-gradient(160deg, ${alpha(colors.recYellow, 13)}, transparent 60%), var(--color-card)` }}>
+    <div className="space-y-2.5">
+      <div className="card relative overflow-hidden px-3.5 py-3" style={{ background: `linear-gradient(160deg, ${alpha(colors.recYellow, 13)}, transparent 60%), var(--color-card)` }}>
         <p className="label" style={{ color: colors.recYellow }}>
           Ruhetag · Zeit mit Gott
         </p>
@@ -110,7 +110,7 @@ export function RestDayView({ why, show }: { why: string; show: () => void }) {
           {evening ? 'Lass den Tag los.' : 'Nimm dir heute Zeit.'} <span className="font-serif italic">{thought.t}</span> <span className="text-[12px] text-label">(frei nach {thought.ref})</span>
         </p>
       </div>
-      <div className="card flex items-start gap-3 p-4">
+      <div className="card flex items-start gap-3 px-3.5 py-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-rec-green/15 text-rec-green">
           <Footprints size={20} aria-hidden />
         </span>

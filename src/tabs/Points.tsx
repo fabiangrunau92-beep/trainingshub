@@ -43,7 +43,7 @@ export function Points() {
     : []
   const maxPath = p ? Math.max(...p.path.map((x) => x.ctl), 1) : 1
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <Sections
         page="league"
         title="Rang"

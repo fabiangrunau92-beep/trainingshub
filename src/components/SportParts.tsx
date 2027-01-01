@@ -22,18 +22,20 @@ const d1 = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('de
 export function Kpi({ k, v, prev, unit = '' }: { k: string; v: number | null; prev?: number | null; unit?: string }) {
   const delta = v != null && prev != null && prev > 0 ? (v - prev) / prev : null
   return (
-    <div className="rounded-xl border border-line bg-line/20 px-2.5 py-2">
+    <div className="rounded-xl border border-line bg-line/20 px-2.5 py-1.5">
       <p className="text-[12px] leading-tight break-words hyphens-auto text-label">{k}</p>
-      <p className="num text-base">
-        {v != null ? d1(v) : '–'}
-        <span className="ml-0.5 inline-block text-[12px] text-label">{unit}</span>
+      <p className="flex flex-wrap items-baseline gap-x-1.5 text-[12px]">
+        <span className="num text-base leading-snug">
+          {v != null ? d1(v) : '–'}
+          <span className="ml-0.5 inline-block text-[12px] text-label">{unit}</span>
+        </span>
+        {delta != null && Math.abs(delta) >= 0.01 && (
+          <span className="whitespace-nowrap" style={{ color: delta > 0 ? colors.recGreen : colors.recRed }}>
+            {delta > 0 ? '+' : '−'}
+            {Math.round(Math.abs(delta) * 100)} %
+          </span>
+        )}
       </p>
-      {delta != null && Math.abs(delta) >= 0.01 && (
-        <p className="text-[12px]" style={{ color: delta > 0 ? colors.recGreen : colors.recRed }}>
-          {delta > 0 ? '+' : '−'}
-          {Math.round(Math.abs(delta) * 100)} %
-        </p>
-      )}
     </div>
   )
 }
@@ -76,14 +78,14 @@ export function SportForm({ d: { sport, s, b } }: D) {
       {sport === 'ride' && <Kpi k="W/kg" v={b?.eftp && b.weight ? b.eftp / b.weight : null} />}
       <Kpi k={sport === 'ride' ? 'Effizienz (NP/HF)' : 'Effizienz'} v={s.ef} prev={s.efPrev} />
       {s.decoupling != null && <Kpi k="Entkopplung" v={s.decoupling} unit="%" />}
-      {s.cadence != null && <Kpi k={sport === 'ride' ? 'Ø Trittfrequenz' : 'Ø Schrittfrequenz'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : 'pro min'} />}
+      {s.cadence != null && <Kpi k={sport === 'ride' ? 'Trittfrequenz' : 'Schritte'} v={s.cadence} unit={sport === 'ride' ? 'U/min' : '/min'} />}
     </div>
   )
 }
 
 export function SportPower({ d: { b } }: D) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <PowerCurveCard weight={b?.weight ?? null} />
     </div>
   )
@@ -92,7 +94,7 @@ export function SportPower({ d: { b } }: D) {
 export function SportVolume({ d: { sport, s } }: D) {
   const weeks = s.weeks.map((w) => ({ l: `${w.start.slice(8, 10)}.${w.start.slice(5, 7)}`, h: Math.round(w.h * 10) / 10 }))
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <div className="grid grid-cols-3 gap-2">
         <Kpi k="Einheiten" v={s.perWeek.n} prev={s.prevWeek.n} />
         <Kpi k="Stunden" v={s.perWeek.h} prev={s.prevWeek.h} unit="h" />
@@ -123,7 +125,7 @@ export function SportVolume({ d: { sport, s } }: D) {
 export function SportJudge({ d: { coach } }: D) {
   return (
     <Card title="Verglichen mit deinem letzten Jahr">
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {coach.map(({ k, j }) =>
           j ? (
             <div key={k}>

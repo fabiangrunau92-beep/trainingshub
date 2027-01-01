@@ -3,6 +3,7 @@ import { useEnergyDay, type EnergyDay } from '../lib/useEnergyDay'
 import { useUi } from '../store/uiStore'
 import { LINE, MITER, colors, fadeY } from '../theme/tokens'
 import { dataGap, energyText, hourLabel } from '../utils/energyText'
+import { nb } from '../utils/nb'
 import { tick } from '../lib/haptics'
 import { Card } from './Card'
 import { ChartBox } from './ChartBox'
@@ -98,7 +99,7 @@ export function EnergyCourse({ date, full }: { date: Date; full?: boolean }) {
         {d.tired && <Key c={colors.sleep}>deutlich müde</Key>}
         {next.length > 1 && <Key c={colors.recGreen} dash>Aussicht</Key>}
       </div>
-      <p className="mt-2 text-[13.5px] leading-snug">{txt.join(' ')}</p>
+      <p className="mt-2 text-[13.5px] leading-snug">{nb(txt.join(' '))}</p>
       {full && <Costs d={d} a={a} b={b} />}
       {gap && <p className="mt-1.5 text-[12px] leading-snug text-label">{gap}</p>}
     </div>

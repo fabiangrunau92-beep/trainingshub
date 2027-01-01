@@ -13,7 +13,7 @@ export function Segmented<T extends string | number>({ value, options, onChange,
           role="radio"
           aria-checked={value === o.v}
           onClick={() => (tick(), onChange(o.v))}
-          className={`min-h-8 min-w-12 rounded px-3 text-xs font-semibold ${value === o.v ? 'seg-on bg-text text-bg' : 'text-label transition-colors'}`}
+          className={`min-h-8 min-w-[42px] rounded px-2 text-xs font-semibold ${value === o.v ? 'seg-on bg-text text-bg' : 'text-label transition-colors'}`}
         >
           {o.t}
         </button>

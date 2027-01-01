@@ -28,7 +28,7 @@ export function BlessingTile() {
   const evening = h >= 17 || h < 4
   const txt = evening ? EVENING : MORNING
   return (
-    <div className="card relative h-full w-full overflow-hidden p-3.5 text-left">
+    <div className="card relative h-full w-full overflow-hidden px-3.5 py-3 text-left">
       <button type="button" onClick={() => (tick(), setOpen(!open))} className="absolute inset-0" aria-label={open ? 'Segen einklappen' : 'Segen ganz lesen'} />
       <svg className="pointer-events-none absolute -right-3 -top-3 opacity-60" width="90" height="90" viewBox="0 0 90 90" aria-hidden>
         {evening ? (
@@ -93,7 +93,7 @@ export function PsalmTile() {
   if (!on || !ps) return null
   const lines = open ? ps.v : ps.v.slice(0, 2)
   return (
-    <button type="button" onClick={() => (tick(), setOpen(!open))} className="card h-full w-full p-3.5 text-left">
+    <button type="button" onClick={() => (tick(), setOpen(!open))} className="card h-full w-full px-3.5 py-3 text-left">
       <div className="flex items-baseline justify-between">
         <p className="label">Psalm der Woche</p>
         <p className="text-xs text-label">Psalm {n}</p>
@@ -118,7 +118,7 @@ export function GratitudeTile() {
   const today = thanks.filter((x) => x.date === date)
   const n = streak(thanks.map((x) => x.date), date)
   return (
-    <div className="card h-full p-3.5">
+    <div className="card h-full px-3.5 py-3">
       <div className="flex items-baseline justify-between">
         <p className="label">Dankbar für …</p>
         {n > 0 && <p className="text-xs text-label">{n} Tage in Folge</p>}
@@ -223,7 +223,7 @@ export function StilleTile() {
   const week = stille.filter((x) => x.date >= from).reduce((s, x) => s + x.min, 0)
   return (
     <>
-      <button type="button" onClick={() => (tick(), setOpen(true))} className="card relative h-full w-full overflow-hidden p-3.5 text-left">
+      <button type="button" onClick={() => (tick(), setOpen(true))} className="card relative h-full w-full overflow-hidden px-3.5 py-3 text-left">
         <svg className="pointer-events-none absolute -right-4 -bottom-4 opacity-50" width="100" height="100" viewBox="0 0 100 100" aria-hidden>
           {[40, 30, 20].map((r) => (
             <circle key={r} cx="50" cy="50" r={r} fill="none" stroke={colors.sleep} strokeWidth="1.5" />
@@ -247,13 +247,13 @@ export function VerseLine({ th }: { th: Theme[] }) {
   const t = w.t
   const r = `frei nach ${w.ref}`
   return (
-    <figure className="paper mx-auto max-w-md px-4 pt-3 pb-1 text-center">
-      <div className="mx-auto mb-2 flex items-center gap-2 text-label/60" aria-hidden>
+    <figure className="paper mx-auto max-w-md px-4 pt-1 text-center">
+      <div className="mx-auto mb-1 flex items-center gap-2 text-label/60" aria-hidden>
         <span className="h-px flex-1 bg-line" />
         <span className="text-[12px]">✝</span>
         <span className="h-px flex-1 bg-line" />
       </div>
-      <blockquote className="font-serif text-[13px] leading-relaxed italic text-label">„{t}“</blockquote>
+      <blockquote className="font-serif text-[13px] leading-snug italic text-label">„{t}“</blockquote>
       <figcaption className="mt-0.5 text-[12px] text-label/80">{r}</figcaption>
     </figure>
   )

@@ -28,7 +28,7 @@ export function RideCard({ now }: { now: CoachNow }) {
             <div className="min-w-0 flex-1"><Sparkline values={g.series} color={colors.strain} height={56} /><p className="mt-1 text-right text-[12px] text-label">6 Monate</p></div>
           </div>
         )}
-        <div className="space-y-1.5 text-[14.5px] leading-relaxed">{rideText(g).map((t) => <p key={t}>{nb(t)}</p>)}</div>
+        <div className="space-y-1.5 text-[14.5px] leading-normal">{rideText(g).map((t) => <p key={t}>{nb(t)}</p>)}</div>
       </Card>
     </div>
   )

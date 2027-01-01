@@ -34,7 +34,7 @@ export function SabbathCard() {
   if (!auto?.rest) return null
   const evening = now.getHours() >= 17
   return (
-    <div className="card relative overflow-hidden p-4" style={{ background: `linear-gradient(135deg, ${alpha(colors.recYellow, 15)}, transparent 60%), var(--color-card)` }}>
+    <div className="card relative overflow-hidden px-3.5 py-3" style={{ background: `linear-gradient(135deg, ${alpha(colors.recYellow, 15)}, transparent 60%), var(--color-card)` }}>
       <p className="label" style={{ color: colors.recYellow }}>
         Ruhetag
       </p>
@@ -89,7 +89,7 @@ export function MorningBrief() {
   return (
     <Sheet open={open} onClose={close} title={`Guten Morgen${name ? ', ' + name : ''}`}>
       {ask ? (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <FeelAsk inSheet />
           <button type="button" onClick={() => setSkip(day)} className="min-h-11 w-full rounded-md border border-line text-sm text-label">
             Überspringen
@@ -97,7 +97,7 @@ export function MorningBrief() {
         </div>
       ) : (
       <QuizGate key={day} today={today} on={checkin} veil={setQuiz}>
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <div className="flex items-center gap-3">
           {lumoOn && <LumoFace mood={l?.mood ?? 'happy'} size={72} outfit={look.outfit} extra={look.extra} />}
           <p className="text-[14px] leading-snug">{l?.analysis ?? 'Die Werte von heute werden noch geladen.'}</p>

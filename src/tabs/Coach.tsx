@@ -84,7 +84,7 @@ function Hero({ now }: { now: CoachNow }) {
       </div>
       <div className="border-t border-line p-4">
         {info && <InfoPanel id={id} className="mb-3"><DataOf list={used} /></InfoPanel>}
-        <div className="space-y-2 text-[15px] leading-relaxed">{b.text.map((t) => <p key={t}>{nb(t)}</p>)}</div>
+        <div className="space-y-2 text-[15px] leading-normal">{b.text.map((t) => <p key={t}>{nb(t)}</p>)}</div>
         <button type="button" data-chat onClick={() => (tick(), open('chat'))} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-text px-3 text-[14px] font-semibold text-bg active:opacity-80"><MessageCircle size={17} aria-hidden />Mit mir reden</button>
         <PhaseQuick />
       </div>
@@ -107,7 +107,7 @@ function Row({ f, now }: { f: Finding; now: CoachNow }) {
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => (tick(), setOpen(!open))} className="flex min-h-12 w-full items-start gap-2 py-3 text-left">
         <span className="min-w-0 flex-1">
           <span className="mb-0.5 flex items-center gap-1.5 text-[12px] font-semibold text-label"><span className="size-2 rounded-full" style={{ background: TONE[f.tone] }} aria-hidden />{AREA[f.area]}</span>
-          <span className="block text-[14px] leading-relaxed">{nb(line)}</span>
+          <span className="block text-[14px] leading-normal">{nb(line)}</span>
         </span>
         <ChevronDown size={16} className={`mt-1 shrink-0 text-label transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>

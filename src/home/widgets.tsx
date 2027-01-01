@@ -171,7 +171,7 @@ function Hero() {
       </div>
     )
   return (
-    <div className="card relative overflow-hidden p-4">
+    <div className="card relative overflow-hidden px-3.5 py-3">
       {aurora && <Aurora color={accent} />}
       {body}
     </div>
@@ -319,7 +319,7 @@ function SleepPlanHome() {
   const t = useTonight()
   if (!t) return null
   return (
-    <div className="card h-full p-3.5">
+    <div className="card h-full px-3.5 py-3">
       <div className="flex items-baseline justify-between">
         <p className="label">Ins Bett um</p>
         <p className="num text-xl">{toClock(t.b.bedMin)}</p>
@@ -338,7 +338,7 @@ function PeakTile() {
   if (!peak) return null
   const now = peak.v > 0 ? (r.form.now ?? 0) / peak.v : 0
   return (
-    <div className="card h-full p-3.5">
+    <div className="card h-full px-3.5 py-3">
       <p className="label">Höchste Form</p>
       <p className="num text-xl">{peak.v.toFixed(1).replace('.', ',')}</p>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">

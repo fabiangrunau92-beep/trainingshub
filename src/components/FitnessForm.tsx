@@ -155,7 +155,7 @@ export function FitnessFormCard() {
   const c = pts[cur]
   const f = formOf(c)
   const z = f == null ? null : formZone(f)
-  const box = 'min-w-0 rounded-md bg-line/50 px-1 py-2 text-center active:bg-line'
+  const box = 'flex min-h-11 min-w-0 flex-col items-center justify-center rounded-md bg-line/40 px-1 active:bg-line'
   return (
     <Card
       title="Fitness, Ermüdung und Form"
@@ -174,31 +174,33 @@ export function FitnessFormCard() {
         </>
       }
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[13px] text-label" aria-live="polite">{full(c.date)}{c.ahead ? ' ohne Training' : ''}</span>
         <Segmented label="Zeitraum" value={range} onChange={(v) => (setRange(v), setSel(null))} options={[{ v: 42, t: '42 T' }, { v: 90, t: '3 M' }, { v: 180, t: '6 M' }, { v: 365, t: '1 J' }]} />
       </div>
-      <div className="mb-3 grid grid-cols-3 gap-2">
+      <div className="mb-2 grid grid-cols-3 gap-1.5">
         {([['ctl', 'Fitness', c.ctl, colors.strain], ['atl', 'Ermüdung', c.atl, colors.violet], ['tsb', 'Form', f, z ? ZONE[z.id] : colors.label]] as const).map(([k, t, v, col]) => (
           <button key={k} type="button" data-analysis={k} onClick={() => (tick(), open(k))} className={box}>
-            <span className="num block text-xl" style={{ color: k === 'tsb' && z?.id === 'hold' ? undefined : col }}>{k === 'tsb' && v != null && v > 0 ? `+${v}` : n0(v)}</span>
-            <span className="block text-xs text-label">{t}</span>
+            <span className="num text-[16px] leading-tight" style={{ color: k === 'tsb' && z?.id === 'hold' ? undefined : col }}>{k === 'tsb' && v != null && v > 0 ? `+${v}` : n0(v)}</span>
+            <span className="text-xs leading-tight text-label">{t}</span>
           </button>
         ))}
       </div>
       <Chart p={pts} prev={hasPrev ? prev : pts.map(() => null)} cur={cur} setCur={(i) => setSel(pts[i].date)} />
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
       {hasPrev && (
-        <p className="mt-1 flex items-center gap-1.5 text-[13px] text-label">
+        <p className="flex items-center gap-1.5 text-[13px] text-label">
           <span className="h-0.5 w-4" style={{ background: colors.strain, opacity: 0.55 }} aria-hidden />
           Fitness im Vorjahr: {n0(prev[cur])}
         </p>
       )}
       {z && (
-        <p className="mt-1 flex items-center gap-1.5 text-[13px] text-label">
+        <p className="flex items-center gap-1.5 text-[13px] text-label">
           <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: ZONE[z.id] }} aria-hidden />
           Form im Bereich „{z.name}“
         </p>
       )}
+      </div>
       <CoachTake t={take} />
     </Card>
   )

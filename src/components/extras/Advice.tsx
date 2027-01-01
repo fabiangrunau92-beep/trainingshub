@@ -50,9 +50,9 @@ export function AdviceCard({ list, title = 'Verbessern', max = 3 }: { list: Advi
   const sorted = [...list].sort((a, b) => ORDER[a.tone] - ORDER[b.tone])
   const shown = all ? sorted : sorted.slice(0, max)
   return (
-    <section className="card mb-3 p-3.5">
-      <h2 className="label mb-2">{title}</h2>
-      <ul className="space-y-2">
+    <section className="card px-3.5 py-3">
+      <h2 className="label mb-1.5">{title}</h2>
+      <ul className="space-y-1.5">
         {shown.map((a) => {
           const m = META[a.tone]
           return (
@@ -64,7 +64,7 @@ export function AdviceCard({ list, title = 'Verbessern', max = 3 }: { list: Advi
         })}
       </ul>
       {sorted.length > max && (
-        <button type="button" onClick={() => setAll((x) => !x)} className="mt-2 flex min-h-9 items-center gap-1 text-[12.5px] font-semibold text-label">
+        <button type="button" onClick={() => setAll((x) => !x)} className="mt-0.5 -mb-2 flex min-h-10 items-center gap-1 text-[12.5px] font-semibold text-label">
           {all ? 'weniger' : `${sorted.length - max} weitere`} <ChevronDown size={14} className={all ? 'rotate-180' : ''} />
         </button>
       )}

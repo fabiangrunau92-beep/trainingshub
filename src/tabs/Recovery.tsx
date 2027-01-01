@@ -94,7 +94,7 @@ function RecoveryDay() {
   const col = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <Sections
         page="recovery"
         title="Erholung"
@@ -130,7 +130,7 @@ function RecoveryDay() {
           { id: 'mini', ch: 'why', title: '7 Tage', node: <WeekCurves series={series7} /> },
           { id: 'pair', ch: 'why', title: 'Erholung und Schlaf', node: <RecoverySleepCard /> },
           { id: 'trends', ch: 'why', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 Tage bis 1 Jahr', more: true, node: (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
       <div className="flex justify-end">
         <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }]} />
       </div>

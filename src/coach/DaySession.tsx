@@ -51,7 +51,7 @@ export function Session({ d, now }: { d: PlanDay; now: CoachNow }) {
   const rest = d.kind === 'rest', win = windowOf(d), weather = now.weather?.(d)
   return (
     <div className="space-y-3">
-      <p className="text-[14px] leading-relaxed">{nb(whyDay(d, now.w))}{weather ? ` ${weather}` : ''}{win ? ` Zeit dafür ist von ${toClock(win[0])} bis ${toClock(win[1])} Uhr.` : ''}</p>
+      <p className="text-[14px] leading-normal">{nb(whyDay(d, now.w))}{weather ? ` ${weather}` : ''}{win ? ` Zeit dafür ist von ${toClock(win[0])} bis ${toClock(win[1])} Uhr.` : ''}</p>
       {d.maxKm != null && d.maxKm > 0 && !d.done && <RunCap d={d} />}
       {!rest && !d.done && <Detail d={d} now={now} />}
       {!rest && !d.done && <button type="button" data-change aria-expanded={change} onClick={() => (tick(), setChange(!change), setMoving(false))} className={`flex w-full items-center justify-center gap-2 ${btn}`}>Passt mir nicht<ChevronDown size={16} className={`text-label transition-transform ${change ? 'rotate-180' : ''}`} aria-hidden /></button>}

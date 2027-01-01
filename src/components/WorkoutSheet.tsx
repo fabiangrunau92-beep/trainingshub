@@ -152,7 +152,7 @@ function Analysis({ a, story, findings, loading, failed }: { a: Activity; story:
   // Entkopplung und Pulsausfall stehen ausführlich unter „Puls“
   const lines = (story?.lines ?? []).filter((l) => !/Entkopplung|Pulssignal/.test(l)).slice(0, 3)
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {story && (
         <section className="panel p-3" style={{ background: `linear-gradient(160deg, ${alpha(TONE[story.tone], 20)}, transparent 70%)`, borderColor: alpha(TONE[story.tone], 45) }}>
           <div className="flex items-start gap-2.5">
@@ -339,7 +339,7 @@ function Compare({ a, all }: { a: Activity; all: Activity[] }) {
   const list = [...cmp.similar].reverse().concat(a)
   const pick = ([['Effizienz', (x: Activity) => (x.hrIssue ? null : (x.ef ?? null))], ['Leistung', (x: Activity) => x.avgWatts ?? null], ['Tempo', (x: Activity) => x.avgSpeed ?? null]] as const).find(([, f]) => list.filter((x) => f(x) != null).length >= 3 && f(a) != null)
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <section className="panel p-3">
         {cmp.headline && <p className="text-[15px] leading-snug font-semibold">{cmp.headline}</p>}
         <p className="mt-0.5 mb-3 text-xs text-label">Vergleichsbasis: {by}</p>
@@ -400,7 +400,7 @@ function Values({ list, loading }: { list: ActValue[]; loading: boolean }) {
   const [open, setOpen] = useState<string | null>(null)
   const groups = [...new Set(list.map((v) => v.group))]
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <p className="text-xs text-label">Antippen zeigt Bedeutung und Vergleich mit deinen letzten Einheiten.</p>
       {groups.map((g) => (
         <section key={g} className="panel px-3 pt-2.5 pb-1">

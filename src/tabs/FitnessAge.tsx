@@ -160,7 +160,7 @@ export function FitnessAge() {
 
   if (!h)
     return (
-      <div className="space-y-3">
+      <div className="space-y-2.5">
       <Card className="text-center">
         <AgeBadge size={96} className="mx-auto mb-3" />
         <p className="mb-1 font-semibold">Fitness-Alter braucht dein Geburtsjahr</p>
@@ -181,19 +181,19 @@ export function FitnessAge() {
   const val = (k: MetricKey, i: HealthspanInputs) => i[k]
 
   return (
-    <div className="space-y-3">
-      <div className="card relative overflow-hidden p-5 text-center">
+    <div className="space-y-2.5">
+      <div className="card relative overflow-hidden px-4 py-3 text-center">
         <Aurora color={col} />
         <div className="relative">
-          <p className="label mb-3">Fitness-Alter</p>
-          <p className="num text-6xl leading-none" style={{ color: col }}>
+          <p className="label mb-1.5">Fitness-Alter</p>
+          <p className="num text-[40px] leading-none" style={{ color: col }}>
             <CountUp value={h.fitnessAge} format={de1} duration={1.4} />
           </p>
-          <p className="mt-2 text-sm">
+          <p className="mt-1 text-sm">
             {de1(Math.abs(h.ageDelta))} Jahre {younger ? 'jünger' : 'älter'} als dein Alter ({h.age})
           </p>
-          <InfoLine of="Fitness-Alter" line={<>± {de1(unc.spread)} Jahre · Schätzung{vo2Measured ? '' : ', VO2max geschätzt'}</>} className="mt-2"><p>Eigene Schätzung aus großen Bevölkerungsstudien (Schlaf, Bewegung, VO2max, Ruhepuls), kein medizinisches oder biologisches Alter.</p></InfoLine>
-          <div className="mt-4 flex items-center justify-center gap-3">
+          <InfoLine of="Fitness-Alter" line={<>± {de1(unc.spread)} Jahre · Schätzung{vo2Measured ? '' : ', VO2max geschätzt'}</>} className="mt-0.5"><p>Eigene Schätzung aus großen Bevölkerungsstudien (Schlaf, Bewegung, VO2max, Ruhepuls), kein medizinisches oder biologisches Alter.</p></InfoLine>
+          <div className="mt-2 flex items-center justify-center gap-3">
             <PaceGauge pace={h.paceOfAging} />
             <div className="text-left">
               <p className="label">Alterungstempo</p>
