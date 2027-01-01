@@ -21,7 +21,7 @@ import { ACWR_MIN_WEEK, isTrainDay } from '../utils/science'
 import { KIND_LABEL, nightEndingOn, shiftOn, wakeOn, type Shift } from '../utils/shifts'
 import { SPORT_RE } from '../utils/sport'
 import { isCardio, isHard, topEffort, unknownHard, isSession } from './performance'
-import { isHardKind, minFor, workout, type PlanKind, type PlanSport } from './sessions'
+import { formId, isHardKind, minFor, strength, WEEK_FORMS, workout, type PlanKind, type PlanSport } from './sessions'
 
 export const PLAN_DAYS = 7
 export const HARD_GAP = 2
@@ -44,12 +44,12 @@ const PERIOD: Record<PeriodId, { vol: number; hard: number }> = {
   base: { vol: 1.05, hard: 1 },
 }
 
-export type EditKind = 'accept' | 'skip' | 'short' | 'easy' | 'sport' | 'alt' | 'move'
+export type EditKind = 'accept' | 'skip' | 'short' | 'easy' | 'sport' | 'alt' | 'move' | 'form'
 /** Härte einer Einheit: Kommendes legt der Plan fest, Gemachtes wird gemessen */
 export type Level = 'easy' | 'mid' | 'hard'
 export const levelOf = (k: PlanKind): Level => (k === 'intervals' ? 'hard' : k === 'tempo' ? 'mid' : 'easy')
 /** Wunsch zu einem Tag; der letzte gilt */
-export interface PlanEdit { day: string; a: EditKind; to?: string; at: number; /** was verschoben wurde */ kind?: PlanKind; sport?: PlanSport }
+export interface PlanEdit { day: string; a: EditKind; to?: string; at: number; /** was verschoben wurde */ kind?: PlanKind; sport?: PlanSport; /** gewählter Ablauf bei gleicher Härte (sessions.formId) */ form?: string }
 
 /** Was der Plan an einem Tag vorhatte, für den Vergleich am nächsten Tag */
 export interface Planned { kind: PlanKind; sport: PlanSport | null; minutes: number; title: string; load: number }
@@ -250,7 +250,7 @@ export function weekPlan(i: PlanInput): WeekPlan {
   const speed = (s: 'run' | 'ride') => { const l = l90.filter((a) => SPORT_RE[s].test(a.type) && a.avgSpeed).map((a) => a.avgSpeed!); return l.length ? med(l) : s === 'run' ? 2.1 : 6.5 }
 
   // „lieber locker“ und übrige Wünsche gelten nebeneinander: „Locker“ und „Kürzer“ heben sich nicht auf
-  const edit = (d: string) => i.edits.filter((e) => e.day === d && e.a !== 'easy').at(-1) ?? null
+  const edit = (d: string) => i.edits.filter((e) => e.day === d && e.a !== 'easy' && e.a !== 'form').at(-1) ?? null
   const level = (d: string) => i.edits.filter((e) => e.day === d && e.a === 'easy').at(-1) ?? null
   const moved = (d: string) => i.edits.filter((e) => e.a === 'move' && e.to === d && edit(e.day) === e).at(-1) ?? null
 
@@ -352,7 +352,13 @@ export function weekPlan(i: PlanInput): WeekPlan {
   const hasLong = [...pick.values()].some((x) => x.kind === 'long')
   const left = Math.max(0, goalMin - (doneToday ? mins(today.filter(isCardio)) : 0))
   const easyMin = Math.min(75, Math.max(25, (left - hardN * 55) / Math.max(1, nCardio - hardN + (hasLong ? 0.7 : 0))))
-  const form = Math.floor(Date.parse(i.day) / 864e5 / 7)
+  const form = Math.floor(Date.parse(i.day) / 864e5 / 7) % WEEK_FORMS
+  // ein gewählter Ablauf gilt nur, solange Sportart und Art der Einheit dieselben bleiben
+  const formFor = (d: string, kind: PlanKind, sp: PlanSport, def: number) => {
+    const id = i.edits.filter((e) => e.day === d && e.a === 'form').at(-1)?.form, n = id ? +id.split('-')[2] : def
+    return id === formId(kind, sp, n) ? n : def
+  }
+  let nStr = 0
   const days = slots.map((s, k): PlanDay => {
     const e = edit(s.d)
     const base = { date: s.d, shift: s.shift, win: s.win, known: s.known, edit: e && e.a !== 'move' ? e.a : moved(s.d) ? ('move' as const) : level(s.d)?.a ?? null, note: null as string | null, done: false, base: 'rest' as PlanKind, maxKm: null as number | null, capWhy: null as string | null, swap: false }
@@ -375,7 +381,10 @@ export function weekPlan(i: PlanInput): WeekPlan {
     if (kind === 'strength') {
       const m = Math.min(s.max, down5(med(l90.filter((a) => SPORT_RE.strength.test(a.type)).map((a) => (a.durationSec ?? 0) / 60)) || 30), 75)
       step(loadOf(kind, 'strength', m))
-      return { ...base, kind, sport: 'strength', title: 'Krafttraining', minutes: Math.max(15, m), intensity: 'mit Reserve', steps: '', parts: [`${Math.max(15, m)} min Kraft, im letzten Satz bleiben zwei Wiederholungen Reserve`], load: loadOf(kind, 'strength', m), why }
+      const min = Math.max(15, m), sore = i.phase?.kind === 'injured' || !!i.pain
+      // bei Schmerzen oder Verletzung keine Übungen vorgeben, die die Stelle treffen könnten
+      const w = sore ? null : strength(min, formFor(s.d, kind, 'strength', form + nStr++))
+      return { ...base, kind, sport: 'strength', title: w?.title ?? 'Krafttraining', minutes: min, intensity: 'mit Reserve', steps: '', parts: w?.parts ?? [`${min} min Kraft ohne die Stelle, die wehtut, im letzten Satz bleiben zwei Wiederholungen Reserve`], load: loadOf(kind, 'strength', m), why }
     }
     // Form in der Simulation zu tief: aus hart wird locker
     if (isHardKind(kind) && ctl0 != null && ctl - atl < -Math.max(15, ctl * 0.45)) { kind = 'easy'; why = 'easyform'; eased = true }
@@ -416,7 +425,8 @@ export function weekPlan(i: PlanInput): WeekPlan {
       why = 'wish'
     }
     // zu kurz für den üblichen Aufbau: Dauer und Intensität stehen, den Ablauf legt man selbst fest
-    const w = workout(kind as 'easy', sp, minutes, form) ?? { title: `${kind === 'tempo' ? 'Zügige' : 'Harte'} Einheit`, intensity: kind === 'tempo' ? 'Zone 3' : 'Zone 4–5', steps: `- ${minutes}m ${kind === 'tempo' ? 'Z3' : 'Z4'}${sp === 'run' ? ' HR' : ''}`, parts: [], minutes }
+    const own0 = formFor(s.d, kind, sp, isHardKind(kind) ? form : 0)
+    const w = workout(kind as 'easy', sp, minutes, own0) ?? workout(kind as 'easy', sp, minutes, isHardKind(kind) ? form : 0) ?? { title: `${kind === 'tempo' ? 'Zügige' : 'Harte'} Einheit`, intensity: kind === 'tempo' ? 'Zone 3' : 'Zone 4–5', steps: `- ${minutes}m ${kind === 'tempo' ? 'Z3' : 'Z4'}${sp === 'run' ? ' HR' : ''}`, parts: [], minutes }
     const alt = sp === 'run' ? 'ride' : 'run'
     base.swap = !barred(alt) && room(alt) >= 15
     const lr = lim.find((x) => x.sport === 'run')

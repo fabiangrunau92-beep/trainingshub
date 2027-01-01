@@ -3,7 +3,7 @@ import { addDaysIso, type Activity } from '../utils/biometricsEngine'
 import { has } from './coachEngine'
 import { effort, rested, withoutGaps } from './performance'
 import { rideGoal, rideText } from './rideGoal'
-import { isHardKind } from './sessions'
+import { isHardKind, variants } from './sessions'
 import { act, back, DAY, regular, shift, world } from './testData'
 import { reviewText } from './voice'
 import type { Planned } from './weekPlan'
@@ -259,5 +259,30 @@ describe('Vorschläge aus der zweiten KI-Runde', () => {
   it('Leistungsvergleich ohne Einheiten nach der Dienstnacht', () => {
     const a = [act(back(1), 'Run', 30), act(back(2), 'Run', 30)]
     expect(rested(a, [shift(back(2), 'nacht')]).map((x) => x.date)).toEqual([back(2)])
+  })
+})
+
+describe('Workouts zur Wahl', () => {
+  it('gleiche Härte und Dauer, nie kürzer oder länger als geplant', () => {
+    for (const sp of ['run', 'ride'] as const) for (const k of ['easy', 'endurance', 'long', 'tempo', 'intervals'] as const) for (const m of [15, 25, 30, 45, 65, 90, 150]) {
+      for (const { w } of variants(k, sp, m)) {
+        expect(w.blocks.reduce((s, [x]) => s + x, 0), w.title + m).toBe(m)
+        expect(w.blocks.every(([x]) => x > 0), w.title + m).toBe(true)
+        const top = Math.max(...w.blocks.map(([, z]) => z))
+        expect(k === 'intervals' ? top === 5 : k === 'tempo' ? top === 3 : top < 3).toBe(true)
+        const txt = w.steps.split(/\n\n/).reduce((s, p) => { const n = +(p.match(/(\d+)x/)?.[1] ?? 1), [a, b = ''] = /\dx/.test(p) ? p.split(/\d+x\n/) : [p]; const sum = (t: string) => [...t.matchAll(/(\d+)m /g)].reduce((q, x) => q + +x[1], 0); return s + sum(a) + n * sum(b) }, 0)
+        expect(txt, w.steps).toBe(m)
+      }
+    }
+  })
+  it('eine Wahl ändert nur den Ablauf dieses Tages', () => {
+    const d = world({}).plan.days.find((x) => x.sport === 'ride' && !x.done)!
+    const v = variants(d.kind, d.sport, d.minutes).find((x) => x.w.title !== d.title)!
+    const n = world({ edits: [{ day: d.date, a: 'form', at: 1, form: v.id }] }).plan.days.find((x) => x.date === d.date)!
+    expect(n).toMatchObject({ title: v.w.title, kind: d.kind, sport: d.sport, minutes: d.minutes, load: d.load, edit: d.edit })
+  })
+  it('bei Schmerzen keine Kraftübungen vorgeben', () => {
+    const s = world({ phase: 'injured' }).plan.days.filter((x) => x.sport === 'strength')
+    for (const x of s) expect(x.parts).toHaveLength(1)
   })
 })

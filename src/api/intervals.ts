@@ -627,12 +627,12 @@ export async function fetchPaceCurves(key: string, athleteId: string, signal?: A
 }
 
 /** Geplante Einheit in den Intervals-Kalender legen (nur auf ausdrücklichen Tipp) */
-export async function postWorkout(key: string, athleteId: string, ev: { date: string; name: string; type: string; description: string; movingSec: number }): Promise<void> {
+export async function postWorkout(key: string, athleteId: string, ev: { date: string; name: string; type: string; description: string; movingSec: number; /** drinnen: nur so übernimmt Zwift das Workout */ indoor?: boolean }): Promise<void> {
   if (!key) throw new IntervalsError('nokey')
   const r = await timed(TIMEOUT_MS, undefined, (signal) => fetch(`${API}athlete/${athleteId || '0'}/events`, {
     method: 'POST',
     headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ category: 'WORKOUT', start_date_local: `${ev.date}T00:00:00`, name: ev.name, type: ev.type, description: ev.description, moving_time: ev.movingSec }),
+    body: JSON.stringify({ category: 'WORKOUT', start_date_local: `${ev.date}T00:00:00`, name: ev.name, type: ev.type, description: ev.description, moving_time: ev.movingSec, ...(ev.indoor ? { indoor: true } : {}) }),
     signal,
   }))
   if (r.status === 401 || r.status === 403) throw new IntervalsError('badkey')

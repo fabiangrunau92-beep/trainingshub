@@ -13,15 +13,16 @@ export type PlanSport = 'run' | 'ride' | 'strength'
 export const isHardKind = (k: PlanKind) => k === 'tempo' || k === 'intervals'
 
 interface Block { n: number; on: number; off: number; zone: string; watt: string; name: string }
-/** Formen je Sportart; die erste ist die Grundform, die anderen wechseln wochenweise ab */
+/** Formen je Sportart; die ersten drei wechseln wochenweise ab, weitere stehen nur zur Wahl */
+export const WEEK_FORMS = 3
 const FORMS: Record<'run' | 'ride', Record<'tempo' | 'intervals', Block[]>> = {
   ride: {
-    intervals: [{ n: 5, on: 4, off: 4, zone: 'Z5', watt: 'Z5', name: 'VO₂max-Intervalle' }, { n: 4, on: 5, off: 4, zone: 'Z5', watt: 'Z5', name: 'VO₂max-Intervalle' }, { n: 6, on: 3, off: 3, zone: 'Z5', watt: 'Z5', name: 'VO₂max-Intervalle' }],
-    tempo: [{ n: 3, on: 10, off: 5, zone: 'Z3', watt: '88-94%', name: 'Sweet Spot' }, { n: 2, on: 15, off: 5, zone: 'Z3', watt: '88-94%', name: 'Sweet Spot' }, { n: 4, on: 8, off: 4, zone: 'Z3', watt: '88-94%', name: 'Sweet Spot' }],
+    intervals: [{ n: 5, on: 4, off: 4, zone: 'Z5', watt: 'Z5', name: 'VO₂max-Intervalle' }, { n: 4, on: 5, off: 4, zone: 'Z5', watt: 'Z5', name: 'VO₂max-Intervalle' }, { n: 6, on: 3, off: 3, zone: 'Z5', watt: 'Z5', name: 'VO₂max-Intervalle' }, { n: 10, on: 1, off: 1, zone: 'Z5', watt: 'Z5', name: 'Kurze Intervalle' }],
+    tempo: [{ n: 3, on: 10, off: 5, zone: 'Z3', watt: '88-94%', name: 'Sweet Spot' }, { n: 2, on: 15, off: 5, zone: 'Z3', watt: '88-94%', name: 'Sweet Spot' }, { n: 4, on: 8, off: 4, zone: 'Z3', watt: '88-94%', name: 'Sweet Spot' }, { n: 2, on: 20, off: 5, zone: 'Z3', watt: '88-94%', name: 'Sweet Spot' }],
   },
   run: {
-    intervals: [{ n: 5, on: 3, off: 2, zone: 'Z5', watt: '', name: 'Intervalle' }, { n: 6, on: 2, off: 2, zone: 'Z5', watt: '', name: 'Intervalle' }, { n: 4, on: 4, off: 3, zone: 'Z5', watt: '', name: 'Intervalle' }],
-    tempo: [{ n: 3, on: 8, off: 2, zone: 'Z3', watt: '', name: 'Tempodauerlauf' }, { n: 2, on: 12, off: 3, zone: 'Z3', watt: '', name: 'Tempodauerlauf' }, { n: 4, on: 6, off: 2, zone: 'Z3', watt: '', name: 'Tempodauerlauf' }],
+    intervals: [{ n: 5, on: 3, off: 2, zone: 'Z5', watt: '', name: 'Intervalle' }, { n: 6, on: 2, off: 2, zone: 'Z5', watt: '', name: 'Intervalle' }, { n: 4, on: 4, off: 3, zone: 'Z5', watt: '', name: 'Intervalle' }, { n: 10, on: 1, off: 1, zone: 'Z5', watt: '', name: 'Kurze Intervalle' }],
+    tempo: [{ n: 3, on: 8, off: 2, zone: 'Z3', watt: '', name: 'Tempodauerlauf' }, { n: 2, on: 12, off: 3, zone: 'Z3', watt: '', name: 'Tempodauerlauf' }, { n: 4, on: 6, off: 2, zone: 'Z3', watt: '', name: 'Tempodauerlauf' }, { n: 5, on: 5, off: 1, zone: 'Z3', watt: '', name: 'Tempodauerlauf' }],
   },
 }
 const WARM = 15
@@ -35,6 +36,8 @@ export interface Workout {
   /** dasselbe zum Lesen */
   parts: string[]
   minutes: number
+  /** Abschnitte für das Bild: Minuten und Zone */
+  blocks: [number, number][]
 }
 
 /** Kürzeste sinnvolle Dauer: Aufwärmen, drei Belastungen (zwei bei langen), Ausklang */
@@ -56,13 +59,57 @@ export function workout(kind: Exclude<PlanKind, 'rest' | 'strength'>, sport: 'ru
     return {
       title: `${b.name} ${n} × ${b.on} min`,
       intensity: kind === 'intervals' ? (sport === 'ride' ? 'Zone 5' : 'Zone 4–5') : sport === 'ride' ? 'Zone 3–4' : 'Zone 3',
-      steps: `- ${WARM}m Z2${hr}\n${n}x\n- ${b.on}m ${aim}\n- ${b.off}m Z1${hr}\n\n- ${cool}m Z2${hr}`,
+      steps: `- ${WARM}m Z2${hr}\n\n${n}x\n- ${b.on}m ${aim}\n- ${b.off}m Z1${hr}\n\n- ${cool}m Z2${hr}`,
       parts: [`${WARM} min locker ${sport === 'run' ? 'einlaufen' : 'einrollen'}`, `${n} × ${b.on} min ${kind === 'intervals' ? 'hart' : 'zügig'}, dazwischen je ${b.off} min ganz locker`, `${cool} min locker ausklingen lassen`],
       minutes: WARM + n * (b.on + b.off) + cool,
+      blocks: [[WARM, 2], ...Array.from({ length: n }, (): [number, number][] => [[b.on, kind === 'intervals' ? 5 : 3], [b.off, 1]]).flat(), [cool, 2]],
     }
   }
   const title = kind === 'easy' ? (sport === 'ride' ? 'Lockere Grundlage' : 'Lockerer Dauerlauf') : kind === 'long' ? (sport === 'ride' ? 'Lange Ausfahrt' : 'Langer Lauf') : sport === 'ride' ? 'Grundlagenfahrt' : 'Grundlagenlauf'
-  return { title, intensity: kind === 'easy' ? 'Zone 1–2' : 'Zone 2', steps: `- ${minutes}m Z2${hr}`, parts: [`${minutes} min gleichmäßig, du kannst dabei in ganzen Sätzen reden`], minutes }
+  const calm = { intensity: kind === 'easy' ? 'Zone 1–2' : 'Zone 2', minutes }
+  // drei Abläufe derselben lockeren Härte (eigene Vorschläge)
+  const [n, on, off] = sport === 'run' ? [Math.floor(minutes / 5), 4, 1] : [Math.min(6, Math.floor((minutes - 15) / 6)), 3, 3]
+  if (form % 3 === 1 && n >= 3 && sport === 'run') {
+    const rest = minutes - n * 5
+    return { ...calm, title: `${title} mit Gehpausen`, steps: `${n}x\n- ${on}m Z2 HR\n- ${off}m Z1 HR${rest ? `\n\n- ${rest}m Z1 HR` : ''}`, parts: [`${n} × ${on} min locker laufen, dazwischen je ${off} min gehen`, ...(rest ? [`${rest} min auslaufen oder gehen`] : [])], blocks: [...Array.from({ length: n }, (): [number, number][] => [[on, 2], [off, 1]]).flat(), ...(rest ? [[rest, 1] as [number, number]] : [])] }
+  }
+  if (form % 3 === 1 && n >= 3) {
+    const cool = minutes - 10 - n * 6
+    return { ...calm, title: `${title} mit schnellem Treten`, steps: `- 10m Z2\n\n${n}x\n- Schnell treten ${on}m Z2\n- ${off}m Z2\n\n- ${cool}m Z2`, parts: ['10 min locker einrollen', `${n} × ${on} min im kleinen Gang schneller treten als sonst, dazwischen je ${off} min normal`, `${cool} min locker ausrollen`], blocks: [[10, 2], ...Array.from({ length: n }, (): [number, number][] => [[on, 2.4], [off, 2]]).flat(), [cool, 2]] }
+  }
+  if (form % 3 === 2 && minutes >= 30) {
+    const a = Math.round(minutes / 3 / 5) * 5, last = minutes - a * 2
+    return { ...calm, title: `${title}, ruhig gesteigert`, steps: `- ${a}m Z1${hr}\n- ${minutes - a}m Z2${hr}`, parts: [`${a} min sehr locker`, `${a} min locker`, `${last} min etwas flotter, aber noch so, dass du in ganzen Sätzen reden kannst`], blocks: [[a, 1.4], [a, 2], [last, 2.4]] }
+  }
+  return { ...calm, title, steps: `- ${minutes}m Z2${hr}`, parts: [`${minutes} min gleichmäßig, du kannst dabei in ganzen Sätzen reden`], blocks: [[minutes, 2]] }
+}
+
+/** Kraft ohne Studio: übliche Übungen, als Vorschlag */
+const STRENGTH: { title: string; ex: string[] }[] = [
+  { title: 'Kraft für den ganzen Körper', ex: ['Kniebeugen', 'Liegestütze, leichter mit den Händen erhöht', 'Rudern mit Band oder Hantel', 'Beckenheben', 'Unterarmstütz, je 30 Sekunden'] },
+  { title: 'Kraft für Beine und Rumpf', ex: ['Ausfallschritte, je Seite', 'Beckenheben, leichter mit beiden Beinen', 'Wadenheben', 'Seitstütz, je Seite 20 Sekunden', 'Kniebeugen'] },
+  { title: 'Kraft für Oberkörper und Rumpf', ex: ['Liegestütze, leichter mit den Händen erhöht', 'Rudern mit Band oder Hantel', 'Schulterdrücken mit Band oder Hantel', 'Unterarmstütz, je 30 Sekunden', 'Gegenarm und Gegenbein im Vierfüßlerstand heben'] },
+]
+/** Übungen passend zur Zeit, rund zwei Minuten je Satz mit Pause (Faustregel) */
+export function strength(minutes: number, form = 0): Workout {
+  const f = STRENGTH[form % STRENGTH.length], sets = minutes >= 50 ? 4 : minutes >= 30 ? 3 : 2
+  const n = Math.min(f.ex.length, Math.max(2, Math.floor((minutes - 5) / (sets * 2))))
+  const line = (x: string) => (/Sekunden/.test(x) ? `${sets} × ${x}` : `${sets} × 8 bis 12 ${x}`)
+  return { title: f.title, intensity: 'mit Reserve', steps: '', parts: ['5 min aufwärmen, zum Beispiel mit Gehen und Armkreisen', ...f.ex.slice(0, n).map(line), 'Hör bei jedem Satz auf, wenn noch etwa zwei Wiederholungen gingen'], minutes, blocks: [] }
+}
+
+export interface Variant { id: string; w: Workout }
+export const formId = (kind: PlanKind, sport: PlanSport, n: number) => `${sport}-${kind}-${n}`
+/** alle Abläufe gleicher Härte und Dauer, die in die Zeit passen */
+export function variants(kind: PlanKind, sport: PlanSport | null, minutes: number): Variant[] {
+  if (kind === 'rest' || !sport) return []
+  const n = sport === 'strength' ? STRENGTH.length : isHardKind(kind) ? FORMS[sport][kind as 'tempo'].length : 3
+  const out: Variant[] = []
+  for (let k = 0; k < n; k++) {
+    const w = sport === 'strength' ? strength(minutes, k) : workout(kind as 'easy', sport, minutes, k)
+    if (w && w.minutes === minutes && !out.some((x) => x.w.title === w.title)) out.push({ id: formId(kind, sport, k), w })
+  }
+  return out
 }
 
 export interface Targets {

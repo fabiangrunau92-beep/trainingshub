@@ -473,13 +473,22 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     if (list.filter(([d, s]) => d >= today && s !== 'open').length !== 7) bad('Plan hat nicht sieben Tage', JSON.stringify(list))
     await cal.getByRole('button', { name: 'Woche zurück' }).click(); await p.waitForTimeout(200)
     const n = list.length
-    let chosen = false, shown = false
+    let chosen = false, shown = false, varied = false
     for (let j = 0; j < n; j++) {
       const i = j % 7
       if (j === 7) { await next.click(); await p.waitForTimeout(200) }
       await rows.nth(i).click(); await p.waitForTimeout(250)
       // Ablauf, Änderungen und Verschieben aufklappen; die Härte ist nur Anzeige, nichts zum Auswählen
-      for (const name of ['Vorschlag für den Ablauf', 'Passt mir nicht', 'Verschieben']) { const b = plan.getByRole('button', { name, exact: true }); if (await b.count()) { await b.click(); await p.waitForTimeout(80) } }
+      const flow = plan.locator('[data-workout]')
+      if (await flow.count()) { await flow.click(); await p.waitForTimeout(80) }
+      const other = plan.locator('[data-variant]')
+      if (!varied && await other.count()) {
+        varied = true
+        await plan.scrollIntoViewIfNeeded(); await shot('workout')
+        const name = (await other.first().innerText()).trim(); await other.first().click(); await p.waitForTimeout(400)
+        if (!(await flow.innerText()).includes(name)) bad('anderes Workout wird nicht übernommen', name)
+      }
+      for (const name of ['Passt mir nicht', 'Verschieben']) { const b = plan.getByRole('button', { name, exact: true }); if (await b.count()) { await b.click(); await p.waitForTimeout(80) } }
       if (await plan.getByRole('radio').count()) bad('Härte lässt sich auswählen', `Tag ${i + 1}`)
       await audited(`Woche, Tag ${i + 1}`)
       const run = plan.getByRole('button', { name: 'Lieber laufen', exact: true })
@@ -491,6 +500,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       }
       await rows.nth(i).click(); await p.waitForTimeout(80)
     }
+    if (!varied) bad('keine Workouts zur Wahl', 'Plan')
     if (!shown) bad('kein geplanter Tag zum Ändern', 'Plan')
     // Belege jeder Beobachtung aufgeklappt (Werte, Zeitraum, Stufe, Studien)
     if (await page.locator('[data-more="more"]').count()) {
