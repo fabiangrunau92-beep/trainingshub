@@ -27,6 +27,10 @@ describe('Gespräch', () => {
     ]
     for (const [q, t] of want) expect(talk({}, q)[0].topic, q).toMatch(t)
   })
+  it('trägt Urlaub, Reise und stressige Zeit auf Nachfrage ein', () => {
+    for (const [q, k] of [['Ich habe Urlaub', 'vacation'], ['Ich bin ab morgen auf Reisen', 'travel'], ['Ich habe gerade eine stressige Zeit', 'stress'], ['Ich bin krank', 'sick']]) expect(talk({}, q)[0].actions?.[0], q).toMatchObject({ do: 'phase', kind: k })
+    expect(talk({}, 'Mein Urlaub ist vorbei')[0].actions?.[0]).not.toMatchObject({ kind: 'vacation' })
+  })
   it('bezieht Nachfragen auf die letzte Antwort', () => {
     const [a, b, c, d] = talk(tired, 'Warum bin ich so müde?', 'Warum ist das so?', 'Wie sicher bist du dir?', 'Woher weißt du das?')
     expect(a.topic).toBe('f:nights')

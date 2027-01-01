@@ -382,7 +382,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     await p.waitForTimeout(600); await shot('coach'); await check('Coach › Deine Woche')
     // krank und wieder gesund: dieselbe Phase wie auf der Startseite, der Plan macht so lange Pause
     const phaseNow = () => p.evaluate(() => JSON.parse(localStorage.getItem('fh-extras'))?.state.phase?.kind ?? null)
-    for (const [k, off] of [['sick', true], ['injured', false], ['vacation', true]]) {
+    for (const [k, off] of [['sick', true], ['injured', false], ['vacation', true], ['stress', false], ['travel', false]]) {
       await p.locator(`[data-phase-set="${k}"]`).click().catch(() => bad('Phase fehlt', k)); await p.waitForTimeout(500)
       if ((await phaseNow()) !== k || (off && await p.locator('[data-calendar] [data-state="planned"]').count())) bad('Phase wirkt nicht', k)
       await audited(k); await shot(`phase-${k}`)

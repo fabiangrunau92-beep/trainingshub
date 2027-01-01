@@ -115,12 +115,14 @@ export function PhaseCard() {
   )
 }
 
-const QUICK = ['sick', 'injured', 'vacation'] as const
-const END: Partial<Record<PhaseKind, string>> = { sick: 'Wieder gesund', injured: 'Wieder fit', vacation: 'Urlaub beenden' }
+const QUICK = ['sick', 'injured', 'vacation', 'stress', 'travel'] as const
+const END: Partial<Record<PhaseKind, string>> = { sick: 'Wieder gesund', injured: 'Wieder fit', vacation: 'Urlaub beenden', stress: 'Stressige Zeit beenden', travel: 'Reise beenden' }
 const PLAN: Partial<Record<PhaseKind, string>> = {
   sick: 'Bis du dich gesund meldest, plane ich kein Training.',
   injured: 'Bis du dich fit meldest, plane ich kein Laufen und nichts Hartes. Fahr nur Rad, wenn es nicht wehtut.',
   vacation: 'Bis du ihn beendest, plane ich kein Training.',
+  stress: 'Bis du sie beendest, plane ich nichts Hartes, lockere Einheiten bleiben.',
+  travel: 'Bis du sie beendest, plane ich nichts Hartes, lockere Einheiten bleiben.',
 }
 
 /** Beim Coach: krank, verletzt oder Urlaub mit einem Tipp eintragen und genauso leicht beenden. Dieselbe Phase wie überall */
@@ -133,10 +135,10 @@ export function PhaseQuick() {
   const btn = 'flex min-h-12 items-center justify-center rounded-lg border border-line px-1 text-[13px] font-semibold whitespace-nowrap active:bg-line/60'
   if (!phase || kind === 'normal')
     return (
-      <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Phase eintragen">
-        {QUICK.map((k) => {
+      <div className="mt-2 grid grid-cols-6 gap-2" role="group" aria-label="Phase eintragen">
+        {QUICK.map((k, i) => {
           const p = PHASES[k]
-          return <button key={k} type="button" data-phase-set={k} onClick={() => (tick(), set({ kind: k, since: today }), notify(`${p.t} eingetragen, der Plan ist angepasst`))} className={`${btn} gap-1.5`}><p.I size={15} color={p.c} className="shrink-0" aria-hidden />{p.t}</button>
+          return <button key={k} type="button" data-phase-set={k} onClick={() => (tick(), set({ kind: k, since: today }), notify(`${p.t} eingetragen, der Plan ist angepasst`))} className={`${btn} gap-1.5 ${i < 3 ? 'col-span-2' : 'col-span-3'}`}><p.I size={15} color={p.c} className="shrink-0" aria-hidden />{p.t}</button>
         })}
       </div>
     )
