@@ -3,6 +3,7 @@
  * Oberkörper hängt an der Hüfte, Hände und Füße können ein Ziel greifen (Lenker, Pedal), dann werden die Gelenke berechnet.
  */
 import { ARM, BOLTS, HEAD, LEG, LOOK, SHOULDER, TOP, WAIST, arm, armLen, flames, rad, type Face, type NerdOpts, type NerdPicture } from './nerdArt'
+import { KITS, type KitId } from './kits'
 import { BLUE, C, COAT, COATD, E, GOLD, GREEN, HAIR, INK, L, NAVY, P, PINK, R, RED, SK, SKD, n, tube } from './nerdDraw'
 import { drawProps, type PropRef } from './nerdProps'
 import { sideScene, type SideScene } from './sideScenes'
@@ -27,7 +28,7 @@ export interface SideSpec {
 }
 
 /** hintere Gliedmaßen etwas dunkler */
-const DARKER: Record<string, string> = { [SK]: '#e6bf9f', [COAT]: '#c9d4ea', [NAVY]: '#263055', [BLUE]: '#3b74bd', [PINK]: '#c25688', [RED]: '#b04358' }
+const DARKER: Record<string, string> = { '#5f9182': '#4b7467', '#3f6fb5': '#325990', '#7f8db0': '#66728f', '#262c44': '#1c2136', [SK]: '#e6bf9f', [COAT]: '#c9d4ea', [NAVY]: '#263055', [BLUE]: '#3b74bd', [PINK]: '#c25688', [RED]: '#b04358' }
 const shade = (a: string) => a.replace(/#[0-9a-f]{6}/g, (c) => DARKER[c] ?? c)
 
 /** Zwei Gelenke so beugen, dass das Ende am Ziel liegt; side: Ellbogen nach unten (-1), Knie nach vorn (1) */
@@ -82,25 +83,37 @@ function headSide(t: number, face: Face, o: NerdOpts) {
   const band = o.band && ((k >= 4 && k <= 6) || k >= 10) ? P('M48 82l-24 4 8 8-10 9 28-4z', bc) + P('M47 80Q98 62 150 74v11Q98 74 47 92z', bc) : ''
   return (
     tuft + skull + `<g opacity="0.7">${E(122, 123, 7, 5, '#ff9fb3', 0, 0)}</g>` + eye + mouth + hair + band + E(88, 104, 8, 11, skin) + L('M86 99q6 3 2 9', SKD, 2.2) + glass +
-    (wear === 'own' || wear === 'horn' ? tube('M100 90L76 78', GOLD, 4) + C(75, 77.5, 2.6, '#fff') : '') + brow
+    ((wear === 'own' || wear === 'horn') && (!o.kit || o.kit === 'coat') ? tube('M100 90L76 78', GOLD, 4) + C(75, 77.5, 2.6, '#fff') : '') + brow
   )
 }
 
 /* ------------------------------- Rumpf im Profil (Hüfte bei 0/0, oben negativ, vorn positiv) ------------------------------- */
 
-function trunkSide(t: number) {
+/** Maße des Rumpfs im Profil: Tiefe nach vorn und hinten */
+const depth = (t: number) => (LOOK[t] >= 8 ? [SHOULDER[t] * 0.5, SHOULDER[t] * 0.4] : [12 + t * 2.2, 13 + t * 1.6])
+
+function trunkSide(t: number, kit?: KitId) {
   const k = LOOK[t]
-  const s = SHOULDER[t]
   const h = 202 - TOP[t]
   const nk = 10 + t * 0.9
-  const front = k >= 8 ? s * 0.58 : 12 + t * 2.2
-  const back = k >= 8 ? s * 0.42 : 13 + t * 1.6
+  const [front, back] = depth(t)
   const wf = WAIST[t] * 0.5 + 2
   const wb = WAIST[t] * 0.5
   const belly = k === 0 ? 30 : wf + 1
   const y = (f: number) => n(-h * f)
   const trunk = (c: string) =>
     P(`M${n(-nk)} ${n(-h - 4)}Q${n(-back)} ${y(0.95)} ${n(-back)} ${y(0.72)}Q${n(-back)} ${y(0.4)} ${n(-wb)} -6V9H${n(wf)}V-4Q${n(belly)} ${y(k === 0 ? 0.3 : 0.2)} ${n(k === 0 ? 22 : wf)} ${y(0.42)}Q${n(front * 1.12)} ${y(0.5)} ${n(front)} ${y(0.76)}Q${n(front * 0.9)} ${y(0.98)} ${n(nk)} ${n(-h - 4)}z`, c)
+  if (kit && kit !== 'coat') {
+    const { top, trim } = KITS[kit]
+    const bare = top === SK
+    let o = trunk(top)
+    if (k >= 8) o += L(`M${n(front * 0.2)} ${n(-h * 0.58)}q${n(front * 0.45)} 8 ${n(front * 0.75)} -5`, bare ? SKD : trim, 2.6)
+    if (kit === 'sport') o += P(`M${n(nk)} ${n(-h - 4)}H${n(-nk)}Q${n(-back * 0.7)} ${n(-h)} ${n(-back * 0.72)} ${n(-h * 0.8)}Q0 ${n(-h * 0.5)} ${n(front * 0.7)} ${n(-h * 0.8)}z`, SK, 2.4)
+    if (kit === 'ride') o += P(`M${n(-wb)} ${n(-h * 0.22)}H${n(wf)}V${n(-h * 0.22 + 9)}H${n(-wb)}z`, '#f2f5fb', 2.2) + P(`M${n(-nk - 1)} ${n(-h - 5)}H${n(nk + 2)}l1 7H${n(-nk - 2)}z`, trim)
+    if (kit === 'sleep') o += P(`M${n(-nk)} ${n(-h - 4)}H${n(nk)}l5 9-9 6z`, trim, 2.4)
+    if (kit === 'casual' || kit === 'winter') o += P(`M${n(-nk - 4)} ${n(-h - 6)}H${n(nk + 4)}l1 10H${n(-nk - 6)}z`, trim)
+    return o
+  }
   const tie = P(`M${n(nk - 5)} ${n(-h + 1)}l9 0 ${n(front - nk + 2)} ${n(h * 0.3)} -1 ${n(h * 0.24)} -8 5 -6 -9z`, PINK)
   if (k <= 7)
     return (
@@ -140,11 +153,16 @@ function capeSide(t: number, wind: number) {
 
 /** Beine wachsen mit der Stufe, damit Lumo an Pedal und Boden kommt */
 export const grow = (t: number) => 1 + Math.max(0, t - 3) * 0.035
-const legLen = (t: number): [number, number] => [27 * grow(t), 27 * grow(t)]
+const legLen = (t: number): [number, number] => [38 * grow(t), 38 * grow(t)]
+/** Arme im Profil etwas länger, der Kopf etwas kleiner: wirkt erwachsener */
+const ARM_LEN = 1.16
+const HEAD_SIZE = 0.92
 
-function legSide(t: number, [x, y]: Pt, [u, f, foot = 0]: readonly [number, number, number?]) {
+function legSide(t: number, [x, y]: Pt, [u, f, foot = 0]: readonly [number, number, number?], kit?: KitId) {
   const k = LOOK[t]
   const w = LEG[t]
+  const wear = kit && KITS[kit]
+  const pants = wear?.pants ?? NAVY
   const [T, S] = legLen(t)
   const kx = x + T * Math.sin(u * rad)
   const ky = y + T * Math.cos(u * rad)
@@ -152,16 +170,17 @@ function legSide(t: number, [x, y]: Pt, [u, f, foot = 0]: readonly [number, numb
   const fy = ky + S * Math.cos(f * rad)
   const to = (a: number, b: number, c: number, d: number, q0: number, q1: number) => `M${n(a + (c - a) * q0)} ${n(b + (d - b) * q0)}L${n(a + (c - a) * q1)} ${n(b + (d - b) * q1)}`
   let o = ''
-  if (k >= 5) {
+  if (wear ? wear.short : k >= 5) {
     o += tube(to(kx, ky, fx, fy, 0, 1), SK, n(w * 0.68))
     if (k >= 7) o += `<g transform="translate(${n(kx)} ${n(ky)}) rotate(${n(-f)})">${E(-w * 0.12, S * 0.42, w * 0.46, S * 0.44, SK)}${L(`M${n(-w * 0.3)} ${n(S * 0.3)}q-3 6 1 11`, SKD, 2)}</g>`
     o += L(to(kx, ky, fx, fy, 0.8, 1), INK, n(w * 0.68 + 8)) + L(to(kx, ky, fx, fy, 0.82, 1), '#fff', n(w * 0.68 + 4))
     const pw = w * 1.15 + 4
-    o += tube(to(x, y, kx, ky, 0, 0.72), NAVY, n(pw))
-    if (k >= 9) o += `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(-u)})">${P(`M${n(-pw / 2)} ${n(T * 0.72)}l${n(pw * 0.12)} ${n(pw * 0.5 + 8)} ${n(pw * 0.2)} -8 ${n(pw * 0.2)} 10 ${n(pw * 0.2)} -10 ${n(pw * 0.18)} 8 ${n(pw * 0.1)} ${n(-pw * 0.5)}z`, NAVY)}</g>`
-  } else o += tube(`M${n(x)} ${n(y)}L${n(kx)} ${n(ky)}L${n(fx)} ${n(fy)}`, NAVY, w)
+    o += tube(to(x, y, kx, ky, 0, 0.72), pants, n(pw))
+    if (k >= 9 && !wear) o += `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(-u)})">${P(`M${n(-pw / 2)} ${n(T * 0.72)}l${n(pw * 0.12)} ${n(pw * 0.5 + 8)} ${n(pw * 0.2)} -8 ${n(pw * 0.2)} 10 ${n(pw * 0.2)} -10 ${n(pw * 0.18)} 8 ${n(pw * 0.1)} ${n(-pw * 0.5)}z`, NAVY)}</g>`
+  } else o += tube(`M${n(x)} ${n(y)}L${n(kx)} ${n(ky)}L${n(fx)} ${n(fy)}`, pants, w)
   const shoe =
-    k === 0
+    kit === 'swim' ? P('M-7 7V-6H5Q9 0 19 2q4 2 2 5z', SK)
+    : (wear ? kit === 'sleep' : k === 0)
       ? P('M-10 4V-7H6Q20 -6 20 4z', '#f5a3c7') + C(13, -5, 3.5, '#fff', 1.5)
       : P('M-10 9V-9H7Q10 -1 19 0Q25 2 24 9z', k < 7 ? BLUE : k < 10 ? PINK : RED) + P('M-11 7H25v6H-11z', '#fff') + L('M6 -3l5-3M10 0l5-3', '#fff', 2)
   return { art: `${o}<g transform="translate(${n(fx)} ${n(fy)}) rotate(${n(-foot)})">${shoe}</g>`, knee: [kx, ky] as Pt, ankle: [fx, fy] as Pt, low: fy + 13 * Math.cos(foot * rad) + Math.max(0, -22 * Math.sin(foot * rad)) }
@@ -169,7 +188,7 @@ function legSide(t: number, [x, y]: Pt, [u, f, foot = 0]: readonly [number, numb
 
 /** Liegestütz: Neigung, bei der Hände und Füße auf einer Höhe aufsetzen */
 function plankLean(t: number) {
-  const [U, F] = armLen(t)
+  const [U, F] = armLen(t).map((v) => v * ARM_LEN)
   const [T, S] = legLen(t)
   for (let v = 86; v > 40; v--) if ((T + S + 202 - TOP[t]) * Math.cos(v * rad) + 18 >= U + F) return v
   return 40
@@ -181,25 +200,27 @@ export function buildSide(t: number, o: NerdOpts, sp: SideSpec): NerdPicture {
   const k = LOOK[t]
   const big = k >= 8
   const g = grow(t)
-  const sc = sideScene(sp.scene, g)
+  const kit = o.kit
+  const coat = !kit || kit === 'coat'
+  const sc = sideScene(sp.scene, { g, h: 202 - TOP[t], hs: HEAD[t] * HEAD_SIZE, front: depth(t)[0], back: depth(t)[1], lw: LEG[t], shin: legLen(t)[1] })
   const lean = sc.handsDown ? plankLean(t) : (sp.lean ?? 0)
   const hip: Pt = sc.hip ?? [100, 202]
   const h = 202 - TOP[t]
   const along = (d: number, f = 0): Pt => [hip[0] + d * Math.sin(lean * rad) + f * Math.cos(lean * rad), hip[1] - d * Math.cos(lean * rad) + f * Math.sin(lean * rad)]
   const sh = along(h - (big ? 16 : 12), big ? -ARM[t] * 0.04 : -2)
-  const [U, F] = armLen(t)
-  const arms = sp.arms.map((a, i) => arm(t, 1, a === 'hold' ? reachFor(sh, sc.hands?.[i] ?? [150, 160], U, F, -1) : [a[0], a[1]], { x: sh[0] + (i ? 0 : 5), y: sh[1], watch: i === 1 }))
+  const [U, F] = armLen(t).map((v) => v * ARM_LEN)
+  const arms = sp.arms.map((a, i) => arm(t, 1, a === 'hold' ? reachFor(sh, sc.hands?.[i] ?? [150, 160], U, F, -1) : [a[0], a[1]], { x: sh[0] + (i ? 0 : 5), y: sh[1], watch: i === 1, len: ARM_LEN }, kit))
   const [T, S] = legLen(t)
   const legs = sp.legs.map((l, i) => {
     const at: Pt = [hip[0] + (i ? 0 : 4), hip[1]]
     const pedal = sc.feet?.[i] ?? [100, 249]
-    if (sc.handsDown) return legSide(t, at, [-lean, -lean, -60])
-    return legSide(t, at, l === 'hold' ? [...reachFor(at, [pedal[0] - 4, pedal[1] - 13], T, S, 1), 0] : l)
+    if (sc.handsDown) return legSide(t, at, [-lean, -lean, -60], kit)
+    return legSide(t, at, l === 'hold' ? [...reachFor(at, [pedal[0] - 4, pedal[1] - 13], T, S, 1), 0] : l, kit)
   })
   const neck = along(h + (big ? 5 : 1), big ? 5 : 1)
   const tilt = (sp.head ?? lean * 0.3) + (o.pose.tilt ?? 0)
   // Umriss für Größe und Mitte
-  const hs = HEAD[t]
+  const hs = HEAD[t] * HEAD_SIZE
   const hc: Pt = [neck[0] + 46 * hs * Math.sin(tilt * rad), neck[1] - 46 * hs * Math.cos(tilt * rad)]
   const hr = (k >= 13 ? 80 : 60) * hs
   const body = SHOULDER[t] * (big ? 0.55 : 0.5)
@@ -217,13 +238,13 @@ export function buildSide(t: number, o: NerdOpts, sp: SideSpec): NerdPicture {
   const dy = 262 - low - (sp.air ?? 0)
   const rot = sp.rot ?? 0
   // Kippen am Berg hebt das vordere Ende an
-  const extra = Math.abs(Math.sin(rot * rad)) * (x1 - x0) * 0.5
+  const extra = Math.abs(Math.sin(rot * rad)) * (x1 - x0) * 0.5 + (kit === 'sleep' && lean > -60 ? 26 : 0)
   const zoom = Math.min(0.36, 104 / (x1 - x0), 97 / (262 - top - dy + extra))
   const dx = 100 - (x0 + x1) / 2
   const wind = sp.air || (lean > 5 && lean < 60 && !sc.calm) ? 24 : 4
   const bodyAt = `translate(${n(hip[0])} ${n(hip[1])}) rotate(${n(lean)})`
   const glow = (a: string) => `<g transform="translate(100 262) scale(${n(Math.min(1, 54 / (186 * zoom)) * 100) / 100}) translate(-100 -262)">${a}</g>`
-  const calm = sc.scenery || Math.abs(lean) > 60
+  const calm = !coat || o.pose.room || sc.scenery || Math.abs(lean) > 60
   return {
     zoom,
     foot: sc.shadow ?? 40 + LEG[t] * 0.5,
@@ -232,8 +253,8 @@ export function buildSide(t: number, o: NerdOpts, sp: SideSpec): NerdPicture {
     bolts: k >= 13 && !calm ? glow(BOLTS) : '',
     under: '',
     legs: `<g transform="translate(0 ${n(-dy)})">${sc.back}</g>` + shade(arms[0].art + legs[0].art) + `<g transform="translate(0 ${n(sc.hip ? -dy : 0)})">${sc.mid}</g>`,
-    behind: `<g transform="${bodyAt}">${lean < -60 ? '' : capeSide(t, wind)}</g>` + (big ? '' : L(`M${along(h - 2, 0).map(n).join(' ')}L${neck.map(n).join(' ')}`, SK, 16)),
-    front: (sc.legOver ? '' : legs[1].art) + `<g transform="${bodyAt}">${trunkSide(t)}</g>` + (sc.legOver ? legs[1].art : ''),
+    behind: `<g transform="${bodyAt}">${coat ? capeSide(t, wind) : ''}</g>` + (big ? '' : L(`M${along(h - 2, 0).map(n).join(' ')}L${neck.map(n).join(' ')}`, SK, 16)),
+    front: (sc.legOver ? '' : legs[1].art) + `<g transform="${bodyAt}">${trunkSide(t, kit)}</g>` + (sc.legOver ? legs[1].art : ''),
     head: { scale: hs, x: n(neck[0]), y: n(neck[1]), tilt: n(tilt), art: headSide(t, o.face, o) },
     top: hands.back + (sc.held ? sc.held(arms[0].hand, arms[1].hand) : '') + arms[1].art + hands.front + (around.length ? `<g transform="translate(${n(hc[0] - 100)} 0)">${signs.front}</g>` : '') + `<g transform="translate(0 ${n(-dy)})">${sc.front}</g>`,
     over: '',

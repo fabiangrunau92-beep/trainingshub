@@ -23,6 +23,6 @@ export function useLumoLook(ctx: LumoContext): { outfit: Outfit; extra: Extra; s
   const late = now.getHours() >= 22 || now.getHours() < 5
   // Haltung passend zur Seite, sonst zum Training von heute; krank und nachts nichts Sportliches
   const sport = phase === 'sick' || phase === 'injured' || ill || late ? undefined : sceneOf(acts.at(-1)?.type, acts.at(-1)?.indoor)
-  const scene = ctx === 'sleep' ? 'bed' : ctx === 'run' ? 'track' : ctx === 'ride' ? 'bike' : ctx === 'home' || ctx === 'training' ? sport : undefined
+  const scene = ctx === 'sleep' ? 'bed' : ctx === 'run' ? 'track' : ctx === 'ride' ? 'bike' : ctx === 'home' || ctx === 'training' ? (sport ?? (late ? 'home' : undefined)) : undefined
   return { scene, ...lumoLook(ctx, { phase, ill, festive: season(day).festive, nightDuty, wx, hour: now.getHours() }) }
 }

@@ -44,7 +44,7 @@ export function JesusWalk({ size = 150 }: { size?: number }) {
         <path d="M43 35.5 Q46 38 49 35.5" stroke="#7A3A2A" strokeWidth="1.2" fill="none" strokeLinecap="round" />
       </svg>
       <div className="absolute bottom-0" style={{ left: size * 0.78 }}>
-        <LumoFace size={size * 0.62} mood="happy" outfit="headband" stage={2} pose={poseById('spazieren')} />
+        <LumoFace size={size * 0.62} mood="happy" outfit="headband" stage={2} pose={{ ...poseById('spazieren'), kit: 'coat' }} bare />
       </div>
     </div>
   )

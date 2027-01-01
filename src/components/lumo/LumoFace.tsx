@@ -1,7 +1,10 @@
 import { EXTRA2 } from './extras2'
 import type { Extra2 } from '../../lib/lumoOutfit'
+import { useId } from 'react'
+import { dress } from './kits'
+import { ROOMS } from './rooms'
 import { motion } from './still'
-import { SIDE_OK, STILL, poseFor, type Pose } from './poses'
+import { STILL, poseFor, type Pose } from './poses'
 import { clampStage, nerdArt, type Eyewear, type Face } from './nerdArt'
 import { useLumoBody } from '../../store/lumoStore'
 import { useExtras } from '../../store/extrasStore'
@@ -247,30 +250,81 @@ const HELD = new Set<string>(['balloon', 'bottle', 'umbrella', 'suitcase', 'egg'
 /** Brillen-Accessoires tauschen die eigene Brille aus, statt darüber zu liegen */
 const WEAR: Record<string, Eyewear> = { sunglasses: 'sun', nerd: 'horn', swimgoggles: 'swim', monocle: 'none', eyepatch: 'none' }
 
+/** ersetzen die Brille in der Zeichnung selbst */
+const WORN = new Set<Eyewear>(['sun', 'horn', 'swim'])
+
 const Raw = ({ a }: { a: string }) => (a ? <g dangerouslySetInnerHTML={{ __html: a }} /> : null)
 
 /**
- * Lumo: Datenforscher im Comic-Stil als festes Bild (nerdArt) von vorn oder von der Seite (poses).
- * Ohne `pose` sucht poseFor eine Haltung passend zu Szene und Stimmung aus. Bis 40 px nur Kopf und Schultern.
+ * Lumo: Datenforscher im Comic-Stil als festes Bild (nerdArt), von vorn oder von der Seite (poses).
+ * Jede Haltung gehört zu einer Szene, die Kleidung und Hintergrund bestimmt (kits, rooms); `outfit` und `extra`
+ * gelten nur, wo sie dazu passen. Ohne `pose` sucht poseFor passend zu Szene und Stimmung aus. Bis 40 px nur Kopf und Schultern.
  */
-export function LumoFace({ mood = 'happy', size = 72, outfit: wanted = 'headband', extra = 'none', ambient = 'none', stage, scene, pose, spot = '' }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; stage?: number; scene?: string; pose?: Pose; /** Stelle in der App, damit nebeneinander verschiedene Haltungen stehen */ spot?: string }) {
+export function LumoFace({ mood = 'happy', size = 72, outfit: wanted = 'headband', extra: asked = 'none', ambient = 'none', stage, scene, pose, spot = '', bare = false }: { mood?: LumoMood; size?: number; outfit?: Outfit; extra?: Extra; ambient?: Ambient; stage?: number; scene?: string; pose?: Pose; /** Stelle in der App, damit nebeneinander verschiedene Haltungen stehen */ spot?: string; /** ohne eigenen Hintergrund, etwa vor einer größeren Szene oder als Sticker */ bare?: boolean }) {
+  const clip = useId()
   const auto = useLumoBody()
   const body = clampStage(stage ?? auto)
   const sick = useExtras((x) => x.phase?.kind === 'sick') && stage == null
   const bust = size <= 40
+  const umbrella = asked === 'umbrella'
+  const ps = pose ?? (bust ? STILL : poseFor(`${spot}${size}${wanted}`, sick ? 'sick' : mood, sick ? 'doctor' : scene, umbrella))
+  const set = ps.kit ? dress(ps.kit, ps.room === 'park' || ps.room === 'trail', asked) : { outfit: wanted, extra: asked, wear: WEAR[asked] ?? ('own' as Eyewear) }
+  const { outfit, extra, wear } = set
   const held = HELD.has(extra)
-  const ps = pose ?? (bust ? STILL : poseFor(`${spot}${size}${wanted}`, sick ? 'sick' : mood, sick ? 'doctor' : scene, held, SIDE_OK.has(extra)))
-  // draußen auf dem Rad immer mit Helm, auf der Rolle ohne
-  const riding = ps.side?.scene === 'bike' || ps.side?.scene === 'climb'
-  const outfit = riding && !HATS.has(extra) ? 'helmet' : ps.side && wanted === 'helmet' ? 'headband' : wanted
   // Zipfel hängen im Profil nach hinten
   const back = ps.side ? 'translate(100 0) scale(-1 1)' : undefined
-  const hat = HEADGEAR.includes(outfit) || HATS.has(extra)
+  const hat = (outfit !== 'none' && HEADGEAR.includes(outfit)) || HATS.has(extra)
   const base: Face = mood === 'happy' || mood === 'calm' ? (stage == null ? 'happy' : 'own') : mood
-  const face: Face = sick ? 'tired' : mood === 'tired' || mood === 'sleepy' ? (ps.face === 'bliss' || ps.face === 'sleepy' ? ps.face : mood) : (ps.face ?? base)
+  const face: Face = sick ? 'tired' : ps.face ?? base
   const sleeping = face === 'sleepy'
-  const art = nerdArt(body, { face, wear: WEAR[extra] ?? 'own', hat, band: outfit === 'headband' && !hat, sick, pose: ps })
-  const Z = art.zoom
+  const art = nerdArt(body, { face, wear, hat, band: outfit === 'headband' && !hat, sick, pose: ps, kit: ps.kit })
+  const scenic = !bust && !bare && !!ps.room
+  const figure = (
+    <g transform={scenic ? `translate(50 90) scale(${art.zoom * 0.86}) translate(-100 -262)` : `translate(50 97) scale(${art.zoom}) translate(-100 -262)`}>
+      <Raw a={art.aura} />
+      {art.foot > 0 && <ellipse cx="100" cy="264" rx={art.foot} ry="6" fill="#000" opacity="0.2" />}
+      <Raw a={art.under} />
+      <g transform={art.body}>
+        <Raw a={art.legs} />
+        <g transform={art.lean}>
+          <Raw a={art.behind} />
+          <Raw a={art.front} />
+          <g transform={`rotate(${art.head.tilt} ${art.head.x} ${art.head.y})`}>
+            <g transform={`translate(${art.head.x} ${art.head.y}) scale(${art.head.scale}) translate(-100 -140)`}>
+              <Raw a={art.head.art} />
+              {/* Mützen und Schmuck: Kopf-Koordinaten der Accessoires (Augen bei y = 57) */}
+              <g transform="translate(100 100) scale(2.33) translate(-50 -57)">
+                {outfit !== 'headband' && outfit !== 'none' && (
+                  <g transform={outfit === 'nightcap' ? back : undefined}>
+                    <OutfitArt o={outfit} sleepy={sleeping} />
+                  </g>
+                )}
+                {!held && extra !== 'none' && !WORN.has(WEAR[extra] ?? 'own') && !(extra === 'cape' && body >= 5) && (
+                  <g transform={LOW.has(extra) ? 'translate(0 9)' : extra === 'santa' ? back : undefined}>
+                    <ExtraArt e={extra} />
+                  </g>
+                )}
+                {sick && !ps.side && (
+                  <g>
+                    <rect x="52" y="67" width="16" height="3" rx="1.5" fill="#E8EDF7" stroke={INK} strokeWidth="1" transform="rotate(18 52 68)" />
+                    <circle cx="67" cy="73" r="2.4" fill="#E5484D" stroke={INK} strokeWidth="1" />
+                  </g>
+                )}
+              </g>
+            </g>
+          </g>
+          <Raw a={art.top} />
+          {held && (
+            <g transform={`translate(${art.hand[0]} ${art.hand[1]}) scale(2) translate(-82 -70)`}>
+              <ExtraArt e={extra} />
+            </g>
+          )}
+        </g>
+      </g>
+      <Raw a={art.bolts} />
+      <Raw a={art.over} />
+    </g>
+  )
   return (
     <svg
       width={size}
@@ -281,51 +335,22 @@ export function LumoFace({ mood = 'happy', size = 72, outfit: wanted = 'headband
       overflow={bust ? 'hidden' : 'visible'}
       style={bust ? { borderRadius: 6 } : undefined}
     >
-      <AmbientArt a={ambient} />
-      <g transform={`translate(50 97) scale(${Z}) translate(-100 -262)`}>
-        <Raw a={art.aura} />
-        <ellipse cx="100" cy="264" rx={art.foot} ry="6" fill="#000" opacity="0.2" />
-        <Raw a={art.under} />
-        <g transform={art.body}>
-          <Raw a={art.legs} />
-          <g transform={art.lean}>
-            <Raw a={art.behind} />
-            <Raw a={art.front} />
-            <g transform={`rotate(${art.head.tilt} ${art.head.x} ${art.head.y})`}>
-              <g transform={`translate(${art.head.x} ${art.head.y}) scale(${art.head.scale}) translate(-100 -140)`}>
-                <Raw a={art.head.art} />
-                {/* Mützen und Schmuck: Kopf-Koordinaten der Accessoires (Augen bei y = 57) */}
-                <g transform="translate(100 100) scale(2.33) translate(-50 -57)">
-                  {outfit !== 'headband' && (
-                    <g transform={outfit === 'nightcap' ? back : undefined}>
-                      <OutfitArt o={outfit} sleepy={sleeping} />
-                    </g>
-                  )}
-                  {!held && WEAR[extra] !== 'sun' && WEAR[extra] !== 'horn' && WEAR[extra] !== 'swim' && !(extra === 'cape' && body >= 5) && (
-                    <g transform={LOW.has(extra) ? 'translate(0 9)' : extra === 'santa' ? back : undefined}>
-                      <ExtraArt e={extra} />
-                    </g>
-                  )}
-                  {sick && (
-                    <g>
-                      <rect x="52" y="67" width="16" height="3" rx="1.5" fill="#E8EDF7" stroke={INK} strokeWidth="1" transform="rotate(18 52 68)" />
-                      <circle cx="67" cy="73" r="2.4" fill="#E5484D" stroke={INK} strokeWidth="1" />
-                    </g>
-                  )}
-                </g>
-              </g>
-            </g>
-            <Raw a={art.top} />
-            {held && (
-              <g transform={`translate(${art.hand[0]} ${art.hand[1]}) scale(2) translate(-82 -70)`}>
-                <ExtraArt e={extra} />
-              </g>
-            )}
+      {scenic ? (
+        <>
+          <clipPath id={clip}>
+            <rect width="100" height="100" rx="14" />
+          </clipPath>
+          <g clipPath={`url(#${clip})`}>
+            <Raw a={ROOMS[ps.room!]} />
+            {figure}
           </g>
-        </g>
-        <Raw a={art.bolts} />
-        <Raw a={art.over} />
-      </g>
+        </>
+      ) : (
+        <>
+          <AmbientArt a={ambient} />
+          {figure}
+        </>
+      )}
     </svg>
   )
 }
