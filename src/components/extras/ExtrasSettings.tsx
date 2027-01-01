@@ -1,5 +1,5 @@
 import { useToday } from '../../lib/clock'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { LocateFixed, Lock, MapPin, Search } from 'lucide-react'
 import { useStandings } from '../../api/queries'
 import { tick } from '../../lib/haptics'
@@ -34,15 +34,28 @@ export function PlaceSearch() {
   const [q, setQ] = useState('')
   const [res, setRes] = useState<{ name: string; lat: number; lon: number }[] | null>(null)
   const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  // nur die zuletzt gestartete Anfrage darf etwas anzeigen
+  const turn = useRef(0)
+  const ask = async (job: () => Promise<void>, fail: string) => {
+    const id = ++turn.current
+    setBusy(true)
+    setErr(null)
+    setRes(null)
+    try {
+      await job()
+    } catch {
+      if (id === turn.current) setErr(fail)
+    }
+    if (id === turn.current) setBusy(false)
+  }
   const run = async () => {
     if (q.trim().length < 2) return
-    setBusy(true)
-    try {
-      setRes(await geocode(q.trim()))
-    } catch {
-      setRes([])
-    }
-    setBusy(false)
+    await ask(async () => {
+      const id = turn.current
+      const r = await geocode(q.trim())
+      if (id === turn.current) setRes(r)
+    }, 'Die Suche hat nicht geklappt. Prüfe deine Internetverbindung.')
   }
   return (
     <div className="space-y-2 px-3.5 py-3">
@@ -57,22 +70,20 @@ export function PlaceSearch() {
       </form>
       <button
         type="button"
-        onClick={async () => {
-          setBusy(true)
-          try {
+        onClick={() =>
+          void ask(async () => {
+            const id = turn.current
             const { Geolocation } = await import('@capacitor/geolocation')
             const p = await Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 10000, maximumAge: 3600000 })
-            setPlace({ name: 'Mein Standort', lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) })
-          } catch {
-            setRes([])
-          }
-          setBusy(false)
-        }}
+            if (id === turn.current) setPlace({ name: 'Mein Standort', lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) })
+          }, 'Der Standort ist nicht verfügbar. Prüfe die Freigabe oder such deine Stadt.')
+        }
         className="flex min-h-10 items-center gap-1.5 rounded-md border border-line px-3 text-sm"
       >
         <LocateFixed size={15} /> Aktuellen Standort nutzen <span className="text-[12px] text-label">(auf ~1 km gerundet)</span>
       </button>
       {busy && <p className="text-xs text-label">Suche …</p>}
+      {err && !busy && <p role="alert" className="text-xs text-rec-yellow">{err}</p>}
       {res && !busy && (
         <div className="space-y-1">
           {res.length === 0 && <p className="text-xs text-label">Nichts gefunden.</p>}

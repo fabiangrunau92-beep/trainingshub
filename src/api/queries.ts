@@ -471,7 +471,8 @@ export function useDaily(date: Date, days: number): DailyRow[] {
         sleepScore: w?.sleepScore ?? null,
         strain: m.strain,
         load: loadBy.get(d) ?? 0,
-        steps: w?.steps ?? null,
+        // wie auf der Startseite: der höhere Wert aus Intervals und Health Connect
+        steps: w?.steps == null && hc[d]?.steps == null ? null : Math.max(w?.steps ?? 0, hc[d]?.steps ?? 0),
         weight: w?.weight ?? null,
         ctl: w?.ctl ?? null,
         atl: w?.atl ?? null,

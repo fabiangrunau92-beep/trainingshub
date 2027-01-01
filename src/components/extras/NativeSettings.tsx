@@ -218,6 +218,7 @@ function PulseShareRow() {
     setBg(await setPulseWorker(true, true))
     setBusy(false)
     const s = useHealth.getState()
+    if (!s.pulseOut) return // inzwischen wieder ausgeschaltet
     notify(s.pulseError ?? (Object.keys(s.pulseSent).length ? 'Puls gesendet' : 'Noch kein Puls je Stunde da'))
   }
   return (

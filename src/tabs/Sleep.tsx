@@ -30,6 +30,8 @@ import { hm } from '../lib/format'
 import { useUi } from '../store/uiStore'
 import { alpha, colors, ui } from '../theme/tokens'
 
+/** Saldo in Stunden; ausgeglichen ist 0:00, kein fehlender Wert */
+const bal = (h: number) => (Math.round(h * 60) ? hm(h * 3600) : '0:00')
 const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
 const LVL_COL = { gut: colors.recGreen, leicht: ui('#F0A6C8'), deutlich: ui('#E886B4'), hoch: PINK }
 
@@ -42,7 +44,7 @@ function BankMonthView({ b }: { b: BankMonth }) {
     <>
       <p className="num text-4xl leading-none" style={{ color: minus ? colors.recYellow : colors.recGreen }}>
         {minus ? '−' : '+'}
-        {hm(Math.abs(b.sumH) * 3600)}
+        {bal(Math.abs(b.sumH))}
         <span className="ml-1 text-base text-label">h</span>
       </p>
       <p className="mt-1.5 text-xs text-label">Letzte 30 Nächte · {b.span}</p>
@@ -70,12 +72,17 @@ function BankMonthView({ b }: { b: BankMonth }) {
   )
 }
 
-function SleepBankCard({ b }: { b: SleepBank }) {
+function useBankMonth(): BankMonth | null {
   const day = isoDay(useUi((s) => s.date))
   const { data } = useIntervals()
   const goal = useSettings((s) => s.manual.sleepGoalH) ?? SLEEP_BASE_H
-  const [range, setRange] = useState<7 | 30>(7)
-  const month = useMemo(() => (data ? bankMonth(data.wellness, data.activities, day, goal) : null), [data, day, goal])
+  return useMemo(() => (data ? bankMonth(data.wellness, data.activities, day, goal) : null), [data, day, goal])
+}
+
+function SleepBankCard({ b, month }: { b: SleepBank; month: BankMonth | null }) {
+  const [pick, setRange] = useState<7 | 30 | null>(null)
+  // ohne eine gemessene Nacht in dieser Woche gleich den Monat zeigen
+  const range = pick ?? (b.measured ? 7 : 30)
   return (
     <Card className="overflow-hidden">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -99,10 +106,10 @@ function BankWeekView({ b }: { b: SleepBank }) {
         <div>
           <p className="num text-4xl leading-none" style={{ color: debt >= 0.1 ? col : colors.recGreen }}>
             {debt >= 0.1 ? '−' : '+'}
-            {hm(Math.abs(b.balanceH) * 3600)}
+            {bal(debt >= 0.1 ? debt : Math.max(0, b.balanceH))}
             <span className="ml-1 text-base text-label">h</span>
           </p>
-          <p className="mt-1 text-xs text-label">{debt >= 0.1 ? (debt < 1 ? 'fast ausgeglichen' : debt < 3 ? 'leicht im Minus' : debt < 6 ? 'deutlich im Minus' : 'stark im Minus') : 'im Plus'}</p>
+          <p className="mt-1 text-xs text-label">{debt >= 0.1 ? (debt < 1 ? 'fast ausgeglichen' : debt < 3 ? 'leicht im Minus' : debt < 6 ? 'deutlich im Minus' : 'stark im Minus') : b.balanceH < 0.1 ? 'ausgeglichen' : 'im Plus'}</p>
           <p className="mt-0.5 text-xs text-label">Letzte 7 Nächte · {b.span}</p>
           {b.measured < 7 && (
             <p className="mt-0.5 text-xs" style={{ color: colors.recYellow }}>
@@ -130,7 +137,7 @@ function BankWeekView({ b }: { b: SleepBank }) {
           )
         })}
       </div>
-      {b.payback > 0 && <p className="mt-3 rounded-xl bg-line px-3 py-2 text-xs">Ausgleichen kannst du das mit {Math.min(b.payback, 7)} Nächten, in denen du 1 h länger schläfst, oder mit {Math.ceil(debt / 0.5)} Nächten, in denen du 30 Minuten früher ins Bett gehst.</p>}
+      {b.payback > 0 && <p className="mt-3 rounded-xl bg-line px-3 py-2 text-xs">Ausgleichen kannst du das mit {b.payback} {b.payback === 1 ? 'Nacht' : 'Nächten'}, in denen du 1 h länger schläfst, oder mit {Math.ceil(debt / 0.5)} Nächten, in denen du 30 Minuten früher ins Bett gehst.</p>}
     </>
   )
 }
@@ -141,6 +148,8 @@ function SleepDay() {
   const m = useDayMetrics(date)
   const w = useWellnessDay(date)
   const bank = useTonight()?.bank ?? null
+  const month = useBankMonth()
+  const line = useSettings((s) => s.manual.sleepGoalH) ?? SLEEP_BASE_H
   const [range, setRange] = useState(7)
   const series = useSeries(date, range)
   const long = range > 45
@@ -204,14 +213,14 @@ function SleepDay() {
           ) },
           { id: 'plan', ch: 'tonight', title: 'Heute Nacht', node: <SleepPlanCard /> },
           { id: 'advice', ch: 'tonight', title: 'Verbessern', node: <PageAdvice id="sleep" /> },
-          bank && bank.measured > 0 && { id: 'bank', ch: 'account', title: 'Schlafkonto', node: <SleepBankCard b={bank} /> },
+          bank && (bank.measured > 0 || month) && { id: 'bank', ch: 'account', title: 'Schlafkonto', node: <SleepBankCard b={bank} month={month} /> },
           { id: 'chart', ch: 'account', title: 'Verlauf', hint: '7 Tage bis 1 Jahr', more: true, node: (
       <Card>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="label">Verlauf · Ø {avgH != null ? hm(avgH * 3600) : '–'} h</h2>
           <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }]} />
         </div>
-        <ChartBox h={170} label="Schlafdauer je Nacht mit Bedarfslinie">
+        <ChartBox h={170} label={`Schlafdauer je Nacht mit Linie bei deinem Schlafziel von ${hm(line * 3600)} Stunden`}>
           <ResponsiveContainer>
             <BarChart data={bars} margin={{ top: 6, right: 6, bottom: 0, left: -24 }}>
               <XAxis dataKey="label" tick={{ fill: colors.label, fontSize: 11 }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={14} />
@@ -221,7 +230,7 @@ function SleepDay() {
                 formatter={(v) => [`${hm(Number(v) * 3600)} h`, long ? 'Schlaf im Schnitt' : 'Schlaf']}
                 labelFormatter={(l, p) => p?.[0]?.payload?.full ?? l}
               />
-              <ReferenceLine y={8} stroke={colors.label} strokeDasharray="3 3" />
+              <ReferenceLine y={line} stroke={colors.label} strokeDasharray="3 3" />
               <Bar dataKey="h" radius={[1.5, 1.5, 0, 0]}>
                 {bars.map((b) => (
                   <Cell key={b.label} fill={b.pct != null && b.pct >= 85 ? colors.sleep : alpha(colors.sleep, 47)} />
@@ -230,7 +239,7 @@ function SleepDay() {
             </BarChart>
           </ResponsiveContainer>
         </ChartBox>
-        {long && <p className="mt-2 text-[12px] text-label">Jede Säule ist der Schnitt einer Woche.</p>}
+        <p className="mt-2 text-[12px] text-label">Gestrichelt: dein Schlafziel, {hm(line * 3600)} h.{long && ' Jede Säule ist der Schnitt einer Woche.'}</p>
       </Card>
           ) },
           { id: 'rhythm', ch: 'rhythm', title: 'Schlafrhythmus', node: <SleepRhythmCard /> },

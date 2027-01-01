@@ -81,7 +81,8 @@ export function useBadges(id: HeroKey): B[] {
       let off = 0
       for (let i = rows.length - 1; i >= 0 && !isTrainDay(rows[i].load); i--) off++
       if (on >= 6) out.push({ t: `${on} Tage am Stück – Ruhetag?`, tone: 'warn' })
-      if (off >= 4) out.push({ t: `${off} Tage Pause`, tone: 'info' })
+      // ohne eine einzige Einheit im Zeitraum ist die Länge der Pause unbekannt
+      if (off >= 4 && off < rows.length) out.push({ t: `${off} Tage Pause`, tone: 'info' })
       const ctl = rows.map((r) => r.ctl).filter((x): x is number => x != null)
       if (ctl.length > 30 && last.ctl != null && last.ctl >= Math.max(...ctl) - 0.3) out.push({ t: 'Fitness-Hoch seit 90 Tagen', tone: 'good' })
       if (last.tsb != null && last.tsb >= 10) out.push({ t: 'Form hoch', tone: 'good' })

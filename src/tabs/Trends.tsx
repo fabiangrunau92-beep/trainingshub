@@ -1,8 +1,7 @@
 import { ChartBox } from '../components/ChartBox'
 import { TIP } from '../components/chartTip'
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { isoDay } from '../api/intervals'
-import { useBody, useIntervals, useSeries } from '../api/queries'
+import { useBody, useDaily, useSeries } from '../api/queries'
 import { SummitScene } from '../components/Illustrations'
 import { CountUp } from '../components/CountUp'
 import { StrainRecoveryCard } from '../components/PairCharts'
@@ -19,11 +18,10 @@ const axis = { tick: { fill: colors.label, fontSize: 11 }, tickLine: false, axis
 /** Verläufe: Fitnesspunkte, Tageslast und Erholung, Journal-Analyse (im Tab Belastung) */
 export function Trends() {
   const date = useUi((s) => s.date)
-  const { data } = useIntervals()
   const entries = useJournal((s) => s.entries)
   const openInfo = useUi((s) => s.openInfo)
   const body = useBody(date)
-  const pts = (data?.wellness ?? []).filter((w) => w.date <= isoDay(date) && w.ctl != null).slice(-90).map((w) => ({ label: short(w.date), ctl: Math.round(w.ctl!) }))
+  const pts = useDaily(date, 90).map((w) => ({ label: short(w.date), ctl: w.ctl != null ? Math.round(w.ctl) : null }))
   const impact = habitImpact(useSeries(date, 90), entries)
 
   return (
@@ -67,7 +65,7 @@ export function Trends() {
                 <span className="text-xs text-label">ab {MIN_HABIT_N}× mit und ohne ({h.withN}/{h.withoutN})</span>
               ) : (
                 <span className="num" style={{ color: h.delta >= 0 ? colors.recGreen : colors.recRed }}>
-                  {h.delta >= 0 ? '+' : '−'}{Math.abs(h.delta)} % Erholung
+                  {h.delta >= 0 ? '+' : '−'}{Math.abs(h.delta)} Punkte Erholung
                 </span>
               )}
             </li>

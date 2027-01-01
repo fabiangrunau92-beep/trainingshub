@@ -60,8 +60,8 @@ export function MorningBrief() {
   const rd = useReadiness(today)
   const l = useLumo('home', 0, today)
   const [open, setOpen] = useState(false)
-  const [skip, setSkip] = useState(false)
-  const ask = useFeelOpen(today) && !skip
+  const [skip, setSkip] = useState<string | null>(null)
+  const ask = useFeelOpen(today) && skip !== day
   useEffect(() => onOpenUi('morning', () => setOpen(true)), [])
   useEffect(() => {
     if (enabled && seen !== day && m && morningOpen(shifts, day, today.getHours() * 60 + today.getMinutes(), usualWake(wake), goal ?? 8, m.sleepSecs != null)) {
@@ -87,7 +87,7 @@ export function MorningBrief() {
       {ask ? (
         <div className="space-y-3">
           <FeelAsk inSheet />
-          <button type="button" onClick={() => setSkip(true)} className="min-h-11 w-full rounded-md border border-line text-sm text-label">
+          <button type="button" onClick={() => setSkip(day)} className="min-h-11 w-full rounded-md border border-line text-sm text-label">
             Überspringen
           </button>
         </div>
@@ -113,8 +113,8 @@ export function MorningBrief() {
             <p className="text-xs text-label">{sleepH != null && target ? (sleepH >= target - 0.25 ? 'Ziel erreicht' : `${hm(target - sleepH)} h unter Ziel`) : 'keine Daten'}</p>
           </div>
         </div>
-        <LimitCard inSheet />
-        <OutdoorCard inSheet />
+        <LimitCard inSheet on={today} />
+        <OutdoorCard inSheet on={today} />
         <button type="button" onClick={close} className="min-h-12 w-full rounded-md bg-text font-semibold text-bg">
           Weiter
         </button>

@@ -81,8 +81,11 @@ function RecoveryDay() {
     return toBuckets(rows.map((r) => ({ date: r.date, v: METRICS[id].get(r), old: isDevice(id) && r.era !== era })), long ? 'week' : 'day', 'avg', long)
       .map((x) => ({ label: short(x.from), full: long ? x.full.replace('Woche vom ', '') : undefined, value: x.v, old: x.old, band: by.get(x.to) ?? null }))
   }
-  const hasResp = series.some((d) => d.respiration != null)
-  const hasSpo2 = series.some((d) => d.spO2 != null)
+  // wie die Kurven, mit den Werten aus Health Connect
+  const hasResp = rows.some((d) => d.respiration != null)
+  const hasSpo2 = rows.some((d) => d.spO2 != null)
+  const resp = rows.at(-1)?.respiration ?? null
+  const spo2 = rows.at(-1)?.spO2 ?? null
   const col = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
 
   return (
@@ -145,11 +148,11 @@ function RecoveryDay() {
       </Card>
       <div className={`grid grid-cols-2 gap-3 ${hasResp || hasSpo2 ? '' : 'hidden'}`}>
         <Card title="Atemfrequenz" help="resp">
-          <p className="num text-2xl">{m?.respiration != null ? m.respiration.toFixed(1).replace('.', ',') : '–'}<span className="ml-1 text-xs font-normal text-label">/min</span></p>
+          <p className="num text-2xl">{resp != null ? resp.toFixed(1).replace('.', ',') : '–'}<span className="ml-1 text-xs font-normal text-label">/min</span></p>
           <TrendChart bridge={long ? 0 : undefined} data={pts('respiration', () => null)} color={colors.strain2} unit="/min" span={6} height={110} />
         </Card>
         <Card title="SpO2" help="spo2">
-          <p className="num text-2xl">{m?.spO2 != null ? Math.round(m.spO2) : '–'}<span className="ml-1 text-xs font-normal text-label">%</span></p>
+          <p className="num text-2xl">{spo2 != null ? Math.round(spo2) : '–'}<span className="ml-1 text-xs font-normal text-label">%</span></p>
           <TrendChart bridge={long ? 0 : undefined} data={pts('spO2', () => null)} color={colors.sleep} unit="%" span={8} top={100} height={110} />
         </Card>
       </div>

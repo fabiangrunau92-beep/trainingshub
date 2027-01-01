@@ -23,6 +23,22 @@ export function usualWake(wake: string[]): number {
   return l.length ? l[Math.floor(l.length / 2)] : 360
 }
 
+/** Weckzeit an einem Datum: die eigene des Wochentags, sonst die übliche */
+export function wakeAt(wake: string[], day: string): number {
+  const w = wake[new Date(day + 'T12:00:00Z').getUTCDay()]
+  return w ? toMin(w) : usualWake(wake)
+}
+
+/**
+ * Nächste Bettzeit als Zeitpunkt. `bedMin` zählt ab 0 Uhr des Aufstehtags und ist oft negativ (−135 = 21:45 am Vorabend).
+ * Nach Kalender gerechnet, damit sie auch bei der Zeitumstellung stimmt. Bis 3 Stunden nach ihr gilt noch dieselbe Nacht.
+ */
+export function nextBed(now: number, bedMin: number): number {
+  const d = new Date(now)
+  const at = (n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 0, bedMin).getTime()
+  return at(0) < now - 3 * 3600000 ? at(1) : at(0)
+}
+
 export interface Bedtime {
   wakeMin: number
   free: boolean

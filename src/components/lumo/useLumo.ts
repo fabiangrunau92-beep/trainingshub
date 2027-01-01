@@ -19,7 +19,7 @@ export function useLumoFacts(ctx: LumoContext, on?: Date): LumoFacts | null {
   const date = on ?? sel
   const m = useDayMetrics(date)
   const rows = useDaily(date, 28)
-  const acwr = useAcwr()
+  const acwr = useAcwr(date)
   const st = useStandings(date)
   const t = useTonight(date)
   const goal = useSettings((s) => s.manual.sleepGoalH)

@@ -52,9 +52,11 @@ export function NotifyScheduler() {
       const fetchMin = nextFetchMin(shifts, new Date(), usualWake(wake), sleepGoal)
       const days = fetchDays(shifts, new Date(), usualWake(wake), sleepGoal)
       const latest = Math.max(fetchMin, ...Object.values(days))
+      // wer vor 4:15 Uhr aufsteht, bekommt den Hinweis trotzdem zum Abruf
+      const early = Math.min(5, ...[fetchMin, ...Object.values(days)].map((m) => Math.floor(m / 60)))
       // Abruf läuft immer (Daten für den nächsten Start), Hinweise nur wenn gewünscht
       void configureBackground(!!key, key, athlete, !morning ? [] : [
-        { id: 'morning', nid: 150, path: 'wellness/today', need: ['sleepSecs'], fromHour: 5, toHour: Math.min(23, Math.max(13, Math.floor(latest / 60) + 3)), once: 'day', channel: CH.morning, title: 'Guten Morgen', body: 'Schlaf {sleepSecs:hm} h · HRV {hrv} ms · Ruhepuls {restingHR} – tippe für deinen Morgen-Check.', url: 'fitnesshub://open/morning' },
+        { id: 'morning', nid: 150, path: 'wellness/today', need: ['sleepSecs'], fromHour: early, toHour: Math.min(23, Math.max(13, Math.floor(latest / 60) + 3)), once: 'day', channel: CH.morning, title: 'Guten Morgen', body: 'Schlaf {sleepSecs:hm} h · HRV {hrv} ms · Ruhepuls {restingHR} – tippe für deinen Morgen-Check.', url: 'fitnesshub://open/morning' },
       ], fetchMin, days)
     }, 1500)
     return () => clearTimeout(id)

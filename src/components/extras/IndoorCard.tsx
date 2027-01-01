@@ -134,7 +134,9 @@ export function TrainerCard() {
         {mine
           ? mine.kmh < flat - 0.5
             ? `Auf echten Strecken bist du ${de1(flat - mine.kmh)} km/h langsamer als gerechnet. Kurven, Ampeln, Wind und Höhenmeter kosten Tempo.`
-            : 'Die Rechnung passt gut zu deinen echten Fahrten.'
+            : mine.kmh > flat + 0.5
+              ? `Auf echten Strecken bist du ${de1(mine.kmh - flat)} km/h schneller als gerechnet. Rückenwind, Windschatten, Gefälle oder eine flachere Haltung können das erklären.`
+              : 'Die Rechnung passt gut zu deinen echten Fahrten.'
           : 'Der Wert gilt für gleichmäßiges Fahren. Kurven, Ampeln, Wind und Höhenmeter drücken den Schnitt draußen.'}
       </p>
     </Card>

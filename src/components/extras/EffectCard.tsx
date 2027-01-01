@@ -39,7 +39,7 @@ export function EffectCard() {
         ))}
       </div>
       <p className="mt-2.5 border-l-2 pl-2.5 text-[13px] leading-snug" style={{ borderColor: r.verdict ? TONE[r.verdict] : colors.label }}>
-        {r.verdict ? VERDICT_TEXT[r.verdict] : `Für einen fairen Vergleich brauche ich je mindestens 4 Einheiten ab 20 Minuten in den letzten ${weeks} Wochen und den ${weeks} Wochen davor.`}
+        {r.verdict ? VERDICT_TEXT[r.verdict] : r.rows.length ? `Deine Fitnesspunkte reichen noch keine ${weeks} Wochen zurück, deshalb fehlt das Urteil.` : `Für einen fairen Vergleich brauche ich je mindestens 4 Einheiten ab 20 Minuten in den letzten ${weeks} Wochen und den ${weeks} Wochen davor.`}
       </p>
       <p className="mt-1.5 text-[12px] leading-snug text-label">
         Verglichen werden die letzten {weeks} Wochen mit den {weeks} davor. Rad: Watt je Herzschlag aus Intervals, Laufen: Meter je Herzschlag. Einheiten mit Brustgurt-Aussetzern zählen nicht.

@@ -10,7 +10,7 @@ import { useSettings } from '../../store/settingsStore'
 import { useUi } from '../../store/uiStore'
 import { alpha, colors } from '../../theme/tokens'
 import { CHALLENGES, evalChallenge, type ChallengeDef } from '../../utils/challenges'
-import { GOAL_GROUPS, GOAL_LABEL, isEvent, planGoal, planVolume, planWeight } from '../../utils/goal'
+import { ctlAtStart, GOAL_GROUPS, GOAL_LABEL, isEvent, planGoal, planVolume, planWeight } from '../../utils/goal'
 import { lastWeight } from '../../utils/fitness'
 import { parseNum, within } from '../../utils/num'
 import { SPORT_RE } from '../../utils/sport'
@@ -93,7 +93,7 @@ function GoalItem({ g }: { g: Goal }) {
   let body: React.ReactNode = null
   let c: string = colors.recGreen
   if (isEvent(g.kind) && ctl != null) {
-    const ctl0 = g.start ? data?.wellness.find((w) => w.date === g.start)?.ctl : null
+    const ctl0 = g.start && data ? ctlAtStart(data.wellness, g.start) : null
     const p = planGoal(g.kind, g.date, today, ctl, ctl14, g.km, ctl0)
     c = ST[p.status]
     body = (
@@ -110,7 +110,7 @@ function GoalItem({ g }: { g: Goal }) {
     const re = g.kind === 'kmRun' ? SPORT_RE.run : SPORT_RE.ride
     const start = g.start ?? today
     const acts = data.activities.filter((a) => re.test(a.type))
-    const done = acts.filter((a) => a.date >= start && a.date <= today).reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000
+    const done = acts.filter((a) => a.date >= start && a.date <= (g.date < today ? g.date : today)).reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000
     const from28 = new Date(Date.parse(today) - 27 * 86400000).toISOString().slice(0, 10)
     const last28 = acts.filter((a) => a.date >= from28 && a.date <= today).reduce((s, a) => s + (a.distanceM ?? 0), 0) / 1000
     const p = planVolume(g.km, g.date, today, done, last28)
@@ -183,8 +183,11 @@ const ICON: Record<ChallengeDef['icon'], typeof Moon> = { moon: Moon, run: Footp
 function Challenges({ home = false }: { home?: boolean }) {
   const date = useUi((s) => s.date)
   const { data } = useIntervals()
-  const rows = useDaily(date, 45)
   const active = useExtras((s) => s.challenges)
+  // ab dem Start der ältesten Herausforderung, sonst verlieren beendete ihr Ergebnis
+  const first = active.reduce<string | null>((m, a) => (!m || a.start < m ? a.start : m), null)
+  const span = first ? Math.ceil((Date.parse(isoDay(date)) - Date.parse(first)) / 86400000) + 1 : 0
+  const rows = useDaily(date, Math.min(730, Math.max(45, span)))
   const realToday = isoDay(useToday())
   const start = useExtras((s) => s.startChallenge)
   const stop = useExtras((s) => s.stopChallenge)

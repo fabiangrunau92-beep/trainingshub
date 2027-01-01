@@ -31,6 +31,8 @@ export function LumoSplash() {
         <LumoFace mood="happy" size={150} spot="start" />
         <p className="mt-5 text-[13px] font-bold tracking-[0.3em] text-text">FITNESS HUB</p>
         <p className="mt-1 text-[13px] text-label">{line}</p>
+        {/* Tippen geht überall; der Knopf ist für Tastatur und Vorlesehilfe */}
+        <button type="button" onClick={() => setShow(false)} className="sr-only focus:not-sr-only focus:mt-3 focus:rounded-md focus:border focus:border-line focus:px-3 focus:py-2 focus:text-[13px]">Überspringen</button>
       </div>
     </div>
   )

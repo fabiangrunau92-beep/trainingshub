@@ -68,7 +68,17 @@ async function run() {
 }
 
 /** Senden bei geschlossener App einrichten; ohne neue App-Datei bleibt es beim Senden beim Öffnen */
-export async function setPulseWorker(on: boolean, ask = false): Promise<'on' | 'off' | 'old' | 'denied'> {
+type WorkerState = 'on' | 'off' | 'old' | 'denied'
+let queue: Promise<unknown> = Promise.resolve()
+/** Der Reihe nach: Ein älteres Einschalten, das noch wartet, darf ein Ausschalten danach nicht überholen */
+export function setPulseWorker(want: boolean, ask = false): Promise<WorkerState> {
+  // erst beim Ausführen zählt, ob der Schalter noch an ist
+  const r = queue.then(() => applyWorker(want && useHealth.getState().pulseOut, ask))
+  queue = r.catch(() => {})
+  return r
+}
+
+async function applyWorker(on: boolean, ask: boolean): Promise<WorkerState> {
   if (!isNative() || (await nativeVersion()) < PULSE_NATIVE) return 'old'
   const { apiKey, athleteId } = useSettings.getState()
   try {

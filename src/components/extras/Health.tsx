@@ -6,7 +6,7 @@ import { tick } from '../../lib/haptics'
 import { useSmart } from '../../store/smartStore'
 import { useUi } from '../../store/uiStore'
 import { colors } from '../../theme/tokens'
-import { CHECK_VACCINES, LAB_DEFS, VACCINES, labFlag, parseDate, parseLabs } from '../../utils/labs'
+import { addYears, CHECK_VACCINES, LAB_DEFS, VACCINES, labFlag, parseDate, parseLabs } from '../../utils/labs'
 import { parseNum } from '../../utils/num'
 import { Card } from '../Card'
 import { Sheet } from '../Sheet'
@@ -92,7 +92,7 @@ export function LabsCard() {
             <ImagePlus size={16} />
           </button>
         )}
-        <button type="button" onClick={() => setDraft({ date: isoDay(new Date()), rows: [] })} className={`flex min-h-11 items-center justify-center gap-1 rounded-md border border-line px-3 text-sm ${nat ? '' : 'flex-1'}`}>
+        <button type="button" disabled={busy} onClick={() => setDraft({ date: isoDay(new Date()), rows: [] })} className={`flex min-h-11 items-center justify-center gap-1 rounded-md border border-line px-3 text-sm ${nat ? '' : 'flex-1'}`}>
           <Plus size={16} /> Manuell
         </button>
       </div>
@@ -128,11 +128,11 @@ export function LabsCard() {
             </select>
             <button
               type="button"
-              disabled={!draft.date || draft.date > today || !draft.rows.some((r) => r.on && (parseNum(r.value) ?? 0) > 0)}
+              disabled={!draft.date || draft.date > today || !draft.rows.some((r) => r.on && (parseNum(r.value) ?? -1) >= 0)}
               onClick={() => {
                 add(draft.rows.flatMap((r) => {
                   const value = parseNum(r.value)
-                  return r.on && value != null && value > 0 ? [{ date: draft.date, name: r.name, value, unit: r.unit }] : []
+                  return r.on && value != null && value >= 0 ? [{ date: draft.date, name: r.name, value, unit: r.unit }] : []
                 }))
                 setDraft(null)
               }}
@@ -177,7 +177,7 @@ export function VaccineCard() {
       {latest.size === 0 && <p className="mb-2 text-[13px] text-label">Trag deine letzten Impfungen ein – die App sagt dir, wann eine Auffrischung fällig ist.</p>}
       <ul className="divide-y divide-line">
         {[...latest.values()].map((v) => {
-          const due = v.every ? `${+v.date.slice(0, 4) + v.every}${v.date.slice(4)}` : null
+          const due = v.every ? addYears(v.date, v.every) : null
           const over = due != null && due <= today
           return (
             <li key={v.id} className="flex items-center gap-3 py-2">

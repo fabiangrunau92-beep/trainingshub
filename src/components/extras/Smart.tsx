@@ -18,6 +18,7 @@ import { mixed } from '../../utils/eras'
 import { CAF_HALF_H, CAF_SLEEP_MG, caffeineAt, changes, durability, lastCoffeeBefore, type AcwrZone } from '../../utils/science'
 import { Card } from '../Card'
 import { Sheet } from '../Sheet'
+import { nextBed } from '../../utils/sleepPlan'
 import { useAcwr, useCommute } from './smartHooks'
 
 const d2 = (v: number) => v.toFixed(2).replace('.', ',')
@@ -72,14 +73,10 @@ export function CaffeineTile() {
   const now = Math.max(useMinute(), doses.at(-1)?.t ?? 0)
   const r = useMemo(() => {
     const d = new Date(now)
-    d.setHours(0, 0, 0, 0)
-    const bedMin = t?.b.bedMin ?? 22 * 60 + 30
-    let bed = d.getTime() + bedMin * 60000
-    if (bed < now - 3 * 3600000) bed += 86400000
-    if (t?.bedAt) bed = t.bedAt
+    const bed = t?.bedAt ?? nextBed(now, t?.b.bedMin ?? -90)
     // eigene Grenze aus den Einstellungen; vor einem Nachtdienst passt sie nicht
     const [h, min] = (cut ?? '').split(':').map(Number)
-    const cutAt = cut && !t?.bedAt ? new Date(d).setHours(h, min) : Infinity
+    const cutAt = cut && !t?.bedAt ? d.setHours(h, min, 0, 0) : Infinity
     return { level: caffeineAt(doses, now), atBed: caffeineAt(doses, bed), last: Math.min(lastCoffeeBefore(bed, 80, doses), cutAt), bed }
   }, [doses, now, t, cut])
   const ok = r.atBed < CAF_SLEEP_MG
@@ -122,15 +119,16 @@ function commuteLine(km: number, streak: number, week: number): string {
 }
 export function CommuteCard() {
   const c = useCommute()
+  const date = useUi((s) => s.date)
   const km = useSettings((s) => s.manual.commuteKm)
   if (!c) return null
   const max = Math.max(1, ...c.months)
-  const mNow = new Date().getMonth()
+  const mNow = date.getMonth()
   return (
     <Card title="Pendeln zu Fuß">
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div><p className="num text-lg">{de1(c.week.km)}</p><p className="text-[12px] text-label">km diese Woche</p></div>
-        <div><p className="num text-lg">{int(c.year.km)}</p><p className="text-[12px] text-label">km {new Date().getFullYear()}</p></div>
+        <div><p className="num text-lg">{de1(c.week.km)}</p><p className="text-[12px] text-label">km in 7 Tagen</p></div>
+        <div><p className="num text-lg">{int(c.year.km)}</p><p className="text-[12px] text-label">km {date.getFullYear()}</p></div>
         <div><p className="num text-lg">{int(c.year.min / 60)} h</p><p className="text-[12px] text-label">{c.year.n} Wege</p></div>
       </div>
       <div className="mt-3 flex h-12 items-end gap-1" aria-label="Kilometer je Monat">
@@ -259,7 +257,7 @@ export function FeelCard() {
       )}
       {r.rStress != null && Math.abs(r.rStress) >= 0.2 && (
         <p className="mt-2 text-[12.5px] leading-snug">
-          {r.rStress < 0 ? 'An stressigen Tagen ist deine HRV messbar niedriger' : 'Stress und HRV hängen bei dir kaum zusammen'} (r = {d2(r.rStress)}, {r.n} Tage).
+          {r.rStress < 0 ? 'An stressigen Tagen ist deine HRV messbar niedriger' : 'An stressigen Tagen ist deine HRV bei dir eher höher'} (r = {d2(r.rStress)}, {r.n} Tage).
         </p>
       )}
     </Card>
@@ -395,7 +393,7 @@ export function DurabilityCard() {
       </div>
       <p className="mt-2 text-[12.5px] leading-snug">
         {r.rating === 'gut' ? 'Dein Puls bleibt auch spät stabil – starke aerobe Basis.' : r.rating === 'mittel' ? 'In der zweiten Hälfte driftet der Puls. Mehr lange, lockere Einheiten (Zone 2) helfen.' : 'Deutliche Drift: lange Einheiten ruhiger beginnen, verpflegen und regelmäßiger lang trainieren.'}
-        {r.prevMedian != null && ` Vorher: ${de1(r.prevMedian)} % ${r.median < r.prevMedian ? '▲ besser' : '▼ schlechter'}.`}
+        {r.prevMedian != null && ` Vorher: ${de1(r.prevMedian)} % ${de1(r.median) === de1(r.prevMedian) ? 'unverändert' : r.median < r.prevMedian ? '▲ besser' : '▼ schlechter'}.`}
       </p>
     </Card>
   )

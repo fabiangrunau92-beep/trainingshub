@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useMinute } from '../../lib/clock'
 import { isoDay } from '../../api/intervals'
 import { tick } from '../../lib/haptics'
 import { useTonight } from '../../lib/useTonight'
@@ -10,7 +11,7 @@ import { alpha, fadeY } from '../../theme/tokens'
 import { addDaysIso } from '../../utils/biometricsEngine'
 import { bestOutdoor, dutyBlock, freeSlots, sunTimes, type OutWindow, type Slot } from '../../utils/outdoor'
 import { KIND_LABEL, minOfDay, shiftOn, wakeOn, type Shift } from '../../utils/shifts'
-import { LATENCY_MIN, toClock, usualWake } from '../../utils/sleepPlan'
+import { LATENCY_MIN, toClock, wakeAt } from '../../utils/sleepPlan'
 import type { Hour } from '../../utils/weather'
 import { Card } from '../Card'
 import { Sheet } from '../Sheet'
@@ -19,17 +20,6 @@ import { useForecast, useStop } from './hooks'
 
 /** Mitte Deutschlands: für das Tageslicht genau genug, solange kein Ort gewählt ist */
 const MIDDLE = { lat: 51.2, lon: 10.4 }
-
-/** Uhrzeit beim Öffnen und bei jeder Rückkehr in die App (kein Zeitgeber, spart Strom) */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const f = () => document.visibilityState === 'visible' && setNow(new Date())
-    document.addEventListener('visibilitychange', f)
-    return () => document.removeEventListener('visibilitychange', f)
-  }, [])
-  return now
-}
 
 interface Plan {
   today: boolean
@@ -40,29 +30,30 @@ interface Plan {
   nowMin: number | null
 }
 /** Fenster für heute; ist heute nichts mehr frei, das für morgen */
-function useOutdoor(): Plan | null {
-  const now = useNow()
-  const t = useTonight()
+function useOutdoor(date: Date): Plan | null {
+  const ms = useMinute()
+  const t = useTonight(date)
   const wake = useSettings((s) => s.wake)
   const shifts = useShifts((s) => s.shifts)
   const place = useExtras((s) => s.place)
   const { data } = useForecast()
   return useMemo(() => {
     if (!t) return null
+    const now = new Date(ms)
     const day = isoDay(now)
-    const usual = usualWake(wake)
+    const up = (d: string) => wakeOn(shifts, d, wakeAt(wake, d), t.targetH)
     const at = (d: string, bed: number, from: number): Plan => {
       const { lat, lon } = place ?? MIDDLE
       const shift = shiftOn(shifts, d)
       const sun = sunTimes(d, lat, lon)
       const hours = (data ?? []).filter((h) => h.t.startsWith(d))
-      return { today: d === day, shift, sun, hours, nowMin: d === day ? from : null, win: bestOutdoor(freeSlots(shifts.filter((s) => s.day === d), wakeOn(shifts, d, usual, t.targetH), bed, from), sun, hours) }
+      return { today: d === day, shift, sun, hours, nowMin: d === day ? from : null, win: bestOutdoor(freeSlots(shifts.filter((s) => s.day === d), up(d), bed, from), sun, hours) }
     }
     const today = at(day, t.b.bedMin, now.getHours() * 60 + now.getMinutes())
     if (today.win) return today
     const next = addDaysIso(day, 1)
-    return at(next, wakeOn(shifts, addDaysIso(day, 2), usual, t.targetH) - t.targetH * 60 - LATENCY_MIN, 0)
-  }, [now, t, wake, shifts, place, data])
+    return at(next, up(addDaysIso(day, 2)) - t.targetH * 60 - LATENCY_MIN, 0)
+  }, [ms, t, wake, shifts, place, data])
 }
 
 const clock = (s: Slot) => `${toClock(s.from)} bis ${toClock(s.to)}`
@@ -115,9 +106,10 @@ function Strip({ p }: { p: Plan }) {
 }
 
 /** Wann heute Zeit für draußen ist: zwischen Dienst und Schlaf, möglichst hell und trocken. Kein Trainingsplan. */
-export function OutdoorCard({ inSheet = false }: { inSheet?: boolean }) {
-  const date = useUi((s) => s.date)
-  const p = useOutdoor()
+export function OutdoorCard({ inSheet = false, on }: { inSheet?: boolean; on?: Date }) {
+  const sel = useUi((s) => s.date)
+  const date = on ?? sel
+  const p = useOutdoor(date)
   const place = useExtras((s) => s.place)
   const sick = useExtras((s) => s.phase?.kind === 'sick')
   const stop = useStop(date)

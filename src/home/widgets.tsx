@@ -35,6 +35,7 @@ import { YearReviewButton } from '../components/extras/YearReview'
 import { ChallengesHome } from '../components/extras/Goals'
 import { PhaseCard } from '../components/extras/Phase'
 import { AcwrTile, CaffeineTile, ChangesCard, CommuteCard, DurabilityCard, FeelCard, FieldTile, GearCard } from '../components/extras/Smart'
+import { openUi } from '../native/bus'
 import { records } from '../utils/records'
 import { toClock } from '../utils/sleepPlan'
 import { ActivityList } from '../components/ActivityList'
@@ -284,7 +285,7 @@ function FitAge() {
   const h = useHealthspan(date)
   const younger = (h?.ageDelta ?? 0) <= 0
   return (
-    <Card title="Fitness-Alter · geschätzt" onClick={() => (tick(), setTab('age'))} help="fitAge" className="h-full">
+    <Card title="Fitness-Alter · geschätzt" onClick={() => (tick(), setTab('age'), openUi('body'))} help="fitAge" className="h-full">
       <div className="flex items-center justify-between">
         <span className="num text-2xl">{h ? <CountUp value={h.fitnessAge} format={de1} /> : '–'}</span>
         <AgeBadge size={48} />
@@ -425,7 +426,7 @@ function Goal() {
             <span className="absolute top-0 bottom-0 bg-text/20" style={{ left: `${(t[0] / t[1]) * 100}%`, right: 0 }} />
             <motion.div className="h-full rounded-full" style={{ background: colors.strain }} initial={{ width: 0 }} animate={{ width: `${p * 100}%` }} />
           </div>
-          <p className="text-xs text-label">{de1(m.strain)} von {de1(t[0])}–{de1(t[1])} · {m.strain >= t[0] ? (m.trainStrain > t[1] ? 'über dem Ziel' : 'im Zielbereich') : stop ? 'für heute genug' : `noch ${de1(t[0] - m.strain)}`}</p>
+          <p className="text-xs text-label">{de1(m.strain)} von {de1(t[0])}–{de1(t[1])} · {m.strain >= t[0] ? (m.trainStrain > t[1] ? 'über dem Ziel' : m.strain > t[1] ? 'durch Schritte über dem Ziel' : 'im Zielbereich') : stop ? 'für heute genug' : `noch ${de1(t[0] - m.strain)}`}</p>
         </>
       ) : (
         <p className="text-sm text-label">Ziel braucht einen Erholungswert.</p>
@@ -478,15 +479,15 @@ function PeakTile() {
   const r = useMemo(() => (data ? records(data.activities, data.wellness) : null), [data])
   const peak = r?.form.peak
   if (!peak) return null
-  const now = r.form.now ?? 0
+  const now = peak.v > 0 ? (r.form.now ?? 0) / peak.v : 0
   return (
     <div className="card h-full p-3.5">
       <p className="label">Höchste Form</p>
       <p className="num text-xl">{peak.v.toFixed(1).replace('.', ',')}</p>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
-        <div className="h-full rounded-full" style={{ width: `${Math.min(100, (now / peak.v) * 100)}%`, background: colors.recYellow }} />
+        <div className="h-full rounded-full" style={{ width: `${Math.min(100, now * 100)}%`, background: colors.recYellow }} />
       </div>
-      <p className="mt-0.5 text-[12px] text-label">jetzt {Math.round((now / peak.v) * 100)} % · {peak.date.slice(8, 10)}.{peak.date.slice(5, 7)}.{peak.date.slice(2, 4)}</p>
+      <p className="mt-0.5 text-[12px] text-label">jetzt {Math.round(now * 100)} % · {peak.date.slice(8, 10)}.{peak.date.slice(5, 7)}.{peak.date.slice(2, 4)}</p>
     </div>
   )
 }

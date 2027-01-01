@@ -46,7 +46,8 @@ export function StabiCard() {
   const auto = useMemo(() => mainFocus(data?.activities ?? [], today), [data, today])
   const [own, setOwn] = useState<Focus | null>(null)
   const [extra, setExtra] = useState(0)
-  const [play, setPlay] = useState(false)
+  // beim Start festgehalten: neue Daten ändern die laufende Routine nicht
+  const [play, setPlay] = useState<{ focus: Focus; steps: ReturnType<typeof routine>['steps'] } | null>(null)
   const focus = own ?? auto ?? 'hip'
   // nach jeder beendeten Routine kommen beim nächsten Mal andere Übungen; während sie läuft, bleibt der Ablauf stehen
   const [seed, setSeed] = useState(total)
@@ -65,7 +66,7 @@ export function StabiCard() {
         </p>
       )}
       <div className="mt-3 flex gap-2">
-        <button type="button" onClick={() => (tick(), setPlay(true))} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-text px-3 text-sm font-semibold text-bg active:opacity-80">
+        <button type="button" onClick={() => (tick(), setPlay({ focus, steps: r.steps }))} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-text px-3 text-sm font-semibold text-bg active:opacity-80">
           <Play size={17} aria-hidden /> 15 Minuten starten
         </button>
         <button type="button" onClick={() => (tick(), setExtra(extra + 1))} className="grid min-h-12 w-14 shrink-0 place-items-center rounded-lg border border-line active:bg-line" aria-label="Andere Übungen">
@@ -95,10 +96,10 @@ export function StabiCard() {
       </p>
       {play && (
         <StabiPlayer
-          steps={r.steps}
-          focus={focus}
+          steps={play.steps}
+          focus={play.focus}
           onClose={() => {
-            setPlay(false)
+            setPlay(null)
             if (total === seed) return
             setSeed(total)
             setExtra(0)

@@ -33,10 +33,10 @@ interface FeelState {
   setDid: (id: string, v: 0 | 1) => void
 }
 
-/** Die erste Eingabe des Tages bis 14 Uhr ist zugleich die Antwort am Morgen im Journal */
-const morningOf = (day: string, log: Tap[]) => {
+/** Die erste Eingabe des Tages bis 14 Uhr ist zugleich die Antwort am Morgen im Journal; nach einem Tagschlaf zählt auch die Morgenfrage später (b) */
+export const morningOf = (day: string, log: Tap[]) => {
   const first = log.find((x) => localDay(x.t) === day)
-  return first && new Date(first.t).getHours() < 14 ? FEEL_V[first.k] : null
+  return first && (first.b || new Date(first.t).getHours() < 14) ? FEEL_V[first.k] : null
 }
 function syncJournal(day: string, old: Tap[], log: Tap[]) {
   const j = useJournal.getState()

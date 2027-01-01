@@ -18,7 +18,8 @@ const f1 = (v: number) => v.toFixed(1).replace('.', ',')
 
 type Viz =
   | { kind: 'bars'; v: number[]; labels: string[]; hi?: number }
-  | { kind: 'line'; v: (number | null)[]; peak?: number }
+  /** `n` = so viele Punkte hätte das volle Jahr, damit die Monate darunter stimmen */
+  | { kind: 'line'; v: (number | null)[]; n: number; peak?: number }
   | { kind: 'donut'; parts: { l: string; v: number; c: string }[] }
   | { kind: 'heat'; v: number[] }
   | { kind: 'peaks'; n: number }
@@ -58,12 +59,12 @@ function VizArt({ v, color }: { v: Viz; color: string }) {
     const hi = Math.max(...ok)
     const W = 300
     const H = 90
-    const pts = vals.map((x, i) => (Number.isNaN(x) ? null : [(i / (vals.length - 1)) * W, H - ((x - lo) / Math.max(1, hi - lo)) * (H - 10) - 5] as const)).filter((p): p is readonly [number, number] => p != null)
+    const pts = vals.map((x, i) => (Number.isNaN(x) ? null : [(i / (v.n - 1)) * W, H - ((x - lo) / Math.max(1, hi - lo)) * (H - 10) - 5] as const)).filter((p): p is readonly [number, number] => p != null)
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')
     const pk = v.peak != null ? pts.reduce((m, p) => (p[1] < m[1] ? p : m), pts[0]) : null
     return (
       <svg viewBox={`0 0 ${W} ${H + 14}`} className="mx-auto mt-5 w-full max-w-xs" aria-hidden>
-        <motion.path d={`${d} L${W} ${H} L0 ${H}Z`} fill={color} opacity={0.15} />
+        <motion.path d={`${d} L${pts.at(-1)![0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H}Z`} fill={color} opacity={0.15} />
         <motion.path d={d} stroke={color} strokeWidth="2.5" fill="none" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2 }} />
         {pk && <circle cx={pk[0]} cy={pk[1]} r="5" fill={color} stroke={colors.card} strokeWidth="2" />}
         {MON3.map((m, i) => (
@@ -173,8 +174,10 @@ function useYearSlides(year: number): Slide[] {
       { l: 'Radfahren', re: SPORT_RE.ride, c: colors.indigo },
       { l: 'Kraft', re: SPORT_RE.strength, c: colors.recRed },
     ].map((x) => ({ l: x.l, c: x.c, v: acts.filter((a) => x.re.test(a.type)).reduce((s, a) => s + (a.durationSec ?? 0) / 3600, 0) }))
-    const other = hours - mix.reduce((s, x) => s + x.v, 0)
-    const parts = [...mix, { l: 'Sonstiges', c: colors.label, v: Math.max(0, other) }].filter((x) => x.v > 0.5)
+    // kleine Anteile zählen bei Sonstiges mit, damit die Summe stimmt
+    const big = mix.filter((x) => x.v > 0.5)
+    const other = hours - big.reduce((s, x) => s + x.v, 0)
+    const parts = [...big, { l: 'Sonstiges', c: colors.label, v: other }].filter((x) => x.v / hours >= 0.005)
     if (parts.length >= 2) {
       const top = [...parts].sort((a, b) => b.v - a.v)[0]
       out.push({ k: 'mix', big: `${Math.round((top.v / hours) * 100)} %`, title: `${top.l} war dein Ding`, sub: 'Anteil an deinen Trainingsstunden', color: top.c, viz: { kind: 'donut', parts } })
@@ -193,7 +196,7 @@ function useYearSlides(year: number): Slide[] {
       best = Math.max(best, cur)
     }
     if (best >= 3) out.push({ k: 'streak', big: String(best), unit: 'Tage', title: 'längste Serie am Stück', sub: 'jeden Tag mindestens eine Einheit', color: colors.recYellow })
-    if (peak) out.push({ k: 'ctl', big: n0(peak.v), unit: 'Fitness', title: 'Höchststand des Jahres', sub: `erreicht am ${peak.d.slice(8, 10)}.${peak.d.slice(5, 7)}.`, color: colors.recGreen, viz: { kind: 'line', v: yr.filter((_, i) => i % 3 === 0).map((r) => r.ctl), peak: peak.v } })
+    if (peak) out.push({ k: 'ctl', big: n0(peak.v), unit: 'Fitness', title: 'Höchststand des Jahres', sub: `erreicht am ${peak.d.slice(8, 10)}.${peak.d.slice(5, 7)}.`, color: colors.recGreen, viz: { kind: 'line', n: 122, v: yr.filter((_, i) => i % 3 === 0).map((r) => r.ctl), peak: peak.v } })
     if (sl.length >= 30) {
       const sm = new Array(12).fill(0)
       const sn = new Array(12).fill(0)

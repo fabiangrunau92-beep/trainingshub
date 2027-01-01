@@ -85,6 +85,12 @@ export interface GoalPlan {
 
 const DAY = 86400000
 
+/** Fitness zu Beginn eines Ziels: letzter Wert bis zum Starttag, sonst der erste danach. Fest, damit das Ziel nicht mitwandert */
+export function ctlAtStart(days: { date: string; ctl?: number | null }[], start: string): number | null {
+  const l = days.filter((d) => d.ctl != null).sort((a, b) => a.date.localeCompare(b.date))
+  return (l.findLast((d) => d.date <= start) ?? l[0])?.ctl ?? null
+}
+
 export function planGoal(kind: EventKind, date: string, today: string, ctl: number, ctl14: number | null, km?: number, startCtl?: number | null): GoalPlan {
   // „Fitness +10“ zählt ab dem Start des Ziels, sonst wandert das Ziel mit jedem Fortschritt mit
   const target = targetCtl(kind, startCtl ?? ctl, km)

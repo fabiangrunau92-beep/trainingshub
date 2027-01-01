@@ -44,16 +44,17 @@ function Row({ l, short }: { l: Limit; short?: boolean }) {
   )
 }
 
-/** Obergrenzen für heute statt Trainingsplan, automatisch aus den eigenen Einheiten */
-export function LimitCard({ inSheet = false }: { inSheet?: boolean }) {
-  const date = useUi((s) => s.date)
+/** Obergrenzen für heute statt Trainingsplan, automatisch aus den eigenen Einheiten; `on` = fester Tag, sonst der gewählte */
+export function LimitCard({ inSheet = false, on }: { inSheet?: boolean; on?: Date }) {
+  const sel = useUi((s) => s.date)
+  const date = on ?? sel
   const list = useLimits(date)
   if (!list.length) return null
   // gleicher Pausengrund für beide Sportarten → nur einmal zeigen
   const same = list.length > 1 && list.every((l) => l.state === 'pause' && l.why === list[0].why)
   return (
     <div className={inSheet ? 'rounded-lg border border-line p-3' : 'card p-4'}>
-      <p className="label mb-2">{isTodaySelected(date) ? 'Dein Limit heute' : 'Limit an diesem Tag'}</p>
+      <p className="label mb-2">{on || isTodaySelected(date) ? 'Dein Limit heute' : 'Limit an diesem Tag'}</p>
       {same ? (
         <>
           <p className="text-lg font-bold">Heute Pause</p>

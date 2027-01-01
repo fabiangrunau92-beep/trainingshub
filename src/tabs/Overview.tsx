@@ -8,7 +8,7 @@ import { Check, GripVertical, Palette, Pencil, Plus, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { closestCenter, DndContext, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
-import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
+import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { FeelAsk, useFeelOpen } from '../components/extras/FeelDataCard'
 import { QuickAdd } from '../components/QuickAdd'
@@ -16,7 +16,7 @@ import { WIDGETS } from '../home/widgets'
 import { tick } from '../lib/haptics'
 import { Chapter } from '../components/Chapter'
 import { HOME_CHAPTERS, homeChapter, useHome, type WidgetItem } from '../store/homeStore'
-import { byChapter } from '../utils/chapters'
+import { byChapter, dropInChapters } from '../utils/chapters'
 import { useSettings } from '../store/settingsStore'
 import { isTodaySelected, useUi } from '../store/uiStore'
 
@@ -74,10 +74,9 @@ export function Overview() {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(TouchSensor, { activationConstraint: { distance: 4 } }))
   const onEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
-    const from = widgets.findIndex((w) => w.id === active.id)
-    const to = widgets.findIndex((w) => w.id === over.id)
     tick()
-    setWidgets(arrayMove(widgets, from, to))
+    const order = dropInChapters(widgets.map((w) => w.id), String(active.id), String(over.id), homeChapter as (id: string) => string | undefined)
+    setWidgets(order.map((id) => widgets.find((w) => w.id === id)!))
   }
   const gap = prefs.compact ? 'gap-2' : 'gap-3'
   const rest = useQuietRest()

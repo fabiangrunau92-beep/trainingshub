@@ -8,6 +8,7 @@ import { useMemo } from 'react'
 import { isoDay } from '../../api/intervals'
 import { useDaily } from '../../api/queries'
 import type { HcDay } from '../../native/health'
+import { addDaysIso } from '../../utils/biometricsEngine'
 import { useHealth } from '../../store/healthStore'
 import { useUi } from '../../store/uiStore'
 import { Card } from '../Card'
@@ -30,9 +31,7 @@ export function useHc(date: Date): HcView | null {
   return useMemo(() => {
     if (!enabled || !Object.keys(daily).length) return null
     const prev = Object.entries(daily)
-      .filter(([d]) => d < day)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-14)
+      .filter(([d]) => d < day && d >= addDaysIso(day, -14))
       .map(([, v]) => v)
     const base: HcView['base'] = {}
     for (const k of ['steps', 'floors', 'rhr', 'hrv', 'spo2', 'resp', 'hrMin'] as const) {
@@ -40,7 +39,7 @@ export function useHc(date: Date): HcView | null {
       if (m != null) base[k] = m
     }
     const d = daily[day] ?? null
-    const respUp = d?.resp != null && base.resp != null && prev.length >= 5 ? d.resp - base.resp : null
+    const respUp = d?.resp != null && base.resp != null && prev.filter((x) => x.resp != null).length >= 5 ? d.resp - base.resp : null
     return { day: d, base, respUp, spo2Low: d?.spo2 != null && d.spo2 < 94 }
   }, [daily, enabled, day])
 }

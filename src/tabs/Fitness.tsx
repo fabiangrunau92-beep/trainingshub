@@ -89,6 +89,7 @@ export function Fitness() {
       }),
     [setTab],
   )
+  useEffect(() => onOpenUi('body', () => (setTab('age'), setSub('body'))), [setTab])
   return (
     <div className="space-y-3">
       <SubTabs value={sub} options={(['points', 'records', 'body'] as Sub[]).map((v) => ({ v, t: LABEL[v] }))} onChange={setSub} />

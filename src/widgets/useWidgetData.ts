@@ -44,7 +44,7 @@ export function useWidgetData(): WidgetData | null {
   const rest = useAutoRest(date)
   const hc = useHc(date)
   const stepGoal = useSettings((s) => s.manual.stepGoal) ?? 10000
-  const acwr = useAcwr()
+  const acwr = useAcwr(date)
   const fn = useFeelNow()
   return useMemo(() => {
     if (!data) return null

@@ -103,7 +103,7 @@ export function KcalTile() {
           <>
             <span className="mt-1.5 mb-2.5 flex flex-wrap items-baseline gap-x-1.5">
               <span className="num text-[26px] leading-none">{int(d.total ?? d.train + d.passive)}</span>
-              <span className="text-xs text-label">kcal {k.today ? 'bis jetzt' : 'an diesem Tag'}</span>
+              <span className="text-xs text-label">kcal {k.today ? 'bis jetzt' : 'an diesem Tag'}{d.total == null && ', ohne Alltag'}</span>
             </span>
             <Split train={d.active ?? d.train} daily={0} passive={d.passive} />
             <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
@@ -164,11 +164,12 @@ function trainSums(acts: Activity[], end: string, len: number) {
 function bars(days: KcalDay[], len: number) {
   const step = len > 31 ? 7 : 1
   const cut = days.slice(-len)
-  const out: { l: string; Training: number; Alltag: number; Passiv: number }[] = []
+  const out: { l: string; Training: number | null; Alltag: number | null; Passiv: number | null }[] = []
   for (let i = cut.length % step; i < cut.length; i += step) {
     const a = kcalAvg(cut.slice(i, i + step))
     if (!a && !out.length) continue
-    out.push({ l: dm(cut[i].date), Training: Math.round(a?.train ?? 0), Alltag: Math.round(a?.daily ?? 0), Passiv: Math.round(a?.passive ?? 0) })
+    // ein Tag ohne Messung bleibt eine Lücke
+    out.push({ l: dm(cut[i].date), Training: a && Math.round(a.train), Alltag: a && Math.round(a.daily), Passiv: a && Math.round(a.passive) })
   }
   return out
 }
@@ -216,7 +217,7 @@ export function KcalView() {
   return (
     <div className="space-y-3">
       <Card title={k.today ? 'Heute bis jetzt' : dm(d.date)} info={<p>Geschätzt. Passiv ist dein Grundumsatz aus Gewicht, Größe und Alter. Aktiv kommt aus Training und Schritten{v.watch ? ' oder von der Uhr, wenn sie mehr misst' : ''}.</p>}>
-        <p className="mb-2.5"><span className="num text-3xl">{int(d.total ?? d.train + d.passive)}</span> <span className="text-sm text-label">kcal gesamt</span></p>
+        <p className="mb-2.5"><span className="num text-3xl">{int(d.total ?? d.train + d.passive)}</span> <span className="text-sm text-label">{d.total == null ? 'kcal ohne Alltag, Schritte fehlen' : 'kcal gesamt'}</span></p>
         <Split train={d.train} daily={d.daily ?? 0} passive={d.passive} />
         <div className="mt-3 grid grid-cols-3 gap-2">
           {([['Training', d.train, C.train], ['Alltag', d.daily, C.daily], ['Passiv', d.passive, C.passive]] as const).map(([t, x, c]) => (

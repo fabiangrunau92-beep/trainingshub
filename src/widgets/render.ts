@@ -40,7 +40,7 @@ export interface Spec {
   /** ein Satz mit Mehrwert: was heißt das, was tun? */
   insight?: string
   stats?: Stat[]
-  chart?: { v: (number | null)[]; color: string; kind?: 'bars' | 'line'; labels?: string[]; colors?: (string | null)[]; fmt?: (n: number) => string }
+  chart?: { v: (number | null)[]; color: string; kind?: 'bars' | 'line'; labels?: string[]; /** hervorgehobene Säule (heute), sonst die letzte */ on?: number; colors?: (string | null)[]; fmt?: (n: number) => string }
   bar?: { p: number; color: string; marks?: number[]; left?: string; right?: string }
   /** Zeitleiste: Farben je Zelle, optional Markierung 0..1 */
   timeline?: { cells: string[]; mark?: number; ticks?: string[] }
@@ -534,15 +534,16 @@ function chart(c: CanvasRenderingContext2D, ch: NonNullable<Spec['chart']>, x: n
     const hi = Math.max(...v) || 1
     const gap = Math.max(6, (w / n) * 0.28)
     const bw = (w - gap * (n - 1)) / n
+    const on = ch.on ?? n - 1
     ch.v.forEach((val, i) => {
       const bx = x + i * (bw + gap)
       const bh = val == null ? 4 : Math.max(6, (val / hi) * (ph - 26))
       const col = ch.colors?.[i] ?? ch.color
       rr(c, bx, y + ph - bh, bw, bh, Math.min(8, bw / 3))
-      c.fillStyle = val == null ? '#ffffff22' : i === n - 1 ? col : col + 'AA'
+      c.fillStyle = val == null ? '#ffffff22' : i === on ? col : col + 'AA'
       c.fill()
-      if (i === n - 1 && val != null && bw > 18) line(c, fmt(val), bx + bw / 2, y + ph - bh - 24, bw + gap * 2, 19, 700, TXT, 'center')
-      if (ch.labels) line(c, ch.labels[i] ?? '', bx + bw / 2, y + ph + 6, bw + gap, 18, i === n - 1 ? 700 : 500, i === n - 1 ? TXT : LBL, 'center')
+      if (i === on && val != null && bw > 18) line(c, fmt(val), bx + bw / 2, y + ph - bh - 24, bw + gap * 2, 19, 700, TXT, 'center')
+      if (ch.labels) line(c, ch.labels[i] ?? '', bx + bw / 2, y + ph + 6, bw + gap, 18, i === on ? 700 : 500, i === on ? TXT : LBL, 'center')
     })
     return
   }

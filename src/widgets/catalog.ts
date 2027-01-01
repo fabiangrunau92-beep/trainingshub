@@ -200,12 +200,17 @@ export const KINDS: Kind[] = [
   },
   {
     id: 'week', title: 'Trainingswoche', group: 'Training', sizes: ['medium', 'large', 'small'],
-    build: (d) => ({
+    build: (d) => {
+      // Montag bis heute, der Rest der Woche bleibt leer
+      const n = ((new Date(d.date + 'T12:00:00Z').getUTCDay() + 6) % 7) + 1
+      const v = d.strain7.slice(-n)
+      const days = [...d.days.slice(-n), ...d.days.slice(0, 7 - n)]
+      return {
       accent: C.cyan, label: 'Diese Woche', time: d.time,
       big: `${d.week.active}/7`, unit: 'aktive Tage',
       insight: (() => {
-        const i = d.strain7.indexOf(Math.max(...d.strain7))
-        const top = d.strain7[i] > 0 ? `Härtester Tag: ${d.days[i]} (${d1(d.strain7[i])}). ` : ''
+        const i = v.indexOf(Math.max(...v))
+        const top = v[i] > 0 ? `Härtester Tag: ${days[i]} (${d1(v[i])}). ` : ''
         return top + (d.week.active >= 6 ? 'Viel Training, ein Ruhetag tut gut.' : d.week.active <= 2 ? 'Ruhige Woche bisher.' : 'Gute Mischung aus Last und Pause.')
       })(),
       stats: [
@@ -214,8 +219,9 @@ export const KINDS: Kind[] = [
         { k: 'Ø Schlaf', v: `${hm(d.week.sleepH)} h`, color: C.sleep },
         { k: 'Fitness', v: d.points ? d1(d.points.points) : '–', color: C.cyan },
       ],
-      chart: { v: d.strain7, color: C.blue, kind: 'bars', labels: d.days, fmt: (n) => d1(n) },
-    }),
+      chart: { v: [...v, ...Array<null>(7 - n).fill(null)], color: C.blue, kind: 'bars', labels: days, on: n - 1, fmt: (x) => d1(x) },
+      }
+    },
   },
   {
     id: 'face', title: 'Alles auf einen Blick', group: 'Heute', sizes: ['medium', 'large', 'small'],
@@ -288,8 +294,8 @@ export const KINDS: Kind[] = [
     id: 'peak', title: 'Höchste Form', group: 'Training', sizes: ['small', 'medium'],
     build: (d) => {
       const pk = d.records?.form.peak
-      const now = d.records?.form.now ?? 0
-      return { accent: C.gold, label: 'Höchste Form', time: d.time, big: pk ? d1(pk.v) : '–', status: pk ? { t: `jetzt ${Math.round((now / pk.v) * 100)} %`, color: C.gold } : undefined, insight: pk ? `Bestwert vom ${pk.date.slice(8, 10)}.${pk.date.slice(5, 7)}.${pk.date.slice(0, 4)}` : undefined, bar: pk ? { p: now / pk.v, color: C.gold } : undefined }
+      const p = pk && pk.v > 0 ? (d.records?.form.now ?? 0) / pk.v : null
+      return { accent: C.gold, label: 'Höchste Form', time: d.time, big: pk ? d1(pk.v) : '–', status: p != null ? { t: `jetzt ${Math.round(p * 100)} %`, color: C.gold } : undefined, insight: pk ? `Bestwert vom ${pk.date.slice(8, 10)}.${pk.date.slice(5, 7)}.${pk.date.slice(0, 4)}` : undefined, bar: p != null ? { p, color: C.gold } : undefined }
     },
   },
   { id: 'league', title: 'Rang Gesamtfitness', group: 'Rang', sizes: ['small', 'medium'], build: (d) => leagueSpec(d, 'fitness') },

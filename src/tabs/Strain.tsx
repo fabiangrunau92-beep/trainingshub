@@ -27,7 +27,7 @@ import { SPORT_RE } from '../utils/sport'
 import { SportAdvice, SportForm, SportIntensity, SportJudge, SportPower, SportVolume, useSport } from '../components/SportParts'
 import { LoadScience } from '../components/LoadScience'
 import { useDayActivities, useDayMetrics, useSportZones, useWellnessDay } from '../api/queries'
-import { activityLoad } from '../utils/biometricsEngine'
+import { activityLoad, type Activity } from '../utils/biometricsEngine'
 import { ActivityList } from '../components/ActivityList'
 import { Card } from '../components/Card'
 import { useStop } from '../components/extras/hooks'
@@ -36,11 +36,25 @@ import { Aurora } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { TrackMap } from '../components/TrackMap'
 import { ZoneBars } from '../components/ZoneBars'
-import { de1 } from '../lib/format'
+import { de1, typeDe } from '../lib/format'
 import { useUi } from '../store/uiStore'
 import { useShifts } from '../store/shiftStore'
 import { Trends } from './Trends'
 import { colors, recoveryColor } from '../theme/tokens'
+
+/** Zeit je Pulszone; Sportarten mit anderen Zonengrenzen bleiben getrennt, sonst stünde die Zeit unter falschen Pulswerten */
+function zoneGroups(acts: Activity[]) {
+  const out: { key: string; bounds: number[] | null; types: string[]; secs: number[] }[] = []
+  for (const a of acts) {
+    if (!a.hrZoneSecs?.length) continue
+    const key = a.hrZones?.join() ?? ''
+    let g = out.find((x) => x.key === key)
+    if (!g) out.push((g = { key, bounds: a.hrZones ?? null, types: [], secs: [] }))
+    if (!g.types.includes(a.type)) g.types.push(a.type)
+    for (let i = 0; i < a.hrZoneSecs.length; i++) g.secs[i] = (g.secs[i] ?? 0) + (a.hrZoneSecs[i] ?? 0)
+  }
+  return out
+}
 
 function StrainDay() {
   const date = useUi((s) => s.date)
@@ -49,14 +63,11 @@ function StrainDay() {
   const acts = useDayActivities(date)
   const w = useWellnessDay(date)
   const dayLoad = acts.reduce((x, a) => x + (activityLoad(a) ?? 0), 0)
-  const zones = acts.reduce<number[]>((z, a) => {
-    a.hrZoneSecs?.forEach((s, i) => (z[i] = (z[i] ?? 0) + s))
-    return z
-  }, [])
   const sz = useSportZones(acts.find((a) => a.hrZoneSecs)?.type ?? acts[0]?.type)
+  const zones = zoneGroups(acts)
   const t = m?.target
   const stop = useStop(date)
-  const state = !m || !t ? null : stop ? 'Für heute genug.' : m.strain < t[0] ? `Noch ${de1(t[0] - m.strain)} bis zum Zielbereich.` : m.trainStrain > t[1] ? 'Über dem Ziel – Erholung einplanen.' : 'Im Zielbereich.'
+  const state = !m || !t ? null : stop ? 'Für heute genug.' : m.strain < t[0] ? `Noch ${de1(t[0] - m.strain)} bis zum Zielbereich.` : m.trainStrain > t[1] ? 'Über dem Ziel – Erholung einplanen.' : m.strain > t[1] ? 'Durch Alltagsschritte über dem Ziel, nicht durch Training.' : 'Im Zielbereich.'
   return (
     <div className="space-y-3">
       <Card className="overflow-hidden" onClick={() => openInfo('strain')}>
@@ -100,7 +111,15 @@ function StrainDay() {
         />
       </Card>
       <Card title="Herzfrequenz-Zonen heute">
-        <ZoneBars secs={zones.length ? Array.from(zones, (x) => x ?? 0) : null} bounds={acts.find((a) => a.hrZones)?.hrZones ?? sz?.hrZones} names={sz?.hrZoneNames} unit="bpm" />
+        {zones.length === 0 && <ZoneBars secs={null} />}
+        <div className="space-y-4">
+          {zones.map((z) => (
+            <div key={z.key}>
+              {zones.length > 1 && <p className="mb-1.5 text-[13px] font-semibold">{z.types.map(typeDe).join(', ')}</p>}
+              <ZoneBars secs={z.secs} bounds={z.bounds ?? sz?.hrZones} names={sz?.hrZoneNames} unit="bpm" />
+            </div>
+          ))}
+        </div>
       </Card>
       <ActivityList acts={acts} />
     </div>
@@ -164,10 +183,12 @@ const LABEL: Record<Sub, string> = { all: 'Übersicht', run: 'Laufen', ride: 'Ra
 /** Training: Übersicht (Belastung) · Laufen · Radfahren – je mit eigener Liga */
 export function Strain() {
   const { data } = useIntervals()
-  const [sub, setSub] = useState<Sub>('all')
+  const [pick, setSub] = useState<Sub>('all')
   const duty = useShifts((s) => s.shifts.length > 0)
   const acts = data?.activities ?? []
   const subs = (['all', 'run', 'ride', 'strength'] as Sub[]).filter((s) => s === 'all' || acts.some((a) => SPORT_RE[s].test(a.type)))
+  // gibt es die Sportart nicht mehr, zurück zur Übersicht
+  const sub = subs.includes(pick) ? pick : 'all'
   return (
     <div className="space-y-3">
       {subs.length > 1 && <SubTabs value={sub} options={subs.map((v) => ({ v, t: LABEL[v] }))} onChange={setSub} />}

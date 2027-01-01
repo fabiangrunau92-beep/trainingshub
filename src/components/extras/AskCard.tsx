@@ -57,7 +57,10 @@ function Bars({ bars }: { bars: AskAnswer['bars'] }) {
 /** viele Gruppen (z. B. 36 Monate): schmale Säulen, Antippen zeigt den Wert */
 function Columns({ bars }: { bars: AskAnswer['bars'] }) {
   const hi = bars.findIndex((b) => b.hi)
-  const [sel, setSel] = useState(hi < 0 ? bars.length - 1 : hi)
+  const first = hi < 0 ? bars.length - 1 : hi
+  const [pick, setSel] = useState<number | null>(null)
+  // neue Daten können weniger Säulen haben
+  const sel = pick != null && pick < bars.length ? pick : first
   const max = Math.max(...bars.map((b) => b.v ?? 0), 0) || 1
   return (
     <div className="mt-3">

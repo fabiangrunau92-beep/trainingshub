@@ -141,7 +141,8 @@ export function ShareSheet({ data, open, onClose }: { data: ShareData | null; op
       </div>
       <div className="mx-auto overflow-hidden rounded-lg" style={{ width: 360 * scale, height: (style === 'story' ? 640 : style === 'sticker' ? 360 : 450) * scale, background: style === 'sticker' ? 'repeating-conic-gradient(#2a3044 0% 25%, #1b2033 0% 50%) 50% / 16px 16px' : undefined }}>
         <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-          <div ref={ref}>
+          {/* feste Breite: sonst übernimmt das Bild die verkleinerte Breite der Vorschau und wird rechts abgeschnitten */}
+          <div ref={ref} style={{ width: 360 }}>
             <Art d={data} style={style} quip={quip} />
           </div>
         </div>

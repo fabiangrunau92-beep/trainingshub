@@ -20,7 +20,8 @@ import { SCENES2, SCENE2_IDS, type Scene2, type Scene2Def } from './scenes2'
 
 export type Scene = 'default' | 'home' | 'bike' | 'track' | 'beach' | 'gym' | 'hammock' | 'city' | 'bed' | 'peek' | Scene2
 const S2 = SCENES2 as Record<Scene2, Scene2Def>
-const isS2 = (s: Scene): s is Scene2 => s in SCENES2
+const isS2 = (s: Scene): s is Scene2 => Object.hasOwn(SCENES2, s)
+const CLASSIC = ['default', 'home', 'bike', 'track', 'beach', 'gym', 'hammock', 'city', 'bed', 'peek']
 export type HeroKey = 'sleep' | 'recovery' | 'strain' | 'age'
 
 const hash = (s: string) => {
@@ -96,7 +97,7 @@ export function useHeroState(id: HeroKey): HeroState {
     if (phase === 'sick' || phase === 'injured') scene = id === 'sleep' ? 'bed' : pick<Scene>(['home', 'doctor'], seed)
     if (phase === 'vacation') scene = pick<Scene>(['beach', 'beach', 'train', 'plane', 'camping'], seed)
     const force = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('scene') : null
-    if (force) scene = force as Scene
+    if (force && (CLASSIC.includes(force) || isS2(force as Scene))) scene = force as Scene
     let bubble: string | null = null
     let mood: LumoMood | null = null
     if (zone === 'danger' || zone === 'high') {

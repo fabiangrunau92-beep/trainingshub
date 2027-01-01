@@ -59,6 +59,13 @@ function toUnit(d: LabDef, raw: number, after: string): number | null {
 }
 
 /** Erkennt Werte zeilenweise: Name … Zahl. Gibt je Marker den ersten Treffer zurück. */
+/** Datum n Jahre später; der 29.2. wird in Jahren ohne Schalttag zum 28.2. */
+export function addYears(iso: string, n: number): string {
+  const y = +iso.slice(0, 4) + n
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0
+  return `${y}${iso.endsWith('-02-29') && !leap ? '-02-28' : iso.slice(4)}`
+}
+
 export function parseLabs(text: string): { key: string; name: string; value: number; unit: string }[] {
   const out = new Map<string, { key: string; name: string; value: number; unit: string }>()
   const lines = text.split(/\r?\n/)

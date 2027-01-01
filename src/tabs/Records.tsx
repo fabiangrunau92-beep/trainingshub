@@ -9,6 +9,7 @@ import { Sections } from '../components/Sections'
 import { ProfileCard } from '../components/ProfileCard'
 import { VerseLine } from '../components/Faith'
 import { alpha, colors } from '../theme/tokens'
+import { lastWeight } from '../utils/fitness'
 import { clock, records, type Rec } from '../utils/records'
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(2, 4)}`
@@ -74,7 +75,8 @@ export function Records() {
   if (!rec) return null
   const pAll = allOf(pow)
   const pNow = pow?.find((c) => /42/.test(c.id) || /42/.test(c.label)) ?? pow?.[0]
-  const kg = data?.wellness.filter((w) => w.weight).at(-1)?.weight ?? null
+  // W/kg immer mit dem Gewicht von damals
+  const kgAt = (d: string | undefined) => (d && data ? lastWeight(data.wellness, d) : null)
   const rAll = allOf(pace)
   const runRows = RUN.map(([m, l]) => ({ l, b: runBest(rAll, m) })).filter((x) => x.b)
   const powRows = POW.map(([s, l]) => ({ l, b: powBest(pAll, s) })).filter((x) => x.b)
@@ -134,6 +136,7 @@ export function Records() {
             {powRows.map(({ l, b }) => {
               const s = POW.find((x) => x[1] === l)![0]
               const cur = powBest(pNow, s)
+              const kg = kgAt(b!.act ? byId.get(b!.act) : undefined)
               return <Tile key={l} k={l} v={`${Math.round(b!.w)}`} unit="W" sub={kg ? `${(b!.w / kg).toFixed(1).replace('.', ',')} W/kg` : undefined} now={cur && pNow !== pAll ? Math.round((cur.w / b!.w) * 100) : null} date={b!.act ? byId.get(b!.act) : undefined} color={colors.strain} />
             })}
           </Grid>

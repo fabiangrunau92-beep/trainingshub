@@ -15,13 +15,14 @@ import { nb } from '../../utils/nb'
 import { colors } from '../../theme/tokens'
 import { monotony } from '../../utils/load'
 import { CAF_SLEEP_MG, caffeineAt, closedDays, durability, heatPenaltyPct, heatHrBpm, isTrainDay, underload } from '../../utils/science'
-import { toClock } from '../../utils/sleepPlan'
+import { nextBed, toClock } from '../../utils/sleepPlan'
 import { LONG_STREAK, longRun, streakAt } from '../../utils/duty'
 import { useShifts } from '../../store/shiftStore'
 import { afterNightStats, KIND_LABEL, minOfDay } from '../../utils/shifts'
 import type { HeroKey } from '../lumo/HeroScene'
 import { useAcwr } from './smartHooks'
 import { useIllnessFlag } from './Phase'
+import { useExtras } from '../../store/extrasStore'
 import { useDataStatus, useNowWeather } from './hooks'
 import { useFeelNow } from '../feel/useFeel'
 import { listDe } from '../../utils/dataStatus'
@@ -103,7 +104,8 @@ function useDataAdvice(id: HeroKey): AdviceItem[] {
   const past = !isTodaySelected(date)
   const a = useAcwr()
   const t = useTonight()
-  const ill = useIllnessFlag()
+  const flag = useIllnessFlag()
+  const phase = useExtras((s) => s.phase?.kind)
   const w = useNowWeather()
   const doses = useSmart((s) => s.caffeine)
   const shifts = useShifts((s) => s.shifts)
@@ -125,8 +127,12 @@ function useDataAdvice(id: HeroKey): AdviceItem[] {
     const out: AdviceItem[] = []
     if (rows.length < 14) return out
     const last = rows.at(-1)!
+    // selbst eingetragen zählt genauso wie auffällige Werte: dann kein Rat zu Training
+    const hold = !past && (phase === 'sick' || phase === 'injured')
+    const ill = flag || hold
     if (id === 'recovery') {
-      if (ill) out.push({ tone: 'warn', t: 'Dein Ruhepuls ist hoch und die HRV zugleich tief, das ist für dich ungewöhnlich. Dahinter können Stress, schlechter Schlaf oder ein Infekt stecken, sicher sagen lässt sich das nicht. Ich würde nicht intensiv trainieren, bis sich beides normalisiert.' })
+      if (hold) out.push({ tone: 'warn', t: phase === 'sick' ? 'Du hast dich als krank eingetragen. Deshalb gibt es hier keinen Trainingsrat, auch wenn deine Werte gut aussehen.' : 'Du hast dich als verletzt eingetragen. Trainiere nur, was die Stelle nicht belastet, auch wenn deine Werte gut aussehen.' })
+      if (flag) out.push({ tone: 'warn', t: 'Dein Ruhepuls ist hoch und die HRV zugleich tief, das ist für dich ungewöhnlich. Dahinter können Stress, schlechter Schlaf oder ein Infekt stecken, sicher sagen lässt sich das nicht. Ich würde nicht intensiv trainieren, bis sich beides normalisiert.' })
       // Tageslage zuerst, damit die Karte nie leer ist
       const rec = last.recovery
       const ago = st?.ageMin == null ? '' : st.ageMin < 2 ? ' (gerade abgerufen)' : st.ageMin < 120 ? ` (letzter Abruf vor ${st.ageMin} Minuten)` : ` (letzter Abruf vor ${Math.round(st.ageMin / 60)} Stunden)`
@@ -134,8 +140,8 @@ function useDataAdvice(id: HeroKey): AdviceItem[] {
       else if (rec == null) out.push({ tone: 'tip', t: `Für diesen Tag fehlen ${st ? listDe(st.missing) : 'Werte'}. Deshalb gibt es keinen Erholungswert.` })
       else if (st && st.missing.length) out.push({ tone: 'tip', t: `Heute ${st.missing.length > 1 ? 'fehlen' : 'fehlt'} noch ${listDe(st.missing)}, deshalb ist der Erholungswert weniger sicher.` })
       else if (past) out.push(rec >= 67 ? { tone: 'good', t: 'An diesem Tag war dein Erholungswert hoch, auch eine harte Einheit hätte gepasst.' } : { tone: 'tip', t: rec >= 34 ? 'An diesem Tag passte ruhiges Training besser als Intervalle.' : 'An diesem Tag war dein Erholungswert niedrig, ein ruhiger Tag passte besser.' })
-      else if (!ill && rec >= 67) out.push({ tone: 'good', t: late ? 'Dein Erholungswert war heute hoch. Hartes Training so spät am Abend kann den Schlaf stören.' : 'Wenn du eine harte Einheit vorhast, ist heute ein guter Tag dafür.' })
       else if (t?.shift.afterNight) void 0 // eigener Hinweis unten
+      else if (!ill && rec >= 67) out.push({ tone: 'good', t: late ? 'Dein Erholungswert war heute hoch. Hartes Training so spät am Abend kann den Schlaf stören.' : 'Wenn du eine harte Einheit vorhast, ist heute ein guter Tag dafür.' })
       else if (!ill && late) out.push({ tone: rec >= 34 ? 'tip' : 'warn', t: t?.shift.night ? 'Du gehst nicht ganz erholt in den Nachtdienst. Plane den Tag danach ohne hartes Training.' : 'So spät ist eine lange Nacht sinnvoller als Training.' })
       else if (!ill && rec >= 34) out.push({ tone: 'tip', t: 'Heute passt ruhige Grundlage oder Technik besser als Intervalle.' })
       else if (!ill) out.push({ tone: 'warn', t: 'Beweg dich heute nur locker, trink genug und geh früh schlafen, dann erholst du dich schneller.' })
@@ -168,9 +174,7 @@ function useDataAdvice(id: HeroKey): AdviceItem[] {
         else if (debt >= 1) out.push({ tone: 'tip', t: `Dir fehlen aus den letzten 7 Nächten ${hmS(debt)} h Schlaf.${past ? '' : gone ? ` ${soon}` : ` Wenn du um ${toClock(t.b.bedMin)} ins Bett gehst, holst du das in wenigen Nächten auf.`}` })
         else if (t.bank.measured >= 7) out.push({ tone: 'good', t: 'Dein Schlafkonto der letzten 7 Nächte ist ausgeglichen, behalte deine Bettzeit also bei.' })
         if (t.bank.measured < 7) out.push({ tone: 'tip', t: `Gemessen ${t.bank.measured === 1 ? 'ist' : 'sind'} nur ${t.bank.measured} von 7 Nächten, das Schlafkonto ist also unvollständig.` })
-        const bed = new Date(now)
-        bed.setHours(0, 0, 0, 0)
-        const caf = caffeineAt(doses, t.bedAt ?? bed.getTime() + t.b.bedMin * 60000)
+        const caf = past ? 0 : caffeineAt(doses, t.bedAt ?? nextBed(now, t.b.bedMin))
         const n = t.shift.today
         if (t.shift.night && n) out.push({ tone: 'tip', t: `Dein ${KIND_LABEL[n.kind]} geht bis ${toClock(minOfDay(n.end))} Uhr. Geh danach gleich schlafen und trink den letzten Kaffee etwa 6 Stunden vor Dienstende, sonst kann er den Tagschlaf stören.` })
         if (caf >= CAF_SLEEP_MG) out.push({ tone: 'warn', t: `Zur Bettzeit hast du noch etwa ${Math.round(caf)} mg Koffein im Blut, trink heute also keinen Kaffee mehr.` })
@@ -225,7 +229,7 @@ function useDataAdvice(id: HeroKey): AdviceItem[] {
       }
     }
     return out
-  }, [rows, m, late, past, id, a, t, ill, w, doses, goal, now, data, end, shifts, shiftTo, st, zones, gear, gearLife])
+  }, [rows, m, late, past, id, a, t, flag, phase, w, doses, goal, now, data, end, shifts, shiftTo, st, zones, gear, gearLife])
 }
 
 export function PageAdvice({ id }: { id: HeroKey }) {

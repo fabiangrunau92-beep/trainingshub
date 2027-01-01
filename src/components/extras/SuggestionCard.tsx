@@ -17,18 +17,22 @@ export function SuggestionCard({ inSheet = false }: { inSheet?: boolean }) {
   const date = useUi((s) => s.date)
   const notify = useUi((s) => s.notify)
   const s = useSuggestion(date)
-  const [step, setStep] = useState<'idle' | 'confirm' | 'busy' | 'done'>('idle')
+  const day = isoDay(date)
+  // der Stand gehört zu einem Tag, sonst stünde morgen noch „Eingetragen“
+  const [st, setSt] = useState<{ day: string; v: 'idle' | 'confirm' | 'busy' | 'done' }>({ day, v: 'idle' })
+  const step = st.day === day ? st.v : 'idle'
+  const setStep = (v: typeof st.v) => setSt((x) => (v === 'confirm' || v === 'busy' || x.day === day ? { day, v } : x))
   const todayIso = isoDay(useToday())
   if (!s) return null
   const c = TONE[s.kind]
-  const canPlan = s.kind !== 'rest' && s.sport != null && isoDay(date) >= todayIso
+  const canPlan = s.kind !== 'rest' && s.sport != null && day >= todayIso
   const plan = async () => {
     if (step === 'idle') return (tick(), setStep('confirm'))
     if (step !== 'confirm') return
     setStep('busy')
     try {
       const { apiKey, athleteId } = useSettings.getState()
-      await postWorkout(apiKey, athleteId, { date: isoDay(date), name: s.title, type: SPORT[s.sport!], description: `${s.why}\n\n${s.steps}`, movingSec: s.minutes * 60 })
+      await postWorkout(apiKey, athleteId, { date: day, name: s.title, type: SPORT[s.sport!], description: `${s.why}\n\n${s.steps}`, movingSec: s.minutes * 60 })
       setStep('done')
       notify('In Intervals eingetragen')
     } catch {
