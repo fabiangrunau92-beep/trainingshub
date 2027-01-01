@@ -4,7 +4,6 @@ import { CoachList } from '../coach/CoachNote'
 import { PageAdvice } from '../components/extras/Advice'
 import { EnergyDayCard } from '../components/EnergyCourse'
 import { DutyCompareCard } from '../components/extras/DutyCompareCard'
-import { FeelHistoryCard } from '../components/extras/FeelDataCard'
 import { HcCard } from '../components/extras/HcCard'
 import { LearnCard } from '../components/extras/LearnCard'
 import { RecoverySleepCard } from '../components/PairCharts'
@@ -163,7 +162,6 @@ function RecoveryDay() {
           { id: 'insights', ch: 'do', title: 'Hinweise', node: <InsightsCard /> },
           { id: 'readiness', ch: 'do', title: 'Trainingsbereitschaft', hint: 'Erholung und Form zusammen', more: true, node: <ReadinessCard /> },
           duty && { id: 'duty', ch: 'duty', title: 'Dienste im Vergleich', node: <DutyCompareCard /> },
-          { id: 'feel', ch: 'feel', title: 'Gefühl gegen Daten', node: <FeelHistoryCard /> },
           { id: 'month', ch: 'trend', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="recovery" /> },
           { id: 'patterns', ch: 'trend', title: 'Deine Muster', hint: 'was dir guttut und was bremst', more: true, node: <PatternsCard /> },
           { id: 'learn', ch: 'trend', title: 'Lernt dich kennen', hint: 'wie gut der Wert zu dir passt', more: true, node: <LearnCard /> },
@@ -180,7 +178,6 @@ const CHAPTERS = [
   { id: 'why', title: 'Woran liegt das?', lead: 'Der Wert entsteht aus HRV, Ruhepuls und Schlaf, verglichen mit deinem Normalbereich.' },
   { id: 'do', title: 'Was heißt das für heute?' },
   { id: 'duty', title: 'Welche Rolle spielt der Dienst?' },
-  { id: 'feel', title: 'Passt dein Gefühl dazu?' },
   { id: 'trend', title: 'Wohin geht der Trend?', lead: 'Ein einzelner Tag schwankt, vier Wochen zeigen die Richtung.' },
 ]
 const T_REC: FactTopic[] = ['recovery', 'mind', 'mental', 'watch']

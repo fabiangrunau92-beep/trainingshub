@@ -333,7 +333,7 @@ export interface DayMetrics {
   rhrZ: number | null
   sleepSecs: number | null
   need: SleepNeed
-  /** fehlender Schlaf der 3 Nächte davor (nur für den Reiter Gefühl) */
+  /** fehlender Schlaf der 3 Nächte davor (nur für das Gefühl im Coach) */
   debt3H: number | null
   sleepPct: number | null
   recovery: number | null

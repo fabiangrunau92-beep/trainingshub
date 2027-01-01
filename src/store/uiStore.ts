@@ -6,9 +6,10 @@ export type InfoKey = 'sleep' | 'recovery' | 'strain' | 'hrv' | 'rhr' | 'resp' |
 
 export type Period = 'day' | 'week' | 'month'
 
-export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report' | 'feel'
-export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age', 'report', 'feel']
+export type TabId = 'overview' | 'coach' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report'
+export const TAB_ORDER: TabId[] = ['overview', 'coach', 'sleep', 'recovery', 'strain', 'age', 'report']
 
+/** Ziele beim Coach: Gespräch als ganze Seite, alles andere im Reiter */
 export type CoachView = 'today' | 'week' | 'chat' | 'learned'
 
 export const todayStart = () => startOfDay(new Date())
@@ -27,9 +28,14 @@ interface UiState {
   analysis: MetricId | null
   openAnalysis: (m: MetricId | null) => void
   settingsOpen: boolean
-  /** Coach-Seite, offen an dieser Stelle */
-  coach: CoachView | null
+  /** Gespräch mit dem Coach offen */
+  coach: boolean
   openCoach: (v: CoachView | null) => void
+  /** Unterreiter im Coach */
+  coachSub: 'now' | 'me'
+  setCoachSub: (v: 'now' | 'me') => void
+  /** zur Frage „Wie fühlst du dich?“ im Reiter Coach */
+  openFeel: () => void
   homeEditOpen: boolean
   setSettingsOpen: (o: boolean) => void
   setHomeEditOpen: (o: boolean) => void
@@ -56,6 +62,8 @@ function startTab(): TabId {
   }
 }
 
+const go = (s: { tab: TabId }, tab: TabId) => ({ tab, tabDir: Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(s.tab)) })
+
 export const useUi = create<UiState>((set) => ({
   tab: startTab(),
   tabDir: 0,
@@ -69,8 +77,14 @@ export const useUi = create<UiState>((set) => ({
   analysis: null,
   openAnalysis: (analysis) => set({ analysis, info: null }),
   settingsOpen: false,
-  coach: null,
-  openCoach: (coach) => set({ coach }),
+  coach: false,
+  openCoach: (v) => set((s) => (v == null ? { coach: false } : v === 'chat' ? { coach: true } : { coach: false, coachSub: v === 'learned' ? 'me' : 'now', ...go(s, 'coach') })),
+  coachSub: 'now',
+  setCoachSub: (coachSub) => set({ coachSub }),
+  openFeel: () => {
+    set((s) => ({ coach: false, coachSub: 'now', ...go(s, 'coach') }))
+    setTimeout(() => document.querySelector('[data-plan] [data-feel]')?.scrollIntoView({ block: 'center' }), 450)
+  },
   homeEditOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   setHomeEditOpen: (homeEditOpen) => set({ homeEditOpen }),
@@ -80,7 +94,7 @@ export const useUi = create<UiState>((set) => ({
   setDate: (d) => set({ date: startOfDay(d) > startOfDay(new Date()) ? startOfDay(new Date()) : startOfDay(d) }),
   setJournalOpen: (journalOpen) => set({ journalOpen }),
   openWorkout: (workoutId) => set({ workoutId }),
-  setTab: (tab) => set((s) => ({ tab, tabDir: Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(s.tab)) })),
+  setTab: (tab) => set((s) => go(s, tab)),
   notify: (msg) => {
     set({ notice: msg })
     setTimeout(() => set((s) => (s.notice === msg ? { notice: null } : s)), Math.max(2200, msg.length * 70))

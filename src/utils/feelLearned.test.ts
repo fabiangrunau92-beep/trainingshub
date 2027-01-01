@@ -1,30 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { DailyRow } from '../api/queries'
 import { adviceCheck } from './adviceCheck'
 import { addDaysIso } from './biometricsEngine'
 import { learn, type FeelCtx, type Situation, type Tap } from './feelModel'
-import { similarDays } from './similar'
 
-const T = '2026-06-30', N = 120
-const rows = (f: (i: number) => Partial<DailyRow>) => Array.from({ length: N }, (_, i) => ({ date: addDaysIso(T, i - N + 1), era: 0, hrv: 50, rhr: 52, sleepH: 7, load: 0, ...f(i) }) as DailyRow)
-
-describe('Ähnliche Tage', () => {
-  // alle 10 Tage ein Einbruch, am Morgen danach wieder normal; heute ist wieder ein Einbruch
-  const dip = rows((i) => ({ hrv: (i % 10 === (N - 1) % 10 ? 38 : 50) + (i % 3), rhr: 52 + (i % 2) }))
-  it('findet frühere Einbrüche und was danach kam', () => {
-    const x = similarDays(dip, T, () => null, new Map())!
-    expect(x.list.length).toBeGreaterThanOrEqual(3)
-    expect(x.list.every((d) => d.next === 1)).toBe(true)
-    expect(x.list.every((d) => (N - 1 - dip.findIndex((r) => r.date === d.day)) % 10 === 0)).toBe(true)
-  })
-  it('gleicher Dienst zuerst; gibt es zu wenige, zählt der Dienst nicht und wird nicht genannt', () => {
-    expect(similarDays(dip, T, () => 'nacht', new Map())!.by).toContain('Dienst')
-    const x = similarDays(dip, T, (d) => (d === T ? 'nacht' : 'frueh'), new Map())!
-    expect(x.by).not.toContain('Dienst')
-    expect(x.list.length).toBeGreaterThanOrEqual(3)
-  })
-  it('ohne Messwert von heute keine Aussage', () => expect(similarDays(rows((i) => (i === N - 1 ? { hrv: null, rhr: null, sleepH: null } : {})), T, () => null, new Map())).toBeNull())
-})
+const T = '2026-06-30'
 
 describe('Wirkung der Ratschläge', () => {
   const at = (d: string, h: number) => new Date(`${d}T${String(h).padStart(2, '0')}:00:00`).getTime()

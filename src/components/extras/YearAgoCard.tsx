@@ -11,7 +11,7 @@ import { Card } from '../Card'
 
 const facts = (a: Activity) => [typeDe(a.type), a.durationSec ? `${hm(a.durationSec)} h` : '', a.distanceM ? `${de1(a.distanceM / 1000)} km` : ''].filter(Boolean).join(' · ')
 
-function ActRow({ a, year }: { a: Activity; year?: boolean }) {
+export function ActRow({ a, year }: { a: Activity; year?: boolean }) {
   const open = useUi((s) => s.openWorkout)
   return (
     <li>

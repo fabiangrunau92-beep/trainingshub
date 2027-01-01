@@ -1,12 +1,18 @@
-import { Check, ChevronRight, Minus, Plus, Trash2 } from 'lucide-react'
+import { Check, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { success, tick } from '../../lib/haptics'
 import { useFeelLog } from '../../store/feelStore'
+import { useToday } from '../../lib/clock'
+import { useSettings } from '../../store/settingsStore'
 import { useUi } from '../../store/uiStore'
 import { alpha, colors } from '../../theme/tokens'
-import { BODY, PAIN_ON, spotName, topicOf, type Ask, type PainOn, type TopicId } from '../../utils/feelAsk'
+import { BODY, PAIN_ON, spotName, topicOf, TOPICS, type Ask, type PainOn, type TopicId } from '../../utils/feelAsk'
 import { FEELS, FEEL_T, type FeelId, type Tap } from '../../utils/feelModel'
+import { localDay } from '../../utils/shifts'
 import { Card } from '../Card'
+import { LumoFace } from '../lumo/LumoFace'
+import { useLumoLook } from '../lumo/useLook'
+import { FollowUp } from './Learned'
 import { FEEL_COLOR, FEEL_FILL, LEVEL_FILL } from './look'
 import { saveTap, useFeelNow, type FeelNow } from './useFeel'
 
@@ -34,26 +40,6 @@ export function FeelButtons({ on, pick }: { on?: FeelId | null; pick: (k: FeelId
   )
 }
 
-/** Schätzung der App mit Gründen. Stimmt sie, reicht ein Tipp */
-function Guess({ n, pick }: { n: FeelNow; pick: (k: FeelId) => void }) {
-  const { e } = n
-  const why = e.parts.slice(0, 2).map((p) => p.t)
-  return (
-    <div>
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-[12px] text-label">Meine Schätzung</p>
-          <p className="text-xl leading-tight font-bold" style={{ color: FEEL_COLOR[e.id] }}>{FEEL_T[e.id]}</p>
-        </div>
-        <button type="button" data-feel-yes onClick={() => (pick(e.id), success())} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md bg-text px-4 text-[13px] font-semibold text-bg">
-          <Check size={15} aria-hidden /> Stimmt
-        </button>
-      </div>
-      <p className="mt-1.5 text-[13px] leading-snug text-label">{why.length ? `${why.join('. ')}.` : 'Deine Werte liegen im üblichen Bereich.'}{e.missing.length > 0 && ` Von heute ${e.missing.length > 1 ? 'fehlen' : 'fehlt'} noch: ${e.missing.join(', ')}.`}</p>
-    </div>
-  )
-}
-
 /** Eine Eingabe mit Uhrzeit, einzeln löschbar; gelöschte zählen nirgends mehr mit */
 export function TapRow({ p }: { p: Tap }) {
   const remove = useFeelLog((s) => s.remove)
@@ -62,7 +48,6 @@ export function TapRow({ p }: { p: Tap }) {
       <span className="num shrink-0 text-label">{clock(p.t)}</span>
       <span className="min-w-0 flex-1">
         <span className="font-semibold" style={{ color: FEEL_COLOR[p.k] }}>{FEEL_T[p.k]}</span>
-        {p.g && <span className="text-[12px] text-label"> · {p.g === p.k ? 'richtig geschätzt' : `geschätzt: ${FEEL_T[p.g]}`}</span>}
       </span>
       <button type="button" aria-label={`${FEEL_T[p.k]} um ${clock(p.t)} löschen`} onClick={() => (tick(), remove(p.t))} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center text-label"><Trash2 size={15} /></button>
     </li>
@@ -73,44 +58,54 @@ export function TapRow({ p }: { p: Tap }) {
 const SHOWN_MS = 2500
 const HOME_ROWS = 3
 
-/** Karte „Gefühl gegen Daten“: vorn auf Heute und oben im Reiter Gefühl */
+/** Anlass der Frage: kurz und passend zur Zeit, nie drängend */
+const askNow = (n: FeelNow) => (n.today.length ? 'Hat sich seitdem etwas geändert?' : new Date(n.now).getHours() < 11 ? 'Wie bist du in den Tag gekommen?' : 'Wie fühlst du dich gerade?')
+
+/** Der Coach fragt, du tippst. Auf Heute kurz, im Reiter Coach mit Nachfrage und allen Themen */
 export function FeelCard({ home = false }: { home?: boolean }) {
   const n = useFeelNow()
-  const setTab = useUi((s) => s.setTab)
+  const openFeel = useUi((s) => s.openFeel)
+  const lumo = useSettings((s) => s.lumo)
+  const look = useLumoLook('home')
   const [saved, setSaved] = useState<{ k: FeelId; t: number } | null>(null)
+  const [more, setMore] = useState(false)
   useEffect(() => {
     if (!saved) return
     const id = setTimeout(() => setSaved(null), SHOWN_MS)
     return () => clearTimeout(id)
   }, [saved])
   if (!n) return null
-  const open = () => (tick(), setTab('feel'))
+  const open = () => (tick(), openFeel())
   const pick = (k: FeelId) => (saveTap(k, n), setSaved({ k, t: Date.now() }))
-  const c = n.today.length
+  const last = n.today.at(-1)
   return (
     <div data-feel>
-      <Card
-        title={home ? 'Gefühl gegen Daten' : 'Dein Gefühl'}
-        action={home && <button type="button" data-feel-open onClick={open} className="-my-3 -mr-1 flex min-h-11 items-center gap-0.5 px-1 text-[12px] font-semibold text-label">Mehr <ChevronRight size={15} aria-hidden /></button>}
-      >
-        {home ? <div onClick={(e) => !(e.target as HTMLElement).closest('button') && open()} className="cursor-pointer"><Guess n={n} pick={pick} /></div> : <Guess n={n} pick={pick} />}
-        <p className="mt-2 mb-1 flex min-h-9 items-center gap-1.5 text-[13px]" role="status">
-          {saved ? <><Check size={16} className="shrink-0" color={colors.recGreen} aria-hidden /><span className="font-semibold">{FEEL_T[saved.k]} um {clock(saved.t)} gespeichert</span></> : <span className="text-label">Oder tippe, so oft du willst:</span>}
-        </p>
-        <FeelButtons on={saved?.k} pick={pick} />
-        {home && n.tap && n.tips[0] && <p className="mt-3 text-[13.5px] leading-snug">{n.tips[0].t}</p>}
-        {home && c > 0 && (
-          <div className="mt-3 border-t border-line pt-2" data-feel-log>
-            <p className="text-[12px] text-label">Heute eingetragen</p>
-            <ul className="divide-y divide-line">{n.today.slice(-HOME_ROWS).reverse().map((p) => <TapRow key={p.t} p={p} />)}</ul>
-            {c > HOME_ROWS && <button type="button" onClick={open} className="min-h-11 text-[13px] font-semibold text-label">Alle {c} zeigen</button>}
+      <Card>
+        <div className="mb-3 flex min-h-11 items-center gap-3">
+          {lumo && <span className="shrink-0"><LumoFace mood="happy" size={40} outfit={look.outfit} extra={look.extra} spot="ask" /></span>}
+          <div className="min-w-0 flex-1" role="status">
+            {saved ? <p className="flex items-center gap-1.5 text-[15px] font-semibold"><Check size={17} className="shrink-0" color={colors.recGreen} aria-hidden />{FEEL_T[saved.k]}, um {clock(saved.t)} gespeichert</p> : <h2 className="text-[16px] leading-snug font-bold">{askNow(n)}</h2>}
           </div>
+        </div>
+        <FeelButtons on={saved?.k} pick={pick} />
+        {last?.k === 'exhausted' ? <p className="mt-3 text-[14px] leading-snug">Danke, dass du es sagst. Ich plane heute deshalb nichts Hartes.</p> : n.tap && n.tips[0] && <p className="mt-3 text-[14px] leading-snug">{n.tips[0].t}</p>}
+        {n.today.length > 0 && (
+          <ul className="mt-2 divide-y divide-line border-t border-line pt-1" data-feel-log aria-label="Heute eingetragen">{n.today.slice(-HOME_ROWS).reverse().map((p) => <TapRow key={p.t} p={p} />)}</ul>
         )}
-        {home && n.ask && (
-          <button type="button" onClick={open} className="mt-2 flex min-h-11 w-full items-center gap-2 border-t border-line pt-2 text-left text-[13.5px] font-semibold">
+        {home ? n.ask && (
+          <button type="button" data-feel-open onClick={open} className="mt-2 flex min-h-11 w-full items-center gap-2 border-t border-line pt-2 text-left text-[13.5px] font-semibold">
             <span className="min-w-0 flex-1">{n.ask.q}</span>
             <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
           </button>
+        ) : (
+          <>
+            {n.b.advice.pending ? <FollowUp b={n.b} /> : n.ask && <AskRow ask={n.ask} />}
+            <button type="button" data-feel-more aria-expanded={more} onClick={() => (tick(), setMore(!more))} className="mt-2 flex min-h-11 w-full items-center gap-2 border-t border-line pt-2 text-left text-[13.5px] font-semibold">
+              <span className="min-w-0 flex-1">Schmerzen, Stress oder etwas anderes?</span>
+              <ChevronRight size={16} className={`shrink-0 text-label transition-transform ${more ? 'rotate-90' : ''}`} aria-hidden />
+            </button>
+            {more && <TopicList />}
+          </>
         )}
       </Card>
     </div>
@@ -194,49 +189,44 @@ export function AnswerForm({ id, at, done }: { id: TopicId; at?: string; done: (
   )
 }
 
-/** Eine passende Frage mit Grund; überspringen geht immer */
-export function AskCard({ ask }: { ask: Ask }) {
+/** Eine passende Nachfrage mit Grund; überspringen geht immer */
+function AskRow({ ask }: { ask: Ask }) {
   const skip = useFeelLog((s) => s.skip)
   return (
-    <div data-ask={ask.id}>
-      <Card title="Kurze Frage" action={<button type="button" onClick={() => (tick(), skip(ask.id))} className="-my-3 min-h-11 px-1 text-[12px] text-label underline">Überspringen</button>}>
-        <p className="text-[15px] leading-snug font-semibold">{ask.q}</p>
-        <p className="mt-0.5 mb-3 text-[13px] leading-snug text-label">{ask.why}</p>
-        <AnswerForm key={ask.id} id={ask.id} at={ask.at} done={() => {}} />
-      </Card>
+    <div data-ask={ask.id} className="mt-3 border-t border-line pt-3">
+      <div className="flex items-start gap-2"><p className="min-w-0 flex-1 text-[15px] leading-snug font-semibold">{ask.q}</p><button type="button" onClick={() => (tick(), skip(ask.id))} className="-my-2 min-h-11 shrink-0 px-1 text-[12px] text-label underline">Überspringen</button></div>
+      <p className="mt-0.5 mb-3 text-[13px] leading-snug text-label">{ask.why}</p>
+      <AnswerForm key={ask.id} id={ask.id} at={ask.at} done={() => {}} />
     </div>
   )
 }
 
-/** Was die Schätzung hebt oder drückt, in Stufen */
-export function PartsCard({ n }: { n: FeelNow }) {
-  const { parts, missing } = n.e
-  const max = Math.max(0.5, ...parts.map((p) => Math.abs(p.v)))
+/** Alle Themen; je Zeile steht die Antwort von heute */
+function TopicList() {
+  const answers = useFeelLog((s) => s.answers)
+  const [open, setOpen] = useState<TopicId | null>(null)
+  const today = localDay(useToday().getTime())
   return (
-    <Card title="Mögliche Gründe">
-      {parts.length === 0 && <p className="text-[14px] leading-snug">Kein Wert sticht heute heraus, alles liegt nah an deinem üblichen Bereich.</p>}
-      <ul className="space-y-2.5">
-        {parts.slice(0, 6).map((p) => {
-          const c = p.v > 0 ? 'var(--g-green)' : 'var(--g-red)'
+      <ul className="info-in divide-y divide-line">
+        {TOPICS.map((x) => {
+          const a = answers.findLast((q) => q.q === x.id && localDay(q.t) === today)
+          const on = open === x.id
           return (
-            <li key={p.key}>
-              <span className="flex items-start gap-2 text-[13.5px] leading-snug">
-                <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full" style={{ background: alpha(c, 25) }}>
-                  {p.v > 0 ? <Plus size={11} aria-label="hebt" /> : <Minus size={11} aria-label="drückt" />}
-                </span>
-                <span className="min-w-0 flex-1">{p.t}</span>
-              </span>
-              <span className="mt-1 ml-6 block h-1.5 overflow-hidden rounded-full bg-line/60" aria-hidden>
-                <span className="block h-full rounded-full" style={{ width: `${(Math.abs(p.v) / max) * 100}%`, background: c }} />
-              </span>
+            <li key={x.id}>
+              <button type="button" data-topic={x.id} aria-expanded={on} onClick={() => (tick(), setOpen(on ? null : x.id))} className="flex min-h-12 w-full items-center gap-2.5 py-1.5 text-left">
+                <span className="min-w-0 flex-1 text-[14px] font-semibold">{x.t}</span>
+                {a && <span className="flex min-w-0 items-center gap-1.5 text-right text-[13px] text-label"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: LEVEL_FILL[a.v] }} aria-hidden />{a.at ? `${spotName(a.at)}, ${x.o[a.v].toLowerCase()}` : x.o[a.v]}</span>}
+                {on ? <X size={16} className="shrink-0 text-label" aria-hidden /> : a ? <Pencil size={14} className="shrink-0 text-label" aria-hidden /> : <Plus size={16} className="shrink-0 text-label" aria-hidden />}
+              </button>
+              {on && (
+                <div className="pb-3">
+                  <p className="mb-2 text-[13.5px] text-label">{x.q}</p>
+                  <AnswerForm id={x.id} done={() => setOpen(null)} />
+                </div>
+              )}
             </li>
           )
         })}
       </ul>
-      <p className="mt-3 text-[12px] leading-snug text-label">
-        Plus hebt die Schätzung, Minus drückt sie. {n.b.model.days < 14 ? 'Noch überwiegen allgemeine Startregeln, mit jeder Eingabe zählt mehr deine Erfahrung.' : `Gelernt aus ${n.b.model.taps} Eingaben an ${n.b.model.days} Tagen.`} Das sind mögliche Gründe, kein Beweis.
-        {missing.length > 0 && ` Ohne ${missing.join(', ')} von heute ist die Schätzung gröber.`}
-      </p>
-    </Card>
   )
 }

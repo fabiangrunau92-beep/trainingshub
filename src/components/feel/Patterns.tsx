@@ -1,14 +1,13 @@
 import { useClockNow } from '../../lib/clock'
 import { useState } from 'react'
 import { useFeelLog } from '../../store/feelStore'
-import { alpha, colors } from '../../theme/tokens'
+import { colors } from '../../theme/tokens'
 import { PAIN_ON, painSpots, spotName, topicOf } from '../../utils/feelAsk'
-import { dayCourse, FEEL_T, hm, MIN_SCORE_N, MIN_SIDE, profiles, score, TIMES, type DayType } from '../../utils/feelModel'
+import { dayCourse, FEEL_T, hm, MIN_SIDE, profiles, TIMES, type DayType } from '../../utils/feelModel'
 import { FEEL_DAYS } from '../../utils/profile'
 import { Card } from '../Card'
 import { Fold, Rows } from '../Findings'
 import { Segmented } from '../Segmented'
-import { FEEL_FILL } from './look'
 import type { FeelBrain } from './useFeel'
 
 const f1 = (v: number) => v.toFixed(1).replace('.', ',')
@@ -144,41 +143,3 @@ export function TopicsCard({ b }: { b: FeelBrain }) {
     </Card>
   )
 }
-
-/** Trefferquote, ehrlich gegen einfaches Raten gestellt */
-export function ScoreCard() {
-  const log = useFeelLog((s) => s.log)
-  const s = score(log)
-  const pc = (a: number, n: number) => Math.round((a / n) * 100)
-  return (
-    <Card title="Trefferquote" info={<p>Am Anfang nutze ich allgemeine Regeln, etwa dass kurzer Schlaf müde macht. Jede Eingabe wird mit deinen Werten zu diesem Zeitpunkt verglichen: Schlaf, Schlafkonto, HRV, Ruhepuls, Stunden wach, Training, Dienst, Schritte und deine Antworten. So verschiebt sich, was bei dir wie stark zählt. Viele Eingaben an einem Tag zählen zusammen höchstens doppelt, damit ein einzelner Tag das Bild nicht verzerrt. Neue Eingaben zählen mehr als alte, nach 180 Tagen noch halb. Deine Tageslimits und der Erholungswert ändern sich dadurch nicht.</p>}>
-      {s.n < MIN_SCORE_N ? (
-        <>
-          <Empty t={`Die Trefferquote zeige ich ab ${MIN_SCORE_N} Eingaben, vorher wäre sie Zufall. Bisher zählen ${s.n}.`} />
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-line/60" aria-hidden><div className="h-full rounded-full" style={{ width: `${(s.n / MIN_SCORE_N) * 100}%`, background: 'var(--g-strain)' }} /></div>
-        </>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-md bg-line/50 px-1 py-2"><p className="num text-2xl">{pc(s.hit, s.n)} %</p><p className="text-[12px] text-label">genau getroffen</p></div>
-            <div className="rounded-md bg-line/50 px-1 py-2"><p className="num text-2xl">{s.nearN ? `${pc(s.near, s.nearN)} %` : '–'}</p><p className="text-[12px] text-label">höchstens eine Stufe daneben</p></div>
-          </div>
-          <p className="mt-3 text-[14px] leading-snug">
-            {s.baseId && `Wer immer „${FEEL_T[s.baseId]}“ rät, trifft ${pc(s.base, s.n)} %. `}
-            {s.proven ? 'Meine Schätzung ist klar besser.' : 'Meine Schätzung ist noch nicht nachweisbar besser.'}
-          </p>
-          <div className="mt-3 flex gap-1" aria-hidden>
-            {s.last.map((x) => (
-              <span key={x.t} className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="h-4 rounded-[2px]" style={{ background: FEEL_FILL[x.k] }} />
-                <span className="h-4 rounded-[2px]" style={{ background: x.g === x.k ? FEEL_FILL[x.g] : alpha(FEEL_FILL[x.g], 45) }} />
-              </span>
-            ))}
-          </div>
-          <p className="mt-1.5 text-[12px] leading-snug text-label">Oben dein Gefühl, unten meine Schätzung davor, rechts die jüngste Eingabe. Gewertet wird je 3 Stunden nur die erste von {s.n}.{s.blindN >= 5 && ` Am Morgen, ohne dass du die Schätzung siehst: ${s.blindHit} von ${s.blindN} richtig.`}</p>
-        </>
-      )}
-    </Card>
-  )
-}
-

@@ -1,3 +1,4 @@
+import type { Tap } from '../utils/feelModel'
 /** Erfundene Daten für die Tests des Coaches (keine echten Werte) */
 import { dayOf } from '../api/dayCache'
 import type { IntervalsData } from '../api/intervals'
@@ -58,6 +59,7 @@ export interface World {
   planned: Record<string, Planned>
   notes: Record<string, SessionNote>
   banned: string[]
+  tap?: Tap | null
   chat: ChatMsg[]
   /** Fitnesspunkte zu Beginn */
   ctl0: number
@@ -97,7 +99,7 @@ export function world(o: Partial<World> = {}) {
   const stop = limits.length && limits.every((l) => ['pause', 'done', 'over'].includes(l.state)) ? limits[0].why : null
   const big = bigQuestions({ today: DAY, acts, rows, shifts: w.shifts, answers: w.answers, moods: [] })
   const insights = merge([], learn({ day: DAY, acts, rows, notes: w.notes, big }), DAY)
-  const p0 = analyse({ day: DAY, now, rows, acts, metrics: (d) => dayOf(data, d), readiness: rd, limits, stop, balance: days.length > 7 ? sleepBank(days, acts, DAY, 7, 8).balanceH : null, sleepGoal: 8, shifts: w.shifts, phase: w.phase, goals: w.goals, answers: w.answers, missing: [!last.hrv && 'HRV', !last.rhr && 'Ruhepuls', !last.sleepH && 'Schlaf'].filter(Boolean) as string[], insights })
+  const p0 = analyse({ day: DAY, now, rows, acts, metrics: (d) => dayOf(data, d), readiness: rd, limits, stop, balance: days.length > 7 ? sleepBank(days, acts, DAY, 7, 8).balanceH : null, sleepGoal: 8, shifts: w.shifts, phase: w.phase, goals: w.goals, answers: w.answers, tap: w.tap, missing: [!last.hrv && 'HRV', !last.rhr && 'Ruhepuls', !last.sleepH && 'Schlaf'].filter(Boolean) as string[], insights })
   const plan = weekPlan({ day: DAY, acts, rows, readiness: p0.feelsOff && rd?.level !== 'rest' ? 'reduced' : rd?.level ?? null, rest, limits, stop, late: w.hour >= 20, shifts: w.shifts, covered: () => w.covered, wakeMin: 420, bedMin: 1380, sleepH: 8, goals: w.goals, phase: w.phase ? { kind: w.phase, since: DAY } : null, pain: p0.pain && p0.pain.max >= 2 ? (p0.pain.on === 'run' || p0.pain.on === 'ride' ? p0.pain.on : 'all') : null, edits: w.edits, planned: w.planned, ...rules(insights, w.banned) })
   const p = withPlan(p0, plan)
   const dialog: DialogInput = { p, w: plan, insights, planned: w.planned, chat: w.chat, data, targets: (d) => targets(d.kind, d.sport, { acts, day: DAY, run: null, ride: null, eftp: 225 }) }

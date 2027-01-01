@@ -11,11 +11,12 @@ import type { Goal, PhaseKind } from '../store/extrasStore'
 import { activityLoad, addDaysIso, type Activity, type DayMetrics } from '../utils/biometricsEngine'
 import { ERA_GAP_DAYS } from '../utils/eras'
 import { painSpots, type Answer } from '../utils/feelAsk'
+import type { Tap } from '../utils/feelModel'
 import { monotony } from '../utils/load'
 import { closedDays, ewmaAcwr, isTrainDay, underload, type Acwr } from '../utils/science'
 import type { Limit } from '../utils/limits'
 import type { Readiness } from '../utils/readiness'
-import { nightEndingOn, shiftOn, type Shift } from '../utils/shifts'
+import { localDay, nightEndingOn, shiftOn, type Shift } from '../utils/shifts'
 import { brakes, habit, isHard, isSession, perfTrend, type Brake, type Habit, type PerfTrend } from './performance'
 import { graded, type Claim, type Facts } from './claim'
 import type { Insight } from './learn'
@@ -92,6 +93,8 @@ export interface EngineInput {
   phase: PhaseKind | null
   goals: Goal[]
   answers: Answer[]
+  /** letzte Eingabe „So fühle ich mich gerade“ */
+  tap?: Tap | null
   /** heute noch fehlende Werte laut utils/dataStatus */
   missing: string[]
   insights: Insight[]
@@ -164,10 +167,11 @@ export function analyse(i: EngineInput): Picture {
   const ill = i.answers.findLast((a) => a.q === 'ill' && i.now - a.t < 30 * 36e5)
   if (ill && ill.v > 0 && i.phase !== 'sick') add({ id: 'ill', area: 'körper', tone: 'warn', w: 97, v: { v: ill.v }, data: ['deine Antwort auf die Frage nach Krankheitsanzeichen'] })
 
-  // dein Gefühl von heute: schwere Beine, sehr viel Stress oder gar keine Lust
+  // dein Gefühl von heute: erschöpft getippt (nur die letzte Eingabe zählt), schwere Beine, sehr viel Stress oder gar keine Lust
   const feelNow = (q: Answer['q'], from: number) => { const a = i.answers.findLast((k) => k.q === q && i.now - k.t < 16 * 36e5); return !!a && a.v >= from }
-  const feels = [feelNow('sore', 2) && 'deutlichen Muskelkater oder schwere Beine', feelNow('stress', 3) && 'sehr viel Stress', feelNow('drive', 3) && 'gar keine Lust auf Bewegung'].filter((x): x is string => !!x)
-  if (feels.length) add({ id: 'feels', area: 'körper', tone: 'info', w: 85, v: { what: feels.join(' und ') }, data: ['deine Antworten von heute im Reiter Gefühl'] })
+  const worn = i.tap?.k === 'exhausted' && localDay(i.tap.t) === i.day && i.tap.t <= i.now
+  const feels = [worn && 'Erschöpfung', feelNow('sore', 2) && 'deutlichen Muskelkater oder schwere Beine', feelNow('stress', 3) && 'sehr viel Stress', feelNow('drive', 3) && 'gar keine Lust auf Bewegung'].filter((x): x is string => !!x)
+  if (feels.length) add({ id: 'feels', area: 'körper', tone: 'info', w: 85, v: { what: feels.join(' und ') }, data: ['deine Angaben von heute im Reiter Coach'] })
 
   /* ---- HRV und Ruhepuls: Muster über drei Tage vor Einzelwert ---- */
   const days3 = [2, 1, 0].map((k) => ({ d: addDaysIso(i.day, -k), z: zOf(i.metrics(addDaysIso(i.day, -k))) }))

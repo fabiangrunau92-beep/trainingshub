@@ -406,12 +406,12 @@ export function SettingsPage() {
               <Row label="Start-Reiter" hint="welche Seite beim Öffnen kommt">
                 <select value={startTab} onChange={(e) => setPref('startTab', e.target.value as typeof startTab)} className="min-h-10 rounded-md border border-line bg-bg px-2 text-sm" aria-label="Start-Reiter">
                   <option value="overview">Heute</option>
+                  <option value="plan">Plan</option>
                   <option value="sleep">Schlaf</option>
                   <option value="recovery">Erholung</option>
                   <option value="strain">Training</option>
                   <option value="age">Fitness</option>
                   <option value="report">Bericht</option>
-                  <option value="feel">Gefühl</option>
                 </select>
               </Row>
             </Section>

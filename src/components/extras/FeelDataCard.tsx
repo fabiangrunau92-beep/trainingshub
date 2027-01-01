@@ -1,7 +1,6 @@
 import { useClockNow } from '../../lib/clock'
-import { useMemo } from 'react'
 import { isoDay } from '../../api/intervals'
-import { useDaily, useDayMetrics } from '../../api/queries'
+import { useDayMetrics } from '../../api/queries'
 import { useHome } from '../../store/homeStore'
 import { useFeelLog } from '../../store/feelStore'
 import { useJournal } from '../../store/journalStore'
@@ -9,7 +8,7 @@ import { useSettings } from '../../store/settingsStore'
 import { useShifts } from '../../store/shiftStore'
 import { isTodaySelected, useUi } from '../../store/uiStore'
 import { colors, recoveryColor } from '../../theme/tokens'
-import { FEEL, feelLevel, feelStats, feelSummary, feelVerdict, MIN_FEEL_N, recLevel, type Level } from '../../utils/feel'
+import { FEEL, feelLevel, feelVerdict, type Level } from '../../utils/feel'
 import { localDay, wakeOn } from '../../utils/shifts'
 import { usualWake } from '../../utils/sleepPlan'
 import { Card } from '../Card'
@@ -19,8 +18,6 @@ import { useDataStatus } from './hooks'
 import { listDe } from '../../utils/dataStatus'
 
 const TONE: Record<Level, string> = { 0: colors.recRed, 1: colors.recYellow, 2: colors.recGreen }
-/** leuchtende Töne für Flächen */
-const FILL: Record<Level, string> = { 0: 'var(--g-red)', 1: 'var(--g-yellow)', 2: 'var(--g-green)' }
 
 export const useFeeling = (day: string) => useJournal((s) => s.entries[day]?.feeling ?? null)
 
@@ -97,48 +94,4 @@ export function FeelResult({ date, inSheet = false }: { date: Date; inSheet?: bo
 export function FeelTile() {
   const date = useUi((s) => s.date)
   return isTodaySelected(date) ? <FeelCard home /> : <FeelResult date={date} />
-}
-
-/** Erholung: Bilanz über alle beantworteten Morgen, letzte 14 Tage als Streifen */
-export function FeelHistoryCard() {
-  const date = useUi((s) => s.date)
-  const entries = useJournal((s) => s.entries)
-  const rows = useDaily(date, 180)
-  const s = useMemo(() => feelStats(entries, rows), [entries, rows])
-  if (!s.n) return null
-  const last = rows.slice(-14)
-  const strip: { t: string; of: (r: (typeof last)[number]) => Level | null }[] = [
-    { t: 'Gefühl', of: (r) => (entries[r.date]?.feeling != null ? feelLevel(entries[r.date].feeling!) : null) },
-    { t: 'Werte', of: (r) => (r.recovery != null ? recLevel(r.recovery) : null) },
-  ]
-  return (
-    <Card title="Gefühl gegen Daten">
-      <p className="text-[14px] leading-snug">{feelSummary(s)}</p>
-      <div className="mt-3 space-y-1.5">
-        {strip.map((x) => (
-          <div key={x.t} className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-[12px] text-label">{x.t}</span>
-            <div className="flex flex-1 gap-[3px]">
-              {last.map((r) => {
-                const l = x.of(r)
-                return <span key={r.date} className="h-5 flex-1 rounded-[2px]" style={{ background: l == null ? colors.line : FILL[l] }} />
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-      <p className="mt-2 text-[12px] leading-snug text-label">Letzte 14 Tage, rechts der jüngste. Grün gut, Gelb mittel, Rot schlecht, Grau ohne Angabe.</p>
-      {s.n >= MIN_FEEL_N && (
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          {[['besser', s.better], ['gleich', s.same], ['schlechter', s.worse]].map(([t, v]) => (
-            <div key={t} className="rounded-md bg-line/50 px-1 py-1.5">
-              <p className="num text-xl">{v}</p>
-              <p className="text-[12px] text-label">{t}</p>
-            </div>
-          ))}
-        </div>
-      )}
-      {s.n >= MIN_FEEL_N && <p className="mt-1.5 text-[12px] text-label">Morgen, an denen du dich besser, gleich oder schlechter gefühlt hast als deine Werte.</p>}
-    </Card>
-  )
 }
