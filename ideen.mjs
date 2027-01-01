@@ -5,7 +5,7 @@ import { join } from 'node:path'
 const APP = process.argv[2]
 const API = process.env.API_BASE || 'https://openrouter.ai/api/v1'
 const KEY = process.env.OPENROUTER_API_KEY
-const MAX = 5 // KIs je Runde
+const MAX = 4 // KIs je Runde
 const ANFRAGEN = 45 // frei sind 50 am Tag, jede Runde an einem eigenen Tag starten
 const WAIT = Number(process.env.WAIT_MS ?? 4000) // höchstens 20 Anfragen je Minute
 const LIEBER = ['z-ai/glm', 'google/gemma-4-31b', 'nvidia/nemotron-3-ultra', 'prime-intellect/', 'particle-ai/', 'langchain/', 'recursive/']
