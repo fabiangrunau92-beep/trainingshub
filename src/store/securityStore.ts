@@ -12,8 +12,18 @@ export const useSecurity = create<SecurityState>()(persist((set) => ({ lock: fal
 
 interface BackupState {
   on: boolean
+  /** letzte gelungene Sicherung */
   last: number
+  /** erster Fehlschlag seit der letzten gelungenen Sicherung, 0 = keiner */
+  failed: number
   setOn: (v: boolean) => void
   setLast: (t: number) => void
+  setFailed: (t: number) => void
 }
-export const useBackup = create<BackupState>()(persist((set) => ({ on: true, last: 0, setOn: (on) => set({ on }), setLast: (last) => set({ last }) }), { name: 'fh-backup', version: 1 }))
+/** So viele Tage gelang keine Sicherung; erst ab 3 Tagen, sonst null */
+export function backupStale(b: { on: boolean; last: number; failed: number }, now: number): number | null {
+  if (!b.on || !b.failed) return null
+  const d = Math.floor((now - (b.last || b.failed)) / 86400000)
+  return d >= 3 ? d : null
+}
+export const useBackup = create<BackupState>()(persist((set) => ({ on: true, last: 0, failed: 0, setOn: (on) => set({ on }), setLast: (last) => set({ last, failed: 0 }), setFailed: (t) => set((s) => ({ failed: s.failed || t })) }), { name: 'fh-backup', version: 1 }))

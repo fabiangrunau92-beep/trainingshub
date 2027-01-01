@@ -4,6 +4,7 @@
  * Leistung = Effizienz (Watt bzw. Tempo je Herzschlag) gegen den eigenen Median der 42 Tage davor, je Sportart und
  * Rad drinnen/draußen getrennt (utils/calibrate dailyPerf). So steckt der Fitnessstand nicht im Vergleich.
  * Schlaf = Abweichung vom eigenen Median der 28 Tage davor, nur Nächte derselben Uhr. Kurz = mindestens 30 min weniger.
+ * Zugeordnet wird der Schlaf VOR der Einheit (utils/sleepOrder), nach Nachtdiensten also nicht der Tagschlaf danach.
  * Zusammenhang, kein Beweis: Hitze, Uhrzeit und Strecke wirken auch.
  */
 import type { Activity, WellnessDay } from './biometricsEngine'
@@ -12,6 +13,7 @@ import { dailyPerf } from './calibrate'
 import { groupOf } from './effect'
 import { eraOf } from './eras'
 import { clear } from './metricInsights'
+import type { SleepDay } from './sleepOrder'
 
 export const SHORT_H = 0.5
 /** so viele Trainingstage je Gruppe braucht eine Aussage */
@@ -41,10 +43,10 @@ const median = (v: number[]) => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
 }
 
-export function sleepPerf(well: WellnessDay[], acts: Activity[], eras: string[], day: string, days = 365): SleepPerfRow[] {
+export function sleepPerf(well: WellnessDay[], acts: Activity[], eras: string[], day: string, sleepDay: SleepDay = (a) => a.date, days = 365): SleepPerfRow[] {
   const from = addDaysIso(day, -days)
   const sleep = new Map(well.filter((w) => (w.sleepSecs ?? 0) > 0).map((w) => [w.date, w.sleepSecs! / 3600]))
-  const perf = dailyPerf(acts.filter((a) => a.date <= day && a.date > addDaysIso(from, -42)), groupOf)
+  const perf = dailyPerf(acts.filter((a) => a.date <= day && a.date > addDaysIso(from, -42)), groupOf, sleepDay)
   /** Nächte d−a … d−b derselben Uhr wie Tag d */
   const nights = (d: string, a: number, b: number) => {
     const era = eraOf(eras, d)

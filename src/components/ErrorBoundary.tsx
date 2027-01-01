@@ -1,3 +1,4 @@
+import { clearCache } from '../lib/cacheStore'
 import { Component, type ReactNode } from 'react'
 
 /** Fängt Fehler beim Zeichnen ab: statt schwarzem Bildschirm eine Meldung mit „Neu laden“ */
@@ -26,12 +27,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { err: Err
               type="button"
               className="min-h-11 rounded-md border border-line px-4 text-sm"
               onClick={() => {
-                try {
-                  localStorage.removeItem('fh-query-cache')
-                } catch {
-                  /* egal */
-                }
-                location.reload()
+                void clearCache().finally(() => location.reload())
               }}
             >
               Zwischenspeicher leeren

@@ -31,17 +31,24 @@ async function applySnap(key: unknown[], acct: string) {
   }
 }
 
+/** Android meldet die Rückkehr doppelt (resume und visibilitychange): solange einer läuft, startet kein zweiter */
+export function single(f: () => Promise<void>): () => Promise<void> {
+  let run: Promise<void> | null = null
+  return () => (run ??= f().finally(() => (run = null)))
+}
+
 export function useAutoRefresh() {
   const apiKey = useSettings((s) => s.apiKey)
   const athleteId = useSettings((s) => s.athleteId)
   useEffect(() => {
     if (!apiKey) return
     const key = ['intervals', athleteId, apiKey.slice(-4)]
-    const refresh = async () => {
+    const refresh = single(async () => {
       await applySnap(key, acctOf(apiKey, athleteId))
       const d = queryClient.getQueryData<IntervalsData>(key)
-      if (!d || Date.now() - d.fetchedAt > 15 * MIN) await queryClient.invalidateQueries({ queryKey: ['intervals'] })
-    }
+      // läuft schon ein Abruf (App-Start), genügt er
+      if (!d || Date.now() - d.fetchedAt > 15 * MIN) await queryClient.invalidateQueries({ queryKey: ['intervals'] }, { cancelRefetch: false })
+    })
     const onVis = () => {
       const vis = document.visibilityState === 'visible'
       focusManager.setFocused(vis)

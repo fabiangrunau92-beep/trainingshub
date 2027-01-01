@@ -53,6 +53,15 @@ describe('Energie im Tagesverlauf', () => {
     expect(at(base, 17 * 60)).toBe(62) // 70 − 8
     expect(at(base, 18 * 60)).toBe(Math.round(70 - 8.8 - 2.5 * strain(60)))
   })
+  it('Fahrt vor dem Tagschlaf zählt am neuen Tag nicht noch einmal', () => {
+    const day = { ...base, wake: 14 * 60, end: 22 * 60, acts: [{ start: 420, end: 460, load: 40, foot: false }] }
+    expect(energyRun(day).points[1].v).toBeCloseTo(69.8, 1)
+    expect(energyRun(day).parts.train).toBeCloseTo(0)
+    // reicht sie über das Aufstehen hinaus, zählt nur der Teil danach
+    expect(energyRun({ ...day, wake: 440 }).parts.train).toBeCloseTo(-2.5 * strain(20), 1)
+    // am Vortag zählt sie ganz
+    expect(energyRun({ ...day, end: 1440 + 465, acts: [{ start: 1860, end: 1900, load: 40, foot: false }] }).parts.train).toBeCloseTo(-2.5 * strain(40), 1)
+  })
   it('Abzüge ergeben zusammen den Stand', () => {
     const h = days(12)
     const r = energyRun({ ...base, stepLoad: 18, hours: h, model: model(h), naps: [[780, 810]], now: 21 * 60 })

@@ -41,4 +41,14 @@ describe('Datentrainer-Einordnung', () => {
   it('kein Wert = keine Einordnung', () => {
     expect(judge(METRICS.hrv, null, hist)).toBeNull()
   })
+  it('„Auffällig“ nur mit echtem Abstand, nicht allein nach Rang', () => {
+    const calm = Array.from({ length: 365 }, (_, i) => 52 + [0, 1, -1, 0, 1, 0, -1][i % 7]) // 51…53
+    const j = judge(METRICS.rhr, 54, calm)!
+    expect(j.level).not.toBe('bad')
+    expect(j.text).not.toContain('Infekt')
+    expect(judge(METRICS.rhr, 57, calm)!.level).toBe('bad')
+    const ef = judge(WEEKLY.ef, 1.3, Array.from({ length: 24 }, (_, i) => 1.31 + (i % 3) * 0.003), 'Einheiten')!
+    expect([ef.level, ef.vs]).toEqual(['normal', 'wie dein Schnitt'])
+    expect(ef.text).toContain('üblichen Bereich')
+  })
 })

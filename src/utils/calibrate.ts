@@ -12,10 +12,13 @@
  *   damit alte Uhren nicht mit der jetzigen gemischt werden)
  * - Rangkorrelation (Spearman) statt Pearson: robust gegen Ausreißer
  * - gelernt auf den älteren zwei Dritteln, geprüft auf dem neuesten Drittel (kein Lernen und Prüfen auf
- *   denselben Tagen). Übernommen nur, wenn die neue Gewichtung die späteren Tage besser trifft.
+ *   denselben Tagen). Übernommen nur, wenn die neue Gewichtung die späteren Tage besser trifft und
+ *   der Vorteil größer ist als in 95 % der Durchläufe mit zufällig vertauschten Leistungen (seit 01.01.2027;
+ *   ohne diese Probe wurden bei reinem Zufall 31 bis 44 % übernommen)
  * - Schrumpfung zum Standard 50/35/15, frühestens ab 30 Tagen (20 zum Lernen, 10 zum Prüfen)
  */
 import type { Activity, DayMetrics } from './biometricsEngine'
+import type { SleepDay } from './sleepOrder'
 import { SPORT_RE } from './sport'
 
 export type FactorKey = 'hrv' | 'rhr' | 'sleep'
@@ -45,14 +48,16 @@ const median = (v: number[]) => {
 }
 const sportOf = (t: string) => (SPORT_RE.run.test(t) ? 'run' : SPORT_RE.ride.test(t) ? 'ride' : null)
 
-/** Tagesleistung aus EF relativ zum eigenen Median derselben Sportart */
-export function dailyPerf(acts: Activity[], group: (a: Activity) => string | null = (a) => sportOf(a.type)): Map<string, number> {
+/** Tagesleistung aus EF relativ zum eigenen Median derselben Sportart; `keyOf` = Tag, dem sie zugeordnet wird (null = gar keinem) */
+export function dailyPerf(acts: Activity[], group: (a: Activity) => string | null = (a) => sportOf(a.type), keyOf: (a: Activity) => string | null = (a) => a.date): Map<string, number> {
   const ok = acts
     .filter((a) => a.ef != null && a.ef > 0 && !a.hrIssue && (a.durationSec ?? 0) >= MIN_DUR && group(a))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
   const byDay = new Map<string, number[]>()
   for (let i = 0; i < ok.length; i++) {
     const a = ok[i]
+    const day = keyOf(a)
+    if (!day) continue
     const sp = group(a)
     const from = new Date(Date.parse(a.date + 'T12:00:00Z') - WINDOW * 86400000).toISOString().slice(0, 10)
     const prev: number[] = []
@@ -60,7 +65,7 @@ export function dailyPerf(acts: Activity[], group: (a: Activity) => string | nul
     if (prev.length < 4) continue
     const r = a.ef! / median(prev) - 1
     if (Math.abs(r) > 0.3) continue // Messfehler, andere Strecke o. Ä.
-    byDay.set(a.date, [...(byDay.get(a.date) ?? []), r])
+    byDay.set(day, [...(byDay.get(day) ?? []), r])
   }
   return new Map([...byDay].map(([d, v]) => [d, v.reduce((s, x) => s + x, 0) / v.length]))
 }
@@ -74,8 +79,9 @@ export function hrvEraStart(days: { date: string; hrv: number | null }[]): strin
   return start
 }
 
-export function pairs(days: DayMetrics[], acts: Activity[]): Pair[] {
-  const perf = dailyPerf(acts)
+/** sleepDay: Die Erholung eines Tages entsteht im Schlaf davor, eine Einheit vor dem Tagschlaf gehört zum Vortag (utils/sleepOrder) */
+export function pairs(days: DayMetrics[], acts: Activity[], sleepDay?: SleepDay): Pair[] {
+  const perf = dailyPerf(acts, undefined, sleepDay)
   const era = hrvEraStart(days)
   const out: Pair[] = []
   for (const m of days) {
@@ -151,15 +157,14 @@ export interface Calibration {
   r: Partial<Record<FactorKey, number>>
 }
 
-export function calibrate(all: Pair[]): Calibration {
-  const n = all.length
-  const sorted = [...all].sort((a, b) => (a.date < b.date ? -1 : 1))
-  const cut = Math.floor((n * 2) / 3)
-  // lernen auf den älteren zwei Dritteln, prüfen auf dem neuesten Drittel
-  const ps = n >= MIN_PAIRS ? sorted.slice(0, cut) : sorted
-  const test = n >= MIN_PAIRS ? sorted.slice(cut) : sorted
+const KEYS: FactorKey[] = ['hrv', 'rhr', 'sleep']
+const SHUFFLES = 400
+const P_MAX = 0.05
+
+/** lernen auf den älteren zwei Dritteln, prüfen auf dem neuesten; weights null = nichts zu lernen */
+function fit(ps: Pair[], test: Pair[]): { r: Calibration['r']; weights: Weights | null; base: number | null; mine: number | null } {
   const r: Calibration['r'] = {}
-  for (const k of ['hrv', 'rhr', 'sleep'] as FactorKey[]) {
+  for (const k of KEYS) {
     const sel = ps.filter((p) => p.z[k] != null)
     const c = spearman(
       sel.map((p) => p.z[k]!),
@@ -167,19 +172,46 @@ export function calibrate(all: Pair[]): Calibration {
     )
     if (c != null) r[k] = c
   }
-  const spreadBase = spread(test, BASE_WEIGHTS)
-  const none: Calibration = { n, weights: BASE_WEIGHTS, applied: false, spreadBase, spreadMine: null, r }
-  if (n < MIN_PAIRS) return none
+  const base = spread(test, BASE_WEIGHTS)
   const pos = (k: FactorKey) => Math.max(0, r[k] ?? 0)
   const tot = pos('hrv') + pos('rhr') + pos('sleep')
-  if (tot <= 0) return none
+  if (tot <= 0) return { r, weights: null, base, mine: null }
   const nl = ps.length
-  const blend = (k: FactorKey) => (BASE_WEIGHTS[k] * PRIOR_N + (pos(k) / tot) * nl) / (PRIOR_N + nl)
-  const raw: Weights = { hrv: blend('hrv'), rhr: blend('rhr'), sleep: blend('sleep') }
-  const cl = (x: number) => Math.min(MAX_W, Math.max(MIN_W, x))
-  const s = cl(raw.hrv) + cl(raw.rhr) + cl(raw.sleep)
-  const weights: Weights = { hrv: cl(raw.hrv) / s, rhr: cl(raw.rhr) / s, sleep: cl(raw.sleep) / s }
-  const spreadMine = spread(test, weights)
-  const better = spreadMine != null && spreadBase != null && spreadMine > spreadBase
-  return better ? { n, weights, applied: true, spreadBase, spreadMine, r } : { ...none, spreadMine }
+  const cl = (k: FactorKey) => Math.min(MAX_W, Math.max(MIN_W, (BASE_WEIGHTS[k] * PRIOR_N + (pos(k) / tot) * nl) / (PRIOR_N + nl)))
+  const s = cl('hrv') + cl('rhr') + cl('sleep')
+  const weights: Weights = { hrv: cl('hrv') / s, rhr: cl('rhr') / s, sleep: cl('sleep') / s }
+  return { r, weights, base, mine: spread(test, weights) }
+}
+const gain = (f: ReturnType<typeof fit>) => (f.mine != null && f.base != null ? f.mine - f.base : 0)
+
+/** Wie oft bringt Lernen an zufällig vertauschten Leistungen mindestens denselben Vorteil? Feste Zufallsfolge: gleiche Daten, gleiches Ergebnis */
+function chance(sorted: Pair[], cut: number, seen: number): number {
+  let seed = 20270101
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const perf = sorted.map((p) => p.perf)
+  let hits = 0
+  for (let q = 1; q <= SHUFFLES; q++) {
+    for (let i = perf.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1))
+      ;[perf[i], perf[j]] = [perf[j], perf[i]]
+    }
+    const l = sorted.map((p, i) => ({ ...p, perf: perf[i] }))
+    if (gain(fit(l.slice(0, cut), l.slice(cut))) >= seen) hits++
+    // steht schon fest, dass es Zufall sein kann
+    if (hits + 1 > P_MAX * (SHUFFLES + 1)) return 1
+  }
+  return (hits + 1) / (SHUFFLES + 1)
+}
+
+export function calibrate(all: Pair[]): Calibration {
+  const n = all.length
+  const sorted = [...all].sort((a, b) => (a.date < b.date ? -1 : 1))
+  const cut = Math.floor((n * 2) / 3)
+  const enough = n >= MIN_PAIRS
+  const f = enough ? fit(sorted.slice(0, cut), sorted.slice(cut)) : fit(sorted, sorted)
+  const none: Calibration = { n, weights: BASE_WEIGHTS, applied: false, spreadBase: f.base, spreadMine: null, r: f.r }
+  if (!enough || !f.weights) return none
+  const g = gain(f)
+  if (g > 0 && chance(sorted, cut, g) <= P_MAX) return { n, weights: f.weights, applied: true, spreadBase: f.base, spreadMine: f.mine, r: f.r }
+  return { ...none, spreadMine: f.mine }
 }

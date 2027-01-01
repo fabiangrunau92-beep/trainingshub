@@ -7,6 +7,8 @@ import { isNative } from './native'
 import { sendPulse } from './pulseShare'
 import { probeHealth, readDaily, readHours, readSleeps } from './health'
 
+const DAILY_V = 2
+
 /** Puls und Schritte je Stunde für die Energiekurve; ohne neue Werte bleibt der alte Stand */
 export async function syncHours(days: number) {
   const at = Date.now()
@@ -18,7 +20,7 @@ export async function syncHours(days: number) {
 
 export async function syncHealth(): Promise<number> {
   const h = useHealth.getState()
-  // der erste Tag des Abrufs ist angeschnitten
+  // der erste Tag des Schlafabrufs ist angeschnitten, Tageswerte beginnen um Mitternacht
   const from = localDay(Date.now() - 30 * 86400000)
   // Schlaf nicht freigegeben: die anderen Werte trotzdem holen
   let l: SleepSession[] | null = null
@@ -33,7 +35,9 @@ export async function syncHealth(): Promise<number> {
   h.setProbe(probe)
   // gar nichts lesbar: kein erfolgreicher Abgleich
   if (!l && Object.values(probe).every((n) => n < 0)) throw why
-  h.setDaily(await readDaily(30), from)
+  // einmal weiter zurück: bis Januar 2027 standen Tagessummen je nach Uhrzeit des Abgleichs auf dem falschen Tag
+  h.setDaily(await readDaily(h.dailyV >= DAILY_V ? 30 : 60), '')
+  useHealth.setState({ dailyV: DAILY_V })
   await syncHours(30)
   h.setSync(Date.now())
   return l?.length ?? 0

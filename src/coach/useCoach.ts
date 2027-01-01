@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
-import { erasOf, useIntervals } from '../api/queries'
+import { erasOf } from '../api/dayCache'
+import { useIntervals } from '../api/queries'
 import { eraOf, isDevice } from '../utils/eras'
 import { dayOf } from '../api/dayCache'
 import { activityLoad, addDaysIso, type WellnessDay } from '../utils/biometricsEngine'

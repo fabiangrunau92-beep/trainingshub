@@ -58,6 +58,8 @@ interface HealthState {
   /** Tageswerte je Datum */
   daily: Record<string, HcDay>
   setDaily: (d: Record<string, HcDay>, edge: string) => void
+  /** Stand der Tagesrechnung, mit der `daily` zuletzt neu gelesen wurde */
+  dailyV: number
   /** Puls und Schritte je Stunde, letzte 60 Tage */
   hours: HoursByDay
   /** Zeitpunkt des letzten Abrufs der Stundenwerte */
@@ -99,6 +101,7 @@ export const useHealth = create<HealthState>()(
       probe: {},
       setProbe: (probe) => set({ probe }),
       daily: {},
+      dailyV: 0,
       setDaily: (d, edge) => set((s) => ({ daily: mergeDaily(s.daily, d, edge) })),
       hours: {},
       hoursAt: 0,

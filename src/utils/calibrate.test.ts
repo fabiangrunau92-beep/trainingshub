@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BASE_WEIGHTS, calibrate, dailyPerf, hrvEraStart, MIN_PAIRS, type Pair } from './calibrate'
 import type { Activity } from './biometricsEngine'
+import { sleepBefore } from './sleepOrder'
 
 const day = (i: number) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)
 const act = (i: number, ef: number, extra: Partial<Activity> = {}): Activity =>
@@ -30,6 +31,26 @@ describe('Lernende Erholung', () => {
     expect(c.weights.sleep).toBeGreaterThan(BASE_WEIGHTS.sleep)
     expect(c.weights.hrv + c.weights.rhr + c.weights.sleep).toBeCloseTo(1, 5)
     expect(c.spreadMine!).toBeGreaterThan(c.spreadBase!)
+  })
+  it('übernimmt bei reinem Zufall höchstens in rund 5 % der Fälle', () => {
+    let seed = 3
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const g = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd())
+    for (const n of [30, 90]) {
+      let hits = 0
+      for (let q = 0; q < 300; q++) if (calibrate(Array.from({ length: n }, (_, i) => ({ date: day(i), z: { hrv: g(), rhr: g(), sleep: g() }, perf: 0.04 * g() }))).applied) hits++
+      expect(hits / 300, `n = ${n}`).toBeLessThan(0.09)
+    }
+  })
+  it('Einheit vor dem Tagschlaf gehört zum Schlaf des Vortags', () => {
+    const at = (i: number, t: string) => act(i, 1.5, { start: `${day(i)}T${t}:00` })
+    const night = [{ kind: 'nacht' as const, end: new Date(`${day(8)}T06:30:00`).getTime() }]
+    const key = sleepBefore([{ date: day(5), endMin: 14 * 60 }], night)
+    expect(key(at(5, '07:00'))).toBe(day(4))
+    expect(key(at(5, '17:00'))).toBe(day(5))
+    expect(key(at(6, '07:00'))).toBe(day(6))
+    // nach einem Nachtdienst ohne Schlafzeiten bleibt offen, was zuerst kam
+    expect(key(at(8, '07:00'))).toBeNull()
   })
   it('neue Messreihe nach langer Lücke (andere Uhr)', () => {
     const d = (s: string) => ({ date: s, hrv: 40 })

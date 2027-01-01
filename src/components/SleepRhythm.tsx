@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { isoDay } from '../api/intervals'
-import { erasOf, useIntervals } from '../api/queries'
+import { erasOf } from '../api/dayCache'
+import { useIntervals } from '../api/queries'
 import { hm } from '../lib/format'
 import { useHealth } from '../store/healthStore'
 import { useShifts } from '../store/shiftStore'
@@ -9,6 +10,7 @@ import { alpha, colors } from '../theme/tokens'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { toClock } from '../utils/sleepPlan'
 import { perfVerdict, sleepPerf, type SleepPerfRow } from '../utils/sleepPerf'
+import { sleepBefore } from '../utils/sleepOrder'
 import { blocksOf, freeShift, groupOn, MIN_PAIRS, regularity, RHYTHM_LABEL, rhythmRows, type RhythmGroup, SRI_MEDIAN } from '../utils/sleepRhythm'
 import { Card } from './Card'
 
@@ -121,7 +123,9 @@ const ROW: Record<SleepPerfRow['key'], string> = { night: 'Letzte Nacht kurz', t
 export function SleepPerfCard() {
   const day = isoDay(useUi((s) => s.date))
   const { data } = useIntervals()
-  const rows = useMemo(() => (data ? sleepPerf(data.wellness, data.activities, erasOf(data), day) : []), [data, day])
+  const sleeps = useHealth((s) => s.sleeps)
+  const shifts = useShifts((s) => s.shifts)
+  const rows = useMemo(() => (data ? sleepPerf(data.wellness, data.activities, erasOf(data), day, sleepBefore(sleeps, shifts)) : []), [data, day, sleeps, shifts])
   if (!rows.some((r) => r.short.n + r.rest.n > 0)) return null
   const known = rows.filter((r) => r.diff != null)
   return (

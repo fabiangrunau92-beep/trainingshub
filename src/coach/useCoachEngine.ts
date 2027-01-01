@@ -12,6 +12,7 @@ import { useTonight } from '../lib/useTonight'
 import { useCoachStore } from '../store/coachStore'
 import { useExtras } from '../store/extrasStore'
 import { useFeelLog } from '../store/feelStore'
+import { useHealth } from '../store/healthStore'
 import { useSettings } from '../store/settingsStore'
 import { useShifts } from '../store/shiftStore'
 import { useUi } from '../store/uiStore'
@@ -101,7 +102,7 @@ export function CoachSync() {
     if (!data || !rows.length) return
     const id = setTimeout(() => {
       const s = useCoachStore.getState()
-      const big = bigQuestions({ today: day, acts: data.activities, rows, shifts, answers, moods: [] })
+      const big = bigQuestions({ today: day, acts: data.activities, rows, shifts, sleeps: useHealth.getState().sleeps, answers, moods: [] })
       const next = merge(s.insights, learn({ day, acts: data.activities, rows, notes, big }), day)
       if (JSON.stringify(next) !== JSON.stringify(s.insights)) s.setInsights(next)
     }, 4000)

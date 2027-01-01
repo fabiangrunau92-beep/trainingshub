@@ -107,10 +107,30 @@ export function mainSource<T extends { startDate: string; sourceId?: string; sou
   return [...([...by.values()].sort((a, b) => b.size - a.size)[0]?.values() ?? [])]
 }
 
+/**
+ * Abschnitte für die Tagessummen, neueste zuerst: Health Connect teilt ab dem Beginn in Stücke von genau 24 Stunden.
+ * Jeder Abschnitt beginnt deshalb um Mitternacht und endet spätestens nach einem Tag mit Zeitumstellung (23 oder 25 Stunden).
+ */
+export function daySpans(end: Date, days: number): [Date, Date][] {
+  const midnight = (back: number) => new Date(end.getFullYear(), end.getMonth(), end.getDate() - back)
+  const out: [Date, Date][] = []
+  let from = midnight(days)
+  for (let b = days; b >= 0; b--) {
+    const next = b ? midnight(b - 1) : end
+    const odd = b > 0 && next.getTime() - midnight(b).getTime() !== 86400000
+    // höchstens 30 Tage am Stück: ältere Tage sind ohne eigene Freigabe nicht lesbar und dürfen die neuen nicht mitreißen
+    if (!b || odd || (days - b + 1) % 30 === 0) {
+      if (next > from) out.push([from, next])
+      from = next
+    }
+  }
+  return out.reverse()
+}
+
 export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
   const { Health } = await import('@capgo/capacitor-health')
   const end = new Date()
-  const start = new Date(end.getTime() - days * 86400000)
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - days)
   const out: Record<string, HcDay> = {}
   type Read = Exclude<ProbeType, 'stages'>
   const get = async (t: Read) => {
@@ -143,15 +163,23 @@ export async function readDaily(days = 30): Promise<Record<string, HcDay>> {
   }
   // Schritte und Puls: von Health Connect pro Tag zusammengefasst (Rohdaten wären zu groß → Absturz)
   const agg = async (t: 'steps' | 'heartRate' | 'calories', key: keyof HcDay, how: 'sum' | 'min') => {
-    try {
-      const { samples } = await Health.queryAggregated({ dataType: t, startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: how })
-      for (const s of samples) {
-        const v = s.values?.[how] ?? s.value
-        if (Number.isFinite(v) && v > 0) (out[dayOf(s.startDate)] ??= {})[key] = Math.round(v)
+    const by = new Map<string, number>()
+    for (const [a, z] of daySpans(end, days)) {
+      try {
+        const { samples } = await Health.queryAggregated({ dataType: t, startDate: a.toISOString(), endDate: z.toISOString(), bucket: 'day', aggregation: how })
+        for (const s of samples) {
+          const v = s.values?.[how] ?? s.value
+          if (!Number.isFinite(v) || v <= 0) continue
+          // ein Tag mit 25 Stunden kommt in zwei Stücken
+          const d = dayOf(s.startDate)
+          const old = by.get(d)
+          by.set(d, old == null ? v : how === 'sum' ? old + v : Math.min(old, v))
+        }
+      } catch {
+        /* Typ nicht freigegeben oder Zeitraum nicht lesbar */
       }
-    } catch {
-      /* Typ nicht freigegeben */
     }
+    for (const [d, v] of by) (out[d] ??= {})[key] = Math.round(v)
   }
   await agg('steps', 'steps', 'sum')
   await agg('heartRate', 'hrMin', 'min')

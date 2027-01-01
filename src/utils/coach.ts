@@ -11,6 +11,8 @@ export interface CoachTip {
 export function coachTip(m: DayMetrics | null, isToday: boolean, stop: string | null = null, late = false): CoachTip {
   if (!m) return { title: 'Keine Daten', text: 'Verbinde Intervals.icu, damit Erholung, Schlaf und Belastung berechnet werden.' }
   if (m.status === 'nodata') return { title: 'Keine Morgenwerte', text: 'Für diesen Tag fehlen HRV und Ruhepuls. Uhr synchronisieren oder Wellness in Intervals.icu prüfen.' }
+  if (m.status === 'baseline' && m.quality.recovery.reasons[0]?.startsWith('Neue Uhr'))
+    return { title: 'Neue Uhr lernt dich kennen', text: 'Jede Uhr misst HRV und Ruhepuls etwas anders. Nach 3 Tagen mit dieser Uhr gibt es wieder einen Erholungswert, ab 14 Tagen wird er verlässlicher.' }
   if (m.status === 'baseline')
     return { title: 'Baseline im Aufbau', text: 'Noch zu wenig Vortage für deinen Normalbereich. Ab 3 Tagen gibt es einen ersten Erholungswert, ab 14 Tagen wird er verlässlicher.' }
 

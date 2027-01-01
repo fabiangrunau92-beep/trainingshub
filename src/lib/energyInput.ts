@@ -7,7 +7,7 @@ import { useShifts } from '../store/shiftStore'
 import { activityLoad, addDaysIso, footSteps, type Activity, type DayMetrics } from '../utils/biometricsEngine'
 import { actSpan, fitHr, fitHrv, type HoursByDay, type HrModel, type HrvModel, type Span } from '../utils/dayHours'
 import type { EnergyInput } from '../utils/energyDay'
-import { clockMin, localDay } from '../utils/shifts'
+import { clockMin, localDay, nightEndingOn } from '../utils/shifts'
 import { useClockNow } from './clock'
 
 /** Zeiten, in denen der Puls nicht zum Lernen taugt: Einheiten, Nickerchen, die Nacht am Abend */
@@ -34,6 +34,9 @@ export function hrModelFor(day: string, hours: HoursByDay, acts: Activity[], sle
   return v
 }
 
+/** Aufstehzeit nur geschätzt: Wer schon trainiert, ist wach. Vor 4 Uhr gehört die Einheit noch zum Abend davor */
+export const earlyWake = (wake: number, acts: Activity[]) => Math.min(wake, ...acts.map((a) => actSpan(a)[0]).filter((t) => t >= 240))
+
 /** Zeitpunkt der Rechnung: Uhr der App oder der letzte Abgleich, je nachdem, was neuer ist */
 export function useEnergyNow(): Date {
   const clock = useClockNow()
@@ -56,7 +59,8 @@ export function useEnergyInput(day: string, m: DayMetrics | null, live: boolean,
     const min = (ms: number) => clockMin(ms, day)
     const next = addDaysIso(day, 1)
     const slept = sleeps.find((s) => s.date === day)
-    const wake = slept && slept.endMin < 18 * 60 ? slept.endMin : wakeMinToday(day, lastSleep, shifts, wakeTimes)
+    const known = slept && slept.endMin < 18 * 60 ? slept.endMin : lastSleep?.date === day && lastSleep.endMin < 18 * 60 ? lastSleep.endMin : null
+    const wake = known ?? earlyWake(wakeMinToday(day, lastSleep, shifts, wakeTimes), nightEndingOn(shifts, day) ? [] : data.activities.filter((a) => a.date === day))
     const t = live ? min(now.getTime()) : null
     const { model, n, hrv } = hrModelFor(day, hours, data.activities, sleeps)
     const input: EnergyInput = {

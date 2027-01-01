@@ -156,8 +156,8 @@ export function energyRun(i: EnergyInput): { points: EnergyPoint[]; parts: Energ
     const last = n === ts.length - 1
     const tr = i.acts.reduce((x, a) => {
       const len = Math.max(1, a.end - a.start)
-      // vor dem Aufstehen begonnen oder nach dem Ende: der Rest zählt am Rand mit
-      const from = n === 1 ? a.start : s[0]
+      // was vor dem Aufstehen lag, steckt schon in der Erholung am Morgen; was über das Ende reicht, zählt am Rand mit
+      const from = s[0]
       const to = last ? Math.max(a.start + len, s[1]) : s[1]
       return x + (a.load * overlap([a.start, a.start + len], [from, to])) / len
     }, 0)

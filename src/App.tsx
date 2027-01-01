@@ -29,7 +29,7 @@ import { useRestPhonePause } from './components/extras/RestDay'
 import { LumoSplash } from './components/lumo/LumoSplash'
 import { initNative } from './native/native'
 import { autoBackup } from './native/backup'
-import { useBackup } from './store/securityStore'
+import { backupStale, useBackup } from './store/securityStore'
 import { useHome } from './store/homeStore'
 import { WeekStrip } from './components/WeekStrip'
 import { tick } from './lib/haptics'
@@ -131,7 +131,12 @@ export default function App() {
   useEffect(() => {
     const id = setTimeout(() => {
       const b = useBackup.getState()
-      if (b.on) void autoBackup(useSettings.getState().apiKey, b.last, b.setLast)
+      if (b.on)
+        void autoBackup(useSettings.getState().apiKey, b.last, b.setLast, (t) => {
+          b.setFailed(t)
+          const d = backupStale(useBackup.getState(), t)
+          if (d) useUi.getState().notify(`Das Backup klappt seit ${d} Tagen nicht. Sichere über Einstellungen › System.`)
+        })
     }, 8000)
     return () => clearTimeout(id)
   }, [today])

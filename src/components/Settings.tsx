@@ -6,7 +6,7 @@ import { createContext, useContext, useRef, useState, type ReactNode } from 'rea
 import { isoDay } from '../api/intervals'
 import { queryClient, reloadAll, useProfile } from '../api/queries'
 import { useBack } from '../lib/back'
-import { useToday } from '../lib/clock'
+import { useClockNow, useToday } from '../lib/clock'
 import { tick } from '../lib/haptics'
 import { ageOn } from '../utils/age'
 import { parseNum, within } from '../utils/num'
@@ -25,7 +25,7 @@ import { HealthConnectRow, LockRow, NotifySettings, ShiftRow } from './extras/Na
 import { WakeSettings } from './SleepPlan'
 import { openUi } from '../native/bus'
 import { isNative } from '../native/native'
-import { useBackup } from '../store/securityStore'
+import { backupStale, useBackup } from '../store/securityStore'
 import { useUi } from '../store/uiStore'
 import { alpha, colors, easeOutExpo } from '../theme/tokens'
 
@@ -74,7 +74,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Row({ label, hint, children, onClick }: { label: string; hint?: string; children?: ReactNode; onClick?: () => void }) {
+function Row({ label, hint, children, onClick }: { label: string; hint?: ReactNode; children?: ReactNode; onClick?: () => void }) {
   const Tag = onClick ? 'button' : 'div'
   return (
     <Tag type={onClick ? 'button' : undefined} onClick={onClick} className={`flex min-h-12 w-full flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2 text-left ${onClick ? 'active:bg-line/60' : ''}`}>
@@ -130,6 +130,20 @@ function NumField({ k, placeholder, manual, setManual, step = 'decimal' }: { k: 
 }
 
 const avatarHue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 200)
+
+/** wann zuletzt gesichert wurde und ob es gerade nicht klappt (nur in der App, der Browser sichert nicht selbst) */
+function BackupState() {
+  const b = useBackup()
+  const now = useClockNow().getTime()
+  if (!isNative() || !b.on) return null
+  const d = backupStale(b, now)
+  return (
+    <span className="mt-1 block" style={d ? { color: colors.recRed } : undefined}>
+      {b.last ? `Zuletzt gesichert am ${new Date(b.last).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}` : 'Noch nicht gesichert'}
+      {d ? `. Das Backup klappt seit ${d} Tagen nicht, sichere über „Backup exportieren“.` : ''}
+    </span>
+  )
+}
 
 /** Einstellungen als eigene Seite (schiebt von rechts herein) */
 export function SettingsPage() {
@@ -334,7 +348,7 @@ export function SettingsPage() {
 
             <Section title="Sicherheit">
               <LockRow />
-              <Row label="Automatisches Backup" hint="täglich verschlüsselt auf dem Gerät (Labor, Impfungen, Antworten, Einstellungen)">
+              <Row label="Automatisches Backup" hint={<>täglich verschlüsselt auf dem Gerät (Labor, Impfungen, Antworten, Einstellungen)<BackupState /></>}>
                 <Toggle on={backupOn} onChange={setBackupOn} label="Backup" />
               </Row>
             </Section>

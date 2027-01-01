@@ -28,7 +28,8 @@ export const useCalib = create<CalibState>()(
         set({ ...c, at, ver: changed ? prev.ver + 1 : prev.ver })
       },
     }),
-    { name: 'fh-calib', version: 1, partialize: ({ save: _s, ...rest }) => rest },
+    // v2: strengere Prüfung auf Zufall, bisher Gelerntes gleich neu rechnen
+    { name: 'fh-calib', version: 2, migrate: (s, v) => (v < 2 ? { ...(s as CalibState), applied: false, weights: BASE_WEIGHTS, at: 0 } : (s as CalibState)), partialize: ({ save: _s, ...rest }) => rest },
   ),
 )
 

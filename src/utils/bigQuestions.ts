@@ -9,7 +9,9 @@
  */
 import type { DailyRow } from '../api/queries'
 import { addDaysIso, type Activity } from './biometricsEngine'
+import type { SleepSession } from '../store/healthStore'
 import { dailyPerf } from './calibrate'
+import { sleepBefore } from './sleepOrder'
 import { dutyCompare, dutyVerdict, groupName, MIN_NIGHTS } from './dutyCompare'
 import { groupOf } from './effect'
 import type { Answer } from './feelAsk'
@@ -39,6 +41,8 @@ export interface BigInput {
   /** 365 Tage, aufsteigend */
   rows: DailyRow[]
   shifts: Shift[]
+  /** Schlafzeiten aus Health Connect: welcher Schlaf lag vor der Einheit? */
+  sleeps?: SleepSession[]
   /** kennt der Kalender diesen Tag? */
   covered?: (day: string) => boolean
   answers: Answer[]
@@ -91,7 +95,7 @@ function sleepNeed(i: BigInput, body: Map<string, number>): Big {
   if (best.t <= CLEAR) return { id: 'sleep', state: 'none', base, rows, t: 'Bisher sind HRV und Ruhepuls nach langen Nächten nicht klar besser als nach kurzen.' }
   // Leistung mit derselben Grenze: Tempo oder Watt je Herzschlag gegen den eigenen Normalwert
   const sleep = new Map(i.rows.map((r) => [r.date, r.sleepH]))
-  const p = [...dailyPerf(i.acts, groupOf)].flatMap(([d, v]) => { const h = sleep.get(d); return h != null ? [{ h, v: v * 100 }] : [] })
+  const p = [...dailyPerf(i.acts, groupOf, sleepBefore(i.sleeps ?? [], i.shifts))].flatMap(([d, v]) => { const h = sleep.get(d); return h != null ? [{ h, v: v * 100 }] : [] })
   const hi = p.filter((x) => x.h >= best.l).map((x) => x.v), lo = p.filter((x) => x.h < best.l).map((x) => x.v)
   const perf = hi.length < 6 || lo.length < 6 ? 'Für die Leistung fehlen noch Trainingstage zum Vergleich.' : tOf(hi, lo) > 2 ? `Auch deine Leistung bei gleichem Puls ist dann ${f1(mean(hi) - mean(lo))} % besser.` : 'Bei der Leistung zeigt sich noch kein klarer Unterschied.'
   return { id: 'sleep', state: 'clear', base, rows, t: `Ab etwa ${hours(best.l)} Schlaf sind HRV und Ruhepuls am Morgen klar besser als darunter. ${perf}` }

@@ -51,20 +51,23 @@ export async function decrypt(file: string, secret: string): Promise<Record<stri
 }
 
 /** einmal am Tag beim Start */
-export async function autoBackup(secret: string, last: number, done: (t: number) => void) {
+export async function autoBackup(secret: string, last: number, done: (t: number) => void, fail: (t: number) => void = () => {}) {
   if (!isNative() || !secret || Date.now() - last < 20 * 3600000) return
+  let ok = false
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
     const day = isoDay(new Date())
     const data = await encrypt(snapshot(), secret)
     await Filesystem.writeFile({ path: `FitnessHub/backup-${day}.fhb`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
+    ok = true
+    done(Date.now())
     const list = await Filesystem.readdir({ path: 'FitnessHub', directory: Directory.Documents })
     const old = list.files.map((f) => f.name).filter((n) => n.startsWith('backup-')).sort().slice(0, -7)
-    done(Date.now())
     // Dateien einer früheren Installation darf die App nicht immer löschen; das Backup selbst ist dann trotzdem fertig
     for (const n of old) await Filesystem.deleteFile({ path: `FitnessHub/${n}`, directory: Directory.Documents }).catch(() => {})
   } catch {
-    /* nächster Start versucht es erneut */
+    // nächster Start versucht es erneut; gelingt es tagelang nicht, sagt die App es (backupStale)
+    if (!ok) fail(Date.now())
   }
 }
 

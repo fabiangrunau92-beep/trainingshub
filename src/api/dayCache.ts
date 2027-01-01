@@ -3,8 +3,9 @@
  * Statt jedes Mal die ganze Historie (seit 2010) zu durchsuchen, wird ein 60-Tage-Fenster
  * per Binärsuche ausgeschnitten und das Ergebnis je Datensatz + Tag gemerkt.
  */
-import { eraOf, eraStarts } from '../utils/eras'
-import { addDaysIso, BASELINE_MIN_N, computeDay, recoveryWeightsVersion, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
+import { eraOf, eraStarts, suspectJump } from '../utils/eras'
+import { worst } from '../utils/quality'
+import { addDaysIso, computeDay, recoveryWeightsVersion, type Activity, type DayMetrics, type WellnessDay } from '../utils/biometricsEngine'
 
 interface Index {
   w: WellnessDay[]
@@ -41,16 +42,28 @@ function index(data: { wellness: WellnessDay[]; activities: Activity[] }): Index
 
 /**
  * Normalbereich nur aus der Uhr, die an diesem Tag gemessen hat: Jede Uhr misst HRV und Ruhepuls etwas anders.
- * Bis die neue Uhr genug Vortage hat (BASELINE_MIN_N), zählen die alten Werte noch mit. Schlaf und Last bleiben.
+ * Bis die neue Uhr genug eigene Vortage hat, gibt es keine Erholung statt einer falschen. Schlaf und Last bleiben.
  */
 export function ownEra(win: WellnessDay[], eras: string[], date: string): WellnessDay[] {
   if (eras.length < 2) return win
   const start = eras[eraOf(eras, date)]
   if (!win.length || win[0].date >= start || start > date) return win
-  const has = (w: WellnessDay) => (w.hrv ?? w.hrvSDNN ?? 0) > 0 || (w.restingHR ?? 0) > 0
-  if (win.filter((w) => w.date >= start && w.date < date && has(w)).length < BASELINE_MIN_N) return win
   return win.map((w) => (w.date < start ? { ...w, hrv: null, hrvSDNN: null, restingHR: null } : w))
 }
+
+/** sagt dazu, wenn eine neue Uhr der Grund ist: noch keine Erholung, oder Werte, die plötzlich weit weg vom Normalbereich liegen */
+function withWatchNote(m: DayMetrics, w: WellnessDay[], eras: string[]): DayMetrics {
+  const q = m.quality.recovery
+  const note = (r: string): DayMetrics => ({ ...m, quality: { ...m.quality, recovery: { level: worst(q.level, 'limited'), reasons: [r, ...q.reasons] } } })
+  const e = eraOf(eras, m.date)
+  if (m.status === 'baseline' && e > 0) return note(NEW_WATCH)
+  if (m.recovery == null) return m
+  return suspectJump(w.filter((x) => x.date >= (eras[e] ?? '') && x.date <= m.date)) ? note('HRV oder Ruhepuls liegen an mehreren Tagen weit weg von deinem Normalbereich. Trägst du eine neue Uhr, stimmt die Erholung noch nicht') : m
+}
+/** Beginn jeder Messreihe (utils/eras), einmal je Datenstand */
+export const erasOf = (data: { wellness: WellnessDay[]; activities: Activity[] }): string[] => index(data).eras
+
+const NEW_WATCH = 'Neue Uhr oder lange Pause: Die Erholung braucht erst 3 Vortage von dieser Uhr'
 
 export function dayOf(data: { wellness: WellnessDay[]; activities: Activity[] }, date: string): DayMetrics {
   const ix = index(data)
@@ -61,7 +74,7 @@ export function dayOf(data: { wellness: WellnessDay[]; activities: Activity[] },
     const to = addDaysIso(date, 1)
     const w = ownEra(ix.w.slice(lower(ix.wd, from), lower(ix.wd, to)), ix.eras, date)
     const a = ix.a.slice(lower(ix.ad, from), lower(ix.ad, to))
-    m = computeDay(w, a, date)
+    m = withWatchNote(computeDay(w, a, date), w, ix.eras)
     ix.memo.set(key, m)
   }
   return m

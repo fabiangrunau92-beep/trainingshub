@@ -5,7 +5,10 @@ import { dayOf } from '../api/dayCache'
 import { useIntervals } from '../api/queries'
 import { useCalib } from '../store/calibStore'
 import { addDaysIso, type DayMetrics } from '../utils/biometricsEngine'
+import { useHealth } from '../store/healthStore'
+import { useShifts } from '../store/shiftStore'
 import { calibrate, pairs } from '../utils/calibrate'
+import { sleepBefore } from '../utils/sleepOrder'
 
 const DAYS = 365
 const EVERY = 20 * 3600000
@@ -21,7 +24,7 @@ export function useCalibration() {
       const days: DayMetrics[] = []
       for (let i = DAYS; i >= 1; i--) days.push(dayOf(data, addDaysIso(end, -i)))
       const from = addDaysIso(end, -DAYS - 60)
-      const c = calibrate(pairs(days, data.activities.filter((a) => a.date >= from)))
+      const c = calibrate(pairs(days, data.activities.filter((a) => a.date >= from), sleepBefore(useHealth.getState().sleeps, useShifts.getState().shifts)))
       useCalib.getState().save(c, Date.now())
     }, 6000)
     return () => {

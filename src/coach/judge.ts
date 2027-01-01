@@ -1,7 +1,7 @@
 /**
  * Datentrainer: ordnet jeden Wert gegen die eigene Vergangenheit ein – komplett auf dem Gerät, ohne Internet.
  * Methode: Perzentil im eigenen Jahresverlauf (robust gegen Ausreißer), Abstand zum 30-Tage-Schnitt
- * und Trend (Schnitt 7 Tage gegen die 21 Tage davor). Keine erfundenen Normen: Vergleich nur mit dir selbst.
+ * und Trend (Schnitt 7 Tage gegen die 21 Tage davor). „Auffällig“ verlangt zusätzlich einen Abstand, der über die übliche Schwankung hinausgeht. Keine erfundenen Normen: Vergleich nur mit dir selbst.
  */
 export type Better = 'up' | 'down' | 'mid'
 export type Level = 'top' | 'good' | 'normal' | 'low' | 'bad' | 'high' | 'new'
@@ -16,7 +16,12 @@ export interface MetricDef {
   say: { hi: string; mid: string; lo: string }
   /** Sätze, die etwas Absolutes zusagen, richten sich nach dem Wert selbst: ab hier „mid“, ab hier „hi“ */
   abs?: [number, number]
+  /** kleinster Abstand, der überhaupt etwas sagt (sonst 2 % des eigenen Schnitts); wie in der Erholung: Ruhepuls 1,5 Schläge, HRV 5 % */
+  min?: number
+  minRel?: number
 }
+/** „Auffällig“ erst ab so vielen üblichen Schwankungen Abstand */
+const ODD = 1.5
 
 export interface Judgement {
   level: Level
@@ -73,7 +78,14 @@ export function judge(def: MetricDef, value: number | null | undefined, hist: (n
   }
   const score = def.better === 'up' ? pct : 100 - pct
   level = score >= 90 ? 'top' : score >= 65 ? 'good' : score >= 35 ? 'normal' : score >= 12 ? 'low' : 'bad'
-  first = score >= 50 ? `Der Wert ist besser als ${prep}${score} % ${span}${trend}.` : `Der Wert ist schwächer als ${prep}${100 - score} % ${span}${trend}.`
+  // der Rang allein reicht nicht: Bei sehr gleichmäßigen Werten ist schon ein Schlag mehr der schlechteste des Jahres
+  const m = mean(h)
+  const floor = def.min ?? Math.abs(m) * (def.minRel ?? 0.02)
+  const off = def.better === 'up' ? m - value : value - m
+  if (level === 'bad' && off < ODD * Math.max(floor, Math.sqrt(h.reduce((s, x) => s + (x - m) ** 2, 0) / (h.length - 1)))) level = 'low'
+  const tiny = level === 'low' && off < floor
+  if (tiny) level = 'normal'
+  first = tiny ? `Der Wert liegt in deinem üblichen Bereich${trend}.` : score >= 50 ? `Der Wert ist besser als ${prep}${score} % ${span}${trend}.` : `Der Wert ist schwächer als ${prep}${100 - score} % ${span}${trend}.`
   const say = def.abs ? (value >= def.abs[1] ? def.say.hi : value >= def.abs[0] ? def.say.mid : def.say.lo) : level === 'top' || level === 'good' ? def.say.hi : level === 'normal' ? def.say.mid : def.say.lo
   return { level, chip: CHIP[level], text: `${first} ${say}`, vs, pct, n: h.length }
 }

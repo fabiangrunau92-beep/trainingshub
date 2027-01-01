@@ -6,6 +6,7 @@ import { bankMonth, sleepBank } from './sleepBank'
 import { perfVerdict, sleepPerf } from './sleepPerf'
 import { blocksOf, freeShift, regularity, rhythmRows } from './sleepRhythm'
 import type { Shift } from './shifts'
+import { sleepBefore } from './sleepOrder'
 
 const END = '2026-12-26'
 const s = (i: number, a: number, b: number, naps?: [number, number][]): SleepSession => ({ date: addDaysIso(END, -i), startMin: a, endMin: b, min: (b - a + 1440) % 1440, naps })
@@ -56,6 +57,15 @@ describe('Schlafkonto 30 Nächte', () => {
 describe('Schlaf und Leistung', () => {
   const nights = (n: number) => Array.from({ length: n }, (_, i) => well(i, i % 4 === 0 ? 6 : 7.5)).reverse()
   const acts = (short: number, n: number) => Array.from({ length: n }, (_, k) => ({ date: addDaysIso(END, -2 * k), type: 'Ride', durationSec: 3600, ef: (k % 2 === 0 ? short : 1.5) + 0.01 * (k % 3) }) as Activity).reverse()
+  it('schwache Heimfahrt vor dem kurzen Tagschlaf ist keine Folge dieses Schlafs', () => {
+    const day = (i: number) => i % 4 === 3
+    const w = Array.from({ length: 200 }, (_, i) => well(i, day(i) ? 5 : 8)).reverse()
+    const a = Array.from({ length: 200 }, (_, i) => ({ date: addDaysIso(END, -i), start: `${addDaysIso(END, -i)}T07:00:00`, type: 'Ride', durationSec: 2400, ef: (day(i) ? 1.44 : 1.5) + 0.01 * (i % 3) }) as Activity).reverse()
+    const sl = Array.from({ length: 200 }, (_, i) => ({ date: addDaysIso(END, -i), endMin: day(i) ? 14 * 60 : 6 * 60 }))
+    const eras = [addDaysIso(END, -199)]
+    expect(sleepPerf(w, a, eras, END)[0].sure).toBe(true) // nur nach Datum: falscher Zusammenhang
+    expect(sleepPerf(w, a, eras, END, sleepBefore(sl, []))[0].diff ?? 0).toBeGreaterThanOrEqual(0)
+  })
   it('erkennt schwächere Tage nach kurzen Nächten', () => {
     const r = sleepPerf(nights(120), acts(1.42, 45), [addDaysIso(END, -119)], END)
     expect(r[0].sure).toBe(true)

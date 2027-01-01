@@ -3,17 +3,17 @@ import { energyRun } from '../utils/energyDay'
 import { windEffect, type WindEffect } from '../utils/wind'
 import type { DayPoint } from '../utils/dayChart'
 import { markHrIssues, withRunEf } from '../utils/hrQuality'
-import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
+import { cachePersister, idb } from '../lib/cacheStore'
 import { defaultShouldDehydrateQuery, QueryClient, useQuery, type Query } from '@tanstack/react-query'
 import { isToday } from 'date-fns'
 import { useMemo } from 'react'
 import { fitFtp } from '../utils/ftp'
 import { useSettings } from '../store/settingsStore'
 import { ageOn } from '../utils/age'
-import { dayOf } from './dayCache'
+import { dayOf, erasOf } from './dayCache'
 import { cleanWeights } from '../utils/weightQuality'
 import { cleanRhr } from '../utils/rhrQuality'
-import { eraOf, eraStarts } from '../utils/eras'
+import { eraOf } from '../utils/eras'
 import { cleanFitness, mergeRemoved, uniqueActivities, uniqueDays } from '../utils/unique'
 import { useCalib } from '../store/calibStore'
 import { useHealth } from '../store/healthStore'
@@ -40,15 +40,13 @@ export const queryClient = new QueryClient({
       gcTime: WEEK, // Offline-Cache 7 Tage
       refetchOnWindowFocus: true,
       networkMode: 'offlineFirst',
-      retry: (count, err) => !(err instanceof IntervalsError && ['nokey', 'badkey'].includes(err.code)) && count < 2,
+      // zu viele Anfragen: sofort wiederholen macht es schlimmer
+      retry: (count, err) => !(err instanceof IntervalsError && ['nokey', 'badkey', 'rate'].includes(err.code)) && count < 2,
     },
   },
 })
 
-export const persister = createSyncStoragePersister({
-  storage: typeof window !== 'undefined' ? window.localStorage : undefined,
-  key: 'fh-query-cache',
-})
+export const persister = cachePersister(idb, () => localStorage)
 export const persistMaxAge = WEEK
 /** Aufzeichnungen sind groß (Sekundenwerte): nur im Arbeitsspeicher, nicht im Gerätespeicher */
 export const dehydrateOptions = { shouldDehydrateQuery: (q: Query) => defaultShouldDehydrateQuery(q) && q.queryKey[0] !== 'streams' && q.queryKey[0] !== 'actdetail' && q.queryKey[0] !== 'windtrack' }
@@ -62,6 +60,8 @@ export function useIntervals() {
     queryKey,
     queryFn: ({ signal }) => fetchIntervals(key, athleteId, signal, queryClient.getQueryData<IntervalsData>(queryKey)),
     enabled: !!key,
+    // bei Rückkehr in die App holt native/autoRefresh diese Daten, sonst liefen zwei Abrufe zugleich
+    refetchOnWindowFocus: false,
     select: cleanHr,
   })
 }
@@ -433,14 +433,6 @@ export interface DailyRow {
   vo2max?: number | null
   bodyFat?: number | null
   floors?: number | null
-}
-
-const eraMemo = new WeakMap<object, string[]>()
-/** Beginn jeder Messreihe, einmal je Datenstand */
-export function erasOf(data: { wellness: WellnessDay[] }): string[] {
-  let e = eraMemo.get(data)
-  if (!e) eraMemo.set(data, (e = eraStarts(data.wellness)))
-  return e
 }
 
 type DayIndex = { wBy: Map<string, WellnessDay>; loadBy: Map<string, number> }
