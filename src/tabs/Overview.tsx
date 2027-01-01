@@ -149,7 +149,7 @@ export function Overview() {
         whileTap={{ scale: 0.9 }}
         onClick={() => (tick(), setAdd(true))}
         className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-20 grid h-11 w-11 place-items-center rounded-full bg-text text-bg shadow-md shadow-black/40"
-        aria-label="Eintragen"
+        aria-label="Coach fragen oder eintragen"
       >
         <Plus size={20} />
       </motion.button>

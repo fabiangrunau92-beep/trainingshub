@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Coffee, HeartPulse, MessageCircle, Salad, Scale, Smile, Activity } from 'lucide-react'
+import { Coffee, HeartPulse, MessageCircle, Salad, Scale, Smile, SmilePlus, Activity } from 'lucide-react'
 import { useSmart } from '../store/smartStore'
 import { PhasePicker } from './extras/Phase'
 import { putWellness, isoDay } from '../api/intervals'
@@ -46,10 +46,11 @@ const FOOD: NumDef[] = [
   { k: 'fatTotal', t: 'Fett', unit: 'g', r: [1, 600] },
 ]
 
-/** Plus-Menü: Gewicht, Befinden, Gefühl – Werte gehen nach Intervals.icu */
+/** Plus-Menü: Coach fragen oder etwas eintragen (Gewicht, Befinden, Gefühl) – Werte gehen nach Intervals.icu */
 export function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [mode, setMode] = useState<Mode>('menu')
   const openFeel = useUi((s) => s.openFeel)
+  const openCoach = useUi((s) => s.openCoach)
   const visit = useRef(0)
   const close = () => {
     visit.current++
@@ -65,9 +66,10 @@ export function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void
   const notify = useUi((s) => s.notify)
   const [phase, setPhase] = useState(false)
   const items = [
+    { Icon: MessageCircle, t: 'Coach fragen', d: 'zu Training, Schlaf, Erholung', go: () => (close(), openCoach('chat')) },
     { Icon: Scale, t: 'Gewicht', d: 'in Intervals speichern', go: () => setMode('weight') },
     { Icon: Smile, t: 'Befinden', d: 'Müdigkeit, Stress, Stimmung', go: () => setMode('feel') },
-    { Icon: MessageCircle, t: 'Gefühl', d: 'sag es deinem Coach', go: () => (close(), openFeel()) },
+    { Icon: SmilePlus, t: 'Gefühl', d: 'sag es deinem Coach', go: () => (close(), openFeel()) },
     { Icon: HeartPulse, t: 'Körperwerte', d: 'Blutdruck, Körperfett, Bauch', go: () => setMode('body') },
     { Icon: Salad, t: 'Ernährung', d: 'kcal, Kohlenhydrate, Eiweiß', go: () => setMode('food') },
     { Icon: Coffee, t: 'Kaffee', d: 'ein Tipp, für die Koffein-Uhr', go: () => (addCoffee(80), notify('Kaffee notiert'), close()) },
@@ -75,7 +77,7 @@ export function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void
   ]
   return (
     <>
-    <Sheet open={open} onClose={close} title={mode === 'weight' ? 'Gewicht' : mode === 'feel' ? 'Befinden heute' : mode === 'body' ? 'Körperwerte heute' : mode === 'food' ? 'Ernährung heute' : 'Eintragen'}>
+    <Sheet open={open} onClose={close} title={mode === 'weight' ? 'Gewicht' : mode === 'feel' ? 'Befinden heute' : mode === 'body' ? 'Körperwerte heute' : mode === 'food' ? 'Ernährung heute' : 'Fragen oder eintragen'}>
       {mode === 'menu' && (
         <div className="grid grid-cols-2 gap-2">
           {items.map(({ Icon, t, d, go }) => (

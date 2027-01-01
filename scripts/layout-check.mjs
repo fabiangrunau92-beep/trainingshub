@@ -385,6 +385,12 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     const audited = async (where) => { for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `Coach › ${where}`, ...x }) }
     await p.goto(URL0); await p.waitForTimeout(2000)
     await shot('start')
+    // Plus unten rechts: Menü prüfen, von dort zum Gespräch und zurück auf die Startseite
+    await p.getByRole('button', { name: 'Coach fragen oder eintragen' }).click().catch(() => bad('Plus nicht erreichbar', 'Start')); await p.waitForTimeout(600); await shot('plus'); await audited('Plus-Menü')
+    await p.getByRole('dialog').getByRole('button', { name: /^Coach fragen/ }).click().catch(() => bad('Coach fehlt im Plus', 'Start')); await p.waitForTimeout(700); await shot('plus-coach')
+    if (!(await p.getByRole('dialog', { name: 'Coach' }).isVisible())) bad('Plus öffnet den Coach nicht', 'Start')
+    await p.goBack(); await p.waitForTimeout(600)
+    if (await p.getByRole('dialog').count()) bad('Zurück schließt den Coach nicht', 'Start')
     await p.locator('[data-coach]:visible').first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await shot('start-tag')
     await p.locator('[data-coach]:visible').first().click().catch(() => bad('Coach nicht erreichbar', 'Deine Woche'))
     await p.waitForTimeout(600); await shot('coach'); await check('Coach › Deine Woche')

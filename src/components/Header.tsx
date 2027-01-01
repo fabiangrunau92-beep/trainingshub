@@ -68,7 +68,7 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
 
         {/* Rechts: Einstellungen */}
         <div className="flex items-center justify-self-end">
-          {/* unter 360 px fehlt der Platz, dort führt die Karte „Dein Tag“ zum Coach */}
+          {/* unter 360 px fehlt der Platz, dort führt das Plus auf der Startseite zum Coach */}
           <button type="button" className={`${iconBtn} max-[359px]:hidden`} onClick={() => (tick(), openCoach('chat'))} aria-label="Coach fragen">
             <MessageCircle size={18} />
           </button>

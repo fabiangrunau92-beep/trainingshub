@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, ChevronRight, MessageCircle, TriangleAlert } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
 import { useBody, useDaily, useDayMetrics, useIntervals, useVo2Series } from '../api/queries'
@@ -88,10 +88,7 @@ export function NowCard() {
       <LimitsWithAmpel hideSamePause={!!stop} />
       {today && (
         <div className="mt-3 space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => (tick(), openCoach('today'))} data-coach className="flex min-h-11 items-center justify-center gap-2 rounded-md bg-text px-2 text-[13px] font-semibold text-bg active:opacity-80"><CalendarDays size={16} aria-hidden />Deine Woche</button>
-            <button type="button" onClick={() => (tick(), openCoach('chat'))} className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-line px-2 text-[13px] font-semibold active:bg-line/60"><MessageCircle size={16} aria-hidden />Coach fragen</button>
-          </div>
+          <button type="button" onClick={() => (tick(), openCoach('today'))} data-coach className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-text px-2 text-[13px] font-semibold text-bg active:opacity-80"><CalendarDays size={16} aria-hidden />Deine Woche</button>
           {ask && <button type="button" onClick={() => (tick(), openWorkout(ask.id))} className="flex min-h-11 w-full items-center gap-2 text-left text-[13px] text-label active:bg-line/40"><span className="min-w-0 flex-1">Wie war „{ask.name || typeDe(ask.type)}“? Kurz bewerten</span><ChevronRight size={16} className="shrink-0" aria-hidden /></button>}
         </div>
       )}
