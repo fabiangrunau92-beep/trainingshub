@@ -40,6 +40,8 @@ export interface Query {
   limit: Limit | null
   group: Group | null
   per: 'day' | 'week' | 'month' | null
+  /** Trainingstage statt Einheiten zählen */
+  days?: boolean
 }
 export interface AskHit {
   /** Einheit zum Öffnen, null = Tageswert */
@@ -200,6 +202,7 @@ export function parseAsk(input: string, today: string): { q: Query; ignored: str
   }
   if ((m = take(/ (?:der |die |den |dem )?(?:letzten|letzte|vergangenen|vergangene) (\d+|zwei|drei|vier|sechs|zwoelf) (tagen?|naechten?|wochen|monaten?|jahren?)(?= )/))) {
     const n = +m[1] || ({ zwei: 2, drei: 3, vier: 4, sechs: 6, zwoelf: 12 } as Record<string, number>)[m[1]]
+    if (!(n > 0) || n > 9999) return { fail: 'Diesen Zeitraum habe ich nicht verstanden. Schreib zum Beispiel „letzte 30 Tage“.' }
     const u = m[2][0] === 't' || m[2][0] === 'n' ? 'd' : m[2][0]
     let from = addDaysIso(today, 1 - n * (u === 'w' ? 7 : 1))
     if (u === 'm' || u === 'j') {
@@ -234,7 +237,9 @@ export function parseAsk(input: string, today: string): { q: Query; ignored: str
     [/ (?:dieses|diesem) jahr(?= )/, () => yearP(Y)],
     [/ vorletzte[sn] jahr(?= )/, () => yearP(Y - 2)],
     [/ (?:letztes|letzten|letztem|voriges|vorigen|vergangenes|vergangenen) jahr(?= )/, () => yearP(Y - 1)],
-    [/ (?:letztes|letzten|dieses|diesem) wochenende(?= )/, () => { const sun = addDaysIso(today, -wdOf(today)); const x = wdOf(today) === 6 ? today : addDaysIso(sun, -1); return { from: x, to: wdOf(today) === 6 ? today : sun, label: 'letztes Wochenende' } }],
+    // am Wochenende selbst meint „letztes Wochenende“ das der Vorwoche
+    [/ (?:letztes|letzten|vergangenes|vergangenen) wochenende(?= )/, () => { const sun = addDaysIso(today, -(wdOf(today) || 7)); return { from: addDaysIso(sun, -1), to: sun, label: 'letztes Wochenende' } }],
+    [/ (?:dieses|diesem) wochenende(?= )/, () => { const sun = addDaysIso(today, -wdOf(today)); const x = wdOf(today) === 6 ? today : addDaysIso(sun, -1); return { from: x, to: wdOf(today) === 6 ? today : sun, label: [0, 6].includes(wdOf(today)) ? 'dieses Wochenende' : 'letztes Wochenende' } }],
   ]
   for (const [re, p] of REL) if (take(re)) add(p())
   if ((m = take(new RegExp(` (?:am |letzten |letzter |vergangenen )(${DAYS.join('|')})(?= )`)))) {
@@ -281,6 +286,8 @@ export function parseAsk(input: string, today: string): { q: Query; ignored: str
     agg = 'min'
   }
   if (!agg && all(/ (durchschnitt|schnitt|durchschnittlich|mittel)(?= )/)) agg = 'avg'
+  // „An wie vielen Tagen“: zwei Fahrten am selben Tag zählen einmal
+  const onDays = / (?:an )?wie vielen? tagen? /.test(s)
   const often = all(/ (wie oft|wie haeufig|anzahl|wie viele (?:tage|naechte|male|mal)|an wie vielen (?:tagen|naechten))(?= )/)
   if (!agg && often) agg = 'count'
   if (!agg && all(/ (zuletzt|letztes mal|letzte mal|letzten mal|letzte|letzter|letztes|letzten)(?= )/)) agg = 'last'
@@ -354,7 +361,7 @@ export function parseAsk(input: string, today: string): { q: Query; ignored: str
   }
   if (periods.length === 2 && (group || agg === 'last')) return { fail: 'Für einen Vergleich brauche ich zwei Zeiträume und einen Wert, zum Beispiel „Kilometer 2025 und 2026“.' }
   for (const w of s.split(/[ |]+/)) if (w && !STOP.has(w) && !ignored.includes(w)) ignored.push(w)
-  return { q: { metric, agg, sports, indoor, periods, weekdays, limit, group, per }, ignored }
+  return { q: { metric, agg, sports, indoor, periods, weekdays, limit, group, per, ...(onDays && agg === 'count' && !isDay(metric) ? { days: true } : {}) }, ignored }
 }
 
 /* ------------------------------ Rechnen ------------------------------ */
@@ -548,24 +555,30 @@ export function ask(input: string, data: { activities: Activity[]; wellness: Wel
   if (q.periods.some((x) => x.from < first)) notes.push(`Deine Daten dazu beginnen am ${dm(first)}.`)
   if (DEVICE.includes(q.metric) && days(p.from < first ? first : p.from, p.to) > 365) notes.push('Über mehrere Jahre kann der Wert von verschiedenen Uhren stammen, die etwas anders messen.')
   const base = { ok: true as const, understood, ignored, notes }
-  const out = (x: number) => (count(q) ? [de(x), day ? (q.metric === 'sleep' ? (x === 1 ? 'Nacht' : 'Nächte') : x === 1 ? 'Tag' : 'Tage') : x === 1 ? 'Einheit' : 'Einheiten'] : fmt(q.metric, x, run)) as [string, string]
+  const out = (x: number) => (count(q) ? [de(x), day ? (q.metric === 'sleep' ? (x === 1 ? 'Nacht' : 'Nächte') : x === 1 ? 'Tag' : 'Tage') : q.days ? (x === 1 ? 'Tag' : 'Tage') : x === 1 ? 'Einheit' : 'Einheiten'] : fmt(q.metric, x, run)) as [string, string]
   const hit = (x: Item): AskHit => ({ id: x.id, date: x.date, name: x.name, value: q.metric === 'n' ? '' : fmt(q.metric, x.v, run).join(' ') })
   const newest = [...items].sort((a, b) => b.date.localeCompare(a.date))
   /** Gesamtwert eines Zeitraums */
-  const total = (l: Item[]) => (count(q) ? l.length : q.agg === 'max' ? Math.max(...l.map((x) => x.v)) : q.agg === 'min' ? Math.min(...l.map((x) => x.v)) : q.agg === 'sum' ? sum(l.map((x) => x.v)) : sum(l.map((x) => x.v)) / l.length)
+  const total = (l: Item[]) => (count(q) ? (q.days ? new Set(l.map((x) => x.date)).size : l.length) : q.agg === 'max' ? Math.max(...l.map((x) => x.v)) : q.agg === 'min' ? Math.min(...l.map((x) => x.v)) : q.agg === 'sum' ? sum(l.map((x) => x.v)) : sum(l.map((x) => x.v)) / l.length)
 
   if (q.periods.length === 2) {
     const p2 = clip(q.periods[1])
     const b = collect(q, p2, acts, well)
     if ((!items.length && !count(q) && q.agg !== 'sum') || (!b.items.length && !count(q) && q.agg !== 'sum')) return { ok: false, text: `Für ${!items.length ? p.label : p2.label} liegen dazu keine Werte vor.` }
     if (b.missing && !missing) notes.push('Einheiten ohne diesen Wert zählen nicht mit.')
-    const [v1, v2] = [total(items), total(b.items)]
-    const [t1, t2] = [out(v1), out(v2)]
+    const len = !q.per || day ? null : q.per === 'day' ? 1 : q.per === 'week' ? 7 : 30.44
+    if (len && !count(q) && !adds(q)) return { ok: false, text: `${NAME[q.metric]} kann ich nicht pro Zeitraum addieren.` }
+    // „pro Woche“: jede Summe durch ihren eigenen Zeitraum, erst ab dem ersten Tag mit Daten
+    const rate = (v: number, x: Period) => (len ? (v / Math.max(len, days(x.from < first ? first : x.from, x.to))) * len : v)
+    const sumOf = (l: Item[]) => (len && !count(q) ? sum(l.map((x) => x.v)) : total(l))
+    const [v1, v2] = [rate(sumOf(items), p), rate(sumOf(b.items), p2)]
+    const show = (v: number): [string, string] => (len && count(q) ? [de(v, 1), q.days ? 'Tage' : 'Einheiten'] : out(v))
+    const [t1, t2] = [show(v1), show(v2)]
     const d = v1 - v2
     // Tempo beim Laufen steht als min/km, größer gerechnet heißt schneller
     const than = `${p2.label} (${t2.join(' ')})`
-    const text = t1.join() === t2.join() ? `Das ist genauso viel wie ${than}.` : q.metric === 'speed' ? `Das ist ${d > 0 ? 'schneller' : 'langsamer'} als ${than}.` : `Das sind ${out(Math.abs(d)).join(' ')} ${d > 0 ? 'mehr' : 'weniger'} als ${than}.`
-    if (Math.abs(days(p.from, p.to) - days(p2.from, p2.to)) > 3 && (q.agg === 'sum' || count(q))) notes.push(`Die Zeiträume sind verschieden lang (${days(p.from, p.to)} und ${days(p2.from, p2.to)} Tage).`)
+    const text = t1.join() === t2.join() ? `Das ist genauso viel wie ${than}.` : q.metric === 'speed' ? `Das ist ${d > 0 ? 'schneller' : 'langsamer'} als ${than}.` : `Das sind ${show(Math.abs(d)).join(' ')} ${d > 0 ? 'mehr' : 'weniger'} als ${than}.`
+    if (Math.abs(days(p.from, p.to) - days(p2.from, p2.to)) > 3 && !len && (q.agg === 'sum' || count(q))) notes.push(`Die Zeiträume sind verschieden lang (${days(p.from, p.to)} und ${days(p2.from, p2.to)} Tage).`)
     return { ...base, big: t1[0], unit: t1[1], text, bars: [{ label: p.label, v: v1, show: `${p.label}: ${t1.join(' ')}`, hi: v1 >= v2 }, { label: p2.label, v: v2, show: `${p2.label}: ${t2.join(' ')}`, hi: v2 > v1 }], hits: [] }
   }
 
@@ -601,11 +614,11 @@ export function ask(input: string, data: { activities: Activity[]; wellness: Wel
   const span = days(p.from < first ? first : p.from, p.to)
   if (q.per && !day) {
     const len = q.per === 'day' ? 1 : q.per === 'week' ? 7 : 30.44
-    const whole = count(q) ? items.length : adds(q) ? sum(items.map((x) => x.v)) : null
+    const whole = count(q) ? total(items) : adds(q) ? sum(items.map((x) => x.v)) : null
     if (whole == null) return { ok: false, text: `${NAME[q.metric]} kann ich nicht pro Zeitraum addieren.` }
     if (span < len) return { ok: false, text: 'Dafür ist der Zeitraum zu kurz.' }
     const v = (whole / span) * len
-    const u = count(q) ? ['', 'Einheiten'] : fmt(q.metric, v, run)
+    const u = count(q) ? ['', q.days ? 'Tage' : 'Einheiten'] : fmt(q.metric, v, run)
     return { ...base, big: count(q) ? de(v, 1) : u[0], unit: u[1], text: `Zusammen waren es ${out(whole).join(' ')} in ${de(span)} Tagen.`, bars, hits: [] }
   }
 

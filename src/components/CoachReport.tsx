@@ -78,7 +78,7 @@ function Strip({ name, value, color, list, strong }: { name: string; value: stri
 
 /** Die letzten sieben Tage: drei Zeilen übereinander, damit man sieht, was zusammenfällt */
 export function CoachWeek({ text, days, goal }: { text: string; days: WeekDay[]; goal: number }) {
-  const known = (k: 'steps' | 'sleep') => days.flatMap((d) => (d[k] ? [d[k]] : []))
+  const known = (k: 'steps' | 'sleep') => days.flatMap((d) => (d[k] != null ? [d[k]] : []))
   const avg = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
   const steps = known('steps')
   const sleep = known('sleep')

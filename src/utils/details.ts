@@ -6,6 +6,7 @@ import type { DailyRow } from '../api/queries'
 import type { MetricDef } from '../lib/metricDefs'
 import { activityLoad, type Activity } from './biometricsEngine'
 import { clear, type Point } from './metricInsights'
+import { isDevice } from './eras'
 import { curveOf } from './perfProfile'
 import type { Part } from './streamAnalysis'
 import { cadenceOf, ftpGap, isFoot, isRide, paceOf, peers, type Finding, type InsightInput } from './workoutInsights'
@@ -63,13 +64,13 @@ export function workoutMore(f: Finding, i: InsightInput): More | undefined {
     case 'ftp': {
       const g = ftpGap(a, a.eftp ?? d?.eftp)
       const thr = g?.eftp ?? a.ftp
-      const over = thr && s ? s.wBins.reduce((x, n, k) => x + (k * 10 >= thr ? n : 0), 0) : null
+      const over = thr && s ? s.wBins.reduce((x, n, k) => x + n * Math.min(1, Math.max(0, (k * 10 + 10 - thr) / 10)), 0) : null
       return pack({
         rows: [
           ...row('Gewichtete Leistung', a.np, (v) => `${d0(v)} W`),
           ...row('FTP in Intervals', a.ftp, (v) => `${d0(v)} W`),
           ...row('Geschätzte Schwelle', g?.eftp, (v) => `${d0(v)} W`),
-          ...(over ? row('Zeit über der Schwelle', over, (v) => `${mmss(v)} min`) : []),
+          ...(over ? row('Zeit über der Schwelle', over, (v) => `etwa ${d0(v / 60)} min`) : []),
           ...row('Schnitt zuletzt', avgPrev((x) => x.np), (v) => `${d0(v)} W`),
         ],
         hist: hist((x) => x.np),
@@ -98,7 +99,7 @@ export function workoutMore(f: Finding, i: InsightInput): More | undefined {
         note: 'Verlauf: höher bedeutet schneller.',
       })
     case 'halves':
-      return pack({ rows: perQuarter(s?.quarters, (p) => { const o = out(p); return o ? `${o}${p.hr && !a.hrIssue ? ` · ${d0(p.hr)} bpm` : ''}` : null }), note: 'Verglichen werden zwei gleich lange Hälften. Bei Einheiten ab 25 Minuten zählen die ersten fünf Minuten nicht mit.' })
+      return pack({ rows: (s?.halves ?? []).flatMap((p): [string, string][] => { const o = out(p); return o ? [[p.label, `${o}${p.hr && !a.hrIssue ? ` · ${d0(p.hr)} bpm` : ''}`]] : [] }), note: 'Verglichen werden zwei gleich lange Hälften. Bei Einheiten ab 25 Minuten zählen die ersten fünf Minuten nicht mit.' })
     case 'vi':
       return pack({
         rows: [...row('Schnitt', a.avgWatts, (v) => `${d0(v)} W`), ...row('Gewichtet', a.np, (v) => `${d0(v)} W`), ...(s?.cv != null ? row('Schwankung in 30 Sekunden', s.cv * 100, (v) => `±${d0(v)} %`) : [])],
@@ -191,6 +192,8 @@ export function bestRows(i: Pick<InsightInput, 'a' | 'stream' | 'power' | 'pace'
 export function metricMore(p: Point, def: MetricDef, rows: DailyRow[]): More | undefined {
   const f = (v: number) => `${def.fmt(v)}${def.unit ? ` ${def.unit}` : ''}`
   const vals = rows.map((r) => def.get(r))
+  /** zwölf Mittel über je 30 Tage, das letzte endet mit dem letzten Tag */
+  const blocks = () => Array.from({ length: 12 }, (_, k) => { const end = vals.length - (11 - k) * 30; return end > 0 ? mean(nn(vals.slice(Math.max(0, end - 30), end))) : null }).filter((x): x is number => x != null)
   const win = (n: number, skip = 0) => nn(vals.slice(Math.max(0, vals.length - n - skip), vals.length - skip))
   const avg = (n: number, skip = 0) => { const l = win(n, skip); return l.length >= Math.min(4, n) ? mean(l) : null }
   const day = (g: (r: DailyRow) => number | null, k: number) => { const r = rows.at(-1 - k); return r ? g(r) : null }
@@ -199,10 +202,13 @@ export function metricMore(p: Point, def: MetricDef, rows: DailyRow[]): More | u
     case 'dev':
       return pack({ rows: [...row('Letzte 7 Tage', avg(7), f), ...row('Woche davor', avg(7, 7), f), ...row('Letzte 28 Tage', avg(28), f), ...row('28 Tage davor', avg(28, 28), f), ...row('Letzte 90 Tage', avg(90), f)], note: 'Als echte Veränderung gilt ein Abstand, der größer ist als deine übliche Schwankung von Tag zu Tag.' })
     case 'year':
-      return pack({ rows: [...row('Niedrigster Wert im Jahr', Math.min(...nn(vals), Infinity), f), ...row('Mittel im Jahr', mean(nn(vals)), f), ...row('Höchster Wert im Jahr', Math.max(...nn(vals), -Infinity), f)], hist: Array.from({ length: 12 }, (_, k) => mean(nn(vals.slice(k * 30, (k + 1) * 30)))).filter((x): x is number => x != null), note: 'Verlauf: Monatsmittel der letzten zwölf Monate.' })
+      return pack({ rows: [...row('Niedrigster Wert im Jahr', Math.min(...nn(vals), Infinity), f), ...row('Mittel im Jahr', mean(nn(vals)), f), ...row('Höchster Wert im Jahr', Math.max(...nn(vals), -Infinity), f)], hist: blocks(), note: 'Verlauf: Mittel über je 30 Tage, rechts die letzten 30.' })
     case 'sd': {
-      const s7 = win(7).length >= 5 ? sd(win(7)) : null
-      return pack({ rows: [...row('Schwankung 7 Tage', s7, (v) => `±${f(v)}`), ...row('Schwankung 28 Tage', sd(win(28)), (v) => `±${f(v)}`), ...row('Niedrigster Wert', Math.min(...win(28)), f), ...row('Höchster Wert', Math.max(...win(28)), f)], note: 'Rund zwei von drei Tagen liegen innerhalb der Schwankung. Ein einzelner Tag darin sagt wenig aus.' })
+      // wie in der Aussage oben nur Werte der jetzigen Uhr
+      const era = rows.at(-1)?.era
+      const own = (n: number) => nn(rows.slice(-n).filter((r) => !isDevice(def.id) || r.era === era).map((r) => def.get(r)))
+      const s7 = own(7).length >= 5 ? sd(own(7)) : null
+      return pack({ rows: [...row('Schwankung 7 Tage', s7, (v) => `±${f(v)}`), ...row('Schwankung 28 Tage', sd(own(28)), (v) => `±${f(v)}`), ...row('Niedrigster Wert', Math.min(...own(28)), f), ...row('Höchster Wert', Math.max(...own(28)), f)], note: 'Rund zwei von drei Tagen liegen innerhalb der Schwankung. Ein einzelner Tag darin sagt wenig aus.' })
     }
     case 'next':
       return pack({ rows: [...row('Dein Mittel', mean(nn(vals)), f), ...row('Üblicher Abstand von Tag zu Tag', mean(vals.flatMap((v, i) => (i && v != null && vals[i - 1] != null ? [Math.abs(v - vals[i - 1]!)] : []))), f)], note: 'Eine Beobachtung aus deinen Tagen, keine Vorhersage. Schlaf und Belastung der nächsten Nacht entscheiden mit.' })
@@ -235,7 +241,7 @@ export function metricMore(p: Point, def: MetricDef, rows: DailyRow[]): More | u
       return pack({ rows: [...row('Letzte 7 Tage', avg(7), f), ...row('Letzte 28 Tage', avg(28), f), ...row('Letzte 90 Tage', avg(90), f)], hist: nn(vals.slice(-42)) })
     case 'peak': {
       const l = nn(vals)
-      return pack({ rows: [...row('Tief im Jahr', Math.min(...l, Infinity), f), ...row('Hoch im Jahr', Math.max(...l, -Infinity), f)], hist: Array.from({ length: 12 }, (_, k) => mean(nn(vals.slice(k * 30, (k + 1) * 30)))).filter((x): x is number => x != null) })
+      return pack({ rows: [...row('Tief im Jahr', Math.min(...l, Infinity), f), ...row('Hoch im Jahr', Math.max(...l, -Infinity), f)], hist: blocks() })
     }
   }
   return undefined
@@ -252,7 +258,7 @@ export function monthMore(p: Point, page: 'training' | 'sleep' | 'recovery', row
     if (p.id === 'reg') return pack({ rows: per((w) => { const n = new Set(inWeek(w).map((a) => a.date)).size; return `${n} ${n === 1 ? 'Tag' : 'Tage'}` }) })
     if (p.id === 'ctl') return pack({ rows: per((w) => { const c = w.l[6].ctl; return c == null ? null : `${d1(c)} · Last ${d0(w.l.reduce((s, r) => s + r.load, 0))}` }), note: 'Fitness am Ende der Woche und Last der Woche.' })
     if (p.id === 'top') {
-      const l = acts.filter((a) => weeks.length && a.date >= weeks[0].from && a.date <= weeks.at(-1)!.to && activityLoad(a)).sort((x, y) => activityLoad(y)! - activityLoad(x)!).slice(0, 5)
+      const l = acts.filter((a) => weeks.length && a.date >= weeks[0].from && a.date <= weeks.at(-1)!.to && (a.durationSec ?? 0) >= 600 && activityLoad(a)).sort((x, y) => activityLoad(y)! - activityLoad(x)!).slice(0, 5)
       return pack({ rows: l.map((a) => [`${short(a.date)} ${a.name || a.type}`, `Last ${d0(activityLoad(a)!)}`]) })
     }
     return undefined

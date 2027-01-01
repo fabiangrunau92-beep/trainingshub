@@ -47,7 +47,7 @@ export async function nativeVersion(): Promise<number> {
 }
 
 const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age', report: 'report', year: 'report', feel: 'feel' }
-const OPEN: Record<string, OpenTarget> = { morning: 'morning', add: 'add', journal: 'journal', goals: 'goals', review: 'review', settings: 'settings' }
+const OPEN: Record<string, OpenTarget> = { morning: 'morning', add: 'add', journal: 'journal', goals: 'goals', review: 'review', settings: 'settings', coach: 'coach' }
 
 /** Widget-Platz → Ziel: aus dem gewählten Inhalt ableiten */
 function widgetTarget(slot: string): string {
@@ -87,6 +87,8 @@ function onShare(s: SharePayload | null) {
     } catch {
       /* ignorieren */
     }
+    // ist das Journal schon offen, hängt es den Text an, ohne Getipptes zu verlieren
+    window.dispatchEvent(new Event('fh-shared'))
     ui.setJournalOpen(true)
     ui.notify('Geteilten Text übernommen')
   } else if (s.uris?.length) {

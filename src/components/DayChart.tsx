@@ -27,6 +27,8 @@ export function DayChart({ points, color, band, minSpan, height = 64 }: { points
     if (o?.v != null && !!o.old === !!q.old) runs[runs.length - 1].pts.push([x(i), y(q.v)])
     else runs.push({ old: !!q.old, pts: [[x(i), y(q.v)]] })
   })
+  // ein einzelner Messtag hat keine Linie, sein Punkt muss immer zu sehen sein
+  const alone = new Set(runs.flatMap((r) => (r.pts.length === 1 ? [r.pts[0][0]] : [])))
   const out = (v: number) => !!band && (v < band[0] || v > band[1])
   return (
     <div className="grid w-full grid-cols-[1fr_1.75rem] gap-x-1.5" aria-hidden>
@@ -50,7 +52,7 @@ export function DayChart({ points, color, band, minSpan, height = 64 }: { points
           ))}
         </svg>
         {p.map((q, i) =>
-          q.v == null || i === last || many ? null : (
+          q.v == null || i === last || (many && !alone.has(x(i))) ? null : (
             <span
               key={q.date}
               className="tone absolute -translate-x-1/2 -translate-y-1/2 rounded-full"

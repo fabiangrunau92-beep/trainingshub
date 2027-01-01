@@ -43,7 +43,7 @@ function EditItem({ s, page, hidden, move, first, last }: { s: Section; page: st
           {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
         </button>
       </div>
-      <div className={`pointer-events-none max-h-32 overflow-hidden rounded-[var(--radius-card)] select-none ${hidden ? 'opacity-35 grayscale' : ''}`} aria-hidden>
+      <div className={`pointer-events-none max-h-32 overflow-hidden rounded-[var(--radius-card)] select-none ${hidden ? 'opacity-35 grayscale' : ''}`} aria-hidden inert>
         {s.node}
       </div>
     </Reorder.Item>

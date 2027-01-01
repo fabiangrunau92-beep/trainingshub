@@ -9,6 +9,7 @@ import { tick } from '../lib/haptics'
 import { streak, useFaith } from '../store/faithStore'
 import { useSettings } from '../store/settingsStore'
 import { useUi } from '../store/uiStore'
+import { monday } from '../utils/sport'
 import { Sheet } from './Sheet'
 
 /* ------------------------------ Bilder ------------------------------ */
@@ -47,7 +48,7 @@ export function BlessingTile() {
         )}
       </svg>
       <p className="label">{evening ? 'Abendsegen' : 'Morgensegen'}</p>
-      <p className={`relative mt-1 font-serif text-[13px] leading-snug italic ${open ? '' : 'line-clamp-3'}`}>{txt}</p>
+      <p className={`pointer-events-none relative mt-1 font-serif text-[13px] leading-snug italic ${open ? '' : 'line-clamp-3'}`}>{txt}</p>
       <p className="mt-1 text-[12px] text-label">Martin Luther</p>
       {evening && (() => {
         const today = thanks.filter((x) => x.date === date)
@@ -217,9 +218,9 @@ export function StilleTile() {
   const on = useSettings((s) => s.verses)
   const [open, setOpen] = useState(false)
   const { stille } = useFaith()
-  const now = useClockNow().getTime()
+  const from = monday(isoDay(useClockNow()))
   if (!on) return null
-  const week = stille.filter((x) => Date.parse(x.date) > now - 7 * 864e5).reduce((s, x) => s + x.min, 0)
+  const week = stille.filter((x) => x.date >= from).reduce((s, x) => s + x.min, 0)
   return (
     <>
       <button type="button" onClick={() => (tick(), setOpen(true))} className="card relative h-full w-full overflow-hidden p-3.5 text-left">

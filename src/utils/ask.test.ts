@@ -32,6 +32,23 @@ describe('Frag deine Daten', () => {
       expect(Q(e).ok, e).toBe(true)
     }
   })
+  it('letzte 0 Tage ist eine Rückfrage, kein Absturz', () => expect(Q('Kilometer in den letzten 0 Tagen gefahren').ok).toBe(false))
+  it('letztes Wochenende am Samstag und Sonntag ist das der Vorwoche', () => {
+    for (const d of ['2026-12-26', '2026-12-27']) {
+      const r = parseAsk('Kilometer letztes Wochenende', d)
+      expect('fail' in r ? null : r.q.periods[0]).toMatchObject({ from: '2026-12-19', to: '2026-12-20' })
+    }
+  })
+  it('zählt Tage statt Einheiten, wenn nach Tagen gefragt ist', () => {
+    const two = [A('2026-05-01', 'Ride', 20, 60), A('2026-05-01', 'Ride', 20, 60), A('2026-05-03', 'Ride', 20, 60)]
+    const a = ask('An wie vielen Tagen bin ich 2026 Rad gefahren?', { activities: two, wellness }, T) as AskAnswer
+    expect(a.big + a.unit).toBe('2Tage')
+  })
+  it('Vergleich pro Woche teilt durch den eigenen Zeitraum', () => {
+    const l = [A('2025-01-01', 'Ride', 365, 600), A('2026-01-01', 'Ride', 362, 600)]
+    const a = ask('Kilometer pro Woche 2025 und 2026 gefahren', { activities: l, wellness }, T) as AskAnswer
+    expect(a.big + a.unit).toBe('7,0km')
+  })
   it('Kilometer dieses Jahr, mit Vorjahr bis zum gleichen Tag', () => {
     const a = Q(ASK_EXAMPLES[0])
     expect(a.big + a.unit).toBe('96,0km')

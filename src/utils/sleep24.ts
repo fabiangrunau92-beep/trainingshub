@@ -15,8 +15,10 @@ export interface Seg {
 
 /** Schreiben mehrere Apps dieselbe Nacht, zählt nur eine: die mit den meisten Nächten, bei Gleichstand die mit Phasen */
 export function oneSource(segs: Seg[]): Seg[] {
-  const rank = new Map<string, number>()
-  for (const s of segs) rank.set(s.src ?? '', (rank.get(s.src ?? '') ?? 0) + 1 + (s.stages?.length ? 0.01 : 0))
+  // Nächte zählen, nicht Abschnitte: eine Nacht in drei Teilen ist trotzdem eine Nacht
+  const nights = new Map<string, Set<string>>()
+  for (const s of segs) nights.set(s.src ?? '', (nights.get(s.src ?? '') ?? new Set()).add(dayOf(s.end)))
+  const rank = new Map([...nights].map(([k, n]) => [k, n.size + (segs.some((s) => (s.src ?? '') === k && s.stages?.length) ? 0.5 : 0)]))
   if (rank.size < 2) return segs
   const order = [...rank].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k)
   const out: Seg[] = []
@@ -56,7 +58,9 @@ export function groupSleeps(segs: Seg[]): SleepSession[] {
     const awake = st.awake ?? 0
     if (cur && x.start - cur.end <= MERGE_GAP_MS) {
       // Überlappung nur einmal zählen (dieselbe Nacht aus zwei Apps, z. B. Zepp und Garmin)
-      cur.min += Math.max(0, x.end - Math.max(x.start, cur.end)) / 60000 - (x.start >= cur.end ? awake : 0)
+      const fresh = Math.max(0, x.end - Math.max(x.start, cur.end))
+      // Wachzeit anteilig für den neuen Teil, ihre genaue Lage ist nicht gespeichert
+      cur.min += fresh / 60000 - (awake * fresh) / (x.end - x.start)
       if (x.start >= cur.end) for (const k of STAGES) if (st[k] != null) cur.st[k] = (cur.st[k] ?? 0) + st[k]!
       cur.end = Math.max(cur.end, x.end)
     } else blocks.push({ start: x.start, end: x.end, min: (x.end - x.start) / 60000 - awake, st })

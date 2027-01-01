@@ -140,7 +140,9 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
   const y = (v: number) => 6 + (H - 12) - ((v - lo) / (hi - lo || 1)) * (H - 12)
   const bands = Array.from({ length: TIERS }, (_, i) => ({ i, a: tierMin(i), b: i < TIERS - 1 ? tierMin(i + 1) : 100 })).filter((t) => t.b > lo && t.a < hi)
   const path = hist.map((h, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(h.score).toFixed(1)}`).join(' ')
-  const weakest = [...n.parts].sort((a, b) => a.v * a.w - b.v * b.w)[0]
+  // größter Hebel = meiste noch fehlende Punkte
+  const room = (p: (typeof n.parts)[number]) => (1 - Math.max(0, Math.min(1, p.v))) * p.w
+  const weakest = [...n.parts].sort((a, b) => room(b) - room(a))[0]
   return (
     <div className="space-y-4">
       <div className="relative -mx-4 -mt-4 flex flex-col items-center overflow-hidden px-4 pt-6 pb-4" style={{ background: `radial-gradient(70% 90% at 50% 0%, ${alpha(c, 33)}, transparent 70%)` }}>
@@ -209,7 +211,7 @@ function LeagueDetail({ s }: { s: DomainStanding }) {
       {weakest && n.league < TIERS - 1 && (
         <div className="rounded-lg border p-3 text-xs leading-snug" style={{ borderColor: alpha(c, 40), background: alpha(c, 8) }}>
           <span className="font-semibold">So steigst du auf: </span>
-          „{weakest.label}“ hat den größten Hebel – hier bringt jeder Fortschritt am meisten Punkte.
+          „{weakest.label}“ hat den größten Hebel – hier sind noch die meisten Punkte zu holen.
         </div>
       )}
 

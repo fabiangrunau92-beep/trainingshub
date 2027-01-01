@@ -12,6 +12,7 @@ export function ReadinessCard() {
   const date = useUi((s) => s.date)
   const openInfo = useUi((s) => s.openInfo)
   const r = useReadiness(date)
+  const m = useDayMetrics(date)
   const col = r ? LEVEL_COLOR[r.level] : colors.label
   return (
     <Card title="Trainingsbereitschaft" onClick={() => openInfo('readiness')} help="readiness">
@@ -28,7 +29,7 @@ export function ReadinessCard() {
           </div>
         </>
       ) : (
-        <p className="text-xs text-label">Heute ohne HRV/Ruhepuls nicht bestimmbar.</p>
+        <p className="text-xs text-label">{m?.hrv != null || m?.restingHR != null ? 'Werte sind da, es fehlen noch Vergleichstage.' : 'Ohne HRV oder Ruhepuls nicht bestimmbar.'}</p>
       )}
     </Card>
   )

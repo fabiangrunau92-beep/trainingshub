@@ -16,11 +16,17 @@ export async function geocode(q: string, signal?: AbortSignal): Promise<{ name: 
 }
 
 export async function forecast(lat: number, lon: number, signal?: AbortSignal): Promise<Hour[]> {
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,precipitation_probability,wind_speed_10m,weather_code&forecast_days=2&timezone=auto`
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=temperature_2m,precipitation_probability,wind_speed_10m,weather_code&forecast_days=2&timezone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'auto')}`
   const r = await fetch(u, { signal })
   if (!r.ok) throw new Error('Wetter nicht erreichbar')
   const j = (await r.json()) as { hourly: { time: string[]; temperature_2m: number[]; precipitation_probability: (number | null)[]; wind_speed_10m: number[]; weather_code?: number[] } }
-  return j.hourly.time.map((t, i) => ({ t, temp: j.hourly.temperature_2m[i], rain: j.hourly.precipitation_probability[i] ?? 0, wind: j.hourly.wind_speed_10m[i], code: j.hourly.weather_code?.[i] }))
+  // Open-Meteo nennt beim Regen die Stunde VOR dem Zeitstempel: für 9 bis 10 Uhr gilt der Wert von 10 Uhr
+  const p = j.hourly.precipitation_probability
+  return j.hourly.time.flatMap((t, i) => {
+    const rain = p[i + 1] ?? p[i]
+    // ohne Angabe zum Regen keine Aussage über diese Stunde
+    return rain == null ? [] : [{ t, temp: j.hourly.temperature_2m[i], rain, wind: j.hourly.wind_speed_10m[i], code: j.hourly.weather_code?.[i] }]
+  })
 }
 
 /** Güte einer Stunde 0–1: trocken, 8–18 °C ideal, wenig Wind */

@@ -89,7 +89,8 @@ export function planGoal(kind: EventKind, date: string, today: string, ctl: numb
   // „Fitness +10“ zählt ab dem Start des Ziels, sonst wandert das Ziel mit jedem Fortschritt mit
   const target = targetCtl(kind, startCtl ?? ctl, km)
   const weeks = Math.max(0, (Date.parse(date) - Date.parse(today)) / DAY / 7)
-  const build = Math.max(0.5, weeks - 1)
+  // die letzte ruhige Woche gibt es nur vor einem Wettkampf
+  const build = Math.max(0.5, kind === 'fitness' ? weeks : weeks - 1)
   const need = Math.max(0, (target - ctl) / build)
   const recent = ctl14 != null ? (ctl - ctl14) / 2 : 0
   const projected = weeks < 1 && kind !== 'fitness' ? ctl : ctl + recent * build

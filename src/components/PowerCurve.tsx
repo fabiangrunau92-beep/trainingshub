@@ -4,7 +4,7 @@ import type { PowerCurve as Curve } from '../api/intervals'
 import { useScrub } from '../lib/useScrub'
 import { useWide } from '../lib/useWide'
 import { useWidth } from '../lib/useWidth'
-import { useUi } from '../store/uiStore'
+import { isTodaySelected, useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
 import { fitLabels } from '../utils/buckets'
 import { curveAt, durDe, powerTake } from '../utils/chartCoach'
@@ -37,16 +37,22 @@ interface Line {
   w: number
 }
 
+const points = (c: Curve, kg: boolean, from: number) => c.secs.flatMap((s, i) => { const v = (kg ? c.wkg : c.watts)?.[i]; return s >= from && s <= MAX && v ? [[s, v] as const] : [] })
+/** antippbare Dauern, zu denen es im Ausschnitt Werte gibt */
+const durations = (lines: Line[], kg: boolean, from: number) => {
+  const last = Math.max(from * 2, ...lines.flatMap((l) => points(l.c, kg, from).map((q) => q[0])))
+  return { last, ds: D.filter((s) => s >= from && s <= last) }
+}
+
 function Chart({ lines, kg, from, sec, setSec, fmt }: { lines: Line[]; kg: boolean; from: number; sec: number; setSec: (s: number) => void; fmt: (v: number) => string }) {
   const big = useWide()
   const [ref, w] = useWidth<HTMLDivElement>()
   const H = big ? 300 : 210
   const L = 34
   const R = 8
-  const rows = lines.map((l) => ({ l, p: l.c.secs.flatMap((s, i) => { const v = (kg ? l.c.wkg : l.c.watts)?.[i]; return s >= from && s <= MAX && v ? [[s, v] as const] : [] }) }))
+  const rows = lines.map((l) => ({ l, p: points(l.c, kg, from) }))
   const all = rows.flatMap((r) => r.p)
-  const last = Math.max(from * 2, ...all.map((q) => q[0]))
-  const ds = D.filter((s) => s >= from && s <= last)
+  const { last, ds } = durations(lines, kg, from)
   // ganze Kurve ab 0; im Ausschnitt beginnt die Achse knapp unter dem kleinsten Wert, damit die Linien auseinanderliegen
   const vs = all.map((q) => q[1])
   const max = Math.max(kg ? 1 : 50, ...vs)
@@ -99,17 +105,20 @@ export function PowerCurveCard({ weight }: { weight: number | null }) {
   const advise = useAdvise(date)
   const [unit, setUnit] = useState<'w' | 'kg'>('w')
   const [from, setFrom] = useState(1)
-  const [sec, setSec] = useState(300)
+  const [want, setSec] = useState(300)
   const day = useMemo(() => new Map([...(data?.removed ?? []), ...(data?.activities ?? [])].map((a) => [a.id, a.date])), [data])
   const find = (id: string) => curves?.find((c) => c.id === id)
   const [c42, s0, s1] = [find('42d'), find('s0'), find('s1')]
   const all = find('all') ?? curves?.at(-1)
-  const take = useMemo(() => powerTake(c42, s0, s1, advise), [c42, s0, s1, advise])
+  const take = useMemo(() => powerTake(c42, s0, s1, advise, unit === 'kg'), [c42, s0, s1, advise, unit])
   if (!curves?.length) return null
   const line = (id: string, name: string, c: Curve | undefined, color: string, w: number, dash?: string): Line[] => (c?.secs.length ? [{ id, name, c, color, w, dash }] : [])
   const lines = [...line('42d', '42 Tage', c42, colors.strain, 1.6), ...line('s0', 'Diese Saison', s0, colors.violet, 1.2), ...line('s1', 'Letzte Saison', s1, colors.recYellow, 1.2, '5 3')]
   const hasKg = lines.length > 0 && lines.every((l) => l.c.wkg?.length)
   const kg = unit === 'kg' && hasKg
+  // gibt es zur gewählten Dauer keine Werte, gilt für Kurve und Tabelle die nächstkürzere
+  const { ds } = durations(lines, kg, from)
+  const sec = ds.findLast((s) => s <= want) ?? ds[0]
   const fmt = (v: number) => (kg ? v.toFixed(2).replace('.', ',') : String(Math.round(v)))
   return (
     <>
@@ -125,7 +134,7 @@ export function PowerCurveCard({ weight }: { weight: number | null }) {
           }
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <Segmented label="Ausschnitt" value={from} onChange={(v) => (setFrom(v), setSec(Math.max(v, sec)))} options={[{ v: 1, t: 'Ganz' }, { v: 120, t: 'Ab 2 min' }]} />
+            <Segmented label="Ausschnitt" value={from} onChange={(v) => (setFrom(v), setSec(Math.max(v, want)))} options={[{ v: 1, t: 'Ganz' }, { v: 120, t: 'Ab 2 min' }]} />
             {hasKg && <Segmented label="Einheit" value={unit} onChange={setUnit} options={[{ v: 'w', t: 'Watt' }, { v: 'kg', t: 'W/kg' }]} />}
           </div>
           <Chart lines={lines} kg={kg} from={from} sec={sec} setSec={setSec} fmt={fmt} />
@@ -156,6 +165,7 @@ export function PowerCurveCard({ weight }: { weight: number | null }) {
             </tbody>
           </table>
           <CoachTake t={take} />
+          {!isTodaySelected(date) && <p className="mt-2 text-[12px] text-label">Stand heute, nicht vom gewählten Tag.</p>}
         </Card>
       )}
       <Card title="Bestwerte" info={<p>Beste Leistung aller Zeit je Dauer aus Intervals.icu.{all?.cp != null ? ` Daraus geschätzt: Dauerleistung ${Math.round(all.cp)} W${all.wPrime != null ? ` und eine Reserve darüber von ${(all.wPrime / 1000).toFixed(1).replace('.', ',')} kJ` : ''}.` : ''}</p>}>

@@ -17,6 +17,8 @@ export interface Serie {
   label: string
   kind: 'bar' | 'line'
   values: (number | null)[]
+  /** Wert einer früheren Uhr (grau); ohne Angabe gilt der Zeitraum */
+  old?: boolean[]
   color: string
   /** Farbe nach Höhe des Werts */
   colorOf?: (v: number) => string
@@ -55,7 +57,8 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
   const y = (s: Serie, v: number) => TOP + (1 - (v - s.lo) / (s.hi - s.lo || 1)) * (H - TOP)
   const cur = Math.min(n - 1, sel ?? n - 1)
   const bw = Math.min(big ? 22 : 16, Math.max(4, step * 0.44))
-  const col = (s: Serie, i: number) => (slots[i].old ? colors.label : s.colorOf ? s.colorOf(s.values[i]!) : s.color)
+  const was = (s: Serie, i: number) => s.old?.[i] ?? !!slots[i].old
+  const col = (s: Serie, i: number) => (was(s, i) ? colors.label : s.colorOf ? s.colorOf(s.values[i]!) : s.color)
   const tones = [...new Set(series.filter((s) => s.kind === 'bar').flatMap((s) => s.values.flatMap((v, i) => (v == null ? [] : [col(s, i)]))))]
 
   // Zahlen: der gewählte, der letzte, der höchste und der tiefste Wert zuerst, die übrigen nur, wo Platz ist
@@ -80,9 +83,9 @@ export function HistoryChart({ slots, series, height = 180, band, sel, onSel, la
     const out: { old: boolean; p: Pt[] }[] = []
     s.values.forEach((v, i) => {
       if (v == null) return
-      const go = i > 0 && s.values[i - 1] != null && !!slots[i - 1].old === !!slots[i].old
+      const go = i > 0 && s.values[i - 1] != null && was(s, i - 1) === was(s, i)
       if (go) out[out.length - 1].p.push([x(i), y(s, v)])
-      else out.push({ old: !!slots[i].old, p: [[x(i), y(s, v)]] })
+      else out.push({ old: was(s, i), p: [[x(i), y(s, v)]] })
     })
     return out
   }

@@ -503,7 +503,7 @@ export interface WidgetDef {
 
 export const WIDGETS: Record<WidgetId, WidgetDef> = {
   hero: { title: 'Ringe', desc: 'Schlaf, Erholung, Tageslast', sizes: ['full'], Comp: Hero },
-  now: { title: 'Heute', desc: 'ein Rat, Ampel und deine Limits', sizes: ['full'], Comp: NowCard },
+  now: { title: 'Heute', desc: 'Einschätzung deines Coaches, Ampel und deine Limits', sizes: ['full'], Comp: NowCard },
   values: { title: 'Werte', desc: 'HRV, Ruhepuls und Energie', sizes: ['full'], Comp: ValuesCard },
   training: { title: 'Training', desc: 'letztes Training und diese Woche', sizes: ['full'], Comp: TrainingShort },
   today: { title: 'Heute-Leiste', desc: 'Schlaf, Erholung, Training, Abend', sizes: ['full'], Comp: TodayBar },

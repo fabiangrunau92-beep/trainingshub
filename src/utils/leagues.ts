@@ -157,11 +157,12 @@ export function trainingParts(rows: Row[], acts: Activity[], end: string): Part[
     const lo = addDaysIso(end, -7 * (k + 1))
     if (long.filter((a) => a.date > lo && a.date <= hi).length >= 2) weeks++
   }
-  const ctl = [...w].reverse().find((r) => r.ctl != null)?.ctl ?? 0
+  const ctl = [...w].reverse().find((r) => r.ctl != null)?.ctl ?? null
   return [
     { k: 'freq', label: 'Einheiten pro Woche', v: clamp01(perWeek / 6), w: 0.3, raw: f1(perWeek) },
     { k: 'steady', label: 'Wochen mit mindestens 2 Einheiten', v: weeks / 4, w: 0.2, raw: `${weeks} von 4` },
-    { k: 'ctl', label: 'Fitnesspunkte', v: clamp01(ctl / 100), w: 0.5, raw: String(Math.round(ctl)) },
+    // ohne Messwert zählt der Teil nicht, statt als 0
+    ...(ctl == null ? [] : [{ k: 'ctl', label: 'Fitnesspunkte', v: clamp01(ctl / 100), w: 0.5, raw: String(Math.round(ctl)) }]),
   ]
 }
 

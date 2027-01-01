@@ -65,14 +65,14 @@ const diffTo = (a: Stat | null, free: Stat | null): Diff | null => {
   return { d, clear: Math.abs(d) > CLEAR * Math.hypot(a.se, free.se) }
 }
 
-/** Je vorkommender Dienstart eine Zeile, freie Tage zuletzt. `rows` aufsteigend nach Datum, bis zum gewählten Tag */
-export function dutyCompare(shifts: Shift[], rows: DutyRow[]): DutyStat[] {
+/** Je vorkommender Dienstart eine Zeile, freie Tage zuletzt. `rows` aufsteigend nach Datum, bis zum gewählten Tag; known = der Kalender kennt den Tag, sonst zählt er nicht als frei */
+export function dutyCompare(shifts: Shift[], rows: DutyRow[], known: (day: string) => boolean = () => true): DutyStat[] {
   const first = shifts[0]?.day
   const last = rows.at(-1)?.date
   if (!first || !last) return []
   const list = alignEras(rows, KEYS)
   const byDate = new Map(list.map((r) => [r.date, r]))
-  const kind = (day: string): DutyGroup => shiftOn(shifts, day)?.kind ?? 'frei'
+  const kind = (day: string): DutyGroup | null => shiftOn(shifts, day)?.kind ?? (known(day) ? 'frei' : null)
   const out: DutyStat[] = []
   for (const group of ['frueh', 'spaet', 'tag', 'nacht', 'frei'] as const) {
     if (group !== 'frei' && !shifts.some((s) => s.kind === group)) continue

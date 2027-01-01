@@ -30,5 +30,5 @@ export function notesSince(commits: UpdateCommit[], build: string): UpdateNotes 
   }
   const fresh = commits.filter((c) => !have.has(c.h))
   const items = [...new Set(fresh.flatMap((c) => c.t))]
-  return start ? { items, exact: true, native: fresh.some((c) => c.n) } : { items: items.slice(0, 6), exact: false, native: false }
+  return start ? { items, exact: true, native: fresh.some((c) => c.n) } : { items: items.slice(0, 6), exact: false, native: /^[0-9a-f]{7,}$/.test(build) && fresh.some((c) => c.n) }
 }

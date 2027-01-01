@@ -56,7 +56,7 @@ function useOutdoor(): Plan | null {
       const shift = shiftOn(shifts, d)
       const sun = sunTimes(d, lat, lon)
       const hours = (data ?? []).filter((h) => h.t.startsWith(d))
-      return { today: d === day, shift, sun, hours, nowMin: d === day ? from : null, win: bestOutdoor(freeSlots(shift, wakeOn(shifts, d, usual, t.targetH), bed, from), sun, hours) }
+      return { today: d === day, shift, sun, hours, nowMin: d === day ? from : null, win: bestOutdoor(freeSlots(shifts.filter((s) => s.day === d), wakeOn(shifts, d, usual, t.targetH), bed, from), sun, hours) }
     }
     const today = at(day, t.b.bedMin, now.getHours() * 60 + now.getMinutes())
     if (today.win) return today

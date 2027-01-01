@@ -1,21 +1,52 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { useBack } from '../lib/back'
 import { easeOutExpo } from '../theme/tokens'
+
+/** Tab läuft im offenen Blatt im Kreis, statt auf die Seite dahinter zu springen */
+function keepTab(e: KeyboardEvent<HTMLElement>) {
+  if (e.key !== 'Tab') return
+  e.stopPropagation()
+  const box = e.currentTarget
+  const all = [...box.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')].filter((x) => x.tabIndex >= 0 && !x.matches(':disabled') && !x.closest('[inert]') && x.getClientRects().length)
+  const [first, last] = [all[0], all.at(-1)]
+  const at = document.activeElement
+  if (e.shiftKey ? at === first || at === box : at === last) {
+    e.preventDefault()
+    ;(e.shiftKey ? last : first)?.focus()
+  }
+}
 
 /** Bottom-Sheet mit Overlay; schließt per Tap außen, X, Zurück-Taste oder Escape. `tint` = weicher Schein in der Farbe des Werts */
 export function Sheet({ open, onClose, title, tint, children }: { open: boolean; onClose: () => void; title: string; tint?: string; children: ReactNode }) {
   useBack(open, onClose)
+  const box = useRef<HTMLDivElement>(null)
+  // nur schließen, wenn der Druck auch außerhalb begann (nicht beim Markieren von Text nach draußen)
+  const outside = useRef(false)
+  useEffect(() => {
+    if (!open) return
+    const before = document.activeElement as HTMLElement | null
+    const el = box.current
+    if (!el?.contains(before)) el?.focus({ preventScroll: true })
+    return () => {
+      const now = document.activeElement
+      // Fokus zurück zum Auslöser; Eingabefelder nicht, sonst ginge die Tastatur auf
+      if ((!now || now === document.body || el?.contains(now)) && before?.isConnected && !before.matches('input, textarea')) before.focus({ preventScroll: true })
+    }
+  }, [open])
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-50 flex items-end bg-black/70" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={(e) => (e.stopPropagation(), onClose())} onTouchStart={(e) => e.stopPropagation()}>
+        <motion.div className="fixed inset-0 z-50 flex items-end bg-black/70" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onPointerDown={(e) => (outside.current = e.target === e.currentTarget)} onClick={(e) => (e.stopPropagation(), outside.current && onClose())} onTouchStart={(e) => e.stopPropagation()}>
           <motion.div
+            ref={box}
+            tabIndex={-1}
+            onKeyDown={keepTab}
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="card pb-safe mx-auto max-h-[88vh] w-full max-w-xl overflow-y-auto md:max-w-2xl rounded-b-none"
+            className="card pb-safe mx-auto max-h-[88%] w-full max-w-xl overflow-y-auto outline-none md:max-w-2xl rounded-b-none"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}

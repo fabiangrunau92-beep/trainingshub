@@ -10,6 +10,7 @@
  * ONLY=2 prüft nur diese Größe (Index in SIZES) – so laufen mehrere Größen gleichzeitig.
  * THEME=window prüft nur diese Kombination aus COMBOS.
  * TAB=Bericht prüft nur diesen Reiter (und die Einstellungen).
+ * TAB=Coach prüft nur die Coach-Seite. SHOT=Ordner legt davon Bilder ab, FRESH=1 heute noch ohne Training.
  * PERF=1 misst stattdessen, ob die App flüssig läuft (scripts/perf.mjs, npm run check:perf).
  * Daten werden gemockt, Ergebnis landet in /tmp/layout-report.json; Exit-Code 1 bei Fehlern.
  */
@@ -48,6 +49,8 @@ const DETAIL = (id) => ({ ...A.find((a) => a.id === id), icu_rolling_ftp: 213, c
 const STREAMS = (id) => { const run = A.find((a) => a.id === id)?.type === 'Run'; const T = Array.from({ length: run ? 1900 : 3600 }, (_, i) => i + (i > 900 ? 200 : 0)); let d = 0; const v = T.map((_, i) => (run ? 3.1 : 8.2) + Math.sin(i / 90) * (run ? 0.4 : 1.6)); const la = T.map((_, i) => 50.9 + 0.06 * Math.sin(i / 600)), lo = T.map((_, i) => 6.9 + 0.09 * Math.cos(i / 500)); return [['time', T], ['velocity_smooth', v], ['distance', v.map((x) => (d += x))], ['altitude', T.map((_, i) => 60 + 25 * Math.sin(i / 300))], ['cadence', T.map((_, i) => (run ? 81 : 62 + 25 * Math.abs(Math.sin(i / 700))))], ['heartrate', T.map((_, i) => (i > 1200 && i < 1500 ? 60 : Math.round(120 + 28 * (1 - Math.exp(-i / 200)) + 6 * Math.sin(i / 120))))], ...(run ? [] : [['watts', T.map((_, i) => Math.round(185 + 30 * Math.sin(i / 80)))]])].map(([type, data]) => ({ type, data })).concat({ type: 'latlng', data: la, data2: lo }) }
 // Schlafzeiten aus Health Connect (erfunden): wechselnde Bettzeiten, ein Nickerchen, eine Nacht ohne Messung
 const SLEEPS = Array.from({ length: 28 }, (_, i) => i).filter((i) => i !== 5).map((i) => { const start = (1380 + (i % 3) * 55) % 1440, end = 400 + (i % 3) * 70; return { date: iso(i), startMin: start, endMin: end, min: ((end - start + 1440) % 1440) - 20, ...(i % 4 === 0 ? { napMin: 40, napCount: 1, naps: [[840, 880]] } : {}) } }).reverse()
+// FRESH=1: heute noch nicht trainiert und keine Schmerzen (Coach empfiehlt dann eine Einheit)
+if (process.env.FRESH) for (let i = A.length - 1; i >= 0; i--) if (A[i].start_date_local.startsWith(iso(0))) A.splice(i, 1)
 const SIZES = [
   { w: 344, z: 1.16, nokey: true }, { w: 411, z: 1.16, nokey: true },
   { w: 344, z: 1.16 }, { w: 360, z: 1 }, { w: 390, z: 1 }, { w: 390, z: 1.16 }, { w: 320, z: 1 }, { w: 884, z: 1 },
@@ -110,7 +113,7 @@ const audit = (el0) => {
     const rg = document.createRange(); rg.selectNodeContents(n)
     // sichtbaren Teil nehmen: Text in Elementen mit overflow hidden wird am Rand abgeschnitten
     let clip = null
-    for (let p = n.parentElement; p && p !== root; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { clip = p.getBoundingClientRect(); break }
+    for (let p = n.parentElement; p && p !== root; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { const r = p.getBoundingClientRect(); clip = clip ? { left: Math.max(clip.left, r.left), top: Math.max(clip.top, r.top), right: Math.min(clip.right, r.right), bottom: Math.min(clip.bottom, r.bottom) } : r }
     const rects = [...rg.getClientRects()].map((q) => clip ? new DOMRect(Math.max(q.left, clip.left), Math.max(q.top, clip.top), Math.min(q.right, clip.right) - Math.max(q.left, clip.left), Math.min(q.bottom, clip.bottom) - Math.max(q.top, clip.top)) : q).filter((q) => q.width > 2 && q.height > 2)
     for (const q of rects) boxes.push({ t: t.slice(0, 30), q, el: n.parentElement })
     // ein Wort/Zahl über mehrere Zeilen zerrissen
@@ -189,6 +192,12 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       const ok = await rows.nth(i).click({ timeout: 3000 }).then(() => p.locator('[role="dialog"]').first().waitFor({ timeout: 3000 })).then(() => true).catch(() => false)
       if (!ok) { report.push({ w, z, theme, where: `${where} › ${id}`, kind: 'Blatt öffnet nicht', el: id }); continue }
       await check(`${where} › ${id}`)
+      // längster Zeitraum (1 Jahr) hat andere Beschriftungen
+      for (const g of await p.locator('[role="dialog"]').first().getByRole('radiogroup', { name: 'Zeitraum', exact: true }).all()) {
+        await g.getByRole('radio').last().click({ timeout: 3000 }).catch(() => {})
+        await p.waitForTimeout(300)
+        await check(`${where} › ${id} › lang`)
+      }
       await p.keyboard.press('Escape')
       await p.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => report.push({ w, z, theme, where: `${where} › ${id}`, kind: 'Blatt schließt nicht', el: id }))
     }
@@ -227,6 +236,8 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     }
     // Jahressummen: Rad, Laufen und Schritte nacheinander auf der Karte
     const way = p.locator('[data-journey]:visible')
+    // Anfang Januar ist das neue Jahr noch leer: dann das Vorjahr prüfen
+    if (t === 'Bericht › Dein Jahr' && (await way.count()) !== 3) { await p.getByRole('radiogroup', { name: 'Jahr', exact: true }).first().getByRole('radio').nth(-2).click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(600) }
     if (t === 'Bericht › Dein Jahr' && (await way.count()) !== 3) report.push({ w, z, theme, where: t, kind: 'Jahressummen fehlen', el: t })
     for (let i = 0, n = await way.count(); i < n; i++) {
       await way.nth(i).click()
@@ -234,7 +245,9 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       const cv = p.locator('[data-way]:visible')
       await p.locator('[data-way][data-spots]:visible').waitFor({ timeout: 5000 }).catch(() => {})
       const [x, y] = ((await cv.getAttribute('data-spots')) || '').split(' ')[0].split(',').map(Number)
-      if (y) await cv.click({ position: { x, y } })
+      // Symbole stehen in den Maßen der Karte; bei größerer Schrift ist die Seite vergrößert
+      const k = await cv.evaluate((e) => e.getBoundingClientRect().width / e.clientWidth)
+      if (y) await cv.click({ position: { x: x * k, y: y * k } })
       await p.locator('[data-sight]:visible').waitFor({ timeout: 2000 }).catch(() => {})
       if (!y || !(await p.locator('[data-sight]:visible').count())) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, kind: 'Sehenswürdigkeit fehlt', el: 'Karte' })
       for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Jahr ${i + 1}`, ...x })
@@ -364,6 +377,44 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     await check('Schlaf › Nachtdienst')
     if (!(await p.locator('[data-nightroute]').count())) report.push({ w, z, theme, where: 'Schlaf', kind: 'Karte fehlt', el: 'Fahrplan für die Nacht' })
   }
+  // Coach-Seite: alle vier Bereiche, jeder Tag des Plans aufgeklappt, ein echtes Gespräch mit Planänderung
+  if (!nokey && (!process.env.TAB || process.env.TAB === 'Coach')) {
+    const bad = (kind, el) => report.push({ w, z, theme, where: 'Coach', kind, el })
+    const shot = async (n) => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${n}-${w}${z !== 1 ? 'x' + z : ''}-${theme.split('+')[0]}.png` }) }
+    const audited = async (where) => { for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `Coach › ${where}`, ...x }) }
+    await p.goto(URL0); await p.waitForTimeout(2000)
+    await shot('start')
+    await p.locator('[data-coach]:visible').first().click().catch(() => bad('Coach nicht erreichbar', 'Zum Coach'))
+    const dlg = p.getByRole('dialog', { name: 'Coach' }), tab = (t) => dlg.getByRole('tab', { name: t, exact: true }).click({ timeout: 3000 }).catch(() => bad('Unterreiter fehlt', t))
+    await p.waitForTimeout(600)
+    await shot('heute'); await check('Coach › Heute')
+    await p.evaluate(() => { document.querySelector('[data-coach-scroll]').scrollTop = 620 }); await p.waitForTimeout(200); await shot('heute2')
+    // Belege jeder Beobachtung aufgeklappt (Werte, Zeitraum, Stufe, Studien)
+    const notes = dlg.locator('section button[aria-expanded="false"].w-full:not([data-i])')
+    for (let i = 0; i < 9 && await notes.count(); i++) await notes.first().click().catch(() => {})
+    await p.waitForTimeout(250); await shot('belege'); await audited('Heute, Belege')
+    await tab('Woche'); await p.waitForTimeout(300); await shot('woche'); await check('Coach › Woche')
+    const rows = dlg.locator('section button[aria-expanded]:not([data-i])'), n = await rows.count()
+    if (n !== 7) bad('Plan hat nicht sieben Tage', String(n))
+    for (let i = 0; i < n; i++) {
+      await rows.nth(i).click(); await p.waitForTimeout(250)
+      const mv = dlg.getByRole('button', { name: 'Verschieben', exact: true })
+      if (await mv.count()) { await mv.click(); await p.waitForTimeout(100) }
+      await audited(`Woche, Tag ${i + 1}`)
+      if (i === 1) await shot('woche-tag')
+      await dlg.locator('section button[aria-expanded="true"]:not([data-i])').first().click(); await p.waitForTimeout(80)
+    }
+    await tab('Gespräch'); await p.waitForTimeout(300); await shot('gespraech0'); await audited('Gespräch leer')
+    for (const q of ['Plane meine Woche.', 'Warum?', 'Warum bin ich heute so müde?', 'Woher weißt du das?', 'Mach es morgen kürzer']) {
+      await dlg.getByRole('textbox').fill(q); await dlg.getByRole('button', { name: 'Senden' }).click(); await p.waitForTimeout(150); await audited(`Gespräch „${q}“`)
+    }
+    if ((await p.evaluate(() => JSON.parse(localStorage.getItem('fh-coach'))?.state.chat.length)) !== 10) bad('Gespräch nicht gespeichert', 'Chat')
+    await shot('gespraech')
+    await tab('Gelernt'); await p.waitForTimeout(300); await shot('gelernt'); await check('Coach › Gelernt')
+    await p.keyboard.press('Escape'); await p.waitForTimeout(500)
+    if (await dlg.count()) bad('Seite schließt nicht', 'Zurück')
+  }
+  if (process.env.TAB === 'Coach') { await p.close(); continue }
   await p.getByRole('button', { name: 'Einstellungen' }).first().click().catch(() => {})
   await p.waitForTimeout(600)
   for (const s of SETTINGS) {

@@ -27,7 +27,10 @@ export function PullToRefresh({ onRefresh, children }: { onRefresh: () => Promis
   const onMove = (e: React.TouchEvent) => {
     if (startY.current === null) return
     const dy = e.touches[0].clientY - startY.current
-    if (dy <= 0) return pull.set(0)
+    if (dy <= 0) {
+      armed.current = false
+      return pull.set(0)
+    }
     const v = Math.min(110, dy * 0.5)
     pull.set(v)
     if (v >= TRIGGER && !armed.current) {
@@ -44,6 +47,12 @@ export function PullToRefresh({ onRefresh, children }: { onRefresh: () => Promis
     }
     animate(pull, 0, { duration: 0.35, ease: [0.22, 1, 0.36, 1] })
   }
+  // vom System abgebrochen (z. B. Anruf, Benachrichtigungsleiste): zurück ohne zu laden
+  const onCancel = () => {
+    startY.current = null
+    armed.current = false
+    animate(pull, 0, { duration: 0.2 })
+  }
 
   return (
     <div
@@ -53,6 +62,7 @@ export function PullToRefresh({ onRefresh, children }: { onRefresh: () => Promis
       onTouchStart={onStart}
       onTouchMove={onMove}
       onTouchEnd={onEnd}
+      onTouchCancel={onCancel}
       className="h-full overflow-y-auto overscroll-contain"
     >
       <motion.div style={{ height: pull }} className="flex items-end justify-center overflow-hidden">

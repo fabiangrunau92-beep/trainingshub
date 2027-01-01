@@ -75,9 +75,17 @@ export function caffeineAt(doses: { t: number; mg: number }[], at: number): numb
 export function lastCoffeeBefore(bedMs: number, mg = 80, doses: { t: number; mg: number }[] = []): number {
   const left = Math.max(0, CAF_SLEEP_MG - caffeineAt(doses, bedMs))
   if (left <= 0) return bedMs - 24 * 3600000
-  // nach tmax gilt grob mg·e^(−ke·h) ≤ left
-  const h = Math.log(mg / left) / KE
-  return bedMs - Math.max(0, h) * 3600000
+  // abfallende Seite derselben Kurve wie in caffeineAt: dort ist der erste Teil (Aufnahme) fast vorbei
+  const at = (h: number) => caffeineAt([{ t: bedMs - h * 3600000, mg }], bedMs)
+  let lo = Math.log(KA / KE) / (KA - KE)
+  if (at(lo) <= left) return bedMs
+  let hi = 24
+  for (let i = 0; i < 40; i++) {
+    const h = (lo + hi) / 2
+    if (at(h) > left) lo = h
+    else hi = h
+  }
+  return bedMs - hi * 3600000
 }
 
 /* ---------------- Hitze/Kälte – Ely 2007 (MSSE), El Helou 2012 (PLoS One) ---------------- */
@@ -197,9 +205,9 @@ export function autoRest(o: { daily: number[]; zone: AcwrZone | null; tsb: numbe
   for (let i = o.daily.length - 2; i >= 0 && isTrainDay(o.daily[i]); i--) streak++
   // Tagschlaf nach Nachtdienst ist kürzer und flacher; Training verschiebt den Schlaf weiter (Åkerstedt 2003)
   if (o.afterNight) return { rest: true, why: 'Hol nach dem Nachtdienst heute lieber Schlaf nach, mehr als ein lockerer Spaziergang sollte es nicht sein.', streak }
-  if (o.zone === 'danger' && o.level === 'reduced') return { rest: true, why: 'Die Last ist zuletzt stark gestiegen und du bist nur mäßig erholt.', streak }
+  if (o.zone === 'danger' && o.level === 'reduced') return { rest: true, why: 'Die Last ist zuletzt stark gestiegen und dein Erholungswert ist nur mittelmäßig.', streak }
   if (o.tsb != null && o.tsb < -30) return { rest: true, why: `Du bist vom Training sehr müde (Form −${Math.abs(Math.round(o.tsb))}).`, streak }
   if (o.level === 'rest' || (o.readiness != null && o.readiness < 33)) return { rest: true, why: 'Dein Körper braucht heute Erholung.', streak }
-  if (streak >= 6) return { rest: true, why: `Du hast ${streak} Tage am Stück trainiert, ein Ruhetag pro Woche hilft, Übertraining zu vermeiden.`, streak }
+  if (streak >= 6) return { rest: true, why: `Du hast ${streak} Tage am Stück trainiert, und mindestens ein freier Tag pro Woche ist eine gute Faustregel.`, streak }
   return { rest: false, why: '', streak }
 }

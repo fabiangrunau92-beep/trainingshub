@@ -9,20 +9,20 @@ import { Card } from '../Card'
 import { Segmented } from '../Segmented'
 
 const pc = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1).replace('.', ',')} %`
-const TONE: Record<Verdict, string> = { wirkt: colors.recGreen, effizienter: colors.recGreen, gleich: colors.label, stillstand: colors.recYellow, sinkt: colors.recRed, weniger: colors.label }
+const TONE: Record<Verdict, string> = { wirkt: colors.recGreen, effizienter: colors.recGreen, gleich: colors.label, stillstand: colors.recYellow, sinkt: colors.recRed, weniger: colors.label, schwächer: colors.recYellow }
 
 /** Wirkt dein Training? Fitnesspunkte (Belastung) gegen Leistung bei gleichem Puls */
 export function EffectCard() {
   const date = useUi((s) => s.date)
   const { data } = useIntervals()
-  const [weeks, setWeeks] = useState<4 | 12>(4)
+  const [weeks, setWeeks] = useState<4 | 12 | 52>(4)
   const day = isoDay(date)
   const r = useMemo(() => (data ? trainingEffect(data.activities, data.wellness, day, weeks) : null), [data, day, weeks])
   if (!r) return null
   return (
     <Card title="Wirkt dein Training?" action={<TrendingUp size={14} className="text-label" aria-hidden />}>
       <div className="mb-2.5 flex justify-end">
-        <Segmented label="Zeitraum" value={weeks} onChange={setWeeks} options={[{ v: 4, t: '4 Wochen' }, { v: 12, t: '12 Wochen' }]} />
+        <Segmented label="Zeitraum" value={weeks} onChange={setWeeks} options={[{ v: 4, t: '4 W' }, { v: 12, t: '12 W' }, { v: 52, t: '1 J' }]} />
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2 text-center">
         <div className="rounded-md bg-line/50 px-1 py-1.5">

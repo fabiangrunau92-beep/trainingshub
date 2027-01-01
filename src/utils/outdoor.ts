@@ -19,11 +19,16 @@ export function dutyBlock(s: Shift): Slot {
 }
 
 /** Freie Zeit eines Tages; `fromMin` = frühester Beginn (heute: jetzt) */
-export function freeSlots(shift: Shift | null, wakeMin: number, bedMin: number, fromMin = 0): Slot[] {
+export function freeSlots(shifts: Shift | Shift[] | null, wakeMin: number, bedMin: number, fromMin = 0): Slot[] {
   const bed = ((bedMin % 1440) + 1440) % 1440
   // Bettzeit nach Mitternacht gehört noch zu diesem Abend
   const day: Slot = { from: Math.max(wakeMin + 30, fromMin), to: Math.min((bed < 720 ? bed + 1440 : bed) - CALM_MIN, 1439) }
-  const list = !shift ? [day] : [{ from: day.from, to: Math.min(day.to, dutyBlock(shift).from) }, { from: Math.max(day.from, dutyBlock(shift).to), to: day.to }]
+  // geteilter Dienst: jeder Teil belegt seine eigene Zeit
+  let list = [day]
+  for (const s of shifts ? [shifts].flat() : []) {
+    const b = dutyBlock(s)
+    list = list.flatMap((x) => [{ from: x.from, to: Math.min(x.to, b.from) }, { from: Math.max(x.from, b.to), to: x.to }])
+  }
   return list.filter((s) => s.to - s.from >= MIN_WINDOW)
 }
 

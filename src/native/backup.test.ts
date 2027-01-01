@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildExport, readExport, readBackup } from './backup'
+import { buildExport, readBackup, readExport, readLegacy, writeStores } from './backup'
 
 const stores = {
   'fh-settings': JSON.stringify({ state: { apiKey: 'geheim123', theme: 'dark' }, version: 2 }),
@@ -28,4 +28,26 @@ it('verschlüsseltes Backup ohne gespeicherten API-Key: der aktuelle bleibt', ()
   const out = readBackup({ 'fh-settings': JSON.stringify({ state: { apiKey: '', textScale: 1.16 }, version: 2 }), 'fh-journal': 'x' }, 'jetzt')
   expect(JSON.parse(out['fh-settings'])).toEqual({ state: { apiKey: 'jetzt', textScale: 1.16 }, version: 2 })
   expect(out['fh-journal']).toBe('x')
+})
+
+describe('Import des alten Formats', () => {
+  const ok = { app: 'fitness-hub', journal: { '2026-01-02': { feeling: 4, note: 'gut', alcohol: 'ja' } }, profile: { birthYear: 1980, sex: 'F', kaputt: {} }, home: { widgets: [{ id: 'hero', size: 'half' }, { id: 'gibtsnicht' }, null], prefs: { aurora: false, accent: 3 } } }
+  it('übernimmt Gültiges und lässt Unbekanntes weg', () => {
+    const r = readLegacy(ok)
+    expect(r.journal['2026-01-02']).toEqual({ feeling: 4, stress: null, alcohol: false, lateCaffeine: false, lateMeal: false, screenLate: false, note: 'gut' })
+    expect(r.profile).toEqual({ birthYear: 1980, sex: 'F' })
+    expect(r.widgets).toEqual([{ id: 'hero', size: 'full' }])
+    expect(r.prefs).toEqual({ aurora: false })
+  })
+  it('lehnt beschädigte Dateien ganz ab', () => {
+    expect(() => readLegacy({ ...ok, journal: [] })).toThrow()
+    expect(() => readLegacy({ ...ok, journal: { heute: {} } })).toThrow()
+    expect(() => readLegacy({ ...ok, journal: { '2026-01-02': null } })).toThrow()
+  })
+  it('voller Speicher: der alte Stand bleibt', () => {
+    const m = new Map([['fh-a', 'alt']])
+    const to = { getItem: (k: string) => m.get(k) ?? null, removeItem: (k: string) => void m.delete(k), setItem: (k: string, v: string) => { if (v === 'riesig') throw new Error('voll'); m.set(k, v) } }
+    expect(() => writeStores({ 'fh-a': 'neu', 'fh-b': 'riesig' }, to)).toThrow()
+    expect([...m]).toEqual([['fh-a', 'alt']])
+  })
 })

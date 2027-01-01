@@ -27,7 +27,7 @@ export function Ring({ progress, color, value, label, sub, size = 104, stroke = 
   const p = progress == null ? 0 : Math.max(0, Math.min(1, progress))
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className="flex min-w-0 flex-col items-center gap-1.5" aria-label={`${label}: ${value}`}>
+    <Tag type={onClick ? 'button' : undefined} onClick={onClick} className="flex min-w-0 flex-col items-center gap-1.5" aria-label={`${label}: ${count ? count.fmt(count.n) : value}`}>
       <div data-ring className="relative aspect-square max-w-full" style={{ width: size }}>
         <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
           <defs>

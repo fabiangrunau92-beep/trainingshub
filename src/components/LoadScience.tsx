@@ -37,7 +37,7 @@ export function LoadScience({ len }: { len: number }) {
         <div className="rounded-xl border border-line px-1 py-2">
           <p className="text-[12px] text-label">Monotonie</p>
           <p className="num text-lg" style={{ color: m && m.monotony > 2 ? colors.recYellow : colors.text }}>{m ? d2(Math.min(m.monotony, 9.99)) : '–'}</p>
-          <p className="text-[12px] text-label">{m ? (m.monotony > 2 ? 'zu gleichförmig' : 'abwechslungsreich') : 'kein Training'}</p>
+          <p className="text-[12px] text-label">{m ? (m.monotony > 2 ? 'zu gleichförmig' : 'gut gemischt') : 'kein Training'}</p>
         </div>
         <div className="rounded-xl border border-line px-1 py-2">
           <p className="text-[12px] text-label">Tageslast der Woche</p>

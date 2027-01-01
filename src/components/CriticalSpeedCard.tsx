@@ -1,6 +1,7 @@
 import { useIntervals, usePaceCurves, useSportZones } from '../api/queries'
 import { criticalSpeed, HARD_HR, type CriticalSpeed } from '../utils/criticalSpeed'
 import { clockS, paceS } from '../utils/predict'
+import { isTodaySelected, useUi } from '../store/uiStore'
 import { Card } from './Card'
 
 const dm = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`
@@ -12,6 +13,7 @@ const against = (now: CriticalSpeed, best: CriticalSpeed | null) => (best && bes
 /** Dauertempo (Critical Speed) aus den Bestzeiten im Training */
 export function CriticalSpeedCard() {
   const { data } = useIntervals()
+  const today = useUi((s) => isTodaySelected(s.date))
   const { data: curves } = usePaceCurves()
   const lthr = useSportZones('Run')?.lthr ?? null
   if (!data || !curves?.length || !lthr) return null
@@ -35,6 +37,7 @@ export function CriticalSpeedCard() {
           ? `Bis zu diesem Tempo bleibt die Belastung im Gleichgewicht, darüber wirst du schnell müde.${rank}`
           : `In den letzten 90 Tagen war kein Lauf über 3 oder 5\u00a0km hart genug, deshalb gibt es gerade keinen aktuellen Wert. Dafür braucht es einen zügigen Lauf ab 3\u00a0km mit einem Puls von im Schnitt mindestens ${need}.`}
       </p>
+      {!today && <p className="mt-2 text-[12px] text-label">Stand heute, nicht vom gewählten Tag.</p>}
     </Card>
   )
 }

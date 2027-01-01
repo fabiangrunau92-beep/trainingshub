@@ -55,7 +55,7 @@ export function classify(e: CalEvent): Shift | null {
   const s = minOfDay(e.begin)
   const crosses = localDay(e.end) !== localDay(e.begin)
   let kind: ShiftKind
-  if (/nacht/i.test(t) || /^n[\s-]*dienst/i.test(t) || crosses || s >= 18 * 60) kind = 'nacht'
+  if (/nacht/i.test(t) || /^n[\s-]*dienst/i.test(t) || crosses) kind = 'nacht'
   else if (/früh|frueh/i.test(t) || /^f[\s-]*dienst/i.test(t)) kind = 'frueh'
   else if (/spät|spaet/i.test(t) || /^s[\s-]*dienst/i.test(t)) kind = 'spaet'
   else kind = s < 7 * 60 ? 'frueh' : s >= 11 * 60 ? 'spaet' : 'tag'

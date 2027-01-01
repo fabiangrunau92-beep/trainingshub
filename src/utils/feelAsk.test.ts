@@ -40,5 +40,15 @@ describe('Ratschläge', () => {
   it('Brust immer als Warnung', () => expect(k([A(10, 'pain', 1, { at: 'chest' })])).toEqual(['chest:warn']))
   it('mehrere Tage dieselbe Stelle', () => expect(k([A(8, 'pain', 1, { at: 'knee-l' }), A(9, 'pain', 1, { at: 'knee-l' }), A(10, 'pain', 1, { at: 'knee-l' })])).toEqual(['pain:warn']))
   it('Fieber', () => expect(answerTips([A(10, 'ill', 3)], at(10, 15))[0].t).toContain('48 Stunden'))
-  it('Antworten von gestern zählen nicht', () => expect(k([A(9, 'ill', 3)])).toEqual([]))
+  it('Antworten von gestern zählen nicht', () => expect(k([A(9, 'ill', 1), A(9, 'sore', 2)])).toEqual([]))
+  it('Fieber wirkt zwei Tage nach, auch über Mitternacht', () => {
+    expect(k([A(9, 'ill', 3)])).toEqual(['ill:warn'])
+    expect(k([A(9, 'ill', 3), A(10, 'ill', 0)])).toEqual(['ill:warn'])
+    expect(k([A(7, 'ill', 3)])).toEqual([])
+  })
+  it('neue Stelle verdrängt die Brust nicht, „keine Schmerzen“ schon', () => {
+    const chest = A(10, 'pain', 1, { at: 'chest' })
+    expect(k([chest, { ...A(10, 'pain', 1, { at: 'knee-l' }), t: at(10, 14) + 60000 }])).toEqual(['chest:warn'])
+    expect(k([chest, { ...A(10, 'pain', 0), t: at(10, 14) + 60000 }])).toEqual([])
+  })
 })

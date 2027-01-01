@@ -43,6 +43,7 @@ export function evalChallenge(def: ChallengeDef, start: string, today: string, r
   const r = rows.filter((x) => x.date >= start && x.date <= upto)
   const a = acts.filter((x) => x.date >= start && x.date <= upto)
   const value = def.measure(r, a, { sleepGoal })
-  const dayIdx = Math.max(1, Math.round((Date.parse(upto) - Date.parse(start)) / 86400000) + 1)
+  // beim Zurückblättern vor den Start: noch kein Tag vergangen
+  const dayIdx = today < start ? 0 : Math.max(1, Math.round((Date.parse(upto) - Date.parse(start)) / 86400000) + 1)
   return { def, value, pct: Math.min(1, value / def.goal), dayIdx, daysLeft: Math.max(0, def.days - dayIdx), done: value >= def.goal, over: today > end, expected: Math.min(1, dayIdx / def.days) }
 }

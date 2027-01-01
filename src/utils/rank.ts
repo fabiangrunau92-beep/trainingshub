@@ -76,9 +76,10 @@ export function progress(days: WellnessDay[], acts: Activity[], date: string): P
     d = addDaysIso(d, -1)
   }
   let weekStreak = 0
-  for (let w = 1; w < 52; w++) {
+  const units = acts.filter((a) => (a.durationSec ?? 0) >= 600)
+  for (let w = 1; ; w++) {
     const from = addDaysIso(date, -7 * w)
-    const n = [...trainDays].filter((x) => x > from && x <= addDaysIso(from, 7)).length
+    const n = units.filter((a) => a.date > from && a.date <= addDaysIso(from, 7)).length
     if (n >= 3) weekStreak++
     else break
   }

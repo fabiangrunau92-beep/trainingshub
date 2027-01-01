@@ -34,7 +34,7 @@ const mean = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.lengt
 export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory | null {
   const sp = sportOf(a.type)
   const [one, many] = NAME[sp]
-  const before = all.filter((x) => x.id !== a.id && sportOf(x.type) === sp && x.start < a.start).sort((x, y) => (x.start < y.start ? 1 : -1))
+  const before = all.filter((x) => x.id !== a.id && sportOf(x.type) === sp && (sp !== 'other' || x.type === a.type) && x.start < a.start).sort((x, y) => (x.start < y.start ? 1 : -1))
   const prev = before.slice(0, n)
   const lines: string[] = []
   let tone: WorkoutStory['tone'] = 'ok'
@@ -70,11 +70,14 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
   // 2. Vergleich mit den letzten Einheiten derselben Sportart
   const m = (f: (x: Activity) => number | null | undefined) => mean(prev.map(f).filter((x): x is number => x != null && x > 0))
   const comp: string[] = []
+  /** was sich wirklich vergleichen ließ */
+  const seen: string[] = []
   let better = 0
   let worse = 0
   if (prev.length >= 3) {
     const dur = m((x) => x.durationSec)
     if (dur && a.durationSec) {
+      seen.push('Dauer')
       const r = (a.durationSec - dur) / dur
       if (Math.abs(r) >= 0.2) comp.push(`${pct(r)} ${r > 0 ? 'länger' : 'kürzer'} als üblich`)
     }
@@ -90,6 +93,7 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
     if (sp === 'run' && a.avgSpeed) {
       const s = m((x) => x.avgSpeed)
       if (s) {
+        seen.push('Tempo')
         const r = (a.avgSpeed - s) / s
         if (Math.abs(r) >= 0.03) comp.push(`Tempo ${pace(a.avgSpeed)}, ${pct(r)} ${r > 0 ? 'schneller' : 'ruhiger'} als dein Schnitt`)
       }
@@ -97,16 +101,18 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
     if (sp === 'ride' && a.avgWatts) {
       const w = m((x) => x.avgWatts)
       if (w) {
+        seen.push('Leistung')
         const r = (a.avgWatts - w) / w
         if (Math.abs(r) >= 0.04) comp.push(`Ø ${Math.round(a.avgWatts)} W, ${pct(r)} ${r > 0 ? 'mehr' : 'weniger'} als sonst`)
       }
     }
     if (a.avgHr && !a.hrIssue) {
       const h = m((x) => (x.hrIssue ? null : x.avgHr))
+      if (h) seen.push('Puls')
       if (h && Math.abs(a.avgHr - h) >= 4) comp.push(`Puls im Schnitt ${Math.round(Math.abs(a.avgHr - h))} Schläge ${a.avgHr > h ? 'höher' : 'niedriger'}`)
     }
     if (comp.length) lines.push(`Im Vergleich zu deinen letzten ${prev.length} ${many}: ${comp.join(', ')}.`)
-    else lines.push(`Sehr ähnlich wie deine letzten ${prev.length} ${many}: Dauer${sp === 'strength' ? '' : ', Tempo'} und Puls im gewohnten Rahmen.`)
+    else if (seen.length) lines.push(`Sehr ähnlich wie deine letzten ${prev.length} ${many}: ${seen.length > 1 ? `${seen.slice(0, -1).join(', ')} und ` : ''}${seen.at(-1)} im gewohnten Rahmen.`)
   } else {
     lines.push(`Erst ${prev.length === 0 ? 'keine' : prev.length} frühere ${prev.length === 1 ? one : many} zum Vergleich. Ab drei vergleicht der Datentrainer mit deinem Schnitt.`)
   }
@@ -115,7 +121,7 @@ export function workoutStory(a: Activity, all: Activity[], n = 10): WorkoutStory
   const since = addDaysIso(a.date, -90)
   const recent = before.filter((x) => x.date >= since)
   if (recent.length >= 4) {
-    if (a.durationSec && recent.every((x) => (x.durationSec ?? 0) < (a.durationSec ?? 0))) { lines.push(`Deine längste ${one} seit drei Monaten.`); better++ }
+    if (a.durationSec && recent.every((x) => x.durationSec != null && x.durationSec < a.durationSec!)) { lines.push(`Deine längste ${one} seit drei Monaten.`); better++ }
     else if (sp === 'run' && a.avgSpeed && a.distanceM) {
       const like = recent.filter((x) => x.distanceM && x.avgSpeed && Math.abs(x.distanceM - a.distanceM!) / a.distanceM! <= 0.25)
       if (like.length >= 3 && like.every((x) => (x.avgSpeed ?? 0) < a.avgSpeed!)) { lines.push(`Schnellster Lauf über diese Distanz seit drei Monaten.`); better++ }

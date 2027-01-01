@@ -26,6 +26,7 @@ const median = (l: number[]) => {
 }
 
 export function hrIssueOf(a: Activity, baseEf: number | null): string | null {
+  if (a.avgHr && a.avgHr < 40 && (a.durationSec ?? 0) >= MIN_SEC) return `Ein Puls von ${Math.round(a.avgHr)} im Schnitt ist beim Training nicht plausibel`
   if (!a.avgHr || !(a.np ?? a.avgWatts) || (a.durationSec ?? 0) < MIN_SEC) return null
   const ef = efOf(a)
   if (ef != null && baseEf != null && ef > EF_FACTOR * baseEf) return `Puls zu niedrig für die Leistung (EF ${ef.toFixed(2).replace('.', ',')} statt üblich ${baseEf.toFixed(2).replace('.', ',')})`

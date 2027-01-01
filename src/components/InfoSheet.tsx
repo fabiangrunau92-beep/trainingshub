@@ -34,7 +34,7 @@ const dmy = (iso: string) => iso.split('-').reverse().join('.')
 const f0 = (v: number | null | undefined, u = '') => (v == null ? '–' : `${Math.round(v)}${u}`)
 const zTxt = (z: number | null) => (z == null ? '–' : `${z >= 0 ? '+' : '−'}${de1(Math.abs(z))} σ`)
 
-const ANALYSIS: Partial<Record<InfoKey, MetricId>> = { recovery: 'recovery', sleep: 'sleepPct', strain: 'strain', hrv: 'hrv', rhr: 'rhr', sleepDur: 'sleepH', weight: 'weight', points: 'ctl', readiness: 'recovery', resp: 'respiration', spo2: 'spO2' }
+const ANALYSIS: Partial<Record<InfoKey, MetricId>> = { recovery: 'recovery', sleep: 'sleepPct', strain: 'strain', hrv: 'hrv', rhr: 'rhr', sleepDur: 'sleepH', weight: 'weight', points: 'ctl', resp: 'respiration', spo2: 'spO2' }
 
 function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readiness | null, hs: ReturnType<typeof useHealthspan> = null, dupes = 0): Info {
   const rc = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
@@ -57,7 +57,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         text: [
           'Die Erholung zeigt, wie bereit dein Körper heute für Belastung ist. Sie vergleicht HRV und Ruhepuls von heute mit deinem eigenen 30-Tage-Normal und bezieht den Schlaf ein.',
           'Grün (67–99 %): bereit für harte Einheiten. Gelb (34–66 %): moderat trainieren. Rot (1–33 %): Erholung vorziehen.',
-          'Gewichtung: HRV 50 %, Ruhepuls 35 %, Schlaf 15 %. Höhere HRV und niedrigerer Ruhepuls als normal heben den Wert.',
+          `Gewichtung${m?.factors.length ? ` an diesem Tag: ${m.factors.map((f) => `${f.label} ${Math.round(f.weight * 100)} %`).join(', ')}` : ': HRV 50 %, Ruhepuls 35 %, Schlaf 15 %'}. Höhere HRV und niedrigerer Ruhepuls als normal heben den Wert.`,
         ],
         tab: 'recovery',
       }
@@ -100,7 +100,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
         text: [
           'Die Tageslast sagt, wie stark dein Herz-Kreislauf heute gefordert war, durch Sport und durch Schritte im Alltag: unter 5 ist ein ruhiger Tag, um 7 eine lockere Stunde, um 10 bis 11 eine Stunde an deiner Schwelle, ab 14 ein sehr harter Tag, ab 18 extrem. Die Skala geht bis 21. Die Skala ist logarithmisch: je höher du schon bist, desto mehr Training braucht der nächste Punkt.',
           'Berechnung: 6,2 × ln(1 + Last ÷ 22). Die Last einer Einheit kommt aus Intervals.icu, sonst aus der Zeit in den Herzfrequenz-Zonen. Dazu kommen 2 Punkte je 1.000 Schritte. Schritte aus aufgezeichneten Läufen und Spaziergängen werden vorher abgezogen.',
-          'Das Ziel richtet sich nach deiner Erholung und deiner Fitness (CTL): an grünen Tagen das 1,5- bis 2,5-Fache deiner gewohnten Tageslast, an gelben das 0,75- bis 1,5-Fache, an roten weniger.',
+          'Das Ziel richtet sich nach deiner Erholung und deiner Fitness (CTL): an grünen Tagen das 1,5- bis 2,5-Fache deiner CTL, an gelben das 0,75- bis 1,5-Fache, an roten weniger. Erst das Ergebnis wird mit der Formel oben auf die Skala bis 21 umgerechnet.',
         ],
         tab: 'strain',
       }
@@ -119,9 +119,9 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ['7-Tage-Schnitt', m?.hrvTrend ? `${f0(m.hrvTrend.avg7)} ms (${m.hrvTrend.status === 'below' ? 'unter' : m.hrvTrend.status === 'above' ? 'über' : 'im'} Normalbereich ${f0(m.hrvTrend.low)}–${f0(m.hrvTrend.high)})` : 'braucht mehr Messtage'],
         ],
         text: [
-          'Die HRV misst, wie stark die Abstände zwischen deinen Herzschlägen in Ruhe schwanken (rMSSD, von deiner Uhr). Ein ausgeruhtes Nervensystem schwankt mehr.',
+          `Die HRV misst, wie stark die Abstände zwischen deinen Herzschlägen in Ruhe schwanken (${m?.hrvMethod === 'sdnn' ? 'SDNN' : 'rMSSD'}, von deiner Uhr). Ein ausgeruhtes Nervensystem schwankt mehr.`,
           'Wichtig ist nicht der absolute Wert, sondern der Vergleich mit deinem eigenen Normal. Deutlich unter Normal deutet auf Stress, Krankheit, Alkohol oder zu wenig Erholung hin.',
-          'Der 7-Tage-Schnitt (aus ln rMSSD) ist aussagekräftiger als ein einzelner Tag. Der Normalbereich ist dein 30-Tage-Mittel ± 0,5 Standardabweichungen; Ausreißer werden vorher entfernt.',
+          `Der 7-Tage-Schnitt (aus ln ${m?.hrvMethod === 'sdnn' ? 'SDNN' : 'rMSSD'}) ist aussagekräftiger als ein einzelner Tag. Der Normalbereich ist dein 30-Tage-Mittel ± 0,5 Standardabweichungen; Ausreißer werden vorher entfernt.`,
         ],
         tab: 'recovery',
       }
@@ -214,7 +214,7 @@ function build(k: InfoKey, m: DayMetrics | null, b: BodyMetrics | null, r: Readi
           ? [
               ['Echtes Alter', `${hs.age} Jahre`],
               ['Unterschied', `${de1(Math.abs(hs.ageDelta))} Jahre ${hs.ageDelta <= 0 ? 'jünger' : 'älter'}`],
-              ['VO2max', b?.vo2.list.some((e) => e.key === 'watch') ? `${de1(b.vo2.best ?? 0)} ml/kg/min von der Uhr` : b?.vo2Train ? `${f0(b.vo2Train.value)}, geschätzt` : 'grob geschätzt'],
+              ['VO2max', b?.vo2.list.some((e) => e.key === 'watch') ? `${de1(b.vo2.best ?? 0)} ml/kg/min ${b.vo2.list[0].name === 'Aus dem Labor' ? 'aus dem Labor' : 'von der Uhr'}` : b?.vo2Train ? `${f0(b.vo2Train.value)}, geschätzt` : 'grob geschätzt'],
             ]
           : [['Es fehlt', b?.missing.join(', ') || 'Daten']],
         text: [

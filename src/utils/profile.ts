@@ -55,6 +55,7 @@ const secs = (l: Activity[]) => l.reduce((s, a) => s + (a.durationSec ?? 0), 0)
 const nn = (l: (number | null | undefined)[]) => l.filter((x): x is number => x != null && Number.isFinite(x))
 
 const PARTS = [
+  { from: 0, to: 4, t: 'nachts, zwischen 0 und 4 Uhr' },
   { from: 4, to: 9, t: 'früh am Morgen, zwischen 4 und 9 Uhr' },
   { from: 9, to: 12, t: 'am Vormittag, zwischen 9 und 12 Uhr' },
   { from: 12, to: 16, t: 'am Nachmittag, zwischen 12 und 16 Uhr' },
@@ -166,7 +167,7 @@ function duty(i: ProfileInput): Fact[] {
     const so = nn(on.map((r) => r.steps)), sf = nn(off.map((r) => r.steps))
     if (so.length >= 8 && sf.length >= 8 && apart(so, sf, CAUSE_Z)) add('d-steps', `An Diensttagen gehst du im Schnitt ${d0(mean(so))} Schritte, an freien Tagen ${d0(mean(sf))}.`, `${so.length} Diensttage, ${sf.length} freie`)
   }
-  const list = dutyCompare(i.shifts, i.rows)
+  const list = dutyCompare(i.shifts, i.rows, i.covered)
   if (list.some((x) => Object.values(x.diff).some((d) => d?.clear))) {
     const v = dutyVerdict(list, i.shifts)
     if (v) add('d-body', v, 'Nächte nach Diensten gegen Nächte nach freien Tagen')
@@ -198,7 +199,7 @@ export function gaps(i: ProfileInput): Gap[] {
   const days = (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`
   if (i.feel.days < FEEL_DAYS) out.push({ t: 'Was dein Gefühl hebt oder drückt', need: `noch etwa ${days(FEEL_DAYS - i.feel.days)} mit Eingaben` })
   const era = i.rows.at(-1)?.era
-  const own = i.rows.filter((r) => r.era === era)
+  const own = i.rows.filter((r) => r.era === era).slice(-90)
   for (const [t, f] of [['Dein eigener HRV-Bereich', (r: DailyRow) => r.hrv], ['Dein üblicher Schlaf', (r: DailyRow) => r.sleepH]] as const) {
     const n = nn(own.map(f)).length
     if (n < RANGE_N) out.push({ t, need: `noch ${days(RANGE_N - n)} mit Messwert` })

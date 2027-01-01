@@ -66,7 +66,7 @@ export function patterns(raw: DailyRow[], acts: Activity[]): Pattern[] {
   const wd: number[][] = Array.from({ length: 7 }, () => [])
   for (const r of rows) if (r.recovery != null) wd[(new Date(r.date + 'T12:00:00Z').getUTCDay() + 6) % 7].push(r.recovery)
   const avgAll = mean(wd.flat().length ? wd.flat() : [0])
-  const wdm = wd.map((l) => (l.length >= 6 ? mean(l) : null))
+  const wdm = wd.map((l) => (l.length >= 8 ? mean(l) : null))
   const worst = wdm.reduce<number | null>((m, v, i) => (v != null && (m == null || v < wdm[m]!) ? i : m), null)
   if (worst != null && avgAll - wdm[worst]! >= 6 && clear(wd[worst], wd.flatMap((l, i) => (i === worst ? [] : l)))) out.push({ key: 'wd', n: wd[worst].length, tone: 'info', text: `${WD[worst]}s ist deine Erholung am niedrigsten (${Math.round(wdm[worst]!)} % statt Ø ${Math.round(avgAll)} %).` })
   // 5) Wochenende vs. Werktag Schlaf

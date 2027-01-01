@@ -4,6 +4,8 @@
  * Ablage: Dokumente/FitnessHub (bleibt bei Neuinstallation erhalten), die letzten 7 Tage.
  */
 import { isoDay } from '../api/intervals'
+import { DEFAULT_PREFS, homeChapter, type HomePrefs, type WidgetItem } from '../store/homeStore'
+import type { JournalEntry } from '../store/journalStore'
 import { isNative } from './native'
 
 const SKIP = new Set(['fh-query-cache'])
@@ -97,6 +99,57 @@ export function readExport(d: { stores?: unknown }, apiKey: string): Record<stri
   if (!Object.keys(out).length) throw new Error('leerer Export')
   if (out['fh-settings']) out['fh-settings'] = withKey(out['fh-settings'], apiKey)
   return out
+}
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
+
+/** Angaben im Profil, die Text sind; alle anderen sind Zahlen */
+const TEXTS = ['name', 'thresholdPace', 'caffeineCut', 'injuries']
+
+/** Altes Export-Format (Journal, Profil, Startseite einzeln): prüft und säubert alles, bevor etwas übernommen wird */
+export function readLegacy(d: unknown) {
+  if (!isObj(d) || d.app !== 'fitness-hub' || !isObj(d.journal)) throw new Error('kein Export')
+  const journal: Record<string, JournalEntry> = {}
+  for (const [day, e] of Object.entries(d.journal)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !isObj(e)) throw new Error('Journal beschädigt')
+    const scale = (v: unknown) => (typeof v === 'number' && v >= 1 && v <= 5 ? v : null)
+    journal[day] = {
+      feeling: scale(e.feeling),
+      stress: scale(e.stress),
+      alcohol: e.alcohol === true,
+      lateCaffeine: e.lateCaffeine === true,
+      lateMeal: e.lateMeal === true,
+      screenLate: e.screenLate === true,
+      note: typeof e.note === 'string' ? e.note : '',
+    }
+  }
+  const pick = (x: unknown, ok: (k: string, v: unknown) => boolean) => (isObj(x) ? Object.fromEntries(Object.entries(x).filter(([k, v]) => ok(k, v))) : {})
+  const home = isObj(d.home) ? d.home : {}
+  const ids = new Set<string>()
+  const widgets = (Array.isArray(home.widgets) ? home.widgets : []).flatMap((w: unknown): WidgetItem[] => {
+    if (!isObj(w) || typeof w.id !== 'string' || !homeChapter(w.id) || ids.has(w.id)) return []
+    ids.add(w.id)
+    return [{ id: w.id as WidgetItem['id'], size: 'full' }]
+  })
+  return {
+    journal,
+    profile: pick(d.profile, (k, v) => (k === 'sex' ? v === 'M' || v === 'F' : TEXTS.includes(k) ? typeof v === 'string' : typeof v === 'number' && Number.isFinite(v))),
+    widgets: widgets.length ? widgets : null,
+    prefs: pick(home.prefs, (k, v) => k in DEFAULT_PREFS && typeof v === typeof DEFAULT_PREFS[k as keyof HomePrefs]) as Partial<HomePrefs>,
+  }
+}
+
+/** Schreibt alle Speicher oder keinen: Reicht der Platz nicht, steht danach wieder der alte Stand da */
+export function writeStores(stores: Record<string, string>, to: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage) {
+  const list = Object.entries(stores).filter(([k, v]) => k.startsWith('fh-') && typeof v === 'string')
+  const before = list.map(([k]) => [k, to.getItem(k)] as const)
+  try {
+    for (const [k, v] of list) to.setItem(k, v)
+  } catch (e) {
+    for (const [k] of before) to.removeItem(k)
+    for (const [k, v] of before) if (v != null) to.setItem(k, v)
+    throw e
+  }
 }
 
 /** Android: Teilen-Menü (z. B. Google Drive); Browser: Download */

@@ -17,13 +17,17 @@ import { Sparkline } from '../components/Sparkline'
 import { PeriodView } from '../components/Period'
 import { BodyAnalysis } from '../components/BodyAnalysis'
 import { useState } from 'react'
-import { useDayMetrics, useSeries } from '../api/queries'
+import { useDaily, useDayMetrics, useSeries } from '../api/queries'
+import { METRICS } from '../lib/metricDefs'
+import { toBuckets } from '../utils/buckets'
+import { isDevice } from '../utils/eras'
 import { Card } from '../components/Card'
 import { PatternsCard } from '../components/extras/PatternsCard'
 import { InsightsCard, ReadinessCard, RecoveryFactors } from '../components/Readiness'
 import { Aurora } from '../components/Illustrations'
 import { Ring } from '../components/Ring'
 import { Segmented } from '../components/Segmented'
+import { CALM, CALM_WEEK } from '../utils/dayChart'
 import { TrendChart, type TrendPoint } from '../components/TrendChart'
 import { useShifts } from '../store/shiftStore'
 import { useUi } from '../store/uiStore'
@@ -68,8 +72,16 @@ function RecoveryDay() {
   const [range, setRange] = useState(7)
   const series = useSeries(date, range)
   const series7 = useSeries(date, 7)
-  const pts = (f: (d: DayMetrics) => number | null, b: (d: DayMetrics) => Baseline | null): TrendPoint[] =>
-    series.map((d) => ({ label: short(d.date), value: f(d), band: band(b(d)) }))
+  const rows = useDaily(date, range)
+  const long = range > 45
+  const calm = long ? CALM_WEEK : CALM
+  /** Tageswerte, ab 90 Tagen Wochenschnitt; Werte einer früheren Uhr sind grau */
+  const pts = (id: 'hrv' | 'rhr' | 'respiration' | 'spO2', b: (d: DayMetrics) => Baseline | null): TrendPoint[] => {
+    const era = rows.at(-1)?.era
+    const by = new Map(series.map((d) => [d.date, band(b(d))]))
+    return toBuckets(rows.map((r) => ({ date: r.date, v: METRICS[id].get(r), old: isDevice(id) && r.era !== era })), long ? 'week' : 'day', 'avg', long)
+      .map((x) => ({ label: short(x.from), full: long ? x.full.replace('Woche vom ', '') : undefined, value: x.v, old: x.old, band: by.get(x.to) ?? null }))
+  }
   const hasResp = series.some((d) => d.respiration != null)
   const hasSpo2 = series.some((d) => d.spO2 != null)
   const col = m?.recovery != null ? recoveryColor(m.recovery) : colors.label
@@ -110,13 +122,14 @@ function RecoveryDay() {
           { id: 'factors', ch: 'why', title: 'Was heute zählt', node: <RecoveryFactors /> },
           { id: 'mini', ch: 'why', title: '7 Tage', node: <WeekCurves series={series7} /> },
           { id: 'pair', ch: 'why', title: 'Erholung und Schlaf', node: <RecoverySleepCard /> },
-          { id: 'trends', ch: 'why', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 und 30 Tage', more: true, node: (
+          { id: 'trends', ch: 'why', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 Tage bis 1 Jahr', more: true, node: (
             <div className="space-y-3">
       <div className="flex justify-end">
-        <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }]} />
+        <Segmented label="Zeitraum" value={range} onChange={setRange} options={[{ v: 7, t: '7 T' }, { v: 30, t: '30 T' }, { v: 90, t: '90 T' }, { v: 365, t: '1 J' }]} />
       </div>
+      {long && <p className="text-right text-[12px] text-label">Jeder Punkt ist der Schnitt einer Woche.</p>}
 
-      <Card title="HRV mit Normalbereich" onClick={() => openInfo('hrv')} help="hrv">
+      <Card title="HRV mit Normalbereich" help="hrv">
         {m?.hrvTrend && (
           <p className="mb-2 text-xs text-label">
             7-Tage-Schnitt <span className="num text-text">{Math.round(m.hrvTrend.avg7)} ms</span> ·{' '}
@@ -126,19 +139,19 @@ function RecoveryDay() {
             ({Math.round(m.hrvTrend.low)}–{Math.round(m.hrvTrend.high)} ms){m.hrvMethod === 'sdnn' ? ' · SDNN' : ' · rMSSD'}
           </p>
         )}
-        <TrendChart data={pts((d) => d.hrv, (d) => d.hrvBase)} color={colors.recGreen} unit="ms" />
+        <TrendChart bridge={long ? 0 : undefined} data={pts('hrv', (d) => d.hrvBase)} color={colors.recGreen} unit="ms" span={calm.hrv} />
       </Card>
-      <Card title="Ruhepuls mit Normalbereich" onClick={() => openInfo('rhr')} help="rhr">
-        <TrendChart data={pts((d) => d.restingHR, (d) => d.rhrBase)} color={colors.recRed} unit="bpm" />
+      <Card title="Ruhepuls mit Normalbereich" help="rhr">
+        <TrendChart bridge={long ? 0 : undefined} data={pts('rhr', (d) => d.rhrBase)} color={colors.recRed} unit="bpm" span={calm.rhr} />
       </Card>
       <div className={`grid grid-cols-2 gap-3 ${hasResp || hasSpo2 ? '' : 'hidden'}`}>
-        <Card title="Atemfrequenz" onClick={() => openInfo('resp')} help="resp">
+        <Card title="Atemfrequenz" help="resp">
           <p className="num text-2xl">{m?.respiration != null ? m.respiration.toFixed(1).replace('.', ',') : '–'}<span className="ml-1 text-xs font-normal text-label">/min</span></p>
-          <TrendChart data={pts((d) => d.respiration, () => null)} color={colors.strain2} unit="/min" height={90} />
+          <TrendChart bridge={long ? 0 : undefined} data={pts('respiration', () => null)} color={colors.strain2} unit="/min" span={6} height={110} />
         </Card>
-        <Card title="SpO2" onClick={() => openInfo('spo2')} help="spo2">
+        <Card title="SpO2" help="spo2">
           <p className="num text-2xl">{m?.spO2 != null ? Math.round(m.spO2) : '–'}<span className="ml-1 text-xs font-normal text-label">%</span></p>
-          <TrendChart data={pts((d) => d.spO2, () => null)} color={colors.sleep} unit="%" height={90} />
+          <TrendChart bridge={long ? 0 : undefined} data={pts('spO2', () => null)} color={colors.sleep} unit="%" span={8} top={100} height={110} />
         </Card>
       </div>
             </div>

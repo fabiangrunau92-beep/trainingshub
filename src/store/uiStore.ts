@@ -9,6 +9,8 @@ export type Period = 'day' | 'week' | 'month'
 export type TabId = 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report' | 'feel'
 export const TAB_ORDER: TabId[] = ['overview', 'sleep', 'recovery', 'strain', 'age', 'report', 'feel']
 
+export type CoachView = 'today' | 'week' | 'chat' | 'learned'
+
 export const todayStart = () => startOfDay(new Date())
 
 interface UiState {
@@ -25,6 +27,9 @@ interface UiState {
   analysis: MetricId | null
   openAnalysis: (m: MetricId | null) => void
   settingsOpen: boolean
+  /** Coach-Seite, offen an dieser Stelle */
+  coach: CoachView | null
+  openCoach: (v: CoachView | null) => void
   homeEditOpen: boolean
   setSettingsOpen: (o: boolean) => void
   setHomeEditOpen: (o: boolean) => void
@@ -64,6 +69,8 @@ export const useUi = create<UiState>((set) => ({
   analysis: null,
   openAnalysis: (analysis) => set({ analysis, info: null }),
   settingsOpen: false,
+  coach: null,
+  openCoach: (coach) => set({ coach }),
   homeEditOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   setHomeEditOpen: (homeEditOpen) => set({ homeEditOpen }),

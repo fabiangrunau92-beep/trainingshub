@@ -4,7 +4,7 @@
  */
 import type { DailyRow } from '../api/queries'
 import type { MetricDef } from '../lib/metricDefs'
-import type { Activity } from './biometricsEngine'
+import { activityLoad, type Activity } from './biometricsEngine'
 import type { More } from './details'
 import { alignEras, isDevice, mixed } from './eras'
 import type { Tone } from './workoutInsights'
@@ -193,7 +193,7 @@ export function metricPoints(def: MetricDef, rows: DailyRow[], acts: Activity[])
 /** Auswertung der letzten 28 Tage je Seite */
 /** Je Seite mindestens 6 Tage und Unterschied größer als das Doppelte seines Standardfehlers? Sonst kann er Zufall sein. */
 const MIN_DAYS = 6
-export const clear = (a: number[], b: number[], min = MIN_DAYS) => a.length >= min && b.length >= min && Math.abs(mean(a)! - mean(b)!) >= 2 * Math.sqrt(sd(a) ** 2 / a.length + sd(b) ** 2 / b.length)
+export const clear = (a: number[], b: number[], min = MIN_DAYS) => a.length >= min && b.length >= min && Math.abs(mean(a)! - mean(b)!) > 2 * Math.sqrt(sd(a) ** 2 / a.length + sd(b) ** 2 / b.length)
 
 export function monthTraining(rows: DailyRow[], acts: Activity[], end: string, hoursOf: (h: number) => string = (h) => `${hmH(h)} h`): Point[] {
   const out: Point[] = []
@@ -209,7 +209,7 @@ export function monthTraining(rows: DailyRow[], acts: Activity[], end: string, h
   const days = [...new Set(cur.map((a) => a.date))].sort()
   let gap = 0
   const marks = [day(28), ...days, end]
-  for (let i = 1; i < marks.length; i++) gap = Math.max(gap, Math.round((Date.parse(marks[i]) - Date.parse(marks[i - 1])) / 864e5) - 1)
+  for (let i = 1; i < marks.length; i++) gap = Math.max(gap, Math.round((Date.parse(marks[i]) - Date.parse(marks[i - 1])) / 864e5) - (i === marks.length - 1 ? 0 : 1))
   if (days.length) out.push({ id: 'reg', title: 'Regelmäßigkeit', value: `${days.length} aktive Tage`, tone: gap <= 4 ? 'good' : gap <= 8 ? 'ok' : 'warn', text: gap <= 4 ? (gap ? `Deine längste Pause dauerte nur ${gap === 1 ? 'einen Tag' : `${gap} Tage`}, so bleibt die Anpassung erhalten.` : 'Du hast keinen Tag Pause gemacht.') : `Deine längste Pause dauerte ${gap} Tage. Zwei Einheiten pro Woche mit gewohnter Intensität reichen oft, um die Ausdauer in solchen Phasen zu halten.` })
   const c1 = rows.at(-1)?.ctl
   const c0 = rows.at(-29)?.ctl
@@ -224,10 +224,11 @@ export function monthTraining(rows: DailyRow[], acts: Activity[], end: string, h
     const n = Math.round((Date.parse(end) - Date.parse(lastRun)) / 864e5)
     if (n >= 21 && n <= 200) out.push({ id: 'run', title: 'Letzter Lauf', value: `vor ${n} Tagen`, tone: 'warn', text: 'Radfahren erhält die Ausdauer, aber nicht die Belastbarkeit von Sehnen und Knochen. Beim Wiedereinstieg kurz und locker beginnen, auch wenn sich der Puls leicht anfühlt.' })
   }
-  const top = [...cur].sort((p, q) => (q.load ?? 0) - (p.load ?? 0))[0]
-  if (top?.load && cur.length >= 3) {
-    const tot = cur.reduce((s, a) => s + (a.load ?? 0), 0)
-    out.push({ id: 'top', title: 'Härteste Einheit', value: `Last ${d0(top.load)}`, tone: 'info', text: `Das war „${top.name || top.type}“ am ${short(top.date)} mit ${d0((top.load / tot) * 100)} % deiner Last aus vier Wochen.` })
+  const top = [...cur].sort((p, q) => (activityLoad(q) ?? 0) - (activityLoad(p) ?? 0))[0]
+  const topLoad = top && activityLoad(top)
+  if (topLoad && cur.length >= 3) {
+    const tot = cur.reduce((s, a) => s + (activityLoad(a) ?? 0), 0)
+    out.push({ id: 'top', title: 'Härteste Einheit', value: `Last ${d0(topLoad)}`, tone: 'info', text: `Das war „${top.name || top.type}“ am ${short(top.date)} mit ${d0((topLoad / tot) * 100)} % deiner Last aus vier Wochen.` })
   }
   return out
 }

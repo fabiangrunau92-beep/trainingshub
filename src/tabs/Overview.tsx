@@ -4,7 +4,7 @@ import { PhaseButton } from '../components/extras/Phase'
 import { useShallow } from 'zustand/react/shallow'
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check, GripVertical, Maximize2, Minimize2, Palette, Pencil, Plus, X } from 'lucide-react'
+import { Check, GripVertical, Palette, Pencil, Plus, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { closestCenter, DndContext, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
@@ -26,35 +26,31 @@ function greeting() {
 }
 
 function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
-  const { remove, resize } = useHome()
+  const { remove } = useHome()
   const def = WIDGETS[w.id]
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: w.id, disabled: !edit })
   if (!def) return null
   // alle Kacheln quer in voller Breite (Fold/Tablet: zwei nebeneinander)
-  const size = 'full'
   return (
     <div
       data-tile
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 10 : undefined }}
-      className={`relative ${size === 'full' ? 'col-span-2' : 'col-span-1'} ${edit ? '' : 'last:odd:col-span-full has-[>div:empty]:hidden'}`}
+      className={`relative col-span-2 ${edit ? '' : 'last:odd:col-span-full has-[>div:empty]:hidden'}`}
     >
-      <div data-item={w.id} className={`h-full [&>*]:h-full ${edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}`}>
+      <div data-item={w.id} className={`peer h-full [&>*]:h-full ${edit ? 'empty:hidden' : ''} ${edit ? `pointer-events-none select-none ${isDragging ? 'scale-[1.03] opacity-90' : 'animate-[wiggle_0.35s_ease-in-out_infinite_alternate]'}` : ''}`}>
         <def.Comp />
       </div>
       {edit && (
         <>
+          {/* Karten, die gerade nichts zu zeigen haben: sonst lägen ihre Knöpfe übereinander */}
+          <p className="card hidden min-h-16 place-items-center px-10 pt-5 pb-3 text-center text-[13px] text-label peer-empty:grid">{def.title}: erscheint, sobald es etwas zu zeigen gibt</p>
           <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} className="absolute -top-1.5 left-1/2 z-10 grid h-7 w-10 -translate-x-1/2 touch-none place-items-center rounded-full border border-line bg-card text-label" aria-label={`${def.title} verschieben`}>
             <GripVertical size={14} className="rotate-90" />
           </button>
           <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => (tick(), remove(w.id))} className="absolute -top-1.5 -left-1.5 z-10 grid h-7 w-7 place-items-center rounded-full border border-line bg-card text-label" aria-label={`${def.title} entfernen`}>
             <X size={14} />
           </button>
-          {false && (
-            <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => (tick(), resize(w.id))} className="absolute -top-1.5 -right-1.5 z-10 grid h-7 w-7 place-items-center rounded-full border border-line bg-card text-label" aria-label={`${def.title} Größe ändern`}>
-              {size === 'full' ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-            </button>
-          )}
         </>
       )}
     </div>

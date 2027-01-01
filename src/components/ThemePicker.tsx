@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { tick } from '../lib/haptics'
 import { useSettings } from '../store/settingsStore'
 import { colors } from '../theme/tokens'
@@ -72,10 +72,13 @@ function Row({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+const LIGHT = window.matchMedia('(prefers-color-scheme: light)')
+const onScheme = (f: () => void) => (LIGHT.addEventListener('change', f), () => LIGHT.removeEventListener('change', f))
+
 /** Kacheln, Hintergrund und Schrift getrennt wählen; jede Vorschau zeigt die Kombination */
 export function ThemePicker() {
   const { theme, bg, font, setTheme, setBg, setFont } = useSettings()
-  const sysLight = window.matchMedia('(prefers-color-scheme: light)').matches
+  const sysLight = useSyncExternalStore(onScheme, () => LIGHT.matches)
   const tile = resolveTheme(theme, sysLight)
   const page = (t: ThemeId) => (bg === 'same' ? t : resolveTheme(bg, sysLight))
   const face = (t: ThemeId) => (font === 'same' ? themeFont(t) : font)

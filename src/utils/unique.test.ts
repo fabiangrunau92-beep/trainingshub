@@ -30,6 +30,12 @@ describe('Sperre gegen doppelte Einheiten', () => {
     expect(uniqueActivities([a, act('2', '2026-08-20T10:00:00', 3610, { avgHr: 140, source: 'GARMIN_CONNECT' })]).kept).toHaveLength(1)
     expect(uniqueActivities([a, act('3', '2026-08-20T10:00:00', 2000, { avgHr: 140, source: 'GARMIN_CONNECT' })]).kept).toHaveLength(2)
   })
+  it('andere Sportart in der Pause einer langen Aufnahme bleibt eine eigene Einheit', () => {
+    const ride = act('r', '2026-06-01T08:00:00', 3600, { elapsedSec: 4 * 3600 })
+    const hike = act('h', '2026-06-01T10:00:00', 3600, { type: 'Hike', distanceM: 4000 })
+    expect(sameSession(ride, hike)).toBe(false)
+    expect(sameSession({ ...ride, durationSec: 3.5 * 3600 }, hike)).toBe(true)
+  })
   it('Fahrt als Spaziergang abgelegt verliert gegen die Radaufnahme', () => {
     const r = uniqueActivities([act('w', '2026-08-20T08:00:00', 3600, { type: 'Walk', load: 90 }), act('r', '2026-08-20T08:00:10', 3590)])
     expect(r.kept.map((a) => a.id)).toEqual(['r'])

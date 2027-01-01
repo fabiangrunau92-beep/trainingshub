@@ -163,10 +163,12 @@ export function energyRun(i: EnergyInput): { points: EnergyPoint[]; parts: Energ
     }, 0)
     let st = 0
     const walked = i.acts.filter((a) => a.foot).reduce((x, a) => x + overlap([a.start, a.end], s), 0)
-    if (own) {
+    // nach Mitternacht zählt, was der neue Tag liefert
+    const has = past && at(Math.floor(s[0] / 60)).d?.steps.some((x) => x != null)
+    if (own || has) {
       const k = past ? h.steps : (usual?.[Math.floor(s[0] / 60) % 24] ?? null)
       // angefangene Stunde: ihre Schritte verteilen sich auf die Zeit bis jetzt
-      const len = past && i.now != null && i.now < h.t + 60 ? Math.max(STEP, i.now - Math.max(h.t, i.wake)) : 60
+      const len = past && i.now != null && i.now < h.t + 60 ? Math.max(1, i.now - Math.max(h.t, i.wake)) : 60
       st = ((((k ?? 0) / 1000) * LOAD_PER_1000_STEPS) / len) * Math.max(0, dt - walked)
     } else if (past) st = (i.stepLoad * dt) / Math.max(1, until - i.wake)
     const drop = PER_STRAIN * (strainOf(load + tr + st) - strainOf(load))

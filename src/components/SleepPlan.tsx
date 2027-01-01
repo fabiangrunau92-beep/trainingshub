@@ -17,23 +17,28 @@ const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const norm = (m: number) => (m < 12 * 60 ? m + 1440 : m)
 
 /**
- * Zeitleiste mit echter Uhrzeit (19–11 Uhr): ideale Bettzeit, spätestens, Aufstehen.
+ * Zeitleiste mit echter Uhrzeit (üblich 19–11 Uhr): ideale Bettzeit, spätestens, Aufstehen.
  * Optional die letzte gemessene Nacht (Health Connect) als dünner Balken darüber.
  */
 export function SleepTimeline({ compact = false }: { compact?: boolean }) {
   const t = useTonight()
+  const today = useUi((s) => isTodaySelected(s.date))
   const last = useHealth((s) => s.lastSleep)
   const n = new Date(useMinute())
   const nowMin = n.getHours() * 60 + n.getMinutes()
   if (!t) return null
-  const from = 19 * 60
-  const to = 35 * 60
-  const ideal = norm(t.b.bedMin)
-  const latest = norm(t.b.latestMin)
   const wake = t.b.wakeMin + 1440
+  // Bettzeiten rückwärts vom Aufstehen gerechnet, damit auch ein Schlaf bis in den Mittag stimmt
+  const before = (m: number) => wake - ((((wake - m) % 1440) + 1440) % 1440)
+  const ideal = before(t.b.bedMin)
+  const latest = before(t.b.latestMin)
+  // üblich 19 bis 11 Uhr, sonst so weit wie nötig
+  const from = Math.min(19, Math.floor(ideal / 60)) * 60
+  const to = Math.max(35, Math.ceil(wake / 60)) * 60
   const now = norm(nowMin)
+  const live = today && now > from && now < wake
   const pos = (m: number) => `${Math.max(0, Math.min(100, ((m - from) / (to - from)) * 100))}%`
-  const ticks = [20, 22, 24, 26, 28, 30, 32, 34].map((h) => h * 60)
+  const ticks = Array.from({ length: (to - from) / 60 }, (_, i) => from / 60 + i).filter((h) => h % (to - from > 20 * 60 ? 3 : 2) === 0 && h * 60 > from).map((h) => h * 60)
   const lastFrom = last ? norm(last.startMin) : null
   const lastTo = last ? norm(last.endMin) + (norm(last.endMin) < (lastFrom ?? 0) ? 1440 : 0) : null
   return (
@@ -46,7 +51,7 @@ export function SleepTimeline({ compact = false }: { compact?: boolean }) {
       <div className="relative h-9 overflow-hidden rounded-md bg-line/70">
         {t.b.paybackMin > 0 && <div className="absolute inset-y-0" style={{ left: pos(ideal), width: `calc(${pos(latest)} - ${pos(ideal)})`, background: alpha(colors.recGreen, 33) }} title="Schuldabbau" />}
         <div className="absolute inset-y-0" style={{ left: pos(latest), width: `calc(${pos(wake)} - ${pos(latest)})`, background: `linear-gradient(90deg, ${colors.sleep}, ${colors.recGreen})` }} />
-        {now > from && now < wake && <div className="absolute -inset-y-0 w-0.5 bg-text" style={{ left: pos(now) }} title="jetzt" />}
+        {live && <div className="absolute -inset-y-0 w-0.5 bg-text" style={{ left: pos(now) }} title="jetzt" />}
         <span className="absolute top-1/2 -translate-y-1/2 pl-1.5 text-[12px] font-semibold text-bg" style={{ left: pos(latest) }}>
           {hm(t.b.needMin * 60)} h
         </span>
@@ -63,7 +68,7 @@ export function SleepTimeline({ compact = false }: { compact?: boolean }) {
           <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: alpha(colors.recGreen, 33) }} /> Schuldabbau</span>
           <span className="flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: colors.sleep }} /> Bedarf</span>
           {last && <span className="flex items-center gap-1"><i className="inline-block h-1.5 w-3 rounded-sm bg-label/60" /> letzte Nacht</span>}
-          {now > from && now < wake && <span className="flex items-center gap-1"><i className="inline-block h-2 w-0.5 bg-text" /> jetzt</span>}
+          {live && <span className="flex items-center gap-1"><i className="inline-block h-2 w-0.5 bg-text" /> jetzt</span>}
         </div>
       )}
     </div>
@@ -120,10 +125,11 @@ export function SleepPlanCard() {
 export function WakeSettings() {
   const wake = useSettings((s) => s.wake)
   const setAll = useSettings((s) => s.setWakeAll)
-  const work = wake.find(Boolean) || '06:00'
+  const usual = useSettings((s) => s.wakeUsual)
+  const work = wake.find(Boolean) || usual || '06:00'
   const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !wake[d])
   const cal = useShifts((s) => s.granted && s.shifts.length > 0)
-  const apply = (time: string, freeDays: number[]) => setAll([0, 1, 2, 3, 4, 5, 6].map((d) => (freeDays.includes(d) ? '' : time)))
+  const apply = (time: string, freeDays: number[]) => setAll([0, 1, 2, 3, 4, 5, 6].map((d) => (freeDays.includes(d) ? '' : time)), time)
   return (
     <div className="space-y-2 px-3.5 py-3">
       <div className="flex items-center justify-between gap-3">

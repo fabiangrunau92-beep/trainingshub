@@ -65,7 +65,7 @@ export function toTrack(id: string, raw: [number, number][]): Track {
 }
 
 const FOOT = /^(Run|TrailRun|Walk|Hike)$/
-const RIDE = /Ride$/
+const RIDE = /Ride$|^Cyclocross$/
 export type Kind = 'ride' | 'foot'
 /** Zwift-Strecken liegen in einer erfundenen Welt und gehören nicht auf die Karte */
 export const kindOf = (type: string): Kind | null => (/^Virtual/.test(type) ? null : RIDE.test(type) ? 'ride' : FOOT.test(type) ? 'foot' : null)

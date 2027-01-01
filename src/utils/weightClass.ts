@@ -49,7 +49,8 @@ export function weightClass(kg: number | null | undefined, heightCm: number | nu
   // größtes Gewicht mit BMI unter 25
   let max = down(25 * m2)
   if (max / m2 >= 25) max = r1(max - 0.1)
-  const off = zone === 'under' ? r1(kg - min) : zone === 'normal' ? 0 : r1(kg - max)
+  // knapp daneben ist mindestens 0,1 kg, sonst hieße es „Im Normalbereich“
+  const off = zone === 'under' ? Math.min(-0.1, r1(kg - min)) : zone === 'normal' ? 0 : Math.max(0.1, r1(kg - max))
   const step = off > kg * 0.05 ? r1(kg * 0.05) : null
   return { bmi: down(raw), zone, min, max, off, step, perWeek: off > 0 ? r1(kg * RATE) : null, weeks: off > 0 ? Math.ceil(off / (kg * RATE)) : null, waistMax: heightCm / 2 }
 }

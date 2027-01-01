@@ -1,11 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 /** Breite eines Elements in px; vor der ersten Messung (oder ausgeblendet) ein üblicher Handywert */
 export function useWidth<T extends HTMLElement>(start = 300) {
-  const ref = useRef<T>(null)
   const [w, setW] = useState(start)
-  useLayoutEffect(() => {
-    const el = ref.current
+  // als Funktion, damit auch ein Element gemessen wird, das erst mit den Daten erscheint
+  const ref = useCallback((el: T | null) => {
     if (!el) return
     const set = () => el.clientWidth > 0 && setW(el.clientWidth)
     set()

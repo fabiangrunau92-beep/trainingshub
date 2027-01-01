@@ -38,7 +38,9 @@ interface SettingsState {
   /** Weckzeit je Wochentag (0 = So … 6 = Sa), 'HH:MM'; leer = frei/ausschlafen */
   wake: string[]
   setWake: (day: number, t: string) => void
-  setWakeAll: (w: string[]) => void
+  setWakeAll: (w: string[], usual: string) => void
+  /** gewählte Aufstehzeit; bleibt erhalten, auch wenn alle Tage frei sind */
+  wakeUsual: string
   /** Inhalt je Startbildschirm-Widget-Platz (s1, s2, m1, m2, l1) */
   widgetKinds: Record<string, string>
   setWidgetKind: (slot: string, kind: string) => void
@@ -87,7 +89,8 @@ export const useSettings = create<SettingsState>()(
       widgetKinds: {},
       setWidgetKind: (slot, kind) => set((s) => ({ widgetKinds: { ...s.widgetKinds, [slot]: kind } })),
       setWake: (day, t) => set((s) => ({ wake: s.wake.map((x, i) => (i === day ? t : x)) })),
-      setWakeAll: (wake) => set({ wake }),
+      setWakeAll: (wake, wakeUsual) => set({ wake, wakeUsual }),
+      wakeUsual: '',
       setTheme: (theme) => set({ theme }),
       setFlag: (k, v) => set({ [k]: v }),
     }),

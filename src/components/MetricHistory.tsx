@@ -15,7 +15,7 @@ const BARS: MetricId[] = ['recovery', 'sleepH', 'sleepPct', 'sleepScore', 'strai
 /** Werte, die auch unter 0 liegen dürfen */
 const SIGNED: MetricId[] = ['tsb', 'rampRate']
 /** kleinste gezeigte Spanne, damit 1 Schlag nicht wie ein Sprung aussieht */
-const SPAN: Partial<Record<MetricId, number>> = { hrv: 14, rhr: 9, avgSleepingHR: 9, weight: 4, ctl: 12, atl: 12, tsb: 16, eftp: 20, rampRate: 6, respiration: 4, spO2: 6, vo2max: 5, bodyFat: 4 }
+const SPAN: Partial<Record<MetricId, number>> = { hrv: 22, rhr: 12, avgSleepingHR: 12, weight: 4, ctl: 12, atl: 12, tsb: 16, eftp: 20, rampRate: 6, respiration: 4, spO2: 6, vo2max: 5, bodyFat: 4 }
 
 export const isBar = (id: MetricId) => BARS.includes(id)
 

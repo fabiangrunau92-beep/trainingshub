@@ -109,7 +109,7 @@ export function yearKm(data: { activities: Activity[]; wellness: WellnessDay[] }
     if (/Ride$/.test(a.type)) {
       o.ride += km
       o.rideSec += sec
-      if (a.type === 'VirtualRide') o.indoor += km
+      if (a.indoor || a.type === 'VirtualRide') o.indoor += km
       continue
     }
     if (/Run$/.test(a.type)) {
@@ -135,13 +135,14 @@ export function yearsOf(acts: Activity[], end: string): string[] {
  */
 export function homePlace(acts: Activity[], places: Place[]): Place | null {
   const by = new Map([...places].reverse().map((p) => [p.n, p])) // bei gleichem Namen gewinnt der größere Ort (Liste nach Einwohnern)
+  const longest = Math.max(1, ...places.map((p) => p.n.split(' ').length))
   const n = new Map<string, number>()
   let day = ''
   for (const a of [...acts].sort((x, y) => x.start.localeCompare(y.start))) {
     if (a.date === day) continue
     day = a.date
     const w = a.name.replace(/\(.*?\)/g, ' ').split(/\s+/).filter(Boolean)
-    const hit = [3, 2, 1].map((k) => w.slice(0, k).join(' ')).find((x) => by.has(x))
+    const hit = Array.from({ length: Math.min(longest, w.length) }, (_, k, l = Math.min(longest, w.length)) => l - k).map((k) => w.slice(0, k).join(' ')).find((x) => by.has(x))
     if (hit && !/^Virtual/.test(a.type)) n.set(hit, (n.get(hit) ?? 0) + 1)
   }
   const best = [...n].sort((a, b) => b[1] - a[1])[0]

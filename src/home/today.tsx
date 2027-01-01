@@ -1,10 +1,13 @@
-import { ChevronRight } from 'lucide-react'
+import { CalendarDays, ChevronRight, MessageCircle } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
 import { useBody, useDaily, useDayMetrics, useIntervals, useVo2Series } from '../api/queries'
 import { MIN_N } from '../utils/vo2train'
 import { LEVEL_TONE } from '../coach/judge'
 import { TONE_COLOR } from '../coach/RowTile'
+import { useCoachNow } from '../coach/coachNow'
+import { useAskAbout } from '../coach/Feedback'
+import { brief } from '../coach/voice'
 import { useJudge } from '../coach/useCoach'
 import { Card } from '../components/Card'
 import { Chip } from '../components/Chip'
@@ -26,6 +29,7 @@ import { isTodaySelected, useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { coachTip } from '../utils/coach'
+import { nb } from '../utils/nb'
 import { listDe } from '../utils/dataStatus'
 import { KIND_LABEL, minOfDay } from '../utils/shifts'
 import { toClock } from '../utils/sleepPlan'
@@ -60,19 +64,34 @@ export function NowCard() {
   // am Abend als dritter Satz der Blick auf morgen; vor einem Nachtdienst gilt er nicht
   const ahead = late && !missing && next && t?.shift.today?.kind !== 'nacht' ? ` ${forecastLine(next)}` : ''
   const shift = today ? t?.shift.today : null
+  // heute spricht der Coach aus einem Guss; frühere Tage behalten Rat und Gründe von damals
+  const now = useCoachNow((s) => s.now)
+  const talk = useMemo(() => (today && now && now.p.day === isoDay(date) ? brief(now.p, now.w) : null), [today, now, date])
+  const openWorkout = useUi((s) => s.openWorkout)
+  const openCoach = useUi((s) => s.openCoach)
+  const ask = useAskAbout()
   const r = m?.recovery
   const w = faith ? wisdomFor(isoDay(date), r == null ? ['hope', 'thanks'] : r >= 67 ? ['effort', 'joy'] : r >= 34 ? ['discipline', 'patience'] : ['rest', 'patience'], 11) : null
   return (
     <Card title={today ? 'Dein Tag' : 'An diesem Tag'}>
       <SayLine ctx="home">
-        <b className="headline block text-[16px] leading-tight">{title}</b>
-        <span className="mt-1 block">{why.length ? why.join(' ') : 'Alle Werte liegen in deinem üblichen Bereich.'}{ahead}</span>
-        {shift && (
+        <b className="headline block text-[16px] leading-tight">{talk?.head ?? title}</b>
+        <span className="mt-1 block">{talk ? nb((talk.text.length > 2 ? [talk.text[0], talk.text.at(-1)] : talk.text).join(' ')) : why.length ? why.join(' ') : 'Alle Werte liegen in deinem üblichen Bereich.'}{ahead}</span>
+        {shift && !(talk && now?.w.days[0].win && now.w.days[0].kind !== 'rest') && (
           <span className="mt-1 block text-[13px] text-label">
             Dein {KIND_LABEL[shift.kind]} geht von {toClock(minOfDay(shift.start))} bis {toClock(minOfDay(shift.end))} Uhr{win && !stop && !hasWindow && `, zum Trainieren bleibt Zeit von ${toClock(win.from)} bis ${toClock(win.to)} Uhr`}.
           </span>
         )}
       </SayLine>
+      {today && (
+        <div className="mt-3 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => (tick(), openCoach('today'))} data-coach className="flex min-h-11 items-center justify-center gap-2 rounded-md bg-text px-2 text-[13px] font-semibold text-bg active:opacity-80"><MessageCircle size={16} aria-hidden />Zum Coach</button>
+            <button type="button" onClick={() => (tick(), openCoach('week'))} className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-line px-2 text-[13px] font-semibold active:bg-line/60"><CalendarDays size={16} aria-hidden />Wochenplan</button>
+          </div>
+          {ask && <button type="button" onClick={() => (tick(), openWorkout(ask.id))} className="flex min-h-11 w-full items-center gap-2 text-left text-[13px] text-label active:bg-line/40"><span className="min-w-0 flex-1">Wie war „{ask.name || typeDe(ask.type)}“? Kurz bewerten</span><ChevronRight size={16} className="shrink-0" aria-hidden /></button>}
+        </div>
+      )}
       <LimitsWithAmpel hideSamePause={!!stop} />
       {w && (
         <p className="mt-3 border-t border-line pt-2.5 font-serif text-[13px] leading-snug italic">

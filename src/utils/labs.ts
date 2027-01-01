@@ -31,7 +31,7 @@ export const LAB_DEFS: LabDef[] = [
   { key: 'crp', name: 'CRP', rx: /\bcrp\b/i, unit: 'mg/l', lo: null, hi: 5, why: 'Entzündung', conv: [/^mg\/dl/i, (v) => v * 10] },
   { key: 'ck', name: 'CK', rx: /\bck\b(?!.?mb)|kreatinkinase/i, unit: 'U/l', lo: null, hi: 190, why: 'Muskelschaden – nach Training erhöht' },
   { key: 'iron', name: 'Eisen', rx: /\beisen\b/i, unit: 'µg/dl', lo: 60, hi: 170, why: 'Eisen im Blut', conv: [/^[µμu]mol\/l/i, (v) => v * 5.585] },
-  { key: 'mg', name: 'Magnesium', rx: /magnesium/i, unit: 'mmol/l', lo: 0.75, hi: 1.05, why: 'Muskeln und Nerven' },
+  { key: 'mg', name: 'Magnesium', rx: /magnesium/i, unit: 'mmol/l', lo: 0.75, hi: 1.05, why: 'Muskeln und Nerven', conv: [/^mg\/dl/i, (v) => v * 0.4114] },
   { key: 'leuko', name: 'Leukozyten', rx: /leukozyten/i, unit: '/nl', lo: 4, hi: 10, why: 'Immunsystem' },
   { key: 'testo', name: 'Testosteron', rx: /testosteron/i, unit: 'ng/ml', lo: 2.5, hi: 8.4, why: 'Regeneration, Muskelaufbau', conv: [/^nmol\/l/i, (v) => v / 3.467] },
   { key: 'uric', name: 'Harnsäure', rx: /harns[äa]ure/i, unit: 'mg/dl', lo: null, hi: 7, why: 'Stoffwechsel', conv: [/^[µμu]mol\/l/i, (v) => v / 59.48] },
@@ -40,6 +40,23 @@ export const LAB_DEFS: LabDef[] = [
 ]
 
 const NUM = /(?:^|[\s:])([<>]?\s*\d{1,4}(?:[.,]\d{1,3})?)(?=\s|$|[a-zA-Zµ/%])/
+
+const N = '[<>]?\\s*\\d{1,4}(?:[.,]\\d{1,3})?'
+/** Referenzangaben sind keine Messwerte: „(30 - 300)“, „30 bis 300“, „Referenz: < 5“ */
+const REF = [new RegExp(`\\([^)]*(?:ref|norm|[<>]|${N}\\s*(?:bis|-|–)\\s*${N})[^)]*\\)`, 'gi'), new RegExp(`(?:(?:ref|norm)[a-zäöü.]*\\s*:?\\s*)?${N}\\s*(?:bis|-|–)\\s*${N}`, 'gi'), new RegExp(`(?:ref|norm)[a-zäöü.]*\\s*:?\\s*${N}`, 'gi')]
+const noRef = (s: string) => REF.reduce((t, r) => t.replace(r, ' | '), s)
+
+const PRE: Record<string, number> = { p: 1e-12, n: 1e-9, 'µ': 1e-6, u: 1e-6, m: 1e-3, d: 0.1, '': 1 }
+/** „mg/dl“ → Stoffart und Faktor; null = keine solche Einheit */
+const conc = (s: string) => { const m = /^([pnµum]?)(g|mol)\/([mdµun]?)l(?![a-z])/i.exec(s); return m && { kind: m[2].toLowerCase(), f: PRE[m[1].toLowerCase()] / PRE[m[3].toLowerCase()] } }
+/** Wert in der Einheit der App; null = andere Einheit ohne bekannte Umrechnung */
+function toUnit(d: LabDef, raw: number, after: string): number | null {
+  const u = after.replace(/μ/g, 'µ').replace(/\s*\/\s*/g, '/')
+  if (d.conv?.[0].test(u)) return Math.round(d.conv[1](raw) * 100) / 100
+  const a = conc(u), b = conc(d.unit)
+  if (!a) return raw
+  return b && a.kind === b.kind ? Math.round(((raw * a.f) / b.f) * 1000) / 1000 : null
+}
 
 /** Erkennt Werte zeilenweise: Name … Zahl. Gibt je Marker den ersten Treffer zurück. */
 export function parseLabs(text: string): { key: string; name: string; value: number; unit: string }[] {
@@ -52,12 +69,12 @@ export function parseLabs(text: string): { key: string; name: string; value: num
     for (const d of LAB_DEFS) {
       if (out.has(d.key) || !d.rx.test(line)) continue
       const rest = d.key === 'chol' ? line.replace(/.*?cholesterin/i, ' ') : line.replace(d.rx, ' ')
-      const m = NUM.exec(rest) ?? NUM.exec(lines[i + 1] ?? '')
+      const m = NUM.exec(noRef(rest)) ?? NUM.exec(noRef(lines[i + 1] ?? ''))
       if (!m) continue
-      const raw = Number(m[1].replace(/[<>\s]/g, '').replace(',', '.'))
-      const after = m.input.slice(m.index + m[0].length).trim()
-      const v = d.conv?.[0].test(after) ? Math.round(d.conv[1](raw) * 100) / 100 : raw
-      if (Number.isFinite(v)) out.set(d.key, { key: d.key, name: d.name, value: v, unit: d.unit })
+      // „< 0,5“ ist eine Grenze und kein Messwert, den trägt man bei Bedarf selbst ein
+      if (/[<>]/.test(m[1])) continue
+      const v = toUnit(d, Number(m[1].replace(',', '.')), m.input.slice(m.index + m[0].length).trim())
+      if (v != null && Number.isFinite(v)) out.set(d.key, { key: d.key, name: d.name, value: v, unit: d.unit })
     }
   }
   return [...out.values()]
@@ -69,7 +86,7 @@ export function parseDate(text: string, today: string): string | null {
     [...text.matchAll(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/g)]
       .filter((m) => +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31)
       .map((m) => `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`)
-      .filter((d) => d <= today)
+      .filter((d) => d <= today && new Date(d + 'T12:00:00Z').toISOString().startsWith(d))
       .sort()
       .at(-1) ?? null
   )

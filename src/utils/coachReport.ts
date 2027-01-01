@@ -239,15 +239,18 @@ export function coachReport(o: CoachInput): Coach | null {
 
   /* ---------- Der Monat ---------- */
   const e: string[] = []
-  const train = by.get('train')
-  if (train?.pair) {
-    const [h, p] = train.pair
+  // ohne Spaziergänge, wie in der Woche
+  const hoursIn = (a: string, b: string) => all.filter((x) => x.date >= a && x.date <= b).reduce((s, x) => s + minutes(x), 0) / 60
+  const h = hoursIn(r.from, day)
+  const p = hoursIn(addDaysIso(r.from, -30), addDaysIso(r.from, -1))
+  if (h || p) {
+    const same = p > 0 && Math.abs(h - p) / p < 0.15
     const x = p > 0 ? h / p : 0
     const lost = back && back.days >= PAUSE && back.last >= addDaysIso(r.from, 4)
     if (!h) e.push('In diesen 30 Tagen hast du nicht trainiert.')
     else if (!p) e.push('In den 30 Tagen davor gab es kein Training, jetzt schon. Das ist ein guter Anfang.')
-    else if (train.verdict === 'better') e.push(`Unterm Strich hast du ${x >= 2 ? 'viel' : x >= 1.3 ? 'deutlich' : 'etwas'} mehr trainiert als in den 30 Tagen davor${lost ? ', und das trotz der Pause' : ''}.`)
-    else if (train.verdict === 'same') e.push(`Unterm Strich hast du so viel trainiert wie in den 30 Tagen davor${lost ? ', obwohl eine Pause dabei war' : ''}.`)
+    else if (!same && h > p) e.push(`Unterm Strich hast du ${x >= 2 ? 'viel' : x >= 1.3 ? 'deutlich' : 'etwas'} mehr trainiert als in den 30 Tagen davor${lost ? ', und das trotz der Pause' : ''}.`)
+    else if (same) e.push(`Unterm Strich hast du so viel trainiert wie in den 30 Tagen davor${lost ? ', obwohl eine Pause dabei war' : ''}.`)
     else e.push(`Unterm Strich hast du ${x < 0.6 ? 'deutlich' : 'etwas'} weniger trainiert als in den 30 Tagen davor${lost ? `, und das liegt vor allem an der Pause bis zum ${dm(back!.last)}` : ''}.`)
   }
   if (sleep) e.push(short ? `Beim Schlaf ist noch Luft, denn pro Nacht ${missing(lack(sleep))}${sleep.verdict === 'better' ? ', immerhin weniger als davor' : ''}.` : 'Dein Schlaf passt, im Schnitt kommst du auf dein Ziel.')

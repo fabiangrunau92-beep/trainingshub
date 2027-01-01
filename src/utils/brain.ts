@@ -8,7 +8,7 @@
  */
 import type { DailyRow } from '../api/queries'
 import type { Activity } from './biometricsEngine'
-import { solveLinear } from './dayHours'
+import { actSpan, solveLinear } from './dayHours'
 import { pearson } from './drivers'
 import type { ShiftKind } from './shifts'
 
@@ -66,7 +66,7 @@ export function signals(o: BrainInput): Signal[] {
   const each = (f: (i: number) => number | null | undefined) => rows.map((_, i) => { const x = f(i); return ok(x) ? x : null })
   const relSteps = relative(rows, 'steps')
   const relSleep = relative(rows, 'sleepH')
-  const lateDays = new Set(o.acts.filter((a) => a.start.length >= 16 && (a.load ?? 0) >= 15 && +a.start.slice(11, 13) * 60 + +a.start.slice(14, 16) + (a.durationSec ?? 0) / 60 >= 20 * 60).map((a) => a.date))
+  const lateDays = new Set(o.acts.filter((a) => a.start.length >= 16 && (a.load ?? 0) >= 15 && actSpan(a)[1] >= 20 * 60).map((a) => a.date))
   const sl = new Map((o.sleeps ?? []).map((s) => [s.date, s]))
   const duty = new Map((o.shifts ?? []).map((s) => [s.day, s.kind]))
   const isDuty = (k: ShiftKind) => each((i) => { const d = at(i - 1)?.date; return d && o.covered?.(d) ? +(duty.get(d) === k) : null })

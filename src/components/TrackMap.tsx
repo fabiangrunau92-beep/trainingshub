@@ -10,7 +10,7 @@ import { cells, homeBox, linesOf, union, type Box, type Kind } from '../utils/tr
 import { isoDay } from '../api/intervals'
 import type { Sight } from '../lib/geo/sights'
 import { SightNote } from './SightNote'
-import { drawn, fit, glide, K_MAX, K_MIN, loadBase, paint, snapshot, spotAt, type Base, type Drawn, type Snap, type Spot, type View } from './mapPaint'
+import { drawn, fit, glide, K_MAX, K_MIN, loadBase, localPoint, paint, snapshot, spotAt, type Base, type Drawn, type Snap, type Spot, type View } from './mapPaint'
 import { Segmented } from './Segmented'
 
 /** Abstand eines Fingertipps zur Strecke in Bildpunkten */
@@ -93,7 +93,7 @@ function MapCanvas({ lines, sel, onSelect }: { lines: Drawn[]; sel: string | nul
       const v = view.current
       if (!el || !v) return
       own.current = true
-      const k = Math.min(K_MAX, Math.max(K_MIN, v.k * f))
+      const k = Math.min(K_MAX, Math.max(Math.min(K_MIN, v.k), v.k * f))
       const ox = (px ?? el.clientWidth / 2) - el.clientWidth / 2
       const oy = (py ?? el.clientHeight / 2) - el.clientHeight / 2
       view.current = { x: v.x + ox / v.k - ox / k, y: v.y + oy / v.k - oy / k, k }
@@ -110,8 +110,7 @@ function MapCanvas({ lines, sel, onSelect }: { lines: Drawn[]; sel: string | nul
   }, [zoom])
 
   const at = (e: PointerEvent): [number, number] => {
-    const r = (cv.current as HTMLCanvasElement).getBoundingClientRect()
-    return [e.clientX - r.left, e.clientY - r.top]
+    return localPoint(cv.current as HTMLCanvasElement, e)
   }
   const down = (e: PointerEvent) => {
     e.currentTarget.setPointerCapture(e.pointerId)

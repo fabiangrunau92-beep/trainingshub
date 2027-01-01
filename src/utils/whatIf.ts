@@ -27,7 +27,8 @@ export interface WhatIfBase {
   past: (number | null)[]
 }
 
-const counts = (a: Activity) => !SPORT_RE.strength.test(a.type) && !/^Yoga$/i.test(a.type) && (a.load ?? 0) > 0 && (a.durationSec ?? 0) > 0
+const timed = (a: Activity) => !SPORT_RE.strength.test(a.type) && !/^Yoga$/i.test(a.type) && (a.durationSec ?? 0) > 0
+const counts = (a: Activity) => timed(a) && (a.load ?? 0) > 0
 
 export function whatIfBase(acts: Activity[], days: WellnessDay[], today: string): WhatIfBase | null {
   const l = acts.filter((a) => a.date <= today && a.date > addDaysIso(today, -90) && counts(a))
@@ -39,7 +40,8 @@ export function whatIfBase(acts: Activity[], days: WellnessDay[], today: string)
   return {
     ctl,
     perHour,
-    hours: h(l.filter((a) => a.date > addDaysIso(today, -28))) / 4,
+    // auch Einheiten ohne Last kosten Zeit
+    hours: h(acts.filter((a) => a.date <= today && a.date > addDaysIso(today, -28) && timed(a))) / 4,
     hold: (7 * ctl) / perHour,
     past: Array.from({ length: BACK + 1 }, (_, i) => (i === BACK ? ctl : (at.get(addDaysIso(today, -7 * (BACK - i))) ?? null))),
   }

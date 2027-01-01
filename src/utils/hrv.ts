@@ -107,7 +107,7 @@ export function lnCv(values: (number | null)[]): number | null {
   if (l.length < 5) return null
   const m = l.reduce((a, b) => a + b, 0) / l.length
   const sd = Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / (l.length - 1))
-  return (sd / m) * 100
+  return m > 0 ? (sd / m) * 100 : null
 }
 
 /** lineare Steigung je Woche (Least Squares über Tagesindex), mind. 7 Werte */

@@ -76,7 +76,6 @@ export interface WidgetItem {
 
 export type HeroStyle = 'rings' | 'focus' | 'bars'
 export type Accent = 'zone' | 'blue' | 'green' | 'violet' | 'mono'
-export type TrendRange = 7 | 14 | 30
 
 export interface HomePrefs {
   heroStyle: HeroStyle
@@ -86,8 +85,6 @@ export interface HomePrefs {
   checkin: boolean
   greeting: boolean
   compact: boolean
-  trendRange: TrendRange
-  showDeltas: boolean
 }
 
 /** Themen der Startseite in ihrer Grundreihenfolge */
@@ -126,8 +123,6 @@ export const DEFAULT_PREFS: HomePrefs = {
   checkin: true,
   greeting: true,
   compact: false,
-  trendRange: 7,
-  showDeltas: true,
 }
 
 interface HomeState {
@@ -136,7 +131,6 @@ interface HomeState {
   setWidgets: (w: WidgetItem[]) => void
   add: (id: WidgetId, size: WidgetSize) => void
   remove: (id: WidgetId) => void
-  resize: (id: WidgetId) => void
   move: (id: WidgetId, dir: -1 | 1) => void
   setPref: <K extends keyof HomePrefs>(k: K, v: HomePrefs[K]) => void
   reset: () => void
@@ -150,7 +144,6 @@ export const useHome = create<HomeState>()(
       setWidgets: (widgets) => set({ widgets }),
       add: (id, size) => set((s) => (s.widgets.some((w) => w.id === id) ? s : { widgets: [...s.widgets, { id, size }] })),
       remove: (id) => set((s) => ({ widgets: s.widgets.filter((w) => w.id !== id) })),
-      resize: (id) => set((s) => ({ widgets: s.widgets.map((w) => (w.id === id ? { ...w, size: w.size === 'half' ? 'full' : 'half' } : w)) })),
       move: (id, dir) =>
         set((s) => {
           const i = s.widgets.findIndex((w) => w.id === id)

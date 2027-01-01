@@ -4,6 +4,7 @@
  * Paluch 2022 (Schritte: < 60 J. 8–10 Tsd., ≥ 60 J. 6–8 Tsd.), Coggan (EF = NP/HF).
  */
 import { addDaysIso, type Activity } from './biometricsEngine'
+import { strideLength } from './predict'
 import { distribution, type Distribution } from './load'
 
 export type SportId = 'ride' | 'run' | 'strength'
@@ -65,7 +66,8 @@ export function sportStats(all: Activity[], sport: SportId, end: string, nWeeks 
     )
   return { weeks, perWeek: avg(last), prevWeek: avg(prev), ef: efOf(last), efPrev: efOf(prev), dist: distribution(last), total: acts.length,
     decoupling: mean(last.filter((a) => (a.durationSec ?? 0) >= 3600 && a.decoupling != null).map((a) => a.decoupling as number)),
-    cadence: mean(last.map((a) => a.cadence).filter((x): x is number => x != null && x > 0)),
+    // Laufen: jede Einheit zuerst auf Schritte pro Minute, manche Uhren zählen nur ein Bein
+    cadence: mean(last.flatMap((a) => (a.cadence != null && a.cadence > 0 ? [sport === 'run' ? strideLength(1, a.cadence).spm : a.cadence] : []))),
   }
 }
 

@@ -61,11 +61,12 @@ export function rideTime(distM: number, climbM: number, p: RideParams): { sec: n
     // Energie = Roll + Luft + Hub; Luft mit Ø-Geschwindigkeit D/T
     let lo = distM / 25
     let hi = distM / 1
+    const enough = (t: number) => P * eff * t >= crr * m * g * distM + 0.5 * rho * cda * (distM / t) ** 2 * distM + m * g * climbM
+    // steiler Pass mit wenig Watt: langsamer als 3,6 km/h
+    while (!enough(hi) && hi < distM * 20) hi *= 2
     for (let i = 0; i < 60; i++) {
       const t = (lo + hi) / 2
-      const v = distM / t
-      const need = crr * m * g * distM + 0.5 * rho * cda * v * v * distM + m * g * climbM
-      if (P * eff * t >= need) hi = t
+      if (enough(t)) hi = t
       else lo = t
     }
     T = (lo + hi) / 2
