@@ -4,6 +4,7 @@ import { useIntervals } from '../../api/queries'
 import { useExtras } from '../../store/extrasStore'
 import { useUi } from '../../store/uiStore'
 import { LINE, alpha, colors } from '../../theme/tokens'
+import { addDaysIso } from '../../utils/biometricsEngine'
 import { BACK, jump, lastAt, project, WEEKS, whatIfBase, type WhatIfBase } from '../../utils/whatIf'
 import { Card } from '../Card'
 import { ChartBox } from '../ChartBox'
@@ -69,10 +70,13 @@ export function WhatIfCard() {
   const diff = end - Math.round(b.ctl)
   const more = diff > 0 ? jump(b, hours) : null
   const last = diff > 0 ? lastAt(data.wellness, end, day) : null
+  const soon = diff > 0 && data.wellness.some((w) => w.date > addDaysIso(day, -14) && w.date <= day && (w.ctl ?? 0) >= end)
   const when = last && new Date(last + 'T12:00:00').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
   const text =
     diff > 0
-      ? when
+      ? soon
+        ? 'So viele Punkte hattest du in den letzten zwei Wochen schon.'
+        : when
         ? `So viele Punkte hattest du zuletzt im ${when}.`
         : 'So viele Punkte hattest du noch nie.'
       : diff === 0

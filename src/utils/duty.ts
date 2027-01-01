@@ -55,14 +55,14 @@ export function trainWindow(s: Shift, wakeMin: number, bedMin: number): TrainWin
   const night = s.kind === 'nacht'
   // Bettzeit nach Mitternacht gehört noch zu diesem Abend
   const evening = bed < 720 ? bed + 1440 : bed
-  const before = { from: wakeMin + 30, to: start - PREP_MIN - (night ? NAP_MIN : 0), hardUntil: start - PREP_MIN - (night ? NAP_MIN : 0) }
-  const from = minOfDay(s.end) + HOME_MIN
-  const hard = evening - HARD_MIN
-  const after = { from, to: Math.min(evening - CALM_MIN, 1439), hardUntil: hard - from >= MIN_WINDOW ? hard : null }
+  // auf 5 Minuten runden, immer nach innen und vor der Prüfung der Mindestdauer
+  const inner = (w: TrainWindow): TrainWindow => ({ from: Math.ceil(w.from / 5) * 5, to: Math.floor(w.to / 5) * 5, hardUntil: w.hardUntil == null ? null : Math.floor(w.hardUntil / 5) * 5 })
+  const before = inner({ from: wakeMin + 30, to: start - PREP_MIN - (night ? NAP_MIN : 0), hardUntil: start - PREP_MIN - (night ? NAP_MIN : 0) })
+  const from = Math.ceil((minOfDay(s.end) + HOME_MIN) / 5) * 5
+  const hard = Math.floor((evening - HARD_MIN) / 5) * 5
+  const after = inner({ from, to: Math.min(evening - CALM_MIN, 1439), hardUntil: hard - from >= MIN_WINDOW ? hard : null })
   const best = !night && after.to - after.from > before.to - before.from ? after : before
-  if (best.to - best.from < MIN_WINDOW) return null
-  // auf 5 Minuten runden, immer nach innen
-  return { from: Math.ceil(best.from / 5) * 5, to: Math.floor(best.to / 5) * 5, hardUntil: best.hardUntil == null ? null : Math.floor(best.hardUntil / 5) * 5 }
+  return best.to - best.from < MIN_WINDOW ? null : best
 }
 
 export interface NextRun {

@@ -108,9 +108,10 @@ export function calibrateVo2(pts: Point[], wellness: WellnessDay[]): Cal {
   const cal: Cal = { k: { ride: 1, run: 1 }, n: { ride: 0, run: 0 } }
   for (const w of ['ride', 'run'] as const) {
     const own = pairs.filter((p) => p.way === w)
-    if (own.length < MIN_PAIRS) continue
+    const days = new Set(own.map((p) => p.date)).size
+    if (days < MIN_PAIRS) continue
     cal.k[w] = med(own.map((p) => p.f))
-    cal.n[w] = new Set(own.map((p) => p.date)).size
+    cal.n[w] = days
   }
   return cal
 }

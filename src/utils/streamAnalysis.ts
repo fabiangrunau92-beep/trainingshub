@@ -7,7 +7,7 @@ import type { RawStreams } from '../api/intervals'
 
 type Col = (number | null)[]
 
-/** Aufzeichnung auf 1 Wert je Sekunde gebracht; Pausen > 10 s fallen weg */
+/** Aufzeichnung auf 1 Wert je Sekunde gebracht; Pausen > 10 s fallen weg, seltene Messpunkte in Bewegung nicht */
 export interface Sec {
   /** Sekunden seit Start (mit Pausen) */
   t: number[]
@@ -44,10 +44,13 @@ export function toSeconds(r: RawStreams): Sec {
     const b = time[i + 1]
     const gap = b == null ? 1 : b - a
     // Pause: der Punkt selbst zählt, die Lücke nicht
-    const reps = gap > MAX_GAP ? 1 : Math.max(0, Math.round(gap))
+    const way = (src.dist?.[i + 1] ?? NaN) - (src.dist?.[i] ?? NaN)
+    // weitergefahren, nur selten gespeichert: keine Pause
+    const moving = gap <= 60 && way / gap >= Math.max(1, 0.5 * (src.v?.[i] ?? 0))
+    const reps = gap > MAX_GAP && !moving ? 1 : Math.max(0, Math.round(gap))
     for (let q = 0; q < reps; q++) {
       out.t.push(a + q)
-      for (const k of keys) (out[k] as Col).push(src[k]![i] ?? null)
+      for (const k of keys) (out[k] as Col).push(k === 'dist' && way > 0 && reps > 1 ? src.dist![i]! + (way * q) / reps : (src[k]![i] ?? null))
     }
   }
   return out
@@ -97,6 +100,9 @@ export function bestAvg(c: Col | null, len: number): { v: number; at: number } |
   return best > 0 ? { v: best, at } : null
 }
 
+/** mehr Meter schafft niemand in einer Sekunde */
+const MAX_STEP = 35
+
 /** schnellste Zeit über `m` Meter (Zwei-Zeiger auf der Distanz) */
 export function bestTime(dist: Col | null, m: number): number | null {
   if (!dist) return null
@@ -107,6 +113,8 @@ export function bestTime(dist: Col | null, m: number): number | null {
   let best = Infinity
   let i = 0
   for (let j = 0; j < d.length; j++) {
+    // Sprung in einer Sekunde = Strecke während einer Pause: nicht darüber hinweg messen
+    if (j && d[j] - d[j - 1] > MAX_STEP) i = j
     while (i < j && d[j] - d[i + 1] >= m) i++
     if (d[j] - d[i] >= m) best = Math.min(best, j - i)
   }
@@ -282,12 +290,14 @@ export function checkStream(raw: RawStreams, way: 'ride' | 'run'): { hr: number;
   const c = cleanHr(s)
   const src = way === 'ride' ? s.w : s.v
   if (!c || !src || hrFaulty(c.badSec, s.t.length)) return null
-  let hr = 0, sum = 0, k = 0, roll = 0
+  let hr = 0, sum = 0, k = 0, roll = 0, n = 0
   for (let i = 0; i < src.length; i++) {
     roll += (src[i] ?? 0) - (i >= 30 ? (src[i - 30] ?? 0) : 0)
-    if (c.hr[i] == null) continue
+    n += (src[i] != null ? 1 : 0) - (i >= 30 && src[i - 30] != null ? 1 : 0)
+    // fehlende Watt sind nicht 0 Watt: nur Sekunden mit Puls und Leistung zählen
+    if (c.hr[i] == null || src[i] == null) continue
     hr += c.hr[i]!
-    sum += way === 'ride' ? (roll / Math.min(30, i + 1)) ** 4 : (src[i] ?? 0)
+    sum += way === 'ride' ? (roll / n) ** 4 : (src[i] ?? 0)
     k++
   }
   return k ? { hr: hr / k, x: way === 'ride' ? (sum / k) ** 0.25 : sum / k } : null

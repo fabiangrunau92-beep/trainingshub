@@ -45,15 +45,22 @@ interface Seg { ds: number; dt: number; dir: number; grade: number }
 export function segments(t: WindTrack): Seg[] {
   const out: Seg[] = []
   let a = -1
+  let prev = -1
+  let stop = 0
   for (let i = 0; i < t.time.length; i++) {
     if (t.time[i] == null || t.dist[i] == null || !t.pos[i]) continue
-    if (a < 0) { a = i; continue }
+    if (a < 0) { a = prev = i; continue }
+    // Stehen zwischen zwei Punkten gehört nicht zum Tempo des Abschnitts
+    const step = t.time[i]! - t.time[prev]!
+    if (step > 0 && (t.dist[i]! - t.dist[prev]!) / step < 0.5) stop += step
+    prev = i
     const ds = t.dist[i]! - t.dist[a]!
     if (ds < SEG_M) continue
-    const dt = t.time[i]! - t.time[a]!
+    const dt = t.time[i]! - t.time[a]! - stop
     const dh = t.alt[i] != null && t.alt[a] != null ? t.alt[i]! - t.alt[a]! : 0
     if (dt > 0) out.push({ ds, dt, dir: bearing(t.pos[a]!, t.pos[i]!), grade: Math.max(-15, Math.min(15, (dh / ds) * 100)) })
     a = i
+    stop = 0
   }
   return out
 }
@@ -75,6 +82,7 @@ export function windEffect(t: WindTrack, windMps: number, windDeg: number, kg: n
   // nur Fahrzeit, ohne Ampeln und Pausen
   const moving = segs.filter((x) => x.ds / x.dt >= 1.5)
   const T = moving.reduce((s, x) => s + x.dt, 0)
+  if (T <= 0) return null
   const calm = (k: number) => moving.reduce((s, x) => s + x.ds / calmSpeed(x.ds / x.dt, k * windMps * Math.cos((windDeg - x.dir) * rad), kg, x.grade), 0)
   const cost = (k: number) => T - calm(k)
   const sec = cost(WIND_K)

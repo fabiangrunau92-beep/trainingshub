@@ -65,7 +65,8 @@ function Body({ a }: { a: Activity }) {
   const stream = sq.data ?? null
   const wind = useWindEffect(a.id, isRide(a.type), detail)
   const all = useMemo(() => data?.activities ?? [], [data])
-  const story = useMemo(() => workoutStory(a, all), [a, all])
+  // setzt der Puls erst in der Aufzeichnung sichtbar aus, darf auch das Fazit nicht darauf bauen
+  const story = useMemo(() => workoutStory(hrBroken(stream) && !a.hrIssue ? { ...a, hrIssue: 'Aussetzer im Pulssignal' } : a, all), [a, all, stream])
   const findings = useMemo(() => {
     const day = data ? dayOf(data, a.date) : null
     const nd = addDaysIso(a.date, 1)

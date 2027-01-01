@@ -116,7 +116,9 @@ export function fitnessPoints(days: WellnessDay[], date: string, load7 = 0): Fit
   const cur = upto.at(-1)
   if (!cur || !isNum(cur.ctl)) return null
   const at = (offset: number) => {
-    const d = new Date(cur.date + 'T12:00:00Z')
+    // fehlt der Wert des Tages selbst, gibt es keine Veränderung
+    if (cur.date !== date) return null
+    const d = new Date(date + 'T12:00:00Z')
     d.setUTCDate(d.getUTCDate() - offset)
     const iso = d.toISOString().slice(0, 10)
     const w = upto.find((x) => x.date === iso)
@@ -124,14 +126,14 @@ export function fitnessPoints(days: WellnessDay[], date: string, load7 = 0): Fit
   }
   const y = at(1)
   const w = at(7)
-  const recent = upto.slice(-42).map((d) => d.ctl as number)
+  const recent = upto.filter((d) => Date.parse(date) - Date.parse(d.date) < 42 * 864e5).map((d) => d.ctl as number)
   return {
     points: Math.round(cur.ctl * 10) / 10,
     day: y != null ? Math.round((cur.ctl - y) * 10) / 10 : null,
     week: w != null ? Math.round((cur.ctl - w) * 10) / 10 : null,
     earned7: Math.round((load7 / CTL_TAU) * 10) / 10,
     restIn7: Math.round(cur.ctl * Math.exp(-7 / CTL_TAU)),
-    peak: Math.round(Math.max(...recent)),
+    peak: Math.round(Math.max(cur.ctl, ...recent)),
   }
 }
 

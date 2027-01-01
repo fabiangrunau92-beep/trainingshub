@@ -27,6 +27,8 @@ const richness = (a: Activity) =>
 
 const near = (x: number | null | undefined, y: number | null | undefined, rel: number) => x != null && y != null && x > 0 && y > 0 && Math.abs(x - y) <= rel * Math.max(x, y)
 
+const group = (a: Activity) => (/Ride$|^Cyclocross$/.test(a.type) ? 'ride' : /Run$|Walk|Hike/.test(a.type) ? 'foot' : a.type)
+
 /** Sind zwei Aufnahmen dieselbe Einheit? */
 export function sameSession(a: Activity, b: Activity): boolean {
   if (a.id === b.id) return true
@@ -34,6 +36,9 @@ export function sameSession(a: Activity, b: Activity): boolean {
   const b0 = at(b)
   const la = span(a)
   const lb = span(b)
+  // andere Sportart, die ganz in die Pause der längeren Aufnahme passt: eigene Einheit (z. B. Wanderung zwischen Hin- und Rückfahrt)
+  const [long, short] = la >= lb ? [a, b] : [b, a]
+  if (group(a) !== group(b) && !wrongType(short) && !wrongType(long) && (long.elapsedSec ?? 0) - (long.durationSec ?? 0) >= Math.max(short.durationSec ?? 0, short.elapsedSec ?? 0)) return false
   // zur selben Zeit: Überlappung von mehr als der Hälfte der kürzeren
   if (Math.min(a0 + la, b0 + lb) - Math.max(a0, b0) > 0.5 * Math.min(la, lb)) return true
   // falsche Zeitzone: andere Quelle, ganze Stunden versetzt, sonst in allen Werten gleich

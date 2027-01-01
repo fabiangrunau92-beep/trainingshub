@@ -110,7 +110,7 @@ export function PowerCurveCard({ weight }: { weight: number | null }) {
   const find = (id: string) => curves?.find((c) => c.id === id)
   const [c42, s0, s1] = [find('42d'), find('s0'), find('s1')]
   const all = find('all') ?? curves?.at(-1)
-  const take = useMemo(() => powerTake(c42, s0, s1, advise), [c42, s0, s1, advise])
+  const take = useMemo(() => powerTake(c42, s0, s1, advise, unit === 'kg'), [c42, s0, s1, advise, unit])
   if (!curves?.length) return null
   const line = (id: string, name: string, c: Curve | undefined, color: string, w: number, dash?: string): Line[] => (c?.secs.length ? [{ id, name, c, color, w, dash }] : [])
   const lines = [...line('42d', '42 Tage', c42, colors.strain, 1.6), ...line('s0', 'Diese Saison', s0, colors.violet, 1.2), ...line('s1', 'Letzte Saison', s1, colors.recYellow, 1.2, '5 3')]

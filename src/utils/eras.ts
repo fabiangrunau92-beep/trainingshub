@@ -23,8 +23,11 @@ export function eraStarts(days: WellnessDay[]): string[] {
   if (!m.length) return []
   const out = [m[0].d]
   let cur = m[0].s
+  // HRV und Ruhepuls zählen mit: fehlt nur der Schlaf, war die Uhr trotzdem da
+  const body = days.filter((w) => sig(w) || has(w.hrv) || has(w.restingHR)).map((w) => w.date)
   for (let i = 1; i < m.length; i++) {
-    const gap = (Date.parse(m[i].d) - Date.parse(m[i - 1].d)) / 86400000 > ERA_GAP_DAYS
+    const seen = body.filter((d) => d >= m[i - 1].d && d <= m[i].d)
+    const gap = seen.some((d, k) => k > 0 && (Date.parse(d) - Date.parse(seen[k - 1])) / 86400000 > ERA_GAP_DAYS)
     const next = m.slice(i, i + ERA_RUN)
     const swap = m[i].s !== cur && next.length === ERA_RUN && next.every((x) => x.s === m[i].s)
     if (!gap && !swap) continue
@@ -56,8 +59,9 @@ export function alignEras<T extends Row>(rows: T[], keys: (keyof T)[]): T[] {
     const by = new Map<number, number[]>()
     for (const r of rows) if (typeof r[k] === 'number') by.set(r.era ?? 0, [...(by.get(r.era ?? 0) ?? []), r[k] as number])
     const m = new Map([...by].filter(([, l]) => l.length >= 7).map(([e, l]) => [e, l.reduce((a, b) => a + b, 0) / l.length]))
-    if (!m.size) continue
-    const ref = m.get(Math.max(...m.keys()))!
+    // alles von einer Uhr: nichts zu vergleichen
+    if (!m.size && by.size < 2) continue
+    const ref = m.get(Math.max(...m.keys())) ?? 0
     for (const r of out) {
       if (typeof r[k] !== 'number') continue
       const q = m.get(r.era ?? 0)

@@ -21,6 +21,7 @@ describe('Das ist neu', () => {
   it('unbekannte Version: letzte Änderungen', () => {
     expect(notesSince(C, 'dev')).toEqual({ items: ['D', 'C1', 'C2', 'B'], exact: false, native: false })
   })
+  it('ältere Version als die Liste: APK-Hinweis bleibt', () => expect(notesSince(C, '1234567')).toMatchObject({ exact: false, native: true }))
   it('vergleicht kurze und lange Kürzel', () => {
     expect(sameVersion('09bd174', '09bd17441aa0')).toBe(true)
     expect(sameVersion('09bd174', '4ebe4b1')).toBe(false)

@@ -83,10 +83,10 @@ export function peers(a: Activity, all: Activity[], n = 20): Activity[] {
 }
 
 /** Abweichung der FTP, mit der Intervals gerechnet hat, von der damals geschätzten Schwelle; null, wenn unter 5 % */
-export function ftpGap(a: Activity, eftp = a.eftp): { ftp: number; eftp: number; ifNew: number; ifOld: number; loadNew: number } | null {
+export function ftpGap(a: Activity, eftp = a.eftp): { ftp: number; eftp: number; ifNew: number; ifOld: number; loadNew: number | null } | null {
   if (!isRide(a.type) || !a.np || !a.ftp || !eftp || eftp < 80 || Math.abs(a.ftp - eftp) / eftp < 0.05) return null
   const ifNew = a.np / eftp
-  return { ftp: a.ftp, eftp, ifNew, ifOld: a.np / a.ftp, loadNew: ((a.durationSec ?? 0) / 3600) * ifNew * ifNew * 100 }
+  return { ftp: a.ftp, eftp, ifNew, ifOld: a.np / a.ftp, loadNew: a.durationSec ? (a.durationSec / 3600) * ifNew * ifNew * 100 : null }
 }
 
 const ifWord = (x: number) => (x >= 1.05 ? 'über der Schwelle, also sehr hart' : x >= 0.88 ? 'nahe der Schwelle, also hart' : x >= 0.75 ? 'zügige Ausdauer' : x >= 0.55 ? 'ruhige Ausdauer' : 'aktive Erholung')
@@ -125,7 +125,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
   }
   if (gap) {
     add('ftp', 'Belastung', 'Intensität', `${d0(gap.ifNew * 100)} % der Schwelle`, gap.ifNew >= 0.88 ? 'warn' : 'ok',
-      `Intervals hat hier mit einer FTP von ${d0(gap.ftp)} W gerechnet und kommt auf ${d0(gap.ifOld * 100)} %. Deine geschätzte Schwelle lag an diesem Tag bei ${d0(gap.eftp)} W. Daran gemessen war es ${ifWord(gap.ifNew)}, mit rund ${d0(gap.loadNew)} statt ${load != null ? d0(load) : '–'} Lastpunkten.`)
+      `Intervals hat hier mit einer FTP von ${d0(gap.ftp)} W gerechnet und kommt auf ${d0(gap.ifOld * 100)} %. Deine geschätzte Schwelle lag an diesem Tag bei ${d0(gap.eftp)} W. Daran gemessen war es ${ifWord(gap.ifNew)}${gap.loadNew != null && load != null ? `, mit rund ${d0(gap.loadNew)} statt ${d0(load)} Lastpunkten` : ''}.`)
   } else if (ride && a.intensity) {
     const x = a.intensity / 100
     add('ftp', 'Belastung', 'Intensität', `${d0(x * 100)} % der Schwelle`, 'ok', `Gewichtete Leistung ${a.np ? `${d0(a.np)} W ` : ''}im Verhältnis zu deiner FTP${a.ftp ? ` von ${d0(a.ftp)} W` : ''}: ${ifWord(x)}.`)
@@ -215,7 +215,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
       return top ? [{ ...b, top, r: b.w / top }] : []
     })
     const hit = [...near].sort((x, y) => y.r - x.r)[0]
-    if (hit && hit.r >= 0.9) add('best', 'Leistung und Einteilung', `Beste ${L[hit.sec]}`, `${d0(hit.w)} W`, hit.r >= 0.98 ? 'good' : 'ok', hit.r >= 0.98 ? 'Das ist dein Bestwert der letzten 90 Tage für diese Dauer oder liegt gleichauf.' : `Das sind ${d0(hit.r * 100)} % deines Bestwerts der letzten 90 Tage (${d0(hit.top)} W).`)
+    if (hit && hit.r >= 0.9) add('best', 'Leistung und Einteilung', `Beste ${L[hit.sec]}`, `${d0(hit.w)} W`, hit.r >= 0.98 ? 'good' : 'ok', hit.r >= 0.98 ? (hit.r >= 0.998 ? 'Das ist dein Bestwert der letzten 90 Tage für diese Dauer.' : `Das liegt knapp an deinem Bestwert der letzten 90 Tage (${d0(hit.top)} W).`) : `Das sind ${d0(hit.r * 100)} % deines Bestwerts der letzten 90 Tage (${d0(hit.top)} W).`)
   }
   if (s && run && s.bestRun.length) {
     const c = curveOf(i.pace, 'd90')
@@ -224,7 +224,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
       const top = k >= 0 ? c!.secs[k] : null
       return top ? [{ ...b, top, r: top / b.sec }] : []
     }).sort((x, y) => y.r - x.r)[0]
-    if (hit && hit.r >= 0.93) add('best', 'Leistung und Einteilung', `Schnellste ${hit.m >= 1000 ? `${hit.m / 1000} km` : `${hit.m} m`}`, `${mmss(hit.sec)} min`, hit.r >= 0.985 ? 'good' : 'ok', hit.r >= 0.985 ? 'Das ist deine Bestzeit der letzten 90 Tage auf dieser Strecke oder liegt gleichauf.' : `Deine Bestzeit der letzten 90 Tage liegt bei ${mmss(hit.top)} min.`)
+    if (hit && hit.r >= 0.93) add('best', 'Leistung und Einteilung', `Schnellste ${hit.m >= 1000 ? `${hit.m / 1000} km` : `${hit.m} m`}`, `${mmss(hit.sec)} min`, hit.r >= 0.985 ? 'good' : 'ok', hit.r >= 0.985 ? (hit.r >= 0.998 ? 'Das ist deine Bestzeit der letzten 90 Tage auf dieser Strecke.' : `Das liegt knapp an deiner Bestzeit der letzten 90 Tage (${mmss(hit.top)} min).`) : `Deine Bestzeit der letzten 90 Tage liegt bei ${mmss(hit.top)} min.`)
   }
 
   /* ---- Puls ---- */
@@ -283,7 +283,7 @@ export function workoutInsights(i: InsightInput): Finding[] {
     const c = carbsPerHour(min)
     const used = d?.carbsUsed ? ` Davon stammen nach Schätzung von Intervals etwa ${d0(d.carbsUsed)} g aus Kohlenhydraten.` : ''
     const inn = d?.carbsIn ? ` Aufgenommen hast du ${d0(d.carbsIn)} g.` : ''
-    add('kcal', 'Energie', 'Verbrauch', `${d0(a.kcal)} kcal`, 'info', `Pro Stunde sind das ${d0(a.kcal / (dur / 3600 || 1))} kcal.${used}${inn} ${strength ? 'Eine normale Mahlzeit mit Eiweiß danach reicht aus.' : min >= 60 ? `Bei dieser Dauer helfen ${c.g[0] === c.g[1] ? c.g[0] : c.g.join(' bis ')} g Kohlenhydrate pro Stunde unterwegs.` : 'Bei dieser Dauer reicht Wasser, eine normale Mahlzeit danach füllt die Speicher wieder auf.'}`)
+    add('kcal', 'Energie', 'Verbrauch', `${d0(a.kcal)} kcal`, 'info', `${dur ? `Pro Stunde sind das ${d0(a.kcal / (dur / 3600))} kcal.` : 'So viel hat die Einheit insgesamt verbraucht.'}${used}${inn} ${!dur ? '' : strength ? 'Eine normale Mahlzeit mit Eiweiß danach reicht aus.' : min >= 60 ? `Bei dieser Dauer helfen ${c.g[0] === c.g[1] ? c.g[0] : c.g.join(' bis ')} g Kohlenhydrate pro Stunde unterwegs.` : 'Bei dieser Dauer reicht Wasser, eine normale Mahlzeit danach füllt die Speicher wieder auf.'}`.trim())
   }
 
   /* ---- Bedingungen ---- */

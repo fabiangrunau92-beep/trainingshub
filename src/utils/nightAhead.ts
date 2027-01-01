@@ -1,7 +1,7 @@
 /** Kommende Nacht nach Dienstplan: eine Rechnung für Schlafseite, Widgets und Mitteilungen */
 import { addDaysIso } from './biometricsEngine'
-import { nightEndingOn, nightPlan, shiftOn, wakeForShift, wakeOn, type NightPlan, type Shift } from './shifts'
-import { bedtime, toClock, usualWake, type Bedtime } from './sleepPlan'
+import { HOME_MIN, nightEndingOn, nightPlan, shiftOn, wakeForShift, wakeOn, type NightPlan, type Shift } from './shifts'
+import { bedtime, LATENCY_MIN, toClock, usualWake, type Bedtime } from './sleepPlan'
 
 export interface ShiftPlan {
   shifts: Shift[]
@@ -36,8 +36,8 @@ export function afterDaySleep(shifts: Shift[], at: Date, day: string, needH: num
   const n = nightEndingOn(shifts, day)
   if (!n) return at
   const wake = new Date(n.end)
-  wake.setHours(0, nightPlan(n, needH).wakeMin, 0, 0)
-  // Tagschlaf bis nach Mitternacht (sehr spätes Dienstende) gibt es bei keinem Dienst unter 14 h
+  // ab Dienstende gerechnet, damit auch ein Schlaf bis nach Mitternacht stimmt
+  wake.setMinutes(wake.getMinutes() + HOME_MIN + nightPlan(n, needH).needMin + LATENCY_MIN, 0, 0)
   return at.getTime() >= n.start && at < wake ? new Date(wake.getTime() + 30 * 60000) : at
 }
 

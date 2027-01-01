@@ -87,7 +87,7 @@ const median = (v: number[]) => {
   const m = s.length >> 1
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
 }
-const clock = (pos: number) => Math.round(pos + DAY_START) % DAY
+const clock = (pos: number) => ((Math.round(pos + DAY_START) % DAY) + DAY) % DAY
 
 /** übliche Zeiten je Dienstart (Median), ab 3 Nächten */
 export function rhythmRows(sleeps: SleepSession[], shifts: Shift[], day: string, to: string | null): RhythmRow[] {
@@ -99,7 +99,11 @@ export function rhythmRows(sleeps: SleepSession[], shifts: Shift[], day: string,
   return (['frueh', 'tag', 'spaet', 'nacht', 'nach', 'frei'] as const).flatMap((group) => {
     const l = by.get(group) ?? []
     if (l.length < MIN_NIGHTS) return []
-    const main = l.map((s) => blocksOf(s)[0])
+    // ganze Blöcke, auch über 18 Uhr hinaus, und um eine gemeinsame Mitte gelegt, damit 18 Uhr keine Grenze ist
+    const raw = l.map((s): [number, number] => [posOf(s.startMin), posOf(s.startMin) + lengthOf(s.startMin, s.endMin)])
+    const arc = (b: [number, number]) => ((b[0] + b[1]) * Math.PI) / DAY
+    const ref = (Math.atan2(raw.reduce((s, b) => s + Math.sin(arc(b)), 0), raw.reduce((s, b) => s + Math.cos(arc(b)), 0)) * DAY) / (2 * Math.PI)
+    const main = raw.map((b): [number, number] => { const k = Math.round(((b[0] + b[1]) / 2 - ref) / DAY) * DAY; return [b[0] - k, b[1] - k] })
     return [{ group, n: l.length, bedMin: clock(median(main.map((b) => b[0]))), wakeMin: clock(median(main.map((b) => b[1]))), midMin: clock(median(main.map((b) => (b[0] + b[1]) / 2))), sleepMin: Math.round(median(l.map((s) => s.min))) }]
   })
 }
@@ -108,5 +112,7 @@ export function rhythmRows(sleeps: SleepSession[], shifts: Shift[], day: string,
 export function freeShift(rows: RhythmRow[]): { min: number; group: RhythmGroup } | null {
   const free = rows.find((r) => r.group === 'frei')
   const duty = rows.filter((r) => r.group !== 'frei' && r.group !== 'nach').sort((a, b) => posOf(a.midMin) - posOf(b.midMin))[0]
-  return free && duty ? { min: posOf(free.midMin) - posOf(duty.midMin), group: duty.group } : null
+  // kürzester Weg auf der Uhr, höchstens 12 Stunden
+  const d = free && duty ? free.midMin - duty.midMin : 0
+  return free && duty ? { min: ((d + DAY * 1.5) % DAY) - DAY / 2, group: duty.group } : null
 }

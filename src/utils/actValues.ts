@@ -36,7 +36,7 @@ export function actValues(a: Activity, all: Activity[], d?: ActivityDetail | nul
     let hist: number[] | null = null
     let compare: string | null = null
     if (f) {
-      const h = prev.map(f).filter((x): x is number => x != null && Number.isFinite(x) && x !== 0)
+      const h = prev.map(f).filter((x): x is number => x != null && Number.isFinite(x) && (x !== 0 || k === 'dec'))
       if (h.length >= 4) {
         hist = [...h].reverse().concat(v)
         const s = [...h].sort((x, y) => x - y)
@@ -45,7 +45,10 @@ export function actValues(a: Activity, all: Activity[], d?: ActivityDetail | nul
         const above = h.filter((x) => x > v).length
         const pos = below === h.length ? `Der höchste Wert der letzten ${h.length + 1} Einheiten` : above === h.length ? `Der niedrigste Wert der letzten ${h.length + 1} Einheiten` : below >= above ? `Höher als bei ${below} der letzten ${h.length} Einheiten` : `Niedriger als bei ${above} der letzten ${h.length} Einheiten`
         const rel = med ? (v - med) / Math.abs(med) : 0
-        compare = `${pos}. Üblich sind ${fmt(med)}${Math.abs(rel) < 0.03 ? ', also fast gleich.' : `, hier ${d0(Math.abs(rel) * 100)} % ${rel > 0 ? more : less}.`}`
+        // Prozentwerte um null: nur der Abstand in Punkten ist sinnvoll
+        const gap = v - med
+        if (k === 'dec') compare = `${pos}. Üblich sind ${fmt(med)}${Math.abs(gap) < 0.5 ? ', also fast gleich.' : `, hier ${d1(Math.abs(gap))} Punkte ${gap > 0 ? more : less}.`}`
+        else compare = `${pos}. Üblich sind ${fmt(med)}${Math.abs(rel) < 0.03 ? ', also fast gleich.' : `, hier ${d0(Math.abs(rel) * 100)} % ${rel > 0 ? more : less}.`}`
       }
     }
     out.push({ k, group, label, show: fmt(v), about, hist, compare })

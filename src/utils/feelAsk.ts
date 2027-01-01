@@ -229,8 +229,16 @@ export function answerTips(answers: Answer[], now: number): FeelTip[] {
   const out: FeelTip[] = []
   const today = localDay(now)
   const of = (q: TopicId) => { const a = last(answers, q); return a && localDay(a.t) === today ? a : null }
-  const p = of('pain')
-  if (p && p.v > 0) {
+  // je Stelle gilt die letzte Antwort von heute; „keine Schmerzen“ ohne Stelle hebt alle davor auf
+  const spots = new Map<string, Answer>()
+  for (const a of answers.filter((x) => x.q === 'pain' && localDay(x.t) === today && x.t <= now).sort((x, y) => x.t - y.t)) {
+    if (!a.v && !a.at) spots.clear()
+    else spots.set(a.at ?? '', a)
+  }
+  const hurt = [...spots.values()].filter((a) => a.v > 0)
+  // Brust geht immer vor, sonst die stärkste und neueste Stelle
+  const p = hurt.find((a) => a.at === 'chest') ?? hurt.sort((x, y) => y.v - x.v || y.t - x.t)[0]
+  if (p) {
     const where = p.at ? spotName(p.at) : 'Schmerzen'
     if (p.at === 'chest') out.push({ key: 'chest', tone: 'warn', t: 'Schmerzen in der Brust: heute kein Sport und ärztlich abklären lassen. Bei Druck oder Enge, Atemnot oder Ausstrahlung in Arm, Rücken oder Kiefer sofort die 112 rufen.' })
     else {
@@ -241,7 +249,10 @@ export function answerTips(answers: Answer[], now: number): FeelTip[] {
     }
   }
   const i = of('ill')
-  if (i && i.v >= 3) out.push({ key: 'ill', tone: 'warn', t: 'Mit Fieber kein Sport. Warte nach dem letzten Fieber mindestens 48 Stunden, bevor du locker wieder anfängst.' })
+  // Fieber wirkt über Mitternacht hinaus: zwei Tage lang daran erinnern
+  const fever = answers.filter((a) => a.q === 'ill' && a.v >= 3 && a.t <= now && now - a.t < 2 * DAY).at(-1)
+  if (fever && !(i && i.v >= 3)) out.push({ key: 'ill', tone: 'warn', t: 'Du hattest gerade Fieber. Warte nach dem letzten Fieber mindestens 48 Stunden, bevor du locker wieder anfängst.' })
+  else if (i && i.v >= 3) out.push({ key: 'ill', tone: 'warn', t: 'Mit Fieber kein Sport. Warte nach dem letzten Fieber mindestens 48 Stunden, bevor du locker wieder anfängst.' })
   else if (i && i.v > 0) out.push({ key: 'ill', tone: 'warn', t: 'Du spürst Krankheitsanzeichen. Heute nichts Hartes, viel schlafen und morgen neu entscheiden.' })
   const f = of('food')
   if (f && f.v >= 2) out.push({ key: 'food', tone: 'tip', t: 'Du hast wenig gegessen oder getrunken. Hol das zuerst nach, vielleicht geht es dir danach schon besser.' })

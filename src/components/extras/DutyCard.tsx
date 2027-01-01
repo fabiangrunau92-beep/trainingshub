@@ -25,7 +25,7 @@ export function DutyCard() {
   const win = useTrainWindow(date)
   const stop = useStop(date)
   const day = isoDay(date)
-  const verdict = useMemo(() => dutyVerdict(dutyCompare(shifts, rows), shifts), [shifts, rows])
+  const verdict = useMemo(() => dutyVerdict(dutyCompare(shifts, rows, (d) => !to || d <= to), shifts), [shifts, rows, to])
   if (!shifts.length || !data) return null
   const wk = dutyWeek(shifts, day)
   const train = data.activities.filter((a) => a.date <= day && a.date > addDaysIso(day, -7)).reduce((s, a) => s + (a.durationSec ?? 0), 0)

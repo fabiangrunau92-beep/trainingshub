@@ -39,6 +39,8 @@ export interface BigInput {
   /** 365 Tage, aufsteigend */
   rows: DailyRow[]
   shifts: Shift[]
+  /** kennt der Kalender diesen Tag? */
+  covered?: (day: string) => boolean
   answers: Answer[]
   /** Tagesmittel des getippten Gefühls */
   moods: { day: string; v: number }[]
@@ -116,13 +118,14 @@ function restTime(i: BigInput, body: Map<string, number>): Big {
   if (lag[0].length < SIDE || calm.length < SIDE) return { ...open(`Ich brauche je ${SIDE} Morgen mit HRV oder Ruhepuls nach harten und nach ruhigen Tagen. Bisher sind es ${lag[0].length} und ${calm.length}.`), base, rows }
   if (tOf(lag[0], calm) >= -CLEAR) return { id: 'rest', state: 'none', base, rows, t: 'Schon am Morgen nach harten Einheiten sind HRV und Ruhepuls nicht klar schlechter als sonst.' }
   const back = lag.findIndex((l, k) => k > 0 && l.length >= 5 && mean(l) >= mean(calm) - 0.25)
-  const seen = lag.filter((l) => l.length >= 5).length
+  // letzter Morgen mit genug Werten, auch wenn davor einer fehlt
+  const seen = lag.findLastIndex((l) => l.length >= 5) + 1
   if (back < 0) return { id: 'rest', state: 'clear', base, rows, t: seen < 2 ? 'Am Morgen nach harten Einheiten sind HRV und Ruhepuls klar schlechter. Wie lange das anhält, kann ich noch nicht sagen.' : `Harte Einheiten wirken bei dir lange nach: Auch am ${seen}. Morgen sind HRV und Ruhepuls noch nicht wieder normal.` }
   return { id: 'rest', state: 'clear', base, rows, t: `Am Morgen nach harten Einheiten sind HRV und Ruhepuls klar schlechter, am ${back + 1}. Morgen im Schnitt wieder normal.` }
 }
 
 function duties(i: BigInput): Big {
-  const list = dutyCompare(i.shifts, i.rows), on = list.filter((x) => x.group !== 'frei'), free = list.find((x) => x.group === 'frei')
+  const list = dutyCompare(i.shifts, i.rows, i.covered), on = list.filter((x) => x.group !== 'frei'), free = list.find((x) => x.group === 'frei')
   const rows = on.map((x): [string, string] => [groupName(x.group, i.shifts), x.diff.recovery ? `${points(x.diff.recovery.d)} Punkte Erholung` : nights(x.nights)])
   const base = 'Morgen nach dem Dienst gegen Morgen nach freien Tagen'
   if (!i.shifts.length) return { id: 'duty', state: 'open', base: 'Handy-Kalender', rows: [], t: 'Dafür brauche ich deinen Dienstplan. Gib den Kalender in den Einstellungen unter Extras frei.' }

@@ -60,8 +60,13 @@ export function fitnessTake(all: FitPoint[], week: number, perHour: number | nul
   const now = p[p.length - 1]
   const c = Math.round(now.ctl)
   const peak = p.reduce((m, x) => (x.ctl > m.ctl ? x : m))
-  const ago = p.length - 1 - p.indexOf(peak)
-  const back = p[Math.max(0, p.length - 29)]
+  const gone = (x: FitPoint) => Math.round((Date.parse(now.date) - Date.parse(x.date)) / 864e5)
+  /** Stand vor `n` Tagen nach Datum; reichen die Daten nicht so weit, der älteste */
+  const before = (n: number) => p.findLast((x) => gone(x) >= n) ?? p[0]
+  const ago = gone(peak)
+  const back = before(28)
+  const span = Math.abs(gone(back) - 28) <= 2 ? null : day(back.date)
+  const since = span ? `seit dem ${span}` : 'in vier Wochen'
   const d28 = now.ctl - back.ctl
   const step = Math.max(2, back.ctl * 0.08)
   const form = formOf(now)!
@@ -69,12 +74,12 @@ export function fitnessTake(all: FitPoint[], week: number, perHour: number | nul
   const text: string[] = []
 
   if (ago > 21 && now.ctl < peak.ctl * 0.85) {
-    const d14 = now.ctl - p[Math.max(0, p.length - 15)].ctl
+    const d14 = now.ctl - before(14).ctl
     const turn = d14 > 1 ? ', zuletzt steigt sie aber wieder' : d14 > -1.5 ? ', in den letzten zwei Wochen hat sie sich fast gehalten' : ' und sie sinkt weiter'
     text.push(`Am ${day(peak.date)} lag deine Fitness bei ${Math.round(peak.ctl)}, heute steht sie bei ${c}${turn}.`)
-  } else if (d28 > step) text.push(`Deine Fitness ist in vier Wochen von ${Math.round(back.ctl)} auf ${c} gestiegen${ago <= 3 ? ' und so hoch wie sonst nie in diesem Zeitraum' : ''}.`)
-  else if (d28 < -step) text.push(`Deine Fitness ist in vier Wochen von ${Math.round(back.ctl)} auf ${c} gesunken.`)
-  else text.push(`Deine Fitness hält sich seit vier Wochen bei rund ${c}.`)
+  } else if (d28 > step) text.push(`Deine Fitness ist ${since} von ${Math.round(back.ctl)} auf ${c} gestiegen${ago <= 3 ? ' und so hoch wie sonst nie in diesem Zeitraum' : ''}.`)
+  else if (d28 < -step) text.push(`Deine Fitness ist ${since} von ${Math.round(back.ctl)} auf ${c} gesunken.`)
+  else text.push(`Deine Fitness hält sich seit ${span ? `dem ${span}` : 'vier Wochen'} bei rund ${c}.`)
 
   const falling = d28 < -1
   if (z === 'rest' || z === 'fresh') text.push(falling ? `Mit einer Form von ${sgn(form)} bist du ausgeruht, das liegt aber an wenig Training und nicht an mehr Leistung.` : `Mit einer Form von ${sgn(form)} bist du ausgeruht und trotzdem gut im Training${advise ? ', das ist die beste Lage für eine harte Einheit oder einen Wettkampf' : ''}.`)
@@ -168,15 +173,15 @@ export const durDe = (s: number) => (s < 60 ? `${s} s` : s < 5400 ? `${Math.roun
 const long = (s: number) => (s < 60 ? `${s} Sekunden` : s === 60 ? 'eine Minute' : `${s / 60} Minuten`)
 const KEYS = [5, 60, 300, 1200, 3600]
 
-export function powerTake(c42: PowerCurve | undefined, s0: PowerCurve | undefined, s1: PowerCurve | undefined, advise: boolean): Take | null {
+export function powerTake(c42: PowerCurve | undefined, s0: PowerCurve | undefined, s1: PowerCurve | undefined, advise: boolean, kg = false): Take | null {
   if (!c42?.secs.length) return null
-  const same = (r: PowerCurve | undefined) => !r || KEYS.every((s) => (curveAt(r, s)?.v ?? 0) <= (curveAt(c42, s)?.v ?? 0) * 1.01)
+  const same = (r: PowerCurve | undefined) => !r || KEYS.every((s) => (curveAt(r, s, kg)?.v ?? 0) <= (curveAt(c42, s, kg)?.v ?? 0) * 1.01)
   // am Anfang einer Saison sind 42 Tage und Saison fast dasselbe: dann zählt die letzte
   const ref = !same(s0) ? s0 : s1
   const name = ref === s0 ? 'dieser Saison' : 'der letzten Saison'
   const rows = KEYS.flatMap((s) => {
-    const a = curveAt(c42, s)?.v
-    const b = curveAt(ref, s)?.v
+    const a = curveAt(c42, s, kg)?.v
+    const b = curveAt(ref, s, kg)?.v
     return a && b ? [{ s, a, b, r: a / b }] : []
   })
   if (rows.length < 2) return null
@@ -190,13 +195,14 @@ export function powerTake(c42: PowerCurve | undefined, s0: PowerCurve | undefine
   else text.push(`Über alle Dauern liegst du bei rund ${pc(rows.reduce((t, x) => t + x.r, 0) / rows.length)} % deiner Bestwerte ${name}.`)
   if (ref === s0) {
     const up = [1200, 300, 3600].flatMap((s) => {
-      const a = curveAt(c42, s)?.v
-      const b = curveAt(s1, s)?.v
-      return a && b && a > b * 1.03 ? [{ s, d: Math.round(a - b) }] : []
+      const a = curveAt(c42, s, kg)?.v
+      const b = curveAt(s1, s, kg)?.v
+      return a && b && a > b * 1.03 ? [{ s, d: kg ? `${(a - b).toFixed(1).replace('.', ',')} W/kg` : `${Math.round(a - b)} W` }] : []
     })[0]
-    if (up) text.push(`Über ${long(up.s)} bist du trotzdem ${up.d} W stärker als in der ganzen letzten Saison.`)
+    if (up) text.push(`Über ${long(up.s)} bist du trotzdem ${up.d} stärker als in der ganzen letzten Saison.`)
   }
-  const level = f ?? rows.reduce((t, x) => t + x.r, 0) / rows.length
+  // die Schwelle kommt in Watt, für W/kg zählen deshalb die Punkte der Kurve
+  const level = (kg ? null : f) ?? rows.reduce((t, x) => t + x.r, 0) / rows.length
   const tone: Tone = level >= 0.95 ? 'good' : level >= 0.85 ? 'ok' : 'warn'
   const chip = level >= 0.95 ? 'Nah an Bestform' : level >= 0.85 ? 'Etwas unter Bestform' : 'Deutlich unter Bestform'
   const tip = !advise

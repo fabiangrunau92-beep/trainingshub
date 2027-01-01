@@ -9,7 +9,7 @@ import { Card } from '../Card'
 import { Segmented } from '../Segmented'
 
 const pc = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1).replace('.', ',')} %`
-const TONE: Record<Verdict, string> = { wirkt: colors.recGreen, effizienter: colors.recGreen, gleich: colors.label, stillstand: colors.recYellow, sinkt: colors.recRed, weniger: colors.label }
+const TONE: Record<Verdict, string> = { wirkt: colors.recGreen, effizienter: colors.recGreen, gleich: colors.label, stillstand: colors.recYellow, sinkt: colors.recRed, weniger: colors.label, schwächer: colors.recYellow }
 
 /** Wirkt dein Training? Fitnesspunkte (Belastung) gegen Leistung bei gleichem Puls */
 export function EffectCard() {

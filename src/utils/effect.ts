@@ -14,7 +14,7 @@ const MIN_N = 3
 
 export function groupOf(a: Activity): EffGroup | null {
   if (SPORT_RE.run.test(a.type)) return 'run'
-  if (SPORT_RE.ride.test(a.type)) return /virtual/i.test(a.type) ? 'rideIn' : 'rideOut'
+  if (SPORT_RE.ride.test(a.type)) return a.indoor || /virtual/i.test(a.type) ? 'rideIn' : 'rideOut'
   return null
 }
 
@@ -34,7 +34,7 @@ const median = (v: number[]) => {
 }
 const shift = (d: string, n: number) => new Date(Date.parse(d + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10)
 
-export type Verdict = 'wirkt' | 'stillstand' | 'sinkt' | 'effizienter' | 'weniger' | 'gleich'
+export type Verdict = 'wirkt' | 'stillstand' | 'sinkt' | 'effizienter' | 'weniger' | 'schwächer' | 'gleich'
 export interface EffRow {
   group: EffGroup
   /** Änderung der Effizienz (Anteil, 0,03 = +3 %) */
@@ -83,7 +83,7 @@ export function trainingEffect(acts: Activity[], well: WellnessDay[], today: str
     const e = main.effChange
     if (up) verdict = e >= 0.02 ? 'wirkt' : e <= -0.02 ? 'sinkt' : 'stillstand'
     else if (e >= 0.02) verdict = 'effizienter'
-    else if (down && e <= -0.02) verdict = 'weniger'
+    else if (e <= -0.02) verdict = down ? 'weniger' : 'schwächer'
     else verdict = 'gleich'
   }
   return { weeks, ctlChange, rows, verdict }
@@ -95,5 +95,6 @@ export const VERDICT_TEXT: Record<Verdict, string> = {
   sinkt: 'Mehr Training, aber weniger Leistung bei gleichem Puls. Das passt oft zu Ermüdung – Erholung und Schlaf prüfen.',
   effizienter: 'Effizienter geworden, ohne mehr zu trainieren.',
   weniger: 'Weniger Training und etwas weniger Leistung – normal nach einer ruhigeren Phase.',
+  schwächer: 'Gleich viel Training, aber weniger Leistung bei gleichem Puls. Hitze, Müdigkeit oder ein Infekt können das auslösen. Achte ein paar Tage auf Schlaf und lockeres Training.',
   gleich: 'Belastung und Leistung sind ungefähr gleich geblieben.',
 }

@@ -22,6 +22,19 @@ describe('Laborwerte', () => {
     const r = parseLabs('Vitamin D 75 nmol/l\nHämoglobin 9,3 mmol/l\nCholesterin 5,0 mmol/l\nKreatinin 88 µmol/l')
     expect(Object.fromEntries(r.map((x) => [x.key, x.value]))).toEqual({ vitd: 30.05, hb: 14.98, chol: 193.35, crea: 1 })
   })
+  it('nimmt nie Referenz, Grenze oder fremde Einheit als Messwert', () => {
+    const v = (t: string) => parseLabs(t)[0]?.value ?? null
+    expect(v('Ferritin (Referenz 30 bis 300) 80 ng/ml')).toBe(80)
+    expect(v('Ferritin 30 - 300 80 ng/ml')).toBe(80)
+    expect(v('Ferritin 80 µg/l (30 - 300)')).toBe(80)
+    expect(v('CRP >5 mg/l')).toBeNull()
+    expect(v('CRP 0,8 mg / dl')).toBe(8)
+    expect(v('Magnesium 2 mg/dl')).toBe(0.82)
+    expect(v('Harnsäure 5 mmol/mol')).toBe(5)
+    expect(v('LDL 3 µg/l')).toBeLessThan(0.01)
+    expect(v('Ferritin 80 nmol/l')).toBeNull()
+  })
+  it('kein Datum, das es nicht gibt', () => expect(parseDate('31.02.2026', '2026-12-29')).toBeNull())
   it('nimmt das Befunddatum, nicht das Geburtsdatum oder die Zukunft', () => {
     expect(parseDate('geb. 03.05.1990\nEingang 11.11.2026\nBefund 12.11.2026\nKontrolle 01.03.2027', '2026-12-29')).toBe('2026-11-12')
     expect(parseDate('ohne Datum', '2026-12-29')).toBeNull()

@@ -25,6 +25,11 @@ describe('Schlafrhythmus', () => {
   it('Tagschlaf und Nickerchen liegen im richtigen Tag', () => {
     expect(blocksOf(s(0, 420, 840, [[960, 1020]]))).toEqual([[780, 1200], [1320, 1380]])
   })
+  it('Schlaf über 18 Uhr hinaus bleibt ganz, Mitte um 18 Uhr kippt nicht', () => {
+    const l = [1, 2, 3, 4].map((i) => (i % 2 ? s(i, 17 * 60, 23 * 60) : s(i, 18 * 60 + 20, 20)))
+    const r = rhythmRows(l, [{ day: addDaysIso(END, -20), kind: 'frueh', title: '', start: 0, end: 0 }] as Shift[], END, null).find((x) => x.group === 'frei')!
+    expect([r.bedMin, r.wakeMin]).toEqual([17 * 60 + 40, 23 * 60 + 40])
+  })
   it('Zeiten je Dienst und Verschiebung an freien Tagen', () => {
     const shifts: Shift[] = [1, 3, 5].map((i) => { const day = addDaysIso(END, -i); const start = new Date(day + 'T08:00:00').getTime(); return { day, kind: 'frueh' as const, title: 'Frühdienst', start, end: start + 7.5 * 3600000 } }).reverse()
     const sl = [0, 1, 2, 3, 4, 5].map((i) => (i % 2 ? s(i, 1380, 420) : s(i, 30, 570)))

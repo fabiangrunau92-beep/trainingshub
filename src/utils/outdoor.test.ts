@@ -12,6 +12,7 @@ describe('freie Zeit', () => {
   it('freier Tag: Aufstehen + 30 min bis 2 h vor der Bettzeit', () => expect(freeSlots(null, 420, -90)).toEqual([{ from: 450, to: 1230 }]))
   it('Spätdienst teilt den Tag, abends bleibt zu wenig', () => expect(freeSlots(S('spaet', at(13), at(20)), 480, 1380)).toEqual([{ from: 510, to: 720 }]))
   it('Frühdienst: nur danach', () => expect(freeSlots(S('frueh', at(8), at(15, 30)), 420, 1350)).toEqual([{ from: 975, to: 1230 }]))
+  it('geteilter Dienst: nur die Zeit dazwischen', () => expect(freeSlots([S('frueh', at(8), at(11)), S('spaet', at(16), at(21))], 420, 1380)).toEqual([{ from: 705, to: 900 }]))
   it('Nachtdienst: bis zum Vorschlaf', () => expect(freeSlots(S('nacht', at(20), at(6, 0, 1)), 480, 405)).toEqual([{ from: 510, to: 1050 }]))
   it('vergangene Zeit zählt nicht', () => {
     expect(freeSlots(null, 420, -90, 900)[0].from).toBe(900)

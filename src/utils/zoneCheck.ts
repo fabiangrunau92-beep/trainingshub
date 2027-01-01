@@ -40,7 +40,7 @@ export function speedAtVo2(vo2: number): number {
 }
 
 export function runCheck(thresholdPace: number | null | undefined, curves: PaceCurve[] | undefined): ZoneHint | null {
-  if (!thresholdPace || thresholdPace < 2 || thresholdPace > 7) return null
+  if (!thresholdPace || thresholdPace < 1.2 || thresholdPace > 7) return null
   const c90 = curveOf(curves, 'd90')
   if (!c90) return null
   let best: number | null = null

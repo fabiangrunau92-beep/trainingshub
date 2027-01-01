@@ -36,10 +36,10 @@ function details(x: DutyStat, free: DutyStat): [string, string][] {
 /** Welcher Dienst kostet am meisten: Schlaf, HRV und Ruhepuls am Morgen nach jeder Dienstart, verglichen mit freien Tagen */
 export function DutyCompareCard() {
   const date = useUi((s) => s.date)
-  const shifts = useShifts((s) => s.shifts)
+  const { shifts, to } = useShifts()
   const rows = useDaily(date, 180)
   const [open, setOpen] = useState<string | null>(null)
-  const list = useMemo(() => dutyCompare(shifts, rows), [shifts, rows])
+  const list = useMemo(() => dutyCompare(shifts, rows, (d) => !to || d <= to), [shifts, rows, to])
   const free = list.at(-1)
   if (!free) return null
   const verdict = dutyVerdict(list, shifts)

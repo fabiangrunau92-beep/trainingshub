@@ -33,7 +33,7 @@ const hit = (c: Forecast['check']): [string, string][] => [
 
 export function expectedPoint(e: Expected): Point {
   const d = e.real - e.p
-  const out = Math.abs(d) > e.check.band
+  const out = e.real < e.low || e.real > e.high
   return {
     id: 'expected',
     title: 'Erwartet und gemessen',

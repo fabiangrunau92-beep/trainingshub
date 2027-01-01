@@ -33,7 +33,7 @@ export function longestGap(m: Metric): number {
 }
 const perWeek = (m: Metric) => ((m.count ?? 0) / m.points.length) * 7
 /** Veränderung der Fitness in den letzten 7 Tagen */
-const lastWeek = (m: Metric) => { const l = known(m); return l.length > 7 ? l[l.length - 1] - l[l.length - 8] : 0 }
+const lastWeek = (m: Metric) => { const k = m.points.findLastIndex((p) => p.v != null), a = m.points[k - 7]?.v; return a != null ? m.points[k].v! - a : 0 }
 export const lack = (m: Metric) => (m.goal ?? 0) - mean(known(m))
 export const missing = (h: number) => { const t = spoken(h); return `${t.endsWith('Stunden') ? 'fehlen' : 'fehlt'} dir ${t.startsWith('über') ? '' : 'etwa '}${t} zu deinem Ziel` }
 

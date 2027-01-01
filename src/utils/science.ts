@@ -75,9 +75,17 @@ export function caffeineAt(doses: { t: number; mg: number }[], at: number): numb
 export function lastCoffeeBefore(bedMs: number, mg = 80, doses: { t: number; mg: number }[] = []): number {
   const left = Math.max(0, CAF_SLEEP_MG - caffeineAt(doses, bedMs))
   if (left <= 0) return bedMs - 24 * 3600000
-  // nach tmax gilt grob mg·e^(−ke·h) ≤ left
-  const h = Math.log(mg / left) / KE
-  return bedMs - Math.max(0, h) * 3600000
+  // abfallende Seite derselben Kurve wie in caffeineAt: dort ist der erste Teil (Aufnahme) fast vorbei
+  const at = (h: number) => caffeineAt([{ t: bedMs - h * 3600000, mg }], bedMs)
+  let lo = Math.log(KA / KE) / (KA - KE)
+  if (at(lo) <= left) return bedMs
+  let hi = 24
+  for (let i = 0; i < 40; i++) {
+    const h = (lo + hi) / 2
+    if (at(h) > left) lo = h
+    else hi = h
+  }
+  return bedMs - hi * 3600000
 }
 
 /* ---------------- Hitze/Kälte – Ely 2007 (MSSE), El Helou 2012 (PLoS One) ---------------- */

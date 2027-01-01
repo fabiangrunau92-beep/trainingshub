@@ -40,6 +40,8 @@ export function suggest(o: { level: ReadinessLevel | null; score: number | null;
   if (o.level === 'reduced' || tsb < -20) {
     return { ...of('easy', round5(base * 0.8)), why: 'Reduzierte Bereitschaft: Durchblutung fördern, keine neue Ermüdung.' }
   }
+  // ohne Werte von heute Morgen keine harte Einheit vorschlagen
+  if (o.level == null) return { ...of('endurance', round5(base)), why: 'Deine Werte von heute Morgen fehlen. Mit einer lockeren Einheit machst du nichts falsch.' }
   const recentHard = o.hardDaysAgo != null && o.hardDaysAgo < 2
   // Dauer nie kürzer als die Bausteine zusammen (Einrollen, Intervalle, Ausrollen)
   if (o.level === 'high' && !recentHard && tsb > -15) return { ...of('intervals', Math.max(sp === 'ride' ? 65 : 45, round5(base))), why: 'Hohe Bereitschaft und frische Form – ideal für einen Qualitätsreiz.' }
@@ -48,11 +50,14 @@ export function suggest(o: { level: ReadinessLevel | null; score: number | null;
 }
 
 /** Vorschlag auf das Tageslimit kürzen (utils/limits): kürzer heißt dann auch locker statt Intervalle */
-export function capSuggestion(s: Suggestion, l: Pick<Limit, 'max' | 'maxMin' | 'why' | 'state'> | null): Suggestion {
+export function capSuggestion(s: Suggestion, l: Pick<Limit, 'max' | 'maxMin' | 'why' | 'state'> & { done?: number } | null): Suggestion {
   if (!l || !s.sport || s.kind === 'rest') return s
   if (l.state === 'over' || l.state === 'done') return { kind: 'rest', sport: null, title: 'Genug für heute', minutes: 0, intensity: 'Ruhe', why: l.state === 'done' ? 'Dein Tageslimit ist erreicht.' : 'Du bist schon über deinem Tageslimit.', steps: '', capped: true }
-  if (s.minutes <= l.maxMin) return s
+  // maxMin gilt für den ganzen Tag: abziehen, was heute schon war (beim Laufen km über das eigene Tempo)
+  const left = l.max > 0 ? Math.round(l.maxMin * (1 - Math.min(1, (l.done ?? 0) / l.max))) : 0
+  if (s.minutes <= left) return s
   if (l.max === 0) return { kind: 'rest', sport: null, title: 'Pause', minutes: 0, intensity: 'Ruhe', why: l.why, steps: '', capped: true }
-  const m = l.maxMin
+  if (l.done && left < 15) return { kind: 'rest', sport: null, title: 'Genug für heute', minutes: 0, intensity: 'Ruhe', why: 'Dein Tageslimit ist fast erreicht.', steps: '', capped: true }
+  const m = left
   return { ...s, kind: 'easy', title: s.sport === 'ride' ? 'Kurze lockere Fahrt' : 'Kurzer lockerer Lauf', minutes: m, intensity: 'Zone 1–2', why: l.why, steps: `- ${m}m Z2${s.sport === 'run' ? ' HR' : ''}`, capped: true }
 }

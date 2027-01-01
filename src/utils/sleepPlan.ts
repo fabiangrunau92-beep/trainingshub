@@ -46,7 +46,8 @@ export function bedtime(wake: string[], wakeDay: number, needH: number, debtH: n
   const wakeMin = free ? base + sleepIn : toMin(wake[wakeDay])
   const needMin = Math.round(needH * 60)
   // Schuld über ~3 Nächte verteilen; was das Ausschlafen schon abdeckt, zählt mit
-  const payback = Math.max(0, Math.min(MAX_PAYBACK_MIN, Math.round(debtMin / 3 / 15) * 15) - sleepIn)
+  // (Zusatzschlaf = Ausschlafen plus früher ins Bett; die spätere Weckzeit darf die Bettzeit nicht mit nach hinten ziehen)
+  const payback = Math.max(sleepIn, Math.min(MAX_PAYBACK_MIN, Math.round(debtMin / 3 / 15) * 15))
   const latestMin = wakeMin - needMin - LATENCY_MIN
   return { wakeMin, free, bedMin: latestMin - payback, latestMin, needMin, paybackMin: payback, sleepInMin: sleepIn }
 }

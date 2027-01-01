@@ -49,7 +49,7 @@ export function similarDays(rows: DailyRow[], today: string, duty: (d: string) =
     const v = vec(r.date)
     if (use.some((k) => v[k] == null)) return []
     const k2 = duty(r.date)
-    if (same && kind && k2 && kind !== k2) return []
+    if (same && kind && kind !== k2) return []
     return [{ r, d: Math.sqrt(mean(use.map((k) => (v[k]! - now[k]!) ** 2))) }]
   }).filter((x) => x.d <= MAX_DIST).sort((a, b) => a.d - b.d).slice(0, MAX_N)
   // zu wenige mit demselben Dienst: ohne Dienst suchen, die Liste nennt dann „Dienst“ nicht

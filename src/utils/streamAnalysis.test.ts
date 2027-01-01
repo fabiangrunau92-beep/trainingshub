@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyseStreams, bestAvg, bestTime, cleanHr, kmParts, toSeconds } from './streamAnalysis'
+import { analyseStreams, bestAvg, bestTime, checkStream, cleanHr, kmParts, toSeconds } from './streamAnalysis'
 
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i)
 
@@ -42,6 +42,16 @@ describe('Aufzeichnung einer Einheit', () => {
     const s = analyseStreams({ time: seq(n), watts: seq(n).map(() => 200), heartrate: seq(n).map((i) => (i < 2100 ? 140 : 154)) })!
     expect(s.drift).toBeCloseTo((1 - 140 / 154) * 100, 1)
     expect(s.best.find((b) => b.sec === 1200)!.w).toBeCloseTo(200)
+  })
+  it('seltene Messpunkte in Bewegung sind keine Pausen', () => {
+    const r = { time: seq(150).map((i) => i * 20), distance: seq(150).map((i) => i * 60), velocity_smooth: seq(150).map(() => 3) }
+    expect(analyseStreams(r)!.bestRun.find((b) => b.m === 1000)!.sec).toBeCloseTo(333, -1)
+  })
+  it('Strecke während einer Pause zählt nicht als Bestzeit', () => expect(bestTime([...seq(300).map((i) => i * 3), ...seq(300).map((i) => 3000 + i * 3)], 800)).toBe(267))
+  it('fehlende Watt sind nicht 0 Watt', () => {
+    const r = (w: (i: number) => number | null) => checkStream({ time: seq(1200), heartrate: seq(1200).map(() => 140), watts: seq(1200).map(w) }, 'ride')!.x
+    expect(r((i) => (i < 600 ? 200 : null))).toBeCloseTo(200, 5)
+    expect(r((i) => (i < 600 ? 200 : 0))).toBeLessThan(175)
   })
   it('zu kurze Aufzeichnung ergibt nichts', () => expect(analyseStreams({ time: seq(60), watts: seq(60) })).toBeNull())
 })

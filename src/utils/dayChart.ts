@@ -22,7 +22,7 @@ export function dayTicks(values: number[], minSpan: number): { lo: number; hi: n
   const span = Math.max(minSpan, (b - a) * 1.16)
   const lo = (a + b - span) / 2
   const hi = lo + span
-  const step = [1, 2, 5, 10, 20, 50, 100].find((s) => Math.floor(hi / s) - Math.ceil(lo / s) + 1 <= 4) ?? 200
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000].find((s) => Math.floor(hi / s) - Math.ceil(lo / s) + 1 <= 4) ?? 100000
   const ticks: number[] = []
   for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t)
   return { lo, hi, ticks }

@@ -118,7 +118,8 @@ export function situation(c: FeelCtx, t: number, steps: number | null = null): S
     w = wakeAt(c, day)
   }
   const awakeH = clamp((t - w.to) / 3600000, 0, 30)
-  const m = c.metrics(day)
+  // mitten im gemessenen Schlaf eingetippt: die Nacht ist noch nicht vorbei
+  const m = w.measured && t < w.to - 3600000 ? null : c.metrics(day)
   const loadToday = (c.acts.get(day) ?? []).concat(localDay(t) !== day ? (c.acts.get(localDay(t)) ?? []) : []).reduce((s, a) => s + (a.end <= t ? a.load : 0), 0)
   const loadOn = (d: string) => (c.acts.get(d) ?? []).reduce((s, a) => s + a.load, 0)
   const loadBefore = loadOn(addDaysIso(day, -1))
@@ -161,21 +162,19 @@ const STRESS_START = 0.1
 
 interface Sample { s: Situation; y: number | null; stress: number; w: number }
 
-/** Eingaben innerhalb von drei Stunden zusammenfassen */
+/** Eingaben innerhalb von drei Stunden zählen zusammen wie eine */
 function samples(taps: { tap: Tap; s: Situation }[]): Sample[] {
   const by = new Map<string, typeof taps>()
   for (const q of taps) {
     const k = `${q.s.day}|${Math.floor(minOfDay(q.tap.t) / 180)}|${localDay(q.tap.t)}`
     by.set(k, [...(by.get(k) ?? []), q])
   }
-  const list = [...by.values()].map((l) => {
-    const v = l.map((q) => FEEL_V[q.tap.k]).filter((x): x is number => x != null)
-    return { s: l[0].s, y: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null, stress: l.filter((q) => q.tap.k === 'stressed').length / l.length }
-  })
+  // jede Eingabe behält ihre eigene Lage (z. B. vor und nach dem Training), der Block zählt zusammen einmal
+  const list = [...by.values()].flatMap((l) => l.map((q) => ({ s: q.s, y: FEEL_V[q.tap.k] ?? null, stress: q.tap.k === 'stressed' ? 1 : 0, part: 1 / l.length })))
   const n = new Map<string, number>()
-  for (const q of list) n.set(q.s.day, (n.get(q.s.day) ?? 0) + 1)
+  for (const q of list) n.set(q.s.day, (n.get(q.s.day) ?? 0) + q.part)
   const end = Math.max(...list.map((q) => q.s.t))
-  return list.map((q) => ({ ...q, w: Math.min(1, DAY_WEIGHT / n.get(q.s.day)!) * 0.5 ** ((end - q.s.t) / 86400000 / HALF_LIFE) }))
+  return list.map(({ part, ...q }) => ({ ...q, w: part * Math.min(1, DAY_WEIGHT / n.get(q.s.day)!) * 0.5 ** ((end - q.s.t) / 86400000 / HALF_LIFE) }))
 }
 
 /** (XᵀWX + Λ) · δ = XᵀW(y − Startwert), δ = Abweichung von den Startgewichten */

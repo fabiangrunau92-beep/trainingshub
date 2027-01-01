@@ -256,7 +256,7 @@ const mean = (v: (number | null)[]) => {
  */
 export function windowInputs(days: HealthDay[]): HealthspanInputs {
   const v = days.filter(isValidDay)
-  const perWeek = (f: (d: HealthDay) => number) => (v.length ? (days.reduce((s, d) => s + f(d), 0) / days.length) * 7 : null)
+  const perWeek = (f: (d: HealthDay) => number) => { const sum = days.reduce((s, d) => s + f(d), 0); return v.length || sum > 0 ? (sum / days.length) * 7 : null }
   return {
     sleep: mean(v.map((d) => d.sleepH)),
     consistency: mean(v.map((d) => d.consistency)),
