@@ -114,7 +114,14 @@ public class SyncTest {
             // Intervals: heute leer, gestern Ruhepuls von Zepp leicht anders, HRV überall deutlich anders gemessen
             if (i > 0) days.put(d, new JSONObject().put("id", d).put("sleepSecs", 27000).put("restingHR", 51 + i).put("hrv", 60 + i));
         }
-        insert(l);
+        // Health Connect kennt die eben erteilte Freigabe manchmal erst nach ein paar Sekunden
+        for (int n = 0; ; n++) try {
+            insert(l);
+            break;
+        } catch (java.util.concurrent.ExecutionException e) {
+            if (n == 9 || !String.valueOf(e.getMessage()).contains("SecurityException")) throw e;
+            Thread.sleep(2000);
+        }
         String t = now.minusSeconds(3600).atZone(z).toLocalDate().toString();
         String y = now.minusSeconds(3600 + 86400).atZone(z).toLocalDate().toString();
 
