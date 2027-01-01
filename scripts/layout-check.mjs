@@ -20,6 +20,8 @@ import { createRequire } from 'module'
 
 // Früh am Morgen fehlen Karten zu Recht (Energiekurve beginnt mit dem Aufstehen): dann in einer Zeitzone prüfen, in der es mindestens 9 Uhr ist
 if (new Date().getUTCHours() < 9) process.env.TZ = 'Etc/GMT-9'
+// Spät am Abend würde Mitternacht mitten in die Prüfung fallen und die Testdaten (UTC-Tage) lägen auf gestern
+else if (new Date().getUTCHours() >= 21) process.env.TZ = 'Etc/GMT+3'
 import { perf } from './perf.mjs'
 const req = createRequire(import.meta.url)
 let pw

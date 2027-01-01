@@ -10,9 +10,10 @@ import { colors, fadeY } from '../theme/tokens'
 export function MiniTile({ title, icon: I, color, value, unit, fmt, chart, foot, to, onOpen, art }: { title: string; icon?: LucideIcon; color: string; value: number | null | undefined; unit?: string; fmt: (v: number) => string; chart?: ReactNode; foot?: ReactNode; to?: Goal; onOpen?: () => void; art?: ReactNode }) {
   return (
     <button type="button" data-go={to ?? ''} data-analysis={to && to in METRICS ? to : undefined} data-kcal={to === 'kcal' || undefined} data-info={to && !(to in METRICS) && to !== 'kcal' ? to : undefined} onClick={() => (tick(), onOpen ? onOpen() : to && openValue(to))} className="card flex h-full min-h-[124px] w-full flex-col overflow-hidden px-3 py-2.5 text-left active:opacity-90" aria-label={`${title}: alles dazu öffnen`}>
-      <span className="@container flex items-center gap-1.5">
-        {I && <I size={15} className="shrink-0 @max-[110px]:hidden" style={{ color }} aria-hidden />}
-        <span className="label min-w-0 truncate">{title}</span>
+      {/* passt beides nicht in eine Zeile, rutscht das Zeichen nach oben weg und der Name bleibt ganz */}
+      <span className="flex h-5 flex-wrap content-end items-center gap-x-1.5 overflow-hidden">
+        {I && <I size={15} className="shrink-0" style={{ color }} aria-hidden />}
+        <span className="label min-w-0 truncate leading-5">{title}</span>
       </span>
       <span className="mt-1 flex items-center justify-between gap-1">
         <span className="flex items-baseline gap-1 whitespace-nowrap">
