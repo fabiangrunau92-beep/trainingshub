@@ -18,7 +18,7 @@ import { BUILD, checkForUpdate } from '../lib/updater'
 import { useUpdate } from '../store/updateStore'
 import { useHome } from '../store/homeStore'
 import { useJournal } from '../store/journalStore'
-import { useSettings } from '../store/settingsStore'
+import { keyEncrypted, useSettings } from '../store/settingsStore'
 import { useExtras } from '../store/extrasStore'
 import { BodyPicker, PlaceSearch, Wardrobe } from './extras/ExtrasSettings'
 import { HealthConnectRow, LockRow, NotifySettings, ShiftRow } from './extras/NativeSettings'
@@ -178,8 +178,8 @@ export function SettingsPage() {
     const txt = await f.text()
     if (txt.includes('"ct"') && txt.includes('"salt"')) {
       try {
-        const { decrypt } = await import('../native/backup')
-        await writeAndReload(await decrypt(txt, apiKey))
+        const { decrypt, readBackup } = await import('../native/backup')
+        await writeAndReload(readBackup(await decrypt(txt, apiKey), apiKey))
       } catch {
         notify('Backup passt nicht zu diesem API-Key')
       }
@@ -350,7 +350,7 @@ export function SettingsPage() {
             <Section title="Verbindung">
               <HealthConnectRow />
               <ShiftRow />
-              <Row label="Intervals.icu" hint={apiKey ? `API-Key …${apiKey.slice(-4)}` : 'nicht verbunden'} onClick={() => setKeyEdit((v) => !v)} />
+              <Row label="Intervals.icu" hint={apiKey ? `API-Key …${apiKey.slice(-4)}${keyEncrypted() ? ', verschlüsselt' : ''}` : 'nicht verbunden'} onClick={() => setKeyEdit((v) => !v)} />
               {keyEdit && (
                 <form
                   className="flex gap-2 px-4 py-3"

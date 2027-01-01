@@ -43,6 +43,17 @@ describe('Hinweise nach Dienstplan', () => {
   })
 })
 
+describe('Tage zählen', () => {
+  it('Bettzeit am Mittag gehört zum Folgetag', () => {
+    const l = bed(planNotices(input({ now: new Date(2027, 0, 12, 10), wake: ['', '07:00', '07:00', '21:00', '07:00', '07:00', ''], sh: { ...sh([]), granted: false } })))
+    expect(l[0].at).toEqual(new Date(2027, 0, 13, 12, 15))
+  })
+  it('Trainingspause hängt nicht von der Uhrzeit ab', () => {
+    const data = { wellness: [], activities: [{ id: 'a', date: '2027-01-09', start: '2027-01-09T10:00:00', type: 'Run' }] } as unknown as PlanInput['data']
+    for (const h of [0, 12]) expect(planNotices(input({ now: new Date(2027, 0, 12, h, 30), data })).find((x) => x.id === 700)!.at).toEqual(new Date(2027, 0, 12, 17))
+  })
+})
+
 describe('Wochentage', () => {
   it('plant am Sonntag nach 19 Uhr den nächsten Rückblick', () => {
     const l = planNotices(input({ now: new Date(2027, 0, 17, 20) }))

@@ -9,6 +9,9 @@ import type { JournalEntry } from '../store/journalStore'
 import { isNative } from './native'
 
 const SKIP = new Set(['fh-query-cache'])
+/** Speicher im Format { state, version }; die übrigen fh-Einträge sind kurze Merker */
+const STORES = new Set(['backup', 'calib', 'coach', 'extras', 'facts', 'faith', 'feel', 'health', 'home', 'journal', 'look', 'lumo-body', 'notify', 'pages', 'security', 'settings', 'shifts', 'smart', 'stabi', 'update', 'vo2'].map((x) => `fh-${x}`))
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
 const enc = new TextEncoder()
 
 async function key(secret: string, salt: Uint8Array) {
@@ -86,17 +89,28 @@ export function buildExport(stores: Record<string, string>, at = new Date()): Ex
   return { app: 'fitness-hub', version: 3, exportedAt: at.toISOString(), stores: out }
 }
 
+/** Verschlüsseltes Backup einspielen: Der aktuelle API-Key bleibt, im Backup fehlt er, sobald er im Gerät verschlüsselt liegt */
+export function readBackup(stores: Record<string, string>, apiKey: string): Record<string, string> {
+  return stores['fh-settings'] ? { ...stores, 'fh-settings': withKey(stores['fh-settings'], apiKey) } : stores
+}
+
 /** Prüft die ganze Datei, bevor etwas geschrieben wird; der aktuelle API-Key bleibt erhalten */
 export function readExport(d: { stores?: unknown }, apiKey: string): Record<string, string> {
   if (!d.stores || typeof d.stores !== 'object') throw new Error('kein Export')
   const out: Record<string, string> = {}
-  for (const [k, v] of Object.entries(d.stores)) if (k.startsWith('fh-') && !SKIP.has(k) && typeof v === 'string') out[k] = v
+  for (const [k, v] of Object.entries(d.stores)) {
+    if (!k.startsWith('fh-') || SKIP.has(k) || typeof v !== 'string') continue
+    // ein beschädigter Speicher würde die vorhandenen Eingaben ersetzen: dann lieber gar nichts übernehmen
+    if (STORES.has(k)) {
+      const j: unknown = JSON.parse(v)
+      if (!isObj(j) || !isObj(j.state)) throw new Error(`${k} beschädigt`)
+    }
+    out[k] = v
+  }
   if (!Object.keys(out).length) throw new Error('leerer Export')
   if (out['fh-settings']) out['fh-settings'] = withKey(out['fh-settings'], apiKey)
   return out
 }
-
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
 
 /** Angaben im Profil, die Text sind; alle anderen sind Zahlen */
 const TEXTS = ['name', 'thresholdPace', 'caffeineCut', 'injuries']

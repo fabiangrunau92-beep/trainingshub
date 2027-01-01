@@ -25,6 +25,19 @@ describe('Datentrainer-Einordnung', () => {
   it('zu wenig Verlauf = im Aufbau', () => {
     expect(judge(METRICS.hrv, 50, [50, 51])!.level).toBe('new')
   })
+  it('30-Tage-Schnitt nur aus den letzten 30 Kalendertagen', () => {
+    const gaps = [...Array(24).fill(100), ...Array(60).fill(null), ...Array(6).fill(20)]
+    expect(judge(METRICS.hrv, 20, gaps)!.vs).toBe('wie dein 30-Tage-Schnitt')
+    expect(judge(METRICS.hrv, 20, gaps)!.text).not.toContain('Tendenz')
+  })
+  it('Schnitt 0 heißt nicht gleich', () => {
+    expect(judge(METRICS.tsb, 20, Array(30).fill(0))!.vs).toBe('+20 zum 30-Tage-Schnitt')
+  })
+  it('Bedarf gedeckt und harte Einheit nur, wenn der Wert selbst es hergibt', () => {
+    expect(judge(METRICS.sleepPct, 50, Array(30).fill(40))!.text).toContain('nicht gedeckt')
+    expect(judge(METRICS.recovery, 20, Array(30).fill(10))!.text).not.toContain('harte')
+    expect(judge(METRICS.sleepPct, 96, Array(30).fill(100))!.text).toContain('gut gedeckt')
+  })
   it('kein Wert = keine Einordnung', () => {
     expect(judge(METRICS.hrv, null, hist)).toBeNull()
   })

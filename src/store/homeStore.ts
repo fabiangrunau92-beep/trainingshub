@@ -217,7 +217,7 @@ export const useHome = create<HomeState>()(
           else st.widgets.splice(st.widgets.findIndex((x) => x.id === 'today') + 1, 0, { id: 'limits', size: 'full' })
         }
         // v13: aufgeräumte Startseite, eigene Zusatzkacheln wandern ans Ende
-        if (v < 13 && st?.widgets) st.widgets = [...DEFAULT_WIDGETS, ...st.widgets.filter((x) => !OLD_DEFAULTS.includes(x.id))]
+        if (v < 13 && st?.widgets) st.widgets = [...DEFAULT_WIDGETS, ...st.widgets.filter((x) => !OLD_DEFAULTS.includes(x.id) && !DEFAULT_WIDGETS.some((y) => y.id === x.id))]
         // v15: Etagen (Fabians Wahl) vor dem Training
         if (v < 15 && st?.widgets && !st.widgets.some((x) => x.id === 'floors')) {
           const i = st.widgets.findIndex((x) => x.id === 'training')

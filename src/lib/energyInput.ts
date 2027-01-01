@@ -7,7 +7,7 @@ import { useShifts } from '../store/shiftStore'
 import { activityLoad, addDaysIso, footSteps, type Activity, type DayMetrics } from '../utils/biometricsEngine'
 import { actSpan, fitHr, fitHrv, type HoursByDay, type HrModel, type HrvModel, type Span } from '../utils/dayHours'
 import type { EnergyInput } from '../utils/energyDay'
-import { localDay } from '../utils/shifts'
+import { clockMin, localDay } from '../utils/shifts'
 import { useClockNow } from './clock'
 
 /** Zeiten, in denen der Puls nicht zum Lernen taugt: Einheiten, Nickerchen, die Nacht am Abend */
@@ -53,8 +53,8 @@ export function useEnergyInput(day: string, m: DayMetrics | null, live: boolean,
   const log = useFeelLog((s) => s.log)
   return useMemo(() => {
     if (!data || m?.recovery == null) return null
-    const zero = new Date(day + 'T00:00:00').getTime()
-    const min = (ms: number) => Math.round((ms - zero) / 60000)
+    const min = (ms: number) => clockMin(ms, day)
+    const next = addDaysIso(day, 1)
     const slept = sleeps.find((s) => s.date === day)
     const wake = slept && slept.endMin < 18 * 60 ? slept.endMin : wakeMinToday(day, lastSleep, shifts, wakeTimes)
     const t = live ? min(now.getTime()) : null
@@ -63,9 +63,10 @@ export function useEnergyInput(day: string, m: DayMetrics | null, live: boolean,
       day,
       recovery: m.recovery,
       acts: data.activities
-        .filter((a) => a.date === day && (activityLoad(a) ?? 0) > 0)
+        // nach Mitternacht gehört dazu, was noch vor der Bettzeit liegt (Nachtdienst)
+        .filter((a) => (a.date === day || (a.date === next && end != null && actSpan(a)[0] + 1440 < end)) && (activityLoad(a) ?? 0) > 0)
         .map((a) => {
-          const [start, stop] = actSpan(a)
+          const [start, stop] = actSpan(a).map((x) => (a.date === day ? x : x + 1440))
           return { start, end: stop, load: activityLoad(a)!, foot: footSteps(a) > 0 }
         }),
       wake,
@@ -76,7 +77,7 @@ export function useEnergyInput(day: string, m: DayMetrics | null, live: boolean,
       naps: slept?.naps?.filter(([a]) => a >= wake),
       hours,
       model,
-      stressed: log.filter((x) => x.k === 'stressed' && x.t >= zero && x.t < zero + 2 * 864e5).map((x) => min(x.t)),
+      stressed: log.filter((x) => x.k === 'stressed').map((x) => min(x.t)).filter((t) => t >= 0 && t < 2880),
     }
     return { input, learned: n, hrv }
   }, [data, m, day, live, end, now, shifts, sleeps, lastSleep, hours, wakeTimes, log])

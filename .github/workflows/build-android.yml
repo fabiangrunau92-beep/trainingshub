@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main, fitness-hub-v3]
+    branches: [main, fitness-hub-v3, fitness-hub-native]
   workflow_dispatch:
 
 permissions:
@@ -33,11 +33,32 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap sync android
+      # eigener Signaturschlüssel, sobald FH_KEYSTORE_B64 und FH_KEYSTORE_PASSWORD als Secrets hinterlegt sind
+      - name: Signaturschlüssel
+        env:
+          B64: ${{ secrets.FH_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$B64" ]; then
+            echo "$B64" | base64 -d > "$RUNNER_TEMP/fitnesshub.jks"
+            echo "FH_KEYSTORE=$RUNNER_TEMP/fitnesshub.jks" >> "$GITHUB_ENV"
+          fi
       - name: Gradle assembleRelease (R8, arm64)
         working-directory: android
+        env:
+          FH_KEYSTORE_PASSWORD: ${{ secrets.FH_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
+      # Android nimmt ein Update nur mit derselben Signatur an: Veröffentlicht wird nur mit dem erwarteten Schlüssel
+      - name: Signatur prüfen
+        run: |
+          IST=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          SOLL=$(cat android/app/signatur-sha256.txt)
+          echo "ist $IST, soll $SOLL"
+          if [ "$IST" != "$SOLL" ]; then
+            [ "$GITHUB_REF_NAME" = fitness-hub-native ] || { echo "::error::falscher Signaturschlüssel, fehlen FH_KEYSTORE_B64 und FH_KEYSTORE_PASSWORD?"; exit 1; }
+            echo "::warning::Prüfbau noch mit dem alten Schlüssel, die Secrets fehlen"
+          fi
       - name: App darf kein Wecker-Recht enthalten
         run: |
           P=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump permissions android/app/build/outputs/apk/release/app-release.apk)
@@ -78,6 +99,7 @@ jobs:
       - run: npm ci && npm run build && npx cap sync android
         env:
           GITHUB_REF_NAME: smoketest
+          FH_LOG: '1'
       - name: Release-APK für x86_64
         working-directory: android
         env:
@@ -164,6 +186,8 @@ jobs:
           npm run check:perf
 
   release:
+    # fitness-hub-native ist nur ein Prüfbau, ohne Veröffentlichung
+    if: github.ref_name != 'fitness-hub-native'
     needs: [apk, smoke, layout, perf]
     runs-on: ubuntu-latest
     steps:

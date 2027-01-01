@@ -23,7 +23,7 @@ export const useCalib = create<CalibState>()(
       ver: 0,
       save: (c, at) => {
         const prev = get()
-        const changed = c.applied !== prev.applied || (['hrv', 'rhr', 'sleep'] as const).some((k) => Math.abs(c.weights[k] - prev.weights[k]) > 0.005)
+        const changed = c.applied !== prev.applied || (['hrv', 'rhr', 'sleep'] as const).some((k) => c.weights[k] !== prev.weights[k])
         setRecoveryWeights(c.applied ? c.weights : null)
         set({ ...c, at, ver: changed ? prev.ver + 1 : prev.ver })
       },

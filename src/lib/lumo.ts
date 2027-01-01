@@ -14,7 +14,10 @@ export interface LumoFacts {
   rhrDelta?: number | null
   sleepH?: number | null
   sleepGoalH?: number | null
+  /** null = in den letzten 7 Nächten nichts gemessen */
   debtH?: number | null
+  /** gemessene Nächte der letzten 7 */
+  nights?: number
   strain?: number | null
   readiness?: 'high' | 'normal' | 'reduced' | 'rest' | null
   acwr?: number | null
@@ -57,7 +60,7 @@ function read(ctx: LumoContext, f: LumoFacts): { themes: Theme[]; mood: LumoMood
     if (ctx !== 'sleep') {
       if (debt >= 3) L.push(`Aus den letzten 7 Nächten fehlen dir ${hm(debt)} h Schlaf. Mehrere frühe Abende sind günstiger als einmal lange ausschlafen, denn sie verschieben die innere Uhr weniger.`)
       else if (debt >= 1) L.push(`Aus den letzten 7 Nächten fehlen dir nur ${hm(debt)} h Schlaf, das holst du mit etwas früheren Abenden schnell auf.`)
-      else L.push('Dein Schlafkonto der letzten 7 Nächte ist ausgeglichen, regelmäßige Zeiten halten es stabil.')
+      else if (f.debtH != null && (f.nights ?? 7) >= 5) L.push('Dein Schlafkonto der letzten 7 Nächte ist ausgeglichen, regelmäßige Zeiten halten es stabil.')
     }
     return { themes: debt >= 2 ? ['night', 'rest', 'discipline'] : ['night', 'thanks', 'rest'], mood: night ? 'sleepy' : debt >= 2 ? 'tired' : 'calm', lines: L }
   }
@@ -131,13 +134,11 @@ const daySeed = (date: string, ctx: string) => {
 export function lumoSay(ctx: LumoContext, f: LumoFacts, date: string, slot = 0): LumoLine {
   const r = read(ctx, f)
   const seed = daySeed(date, ctx) + slot * 7919
-  const day = load<{ d: string; m: Record<string, number> }>(DAY, { d: '', m: {} })
-  if (day.d !== date) {
-    day.d = date
-    day.m = {}
-  }
+  // je Datum gemerkt: Zurückblättern ändert den Satz von heute nicht
+  const all = load<Record<string, Record<string, number>>>(DAY, {})
+  const day = typeof all[date] === 'object' ? all[date] : {}
   const key = ctx + slot
-  let idx = day.m[key]
+  let idx = day[key]
   if (idx == null || !WISDOM[idx] || !r.themes.includes(WISDOM[idx].th)) {
     const seen = new Set(load<number[]>(KEY, []))
     const pool = WISDOM.map((w, i) => ({ th: w.th, i })).filter((w) => r.themes.includes(w.th))
@@ -145,8 +146,9 @@ export function lumoSay(ctx: LumoContext, f: LumoFacts, date: string, slot = 0):
     idx = pick(fresh.length ? fresh : pool, seed).i
     seen.add(idx)
     save(KEY, seen.size >= WISDOM.length ? [idx] : [...seen])
-    day.m[key] = idx
-    save(DAY, day)
+    day[key] = idx
+    const days = Object.entries(all).filter(([d]) => /^\d{4}-/.test(d) && d !== date).sort(([a], [b]) => a.localeCompare(b)).slice(-13)
+    save(DAY, Object.fromEntries([...days, [date, day]]))
   }
   const w = WISDOM[idx]
   return { mood: r.mood, wisdom: { t: w.t, ref: w.ref }, analysis: pick(r.lines, Math.floor(seed / 3)) }

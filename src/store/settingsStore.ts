@@ -57,6 +57,11 @@ function legacyKey(): string {
   }
 }
 
+/** false = der API-Key liegt verschlüsselt im Gerät (native/secret.ts) und wird hier nicht mitgespeichert */
+let keyInStore = true
+export const setKeyInStore = (v: boolean) => void (keyInStore = v)
+export const keyEncrypted = () => !keyInStore
+
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
@@ -99,6 +104,7 @@ export const useSettings = create<SettingsState>()(
         if (s.startTab === 'feel') s.startTab = 'coach'
         return s as never
       },
+      partialize: (s) => (keyInStore ? s : { ...s, apiKey: '' }),
       merge: (p, c) => ({ ...c, ...(p as object) }),
     },
   ),

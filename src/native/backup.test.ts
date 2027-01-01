@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildExport, readExport, readLegacy, writeStores } from './backup'
+import { buildExport, readBackup, readExport, readLegacy, writeStores } from './backup'
 
 const stores = {
   'fh-settings': JSON.stringify({ state: { apiKey: 'geheim123', theme: 'dark' }, version: 2 }),
@@ -21,6 +21,19 @@ describe('Backup-Export', () => {
   it('lehnt fremde Dateien und fremde Schlüssel ab', () => {
     expect(() => readExport({}, 'k')).toThrow()
     expect(() => readExport({ stores: { andere: 'x', 'fh-query-cache': 'x' } }, 'k')).toThrow()
+  })
+})
+
+it('verschlüsseltes Backup ohne gespeicherten API-Key: der aktuelle bleibt', () => {
+  const out = readBackup({ 'fh-settings': JSON.stringify({ state: { apiKey: '', textScale: 1.16 }, version: 2 }), 'fh-journal': 'x' }, 'jetzt')
+  expect(JSON.parse(out['fh-settings'])).toEqual({ state: { apiKey: 'jetzt', textScale: 1.16 }, version: 2 })
+  expect(out['fh-journal']).toBe('x')
+})
+
+describe('Beschädigter Export', () => {
+  it('wird ganz abgelehnt, kurze Merker sind erlaubt', () => {
+    for (const v of ['not-json', '', '[]', '{}']) expect(() => readExport({ stores: { 'fh-journal': v } }, 'k')).toThrow()
+    expect(readExport({ stores: { ...stores, 'fh-tour-v1': '1', 'fh-rest-show': '2027-01-01' } }, 'k')['fh-rest-show']).toBe('2027-01-01')
   })
 })
 

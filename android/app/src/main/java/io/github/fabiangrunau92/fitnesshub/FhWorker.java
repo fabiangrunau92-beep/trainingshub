@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.work.Constraints;
+import androidx.work.Data;
 import androidx.work.ExistingWorkPolicy;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.NetworkType;
@@ -63,41 +64,87 @@ public class FhWorker extends Worker {
         wm.cancelUniqueWork("fh-bg");
         if (!on) {
             wm.cancelUniqueWork("fh-morning");
+            wm.cancelUniqueWork("fh-retry");
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("bg_due").apply();
             return;
         }
+        long now = System.currentTimeMillis();
+        SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        // Der Abruf von heute ist fällig und wartet noch (z. B. auf Netz): stehen lassen, sonst fiele er beim Öffnen der App aus
+        long due = sp.getLong("bg_due", 0);
+        if (!fromWorker && due <= now && sp.getLong("bg_ran", 0) < due && day(due).equals(day(now))) return;
         int morning = 7 * 60;
+        JSONObject days = null;
         try {
-            String cfgS = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("bg_cfg", null);
-            if (cfgS != null) morning = new JSONObject(cfgS).optInt("morningMin", morning);
+            String cfgS = FhSecret.get(c, "bg_cfg");
+            if (cfgS != null) {
+                JSONObject cfg = new JSONObject(cfgS);
+                morning = cfg.optInt("morningMin", morning);
+                // Minute je Datum nach Dienstplan: nach einem Nachtdienst gilt der Nachmittag nur für diesen einen Tag
+                days = cfg.optJSONObject("days");
+            }
         } catch (Exception ignored) {
         }
-        Calendar next = Calendar.getInstance();
-        next.set(Calendar.HOUR_OF_DAY, morning / 60);
-        next.set(Calendar.MINUTE, morning % 60);
-        next.set(Calendar.SECOND, 0);
-        if (next.getTimeInMillis() <= System.currentTimeMillis() + 60000L) next.add(Calendar.DAY_OF_YEAR, 1);
-        long delay = next.getTimeInMillis() - System.currentTimeMillis();
+        long at = 0;
+        for (int i = 0; i < 3 && at <= now + 60000L; i++) {
+            Calendar next = Calendar.getInstance();
+            next.add(Calendar.DAY_OF_YEAR, i);
+            int min = days == null ? morning : days.optInt(day(next.getTimeInMillis()), morning);
+            next.set(Calendar.HOUR_OF_DAY, min / 60);
+            next.set(Calendar.MINUTE, min % 60);
+            next.set(Calendar.SECOND, 0);
+            at = next.getTimeInMillis();
+        }
+        sp.edit().putLong("bg_due", at).apply();
+        long delay = at - now;
         // nur mit Netz und nicht bei niedrigem Akku
         Constraints cs = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build();
         OneTimeWorkRequest r = new OneTimeWorkRequest.Builder(FhWorker.class).setInitialDelay(delay, TimeUnit.MILLISECONDS).setConstraints(cs).build();
         wm.enqueueUniqueWork("fh-morning", fromWorker ? ExistingWorkPolicy.APPEND_OR_REPLACE : ExistingWorkPolicy.REPLACE, r);
     }
 
+    private static String day(long ms) {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(ms));
+    }
+
+    /** Kürzel des Kontos wie acctOf in native/pulseShare.ts; der Schlüssel selbst steht nicht darin */
+    static String acct(JSONObject cfg) {
+        String plain = new String(Base64.decode(cfg.optString("auth"), Base64.DEFAULT));
+        String key = plain.substring(plain.indexOf(':') + 1);
+        return Integer.toUnsignedString((cfg.optString("athlete", "0") + "|" + key).hashCode(), 36);
+    }
+
+    /** Schlaf noch nicht in Intervals (Uhr spät abgeglichen): stündlich erneut, höchstens zweimal am Tag */
+    private static void retryLater(Context c, int tries) {
+        Constraints cs = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build();
+        OneTimeWorkRequest r = new OneTimeWorkRequest.Builder(FhWorker.class)
+            .setInitialDelay(1, TimeUnit.HOURS)
+            .setConstraints(cs)
+            .setInputData(new Data.Builder().putInt("tries", tries).build())
+            .build();
+        // eigener Name: der Auftrag für den nächsten Morgen bleibt unberührt
+        WorkManager.getInstance(c).enqueueUniqueWork("fh-retry", ExistingWorkPolicy.APPEND_OR_REPLACE, r);
+    }
+
     @NonNull
     @Override
     public Result doWork() {
+        int tries = getInputData().getInt("tries", 0);
         Context c = getApplicationContext();
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String cfgS = sp.getString("bg_cfg", null);
+        String cfgS = FhSecret.get(c, "bg_cfg");
         if (cfgS == null) return Result.success();
         // nächsten Morgen planen (auch wenn dieser Lauf scheitert)
         try {
-            schedule(c, true, true);
+            if (tries == 0) sp.edit().putLong("bg_ran", System.currentTimeMillis()).apply();
+            if (tries == 0) schedule(c, true, true);
         } catch (Exception ignored) {
         }
         try {
             JSONObject cfg = new JSONObject(cfgS);
-            snapshot(sp, cfg);
+            snapshot(sp, cfg, tries > 0);
+            String day = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+            if (tries < 2 && cfg.optBoolean("snap", false) && !day.equals(sp.getString("bg_sleep_day", ""))) retryLater(c, tries + 1);
             JSONArray rules = cfg.optJSONArray("rules");
             if (rules == null) return Result.success();
             String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
@@ -128,7 +175,7 @@ public class FhWorker extends Worker {
      * Daten der letzten 3 Tage holen und für die App ablegen (bg_snap), damit sie beim Öffnen
      * sofort aktuell ist. Einmal am Tag (morgens), nachts nie.
      */
-    private void snapshot(SharedPreferences sp, JSONObject cfg) {
+    private void snapshot(SharedPreferences sp, JSONObject cfg, boolean retry) {
         if (!cfg.optBoolean("snap", false)) return;
         Calendar cal = Calendar.getInstance();
         int hour = cal.get(Calendar.HOUR_OF_DAY);
@@ -136,7 +183,7 @@ public class FhWorker extends Worker {
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         String today = f.format(cal.getTime());
         long last = sp.getLong("bg_snap_at", 0);
-        if (System.currentTimeMillis() - last < 3 * 3600000L) return;
+        if (!retry && System.currentTimeMillis() - last < 3 * 3600000L) return;
         cal.add(Calendar.DAY_OF_YEAR, -2);
         String q = "oldest=" + f.format(cal.getTime()) + "&newest=" + today;
         String auth = cfg.optString("auth");
@@ -152,6 +199,7 @@ public class FhWorker extends Worker {
             }
             JSONObject snap = new JSONObject();
             snap.put("at", System.currentTimeMillis());
+            snap.put("acct", acct(cfg));
             snap.put("wellness", wa);
             snap.put("activities", new JSONArray(a));
             sp.edit().putString("bg_snap", snap.toString()).putLong("bg_snap_at", System.currentTimeMillis()).apply();
@@ -219,7 +267,11 @@ public class FhWorker extends Worker {
             double v = d.optDouble(f[0], Double.NaN);
             String fmt = f.length > 1 ? f[1] : "0";
             if (Double.isNaN(v)) out.append("–");
-            else if ("hm".equals(fmt)) out.append((int) (v / 3600)).append(":").append(String.format(Locale.US, "%02d", (int) Math.round((v % 3600) / 60)));
+            else if ("hm".equals(fmt)) {
+                // erst auf Minuten runden, sonst entsteht „7:60“
+                long m = Math.round(v / 60);
+                out.append(m / 60).append(":").append(String.format(Locale.US, "%02d", m % 60));
+            }
             else if ("1".equals(fmt)) out.append(String.format(Locale.GERMANY, "%.1f", v));
             else out.append(Math.round(v));
             i = b + 1;

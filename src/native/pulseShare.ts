@@ -22,6 +22,13 @@ const why = (e: unknown) =>
     ? { nokey: 'Es fehlt der API-Schlüssel von Intervals.', badkey: 'Intervals lehnt den API-Schlüssel ab.', rate: 'Zu viele Anfragen, die App versucht es später noch einmal.', net: 'Keine Verbindung, die App versucht es später noch einmal.', http: `Intervals hat den Puls nicht angenommen (${e.message}).` }[e.code]
     : 'Senden fehlgeschlagen.'
 
+/** Kürzel des Kontos für Versandmarken und Hintergrund-Abruf (gleich in FhWorker.acct); der Schlüssel selbst steht nicht darin */
+export const acctOf = (apiKey: string, athleteId: string) => {
+  let h = 0
+  for (const c of `${athleteId || '0'}|${apiKey}`) h = (h * 31 + c.charCodeAt(0)) | 0
+  return (h >>> 0).toString(36)
+}
+
 let busy: Promise<void> | null = null
 /** geänderte Tage senden; ohne Schalter passiert nichts */
 export function sendPulse(): Promise<void> {
@@ -33,20 +40,30 @@ async function run() {
   const { apiKey, athleteId } = useSettings.getState()
   if (!h.pulseOut) return
   const from = localDay(Date.now() - DAYS * 864e5)
-  const kept = Object.fromEntries(Object.entries(h.pulseSent).filter(([d]) => d >= from))
+  const acct = acctOf(apiKey, athleteId)
+  // ohne Kürzel stammen die Marken aus der Zeit davor und gehören zum bisherigen Konto
+  const mine = !h.pulseFor || h.pulseFor === acct
+  /** Schalter noch an und dasselbe Konto? */
+  const still = () => {
+    const s = useSettings.getState()
+    return useHealth.getState().pulseOut && acctOf(s.apiKey, s.athleteId) === acct
+  }
+  const kept = Object.fromEntries(Object.entries(mine ? h.pulseSent : {}).filter(([d]) => d >= from))
   const todo = pulseToSend(h.hours, kept, from)
   const days = Object.keys(todo).sort()
   if (!days.length) return
   try {
     if (!Object.keys(kept).length) await ensurePulseField(apiKey, athleteId)
+    if (!still()) return
     await putPulse(apiKey, athleteId, todo)
     const got = await readPulse(apiKey, athleteId, days[0], days[days.length - 1])
     if (days.some((d) => got[d] !== todo[d])) throw new IntervalsError('http', 'Werte fehlen nach dem Speichern')
-    useHealth.getState().setPulseSent({ ...kept, ...todo }, Date.now(), null)
+    if (still()) useHealth.getState().setPulseSent({ ...kept, ...todo }, Date.now(), null, acct)
   } catch (e) {
+    if (!still()) return
     // bei Ablehnung beim nächsten Mal auch das Feld neu prüfen
     const lost = e instanceof IntervalsError && e.code === 'http'
-    useHealth.getState().setPulseSent(lost ? {} : kept, useHealth.getState().pulseAt, why(e))
+    useHealth.getState().setPulseSent(lost ? {} : kept, useHealth.getState().pulseAt, why(e), acct)
   }
 }
 

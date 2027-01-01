@@ -44,7 +44,7 @@ describe('Senden über Intervals', () => {
     calls = []
     keep = true
     useSettings.setState({ apiKey: 'k', athleteId: '0' })
-    useHealth.setState({ pulseOut: true, pulseSent: {}, pulseAt: 0, pulseError: null, pulseIn: {}, hours: { [today]: day({ 7: 58 }) } })
+    useHealth.setState({ pulseOut: true, pulseSent: {}, pulseFor: '', pulseAt: 0, pulseError: null, pulseIn: {}, hours: { [today]: day({ 7: 58 }) } })
     vi.stubGlobal('fetch', async (u: string, o: RequestInit) => {
       const m = o.method ?? 'GET'
       calls.push(`${m} ${u.split('/athlete/0/')[1].split('?')[0]}`)
@@ -71,6 +71,17 @@ describe('Senden über Intervals', () => {
     await sendPulse()
     expect(useHealth.getState()).toMatchObject({ pulseSent: {}, pulseAt: 0 })
     expect(useHealth.getState().pulseError).toContain('nicht angenommen')
+  })
+  it('neues Konto bekommt alle Tage, Abschalten während der Vorbereitung stoppt das Senden', async () => {
+    await sendPulse()
+    useSettings.setState({ apiKey: 'k2' })
+    await sendPulse()
+    expect(calls.filter((c) => c.startsWith('PUT'))).toHaveLength(2)
+    useSettings.setState({ apiKey: 'k3' })
+    const p = sendPulse()
+    useHealth.getState().setPulseOut(false)
+    await p
+    expect(calls.filter((c) => c.startsWith('PUT'))).toHaveLength(2)
   })
   it('ohne Schalter wird nichts gesendet, der Empfänger übernimmt', async () => {
     useHealth.setState({ pulseOut: false })

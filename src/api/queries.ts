@@ -248,7 +248,7 @@ export function useVo2Series(date: Date, days: number): DayPoint[] {
     if (!data) return []
     const maxHr = maxHrOf(data, prof, manual)
     const at = (d: string) => vo2At(data, prof, manual, manual.sex ?? prof?.sex ?? 'M', lastWeight(data.wellness, d) ?? prof?.weight ?? manual.weight ?? null, maxHr, d)
-    const way = ({ vo2: v }: ReturnType<typeof at>) => v.list.map((e) => e.key).join()
+    const way = ({ vo2: v }: ReturnType<typeof at>) => v.list[0]?.key
     const now = way(at(end))
     return Array.from({ length: days }, (_, i) => {
       const d = addDaysIso(end, i - days + 1)
@@ -607,13 +607,14 @@ const standingsCache = new WeakMap<object, Map<string, Record<Domain, DomainStan
 
 export function useStandings(date: Date): Record<Domain, DomainStanding> | null {
   const rowsAll = useDaily(date, 140)
+  const ver = useCalib((s) => s.ver)
   const { data } = useIntervals()
   const { data: prof } = useProfile()
   const manual = useSettings((s) => s.manual)
   const day = isoDay(date)
   return useMemo(() => {
     if (!data || !rowsAll.length) return null
-    const ck = `${day}|${JSON.stringify(manual)}|${prof?.birthDate ?? prof?.birthYear}|${prof?.sex}|${prof?.weight}|${prof?.ftp}|${prof?.sports.find((s) => s.types.includes('Run'))?.lthr}`
+    const ck = `${day}|${ver}|${JSON.stringify(manual)}|${prof?.birthDate ?? prof?.birthYear}|${prof?.sex}|${prof?.weight}|${prof?.ftp}|${prof?.sports.find((s) => s.types.includes('Run'))?.lthr}`
     let byKey = standingsCache.get(data)
     if (!byKey) standingsCache.set(data, (byKey = new Map()))
     const hit = byKey.get(ck)

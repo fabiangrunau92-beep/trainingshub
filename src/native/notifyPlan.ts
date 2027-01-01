@@ -70,8 +70,8 @@ export function planNotices({ now, n, t, wake, sh, sleepGoal, data, rows, rest, 
     // Bettzeit für die kommende Nacht, nach dem Dienst am Folgetag; vor einem Nachtdienst gibt es abends keine
     if (n.kinds.bedtime) {
       const { b, night } = nightAhead(isoDay(day), wake, sh, t.targetH, Math.max(0, debt - Math.max(0, d) * (t.paybackMin / 60)))
-      const m = ((b.bedMin - n.bedLead) % 1440 + 1440) % 1440
-      if (!night) out.push({ id: 200 + d, at: at(now, m < 720 ? d + 1 : d, m), title: `In ${n.bedLead} min ins Bett`, body: `Ideal um ${toClock(b.bedMin)}${b.paybackMin > 0 ? ` – baut ${b.paybackMin} min Schlafschuld ab` : ''}. Aufstehen ${toClock(b.wakeMin)}.`, channel: CH.sleep, url: 'fitnesshub://tab/sleep', action: 'snooze' })
+      // bedMin zählt ab 0 Uhr des Tages nach der Nacht, abends also negativ
+      if (!night) out.push({ id: 200 + d, at: at(now, d + 1, b.bedMin - n.bedLead), title: `In ${n.bedLead} min ins Bett`, body: `Ideal um ${toClock(b.bedMin)}${b.paybackMin > 0 ? ` – baut ${b.paybackMin} min Schlafschuld ab` : ''}. Aufstehen ${toClock(b.wakeMin)}.`, channel: CH.sleep, url: 'fitnesshub://tab/sleep', action: 'snooze' })
     }
     // Ruhetag
     if (n.kinds.restday && d === 0 && rest) out.push({ id: 500 + d, at: at(now, d, upAt(day) + 30), title: 'Ruhetag', body: 'Heute ist Ruhetag: Zeit für Gott und dich. Statt Training ein Gebetsspaziergang.', channel: CH.info, url: 'fitnesshub://open/morning' })
@@ -101,7 +101,7 @@ export function planNotices({ now, n, t, wake, sh, sleepGoal, data, rows, rest, 
   // lange Pause
   if (n.kinds.nudge && data && !sick && phase?.kind !== 'rest') {
     const last = data.activities.reduce((m, a) => (a.date > m ? a.date : m), '')
-    const days = last ? Math.floor((now.getTime() - Date.parse(last)) / 86400000) : 0
+    const days = last ? Math.round((Date.parse(isoDay(now)) - Date.parse(last)) / 86400000) : 0
     if (days >= 2) out.push({ id: 700, at: at(now, days >= 3 ? 0 : 1, 17 * 60), title: 'Trainingspause', body: `Seit ${Math.max(3, days)} Tagen keine Einheit. 20 lockere Minuten reichen, um die Gewohnheit zu halten.`, channel: CH.train, url: 'fitnesshub://tab/training' })
   }
   // Wochenrückblick (nächster Sonntag 19 Uhr)

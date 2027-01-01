@@ -48,7 +48,7 @@ export function useLumoBodySync() {
     const tier = st?.fitness?.now?.league
     if (tier == null) return
     // Gewicht in 4 Wochen um mehr als 2 % gestiegen → eine Stufe runder
-    const w = (data?.wellness ?? []).filter((x) => x.weight != null)
+    const w = (data?.wellness ?? []).filter((x) => x.weight != null && x.weight > 0)
     const last = w.at(-1)
     const ref = last ? [...w].reverse().find((x) => x.date <= new Date(new Date(last.date).getTime() - 28 * 864e5).toISOString().slice(0, 10)) : undefined
     const heavier = last?.weight != null && ref?.weight != null && last.weight > ref.weight * 1.02

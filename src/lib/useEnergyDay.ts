@@ -6,7 +6,7 @@ import { useSettings } from '../store/settingsStore'
 import { useShifts } from '../store/shiftStore'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { energyRun, tiredSpan, type EnergyHour, type EnergyParts, type EnergyPoint } from '../utils/energyDay'
-import { HOME_MIN, KIND_LABEL, localDay, shiftOn, wakeOn } from '../utils/shifts'
+import { clockMin, HOME_MIN, KIND_LABEL, localDay, shiftOn, wakeOn } from '../utils/shifts'
 import { usualWake } from '../utils/sleepPlan'
 import { useEnergyInput, useEnergyNow } from './energyInput'
 import { stressDay, type StressHour } from '../utils/stressDay'
@@ -44,8 +44,7 @@ export function useEnergyDay(date: Date): EnergyDay | null {
   const tonight = useTonight(base)
   const live = sel === today
   const s = shiftOn(shifts, day)
-  const zero = new Date(day + 'T00:00:00').getTime()
-  const min = (ms: number) => Math.round((ms - zero) / 60000)
+  const min = (ms: number) => clockMin(ms, day)
   let end = s?.kind === 'nacht' ? min(s.end) + HOME_MIN : null
   if (end == null && live && tonight) end = tonight.b.bedMin < wakeOn(shifts, day, usualWake(wakeTimes), 8) ? tonight.b.bedMin + 1440 : tonight.b.bedMin
   const q = useEnergyInput(day, m, live, end)

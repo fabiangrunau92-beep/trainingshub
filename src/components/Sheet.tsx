@@ -5,7 +5,7 @@ import { useBack } from '../lib/back'
 import { easeOutExpo } from '../theme/tokens'
 
 /** Tab läuft im offenen Blatt im Kreis, statt auf die Seite dahinter zu springen */
-function keepTab(e: KeyboardEvent<HTMLElement>) {
+export function keepTab(e: KeyboardEvent<HTMLElement>) {
   if (e.key !== 'Tab') return
   e.stopPropagation()
   const box = e.currentTarget

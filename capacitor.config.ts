@@ -8,6 +8,8 @@ const config: CapacitorConfig = {
   appName: 'Fitness Hub',
   webDir: 'dist',
   backgroundColor: '#0A1120',
+  // nur im Emulator-Starttest: Konsole der App ins Systemprotokoll, sonst bleibt sie in der fertigen App stumm
+  ...(process.env.FH_LOG ? { loggingBehavior: 'production' as const } : {}),
   android: {
     backgroundColor: '#0A1120',
   },

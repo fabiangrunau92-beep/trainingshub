@@ -64,6 +64,7 @@ function startTab(): TabId {
 
 const go = (s: { tab: TabId }, tab: TabId) => ({ tab, tabDir: Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(s.tab)) })
 
+let noticeTimer: ReturnType<typeof setTimeout> | undefined
 export const useUi = create<UiState>((set) => ({
   tab: startTab(),
   tabDir: 0,
@@ -97,7 +98,8 @@ export const useUi = create<UiState>((set) => ({
   setTab: (tab) => set((s) => go(s, tab)),
   notify: (msg) => {
     set({ notice: msg })
-    setTimeout(() => set((s) => (s.notice === msg ? { notice: null } : s)), Math.max(2200, msg.length * 70))
+    clearTimeout(noticeTimer)
+    noticeTimer = setTimeout(() => set({ notice: null }), Math.max(2200, msg.length * 70))
   },
   // nie in die Zukunft blättern
   shiftDate: (days) =>

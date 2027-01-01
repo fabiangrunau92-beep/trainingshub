@@ -39,6 +39,11 @@ export const localDay = (ms: number) => {
   const d = new Date(ms)
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
+/** Uhrzeit in Minuten seit 0 Uhr von `day`, nach Mitternacht über 1440. Zählt die Uhr, nicht die Dauer: stimmt auch bei der Zeitumstellung */
+export const clockMin = (ms: number, day: string) => {
+  const d = new Date(ms)
+  return Math.round((Date.parse(localDay(ms)) - Date.parse(day)) / 864e5) * 1440 + d.getHours() * 60 + d.getMinutes()
+}
 export const minOfDay = (ms: number) => {
   const d = new Date(ms)
   return d.getHours() * 60 + d.getMinutes()
@@ -114,6 +119,16 @@ export function wakeOn(shifts: Shift[], day: string, usualWakeMin: number, needH
   if (night) return nightPlan(night, needH).wakeMin
   const s = shiftOn(shifts, day)
   return (s && wakeForShift(s, usualWakeMin)) ?? usualWakeMin
+}
+
+/** Minute des Morgen-Abrufs je Datum für die nächsten zwei Wochen (45 min nach dem Aufstehen) */
+export function fetchDays(shifts: Shift[], now: Date, usualWakeMin: number, needH: number): Record<string, number> {
+  return Object.fromEntries(
+    Array.from({ length: 14 }, (_, i) => {
+      const day = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i).getTime())
+      return [day, Math.min(23 * 60, wakeOn(shifts, day, usualWakeMin, needH) + 45)]
+    }),
+  )
 }
 
 /** Minute des nächsten Morgen-Abrufs: 45 min nach dem Aufstehen, heute oder (wenn vorbei) morgen */

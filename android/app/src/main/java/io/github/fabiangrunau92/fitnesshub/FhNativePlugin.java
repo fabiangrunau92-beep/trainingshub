@@ -51,7 +51,9 @@ public class FhNativePlugin extends Plugin {
         if (!Intent.ACTION_SEND.equals(a) && !Intent.ACTION_SEND_MULTIPLE.equals(a)) return null;
         JSObject o = new JSObject();
         o.put("type", i.getType());
-        o.put("text", i.getStringExtra(Intent.EXTRA_TEXT));
+        // manche Apps teilen formatierten Text, den getStringExtra verwirft
+        CharSequence text = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        o.put("text", text == null ? null : text.toString());
         o.put("subject", i.getStringExtra(Intent.EXTRA_SUBJECT));
         JSArray uris = new JSArray();
         if (Intent.ACTION_SEND.equals(a)) {
@@ -148,9 +150,12 @@ public class FhNativePlugin extends Plugin {
     public void setBackground(PluginCall call) {
         boolean on = call.getBoolean("on", false);
         String cfg = call.getString("cfg");
-        SharedPreferences sp = getContext().getSharedPreferences(FhWorker.PREFS, Context.MODE_PRIVATE);
-        if (cfg != null) sp.edit().putString("bg_cfg", cfg).apply();
-        if (!on) sp.edit().remove("bg_cfg").apply();
+        try {
+            if (cfg != null || !on) FhSecret.put(getContext(), "bg_cfg", on ? cfg : null);
+        } catch (Exception e) {
+            call.reject("Ablage: " + e.getMessage());
+            return;
+        }
         FhWorker.schedule(getContext(), on);
         call.resolve();
     }
@@ -160,8 +165,13 @@ public class FhNativePlugin extends Plugin {
     public void pulseWorker(PluginCall call) {
         boolean on = call.getBoolean("on", false);
         SharedPreferences sp = getContext().getSharedPreferences(FhWorker.PREFS, Context.MODE_PRIVATE);
-        if (on && call.getString("cfg") != null) sp.edit().putString("pulse_cfg", call.getString("cfg")).apply();
-        if (!on) sp.edit().remove("pulse_cfg").remove("pulse_sent").apply();
+        try {
+            if (!on || call.getString("cfg") != null) FhSecret.put(getContext(), "pulse_cfg", on ? call.getString("cfg") : null);
+        } catch (Exception e) {
+            call.reject("Ablage: " + e.getMessage());
+            return;
+        }
+        if (!on) sp.edit().remove("pulse_sent").apply();
         if (on && Build.VERSION.SDK_INT >= 34 && !FhPulseWorker.allowed(getContext()) && call.getBoolean("ask", false)) {
             requestPermissionForAlias("healthBg", call, "pulsePermCb");
             return;
@@ -179,6 +189,25 @@ public class FhNativePlugin extends Plugin {
         FhPulseWorker.schedule(getContext(), on && ok);
         JSObject r = new JSObject();
         r.put("granted", ok);
+        call.resolve(r);
+    }
+
+    /** API-Key verschlüsselt ablegen (leer = löschen) */
+    @PluginMethod
+    public void secretSet(PluginCall call) {
+        try {
+            FhSecret.put(getContext(), "api_key", call.getString("value"));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Ablage: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void secretGet(PluginCall call) {
+        JSObject r = new JSObject();
+        String v = FhSecret.get(getContext(), "api_key");
+        r.put("value", v == null ? "" : v);
         call.resolve(r);
     }
 
@@ -205,7 +234,7 @@ public class FhNativePlugin extends Plugin {
         r.put("sdk", Build.VERSION.SDK_INT);
         r.put("model", Build.MODEL);
         r.put("maker", Build.MANUFACTURER);
-        r.put("nativeVersion", 4);
+        r.put("nativeVersion", 5);
         call.resolve(r);
     }
 

@@ -53,7 +53,7 @@ export async function initNotifications() {
     LocalNotifications.addListener('localNotificationActionPerformed', async (e) => {
       const n = e.notification
       if (e.actionId === 'snooze') {
-        await LocalNotifications.schedule({ notifications: [{ id: n.id + 50000, title: n.title, body: n.body ?? '', channelId: CH.sleep, schedule: { at: new Date(Date.now() + 15 * 60000), allowWhileIdle: true }, ...INEXACT, smallIcon: 'ic_stat_fh', extra: n.extra }] })
+        await LocalNotifications.schedule({ notifications: [{ id: n.id + SNOOZE, title: n.title, body: n.body ?? '', channelId: CH.sleep, schedule: { at: new Date(Date.now() + 15 * 60000), allowWhileIdle: true }, ...INEXACT, smallIcon: 'ic_stat_fh', extra: n.extra }] })
         return
       }
       const url = (n.extra as { url?: string } | undefined)?.url
@@ -80,12 +80,23 @@ export async function permission(ask: boolean): Promise<boolean> {
   return (await LocalNotifications.requestPermissions()).display === 'granted'
 }
 
-/** Alle geplanten Hinweise ersetzen (IDs 100–999 gehören der App) */
-export async function replaceAll(list: Planned[]) {
+/** „In 15 min erinnern“ bekommt eine eigene Kennung */
+const SNOOZE = 50000
+let queue: Promise<void> = Promise.resolve()
+/** Alle geplanten Hinweise ersetzen (IDs 100–999 gehören der App), nacheinander: sonst plant ein älterer Aufruf nach dem Abschalten noch einmal */
+export function replaceAll(list: Planned[]): Promise<void> {
+  const run = queue.then(() => replaceNow(list))
+  queue = run.catch(() => {})
+  return run
+}
+async function replaceNow(list: Planned[]) {
   if (!isNative()) return
   const { LocalNotifications } = await import('@capacitor/local-notifications')
   const pend = await LocalNotifications.getPending()
-  const ours = pend.notifications.filter((n) => n.id >= 100 && n.id < 1000)
+  // die verschobene Erinnerung bleibt, solange es Bettzeit-Hinweise gibt
+  const keep = list.some((n) => n.action === 'snooze')
+  const mine = (id: number) => id >= 100 && id < 1000
+  const ours = pend.notifications.filter((n) => mine(n.id) || (!keep && mine(n.id - SNOOZE)))
   if (ours.length) await LocalNotifications.cancel({ notifications: ours.map((n) => ({ id: n.id })) })
   const now = Date.now()
   const future = list.filter((n) => n.at.getTime() > now + 60000)
@@ -118,12 +129,13 @@ export async function testNotification() {
 }
 
 /** Hintergrund-Abruf (nativer WorkManager) mit Regeln versorgen – Regeln sind live änderbar */
+/** `days` = Minute je Datum nach Dienstplan, sonst morningMin; ältere App-Dateien kennen nur morningMin */
 /** einmal am Tag morgens (Minute des Tages), Fabian 23.12.: kein Abruf rund um die Uhr */
-export async function configureBackground(on: boolean, key: string, athlete: string, rules: object[], morningMin = 7 * 60) {
+export async function configureBackground(on: boolean, key: string, athlete: string, rules: object[], morningMin = 7 * 60, days: Record<string, number> = {}) {
   if (!isNative()) return
   const { FhNative } = await import('./native')
   try {
-    await FhNative.setBackground({ on, cfg: on ? JSON.stringify({ auth: btoa('API_KEY:' + key), athlete: athlete || '0', snap: true, morningMin, rules }) : undefined })
+    await FhNative.setBackground({ on, cfg: on ? JSON.stringify({ auth: btoa('API_KEY:' + key), athlete: athlete || '0', snap: true, morningMin, days, rules }) : undefined })
   } catch {
     /* alte APK */
   }
