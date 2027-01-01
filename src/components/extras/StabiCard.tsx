@@ -5,50 +5,53 @@ import { isoDay } from '../../api/intervals'
 import { useIntervals } from '../../api/queries'
 import { tick } from '../../lib/haptics'
 import { useExtras } from '../../store/extrasStore'
+import { useGearStore } from '../../store/gearStore'
 import { useStabi } from '../../store/stabiStore'
 import { colors } from '../../theme/tokens'
 import { addDaysIso } from '../../utils/biometricsEngine'
-import { FOCUS, mainFocus, PART, routine, type Exercise, type Focus, type Part } from '../../utils/stabi'
+import { fit, FOCUS, kitOf, mainFocus, PART, routine, type Exercise, type Focus, type Part } from '../../utils/stabi'
 import { Card } from '../Card'
 import { Segmented } from '../Segmented'
 import { StabiFigure } from './StabiFigure'
 import { StabiPlayer } from './StabiPlayer'
 
-const OPTIONS = (Object.keys(FOCUS) as Focus[]).map((v) => ({ v, t: FOCUS[v].t }))
-const SOURCE: Record<Focus, string> = {
+const OPTIONS = (['knee', 'hip', 'shoulder'] as const).map((v) => ({ v, t: FOCUS[v].t }))
+const SOURCE: Record<Exclude<Focus, 'base'>, string> = {
   knee: 'Leitlinie Willy 2019',
   hip: 'Konrad 2021, Dehnen der Hüftbeuger',
   shoulder: 'Übersicht 2022 zur Schwimmerschulter',
 }
 
 function Row({ ex }: { ex: Exercise }) {
+  const kits = useGearStore((s) => s.kits), x = fit(ex, kits)
   const [open, setOpen] = useState(false)
   return (
     <li>
       <button type="button" aria-expanded={open} onClick={() => (tick(), setOpen(!open))} className="flex min-h-14 w-full items-center gap-3 py-1.5 text-left active:bg-line/40">
-        <StabiFigure ex={ex} move={open} className={open ? 'h-20 w-24 shrink-0' : 'h-11 w-14 shrink-0'} />
+        <StabiFigure ex={ex} kit={kitOf(ex, kits)} move={open} className={open ? 'h-20 w-24 shrink-0' : 'h-11 w-14 shrink-0'} />
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{ex.name}</span>
-          {open ? <span className="block text-[13px] leading-snug text-label">{ex.how}</span> : ex.sided && <span className="block text-xs text-label">je Seite</span>}
+          <span className="block text-sm font-semibold">{x.name}</span>
+          {open ? <span className="block text-[13px] leading-snug text-label">{x.how}</span> : ex.sided && <span className="block text-xs text-label">je Seite</span>}
         </span>
       </button>
     </li>
   )
 }
 
-/** Stabi und Mobility: 15 Minuten ohne Geräte, Schwerpunkt nach der Sportart der letzten 4 Wochen */
+/** Stabi und Mobility: 15 Minuten, mit deinen Hilfsmitteln aus den Einstellungen; Schwerpunkt nach der Sportart der letzten 4 Wochen */
 export function StabiCard() {
   const { data } = useIntervals()
   const phase = useExtras((s) => s.phase?.kind)
-  const done = useStabi((s) => s.done)
+  const all = useStabi((s) => s.done)
+  const done = useMemo(() => all.filter((d) => !d.part && d.focus !== 'power'), [all])
   const total = useStabi((s) => s.total ?? s.done.length)
   const today = isoDay(useToday())
   const auto = useMemo(() => mainFocus(data?.activities ?? [], today), [data, today])
-  const [own, setOwn] = useState<Focus | null>(null)
+  const [own, setOwn] = useState<Exclude<Focus, 'base'> | null>(null)
   const [extra, setExtra] = useState(0)
   // beim Start festgehalten: neue Daten ändern die laufende Routine nicht
   const [play, setPlay] = useState<{ focus: Focus; steps: ReturnType<typeof routine>['steps'] } | null>(null)
-  const focus = own ?? auto ?? 'hip'
+  const focus = own ?? (auto === 'base' ? null : auto) ?? 'hip'
   // nach jeder beendeten Routine kommen beim nächsten Mal andere Übungen; während sie läuft, bleibt der Ablauf stehen
   const [seed, setSeed] = useState(total)
   const r = useMemo(() => routine(focus, seed + extra), [focus, seed, extra])

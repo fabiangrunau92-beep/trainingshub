@@ -1,6 +1,7 @@
-import { Activity, Bike, CalendarPlus, Check, ChevronDown, Dumbbell, Footprints, type LucideIcon } from 'lucide-react'
+import { Activity, Bike, CalendarPlus, Check, ChevronDown, Dumbbell, Footprints, Play, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { postWorkout } from '../api/intervals'
+import { useStabPage } from '../components/extras/stabSpec'
 import { InfoButton, InfoPanel } from '../components/Info'
 import { tick } from '../lib/haptics'
 import { useCoachStore } from '../store/coachStore'
@@ -106,11 +107,13 @@ function Detail({ d, now }: { d: PlanDay; now: CoachNow }) {
   const list = d.parts.length > 1 || d.sport !== 'strength' ? variants(d.kind, d.sport, d.minutes) : []
   const mine = list.find((v) => v.w.title === d.title), more = mine ? list.filter((v) => v !== mine) : []
   const t = now.targets(d)
+  const power = d.sport === 'strength' ? mine?.w : null
   const facts = ([['Puls', t.hr], ['Leistung', t.watt], ['Tempo', t.pace]] as const).filter(([, v]) => v)
   const notes = [...t.notes, ...(d.note && d.sport !== 'run' && !['limit', 'restrule', 'stop'].includes(d.why) ? [d.note] : [])]
   return (
     <div className="border-y border-line">
       <button type="button" data-workout aria-label={`Workout ${d.title}, Ablauf zeigen`} aria-expanded={open} aria-controls={id} onClick={() => (tick(), setOpen(!open))} className="flex min-h-12 w-full items-center gap-2 py-2.5 text-left"><span className="min-w-0 flex-1"><span className="block text-[15px] leading-snug font-bold">{nb(d.title)}</span>{!!mine?.w.blocks.length && <span className="mt-2 block"><Shape blocks={mine.w.blocks} h={34} /></span>}</span><ChevronDown size={16} className={`shrink-0 text-label transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden /></button>
+      {power?.moves && <button type="button" data-moves onClick={() => (tick(), useStabPage.getState().open({ title: d.title, date: d.date, focus: 'power', moves: power.moves, sets: power.sets }))} className={`mb-3 flex w-full items-center justify-center gap-2 ${btn}`}><Play size={15} aria-hidden />Übungen ansehen und starten</button>}
       {open && (
         <div id={id} className="info-in space-y-3 pb-3">
           {d.parts.length > 0 ? <ol className="space-y-1.5 text-[14px] leading-snug">{d.parts.map((x, i) => <li key={x} className="flex gap-2.5"><span className="num grid size-5 shrink-0 place-items-center rounded-full bg-line text-[12px]">{i + 1}</span><span>{nb(x)}</span></li>)}</ol> : <p className="text-[14px] leading-snug">Für Intervalle mit Aufwärmen und Ausklang ist die Zeit zu knapp. Lauf oder fahr dich erst locker warm.</p>}

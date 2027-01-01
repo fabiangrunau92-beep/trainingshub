@@ -146,7 +146,7 @@ function Row({ t, c, sub, vals }: { t: string; c?: string; sub?: boolean; vals: 
   )
 }
 
-const SPORT: [string, RegExp][] = [['Rad', /Ride$/i], ['Laufen', /Run$/i], ['Gehen', /Walk|Hike/i], ['Kraft', /^(WeightTraining|Workout|Crossfit|Pilates)$/i]]
+const SPORT: [string, RegExp][] = [['Rad', /Ride$/i], ['Laufen', /Run$/i], ['Gehen', /Walk|Hike/i], ['Kraft', /^(WeightTraining|Workout|Crossfit|Pilates)$/i], ['Stabi', /^Stability$/]]
 
 /** Kalorien der Einheiten je Sportart, wie Uhr oder Zwift sie melden */
 function trainSums(acts: Activity[], end: string, len: number) {

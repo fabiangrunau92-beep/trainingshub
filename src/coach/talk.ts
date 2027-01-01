@@ -5,6 +5,7 @@
  * Quelle aus der geprüften Sammlung lib/facts. Hier steht keine zweite Empfehlung: Was heute dran ist, sagt immer der Plan.
  * Die Liste wird erst beim Antworten gelesen, deshalb dürfen sich dialog und talk gegenseitig benutzen.
  */
+import { stabWeek } from './stability'
 import { FACTS, type Fact } from '../lib/facts'
 import { addDaysIso, type Activity } from '../utils/biometricsEngine'
 import { normalize } from '../utils/ask'
@@ -203,6 +204,13 @@ export const MORE: Intent[] = [
   } },
   { id: 'twice', re: / (zweimal|zwei|2|2x|doppelt)( einheiten)? (am|pro) tag | (nach|vor) dem (radfahren|laufen|lauf|radeln) (noch )?(laufen|rad\w*|fahren|krafttraining) | (laufen|radfahren|krafttraining|kraft) (nach|vor) dem (radfahren|laufen|radeln|krafttraining) /, go: (c) => r('none', join(['Zwei kurze lockere Einheiten an einem Tag gehen, hart sollte höchstens eine davon sein. Zusammen zählen sie auf dein Tageslimit.', c.p.today.length > 0 && 'Trainiert hast du heute schon, also nur noch etwas Lockeres.']), ['Was ist mein Limit heute?', 'Plane meine Woche.'], [RULE]) },
   { id: 'restdays', re: / (ruhetage?|pausentage?|freie tage) (pro|in der|die) woche | wie viele? (ruhetage?|pausentage?|freie tage|pausen?) | jeden tag (laufen|trainieren|sport|fahren|rad\w*|joggen)|(taeglich|jeden tag) .*(laufen|trainieren|sport|fahren|joggen) /, not: / (hatte|habe ich|war|waren) /, go: (c) => { const n = c.w.days.filter((d) => d.kind === 'rest').length; return r('week', join([`Mindestens einen freien Tag pro Woche halte ich für sinnvoll, das ist eine übliche Faustregel. In deinem Plan ${n === 1 ? 'ist in den nächsten sieben Tagen einer frei' : n ? `sind in den nächsten sieben Tagen ${word(n)} frei` : 'ist gerade keiner eingeplant'}.`, / (jeden tag|taeglich) /.test(c.s) && `Mehr als ${word(MAX_RUN)} Trainingstage hintereinander plane ich in der Regel nicht.`]), ['Wann ist mein nächster Ruhetag?', 'Plane meine Woche.'], [RULE, 'Wochenplan']) } },
+  { id: 'stab', re: / (wann|wie oft|was|ist|steht|mache|soll) .*(stabi|stabilitaet|becken|fussuebung\w*|fussmuskel\w*|balance) /, not: / (weh|schmerz\w*|bringt|nuetzt|hilft|verletzt) /, go: (c) => {
+    const x = c.stab
+    if (!x) return null
+    if (x.off) return r('week', 'Stabi habe ich gerade ausgesetzt, weil du krank, verletzt oder in einer Pause eingetragen bist.', ['Plane meine Woche.'], ['dein Eintrag'])
+    const n = stabWeek(x, c.p.day), d = x.days[0], what = d?.focus === 'knee' ? 'das Knie' : d?.focus === 'hip' ? 'die Hüfte' : 'Becken und Fuß'
+    return r('week', join([d ? `${big(rel(d.date, c.p.day))} sind 15 Minuten für ${what} geplant.` : 'In den nächsten sieben Tagen ist keine Stabi-Einheit mehr geplant.', `Diese Woche hast du ${n} von ${x.per} Einheiten gemacht.`, 'Die Übungen öffnest du im Kalender.']), ['Plane meine Woche.'], ['Stabi-Einheiten, die du mit dem Timer gemacht hast', RULE])
+  } },
   { id: 'howoftenstrength', re: / (soll ich|sollte ich|lohnt|lohnen) .*(gewichte|krafttraining|kraft|hanteln)|wie oft (sollte ich |soll ich )?(krafttraining|kraft) /, go: (c) => { const n = c.w.days.filter((d) => d.sport === 'strength' && !d.done); const f = facts('lauersen14'); return r('none', join(['Ja, ein bis zwei Einheiten pro Woche sind eine übliche Empfehlung.', f.text, n.length ? `Im Plan steht Kraft ${list(n.map((d) => rel(d.date, c.p.day)))}.` : 'In deinem Plan steht gerade keine, weil ich mich an deinem bisherigen Training orientiere.']), ['Plane meine Woche.', 'Was bringt mir Krafttraining?'], [...f.data, RULE]) } },
 
   /* ---------------- besser werden, dranbleiben ---------------- */

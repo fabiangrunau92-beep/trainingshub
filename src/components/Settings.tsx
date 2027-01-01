@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow'
 import { WidgetSettings } from '../widgets/WidgetSettings'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Download, RefreshCw, Upload, User, Target, Link2, Palette, Smartphone, Hand, Database, Sparkles, Gauge, Moon, Bell, ShieldCheck, Info as InfoI, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Dumbbell, RefreshCw, Upload, User, Target, Link2, Palette, Smartphone, Hand, Database, Sparkles, Gauge, Moon, Bell, ShieldCheck, Info as InfoI, type LucideIcon } from 'lucide-react'
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { isoDay } from '../api/intervals'
 import { queryClient, reloadAll, useProfile } from '../api/queries'
@@ -22,6 +22,7 @@ import { keyEncrypted, useSettings } from '../store/settingsStore'
 import { useExtras } from '../store/extrasStore'
 import { BodyPicker, PlaceSearch } from './extras/ExtrasSettings'
 import { HealthConnectRow, LockRow, NotifySettings, ShiftRow } from './extras/NativeSettings'
+import { GearSettings } from './extras/GearSettings'
 import { WakeSettings } from './SleepPlan'
 import { openUi } from '../native/bus'
 import { isNative } from '../native/native'
@@ -33,6 +34,7 @@ type Manual = ReturnType<typeof useSettings.getState>['manual']
 
 const SEC: Record<string, [LucideIcon, string]> = {
   Profil: [User, colors.strain],
+  Ausrüstung: [Dumbbell, colors.violet],
   Ziele: [Target, colors.recGreen],
   Leistung: [Gauge, colors.strain],
   Schlaf: [Moon, colors.sleep],
@@ -49,7 +51,7 @@ const SEC: Record<string, [LucideIcon, string]> = {
 
 /** 4 flache Gruppen statt vieler Bereiche: ein Tipp zeigt alle zugehörigen Abschnitte untereinander */
 const GROUPS: { name: string; icon: LucideIcon; color: string; secs: string[] }[] = [
-  { name: 'Ich', icon: User, color: colors.strain, secs: ['Profil', 'Leistung', 'Ziele', 'Schlaf'] },
+  { name: 'Ich', icon: User, color: colors.strain, secs: ['Profil', 'Ausrüstung', 'Leistung', 'Ziele', 'Schlaf'] },
   { name: 'Aussehen', icon: Palette, color: colors.violet, secs: ['Darstellung', 'Widgets', 'Bedienung'] },
   { name: 'Extras', icon: Sparkles, color: colors.recYellow, secs: ['Extras', 'Mitteilungen'] },
   { name: 'System', icon: Link2, color: colors.strain2, secs: ['Verbindung', 'Sicherheit', 'Daten', 'App'] },
@@ -312,6 +314,10 @@ export function SettingsPage() {
               <Row label="Körperfett (%)" hint="für die fettfreie Masse im Fitness-Alter">
                 <NumField k="bodyFat" placeholder="z. B. 18" manual={manual} setManual={setManual} />
               </Row>
+            </Section>
+
+            <Section title="Ausrüstung">
+              <GearSettings />
               <Row label="Radgewicht (kg)" hint="für Fahrzeiten und W/kg am Berg">
                 <NumField k="bikeKg" placeholder="9" manual={manual} setManual={setManual} />
               </Row>

@@ -17,6 +17,7 @@ import { CALM_MIN, dutyForm, trainWindow, type TrainWindow } from '../utils/duty
 import { isEvent, planGoal, type GoalPlan } from '../utils/goal'
 import { dayLimits, type Limit } from '../utils/limits'
 import type { ReadinessLevel } from '../utils/readiness'
+import { isOwn } from '../utils/ownSessions'
 import { ACWR_MIN_WEEK, isTrainDay } from '../utils/science'
 import { KIND_LABEL, nightEndingOn, shiftOn, wakeOn, type Shift } from '../utils/shifts'
 import { SPORT_RE } from '../utils/sport'
@@ -282,7 +283,7 @@ export function weekPlan(i: PlanInput): WeekPlan {
   })
   const today = i.acts.filter((a) => a.date === i.day && isSession(a))
   const todayLoad = i.acts.filter((a) => a.date === i.day).reduce((s, a) => s + (activityLoad(a) ?? 0), 0)
-  const doneToday = today.length > 0 && isTrainDay(todayLoad)
+  const doneToday = today.length > 0 && (isTrainDay(todayLoad) || today.some(isOwn))
 
   /* ---- 2. Harte Tage, lange Einheit, lockere Tage ---- */
   const pick = new Map<string, { kind: PlanKind; why: Why }>()

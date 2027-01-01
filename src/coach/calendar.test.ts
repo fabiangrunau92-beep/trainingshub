@@ -26,6 +26,11 @@ describe('Trainingskalender', () => {
     expect(d[0]).toMatchObject({ sport: 'ride', minutes: 80 })
     expect(calSum(d)).toMatchObject({ done: 2, planned: 1, doneMin: 80, planMin: 45, pct: 64, rideKm: 20, runKm: 0 })
   })
+  it('Stabi steht in der Liste, hakt aber keine Einheit ab', () => {
+    const [d] = calDays(['2026-12-29'], { day: '2027-01-01', acts: [act('2026-12-29', 'Stability', 15)], plan: [], planned: { '2026-12-29': was('easy') }, edits: [] })
+    expect(d).toMatchObject({ state: 'missed', minutes: 30 })
+    expect(d.acts).toHaveLength(1)
+  })
   it('krank und Urlaub stehen im Kalender und gelten nicht als ausgefallen', () => {
     const base = { day: '2027-01-01', acts: [], plan: [{ ...plan('2027-01-01', 'rest'), why: 'sick' } as PlanDay], planned: { '2026-12-31': was('easy'), '2026-12-29': was('easy') }, edits: [] }
     const d = calDays(weekOf('2027-01-01'), { ...base, phase: { kind: 'sick', since: '2026-12-30' } as never })

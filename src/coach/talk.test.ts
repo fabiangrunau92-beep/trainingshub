@@ -12,6 +12,7 @@ const talk = (o: Partial<World>, ...qs: string[]): Reply[] => {
 }
 /** Frage → woran man die passende Antwort erkennt */
 const ASK: [string, RegExp][] = [
+  ['Wann ist Becken und Fuß dran?', /15 Minuten für Becken und Fuß geplant\. Diese Woche hast du 0 von 3/],
   ['Wie stehe ich da?', /Erholungswert/], ['Was ist heute wichtig?', /Erholungswert/], ['Was hat sich seit gestern verändert?', /gestern 7,4/],
   ['Wie lief meine Woche?', /Diese Woche waren es bisher drei Einheiten/], ['Wie war die letzte Woche?', /Letzte Woche waren es fünf Einheiten/], ['Was habe ich gestern gemacht?', /^Gestern: 65 Minuten Rad gefahren/], ['Und gestern?', /^Gestern: /],
   ['Wie viel darf ich heute laufen?', /^Laufen: höchstens [\d,]+ km/], ['Was ist mein Limit heute?', /Radfahren: höchstens \d+ min/], ['Kann ich heute länger fahren?', /höchstens/],

@@ -6,6 +6,7 @@
  * Zusammenhang: Jede Antwort merkt sich ihr Thema. „Warum?“, „Und morgen?“, „Woher weißt du das?“, „Wie sicher?“ beziehen
  * sich darauf. Versteht der Coach etwas nicht, sagt er das und bietet Fragen an, statt zu raten.
  */
+import type { Stab } from './stability'
 import type { IntervalsData } from '../api/intervals'
 import type { ChatMsg } from '../store/coachStore'
 import { addDaysIso, type Activity } from '../utils/biometricsEngine'
@@ -47,6 +48,8 @@ export interface DialogInput {
   data: IntervalsData | null
   /** Bereiche für die heutige Einheit */
   targets: (d: PlanDay) => Targets
+  /** Becken, Fuß und Stabi in dieser Woche */
+  stab?: Stab
   /** empfohlene Bettzeit */
   bed?: string | null
   /** Satz zum Wetter, wenn es für diesen Tag etwas ändert */

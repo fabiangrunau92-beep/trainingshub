@@ -38,6 +38,9 @@ export interface Workout {
   minutes: number
   /** Abschnitte für das Bild: Minuten und Zone */
   blocks: [number, number][]
+  /** Kraft: Übungen (utils/stabi) und Sätze für die Übungsseite */
+  moves?: string[]
+  sets?: number
 }
 
 /** Kürzeste sinnvolle Dauer: Aufwärmen, drei Belastungen (zwei bei langen), Ausklang */
@@ -85,17 +88,17 @@ export function workout(kind: Exclude<PlanKind, 'rest' | 'strength'>, sport: 'ru
 }
 
 /** Kraft ohne Studio: übliche Übungen, als Vorschlag */
-const STRENGTH: { title: string; ex: string[] }[] = [
-  { title: 'Kraft für den ganzen Körper', ex: ['Kniebeugen', 'Liegestütze, leichter mit den Händen erhöht', 'Rudern mit Band oder Hantel', 'Beckenheben', 'Unterarmstütz, je 30 Sekunden'] },
-  { title: 'Kraft für Beine und Rumpf', ex: ['Ausfallschritte, je Seite', 'Beckenheben, leichter mit beiden Beinen', 'Wadenheben', 'Seitstütz, je Seite 20 Sekunden', 'Kniebeugen'] },
-  { title: 'Kraft für Oberkörper und Rumpf', ex: ['Liegestütze, leichter mit den Händen erhöht', 'Rudern mit Band oder Hantel', 'Schulterdrücken mit Band oder Hantel', 'Unterarmstütz, je 30 Sekunden', 'Gegenarm und Gegenbein im Vierfüßlerstand heben'] },
+const STRENGTH: { title: string; ex: [text: string, id: string][] }[] = [
+  { title: 'Kraft für den ganzen Körper', ex: [['Kniebeugen', 'squat'], ['Liegestütze, leichter mit den Händen erhöht', 'push'], ['Rudern mit Band oder Hantel', 'row'], ['Beckenheben', 'bridge'], ['Unterarmstütz, je 30 Sekunden', 'plank']] },
+  { title: 'Kraft für Beine und Rumpf', ex: [['Ausfallschritte, je Seite', 'lunge'], ['Beckenheben, leichter mit beiden Beinen', 'bridge1'], ['Wadenheben', 'heels'], ['Seitstütz, je Seite 20 Sekunden', 'side'], ['Kniebeugen', 'squat']] },
+  { title: 'Kraft für Oberkörper und Rumpf', ex: [['Liegestütze, leichter mit den Händen erhöht', 'push'], ['Rudern mit Band oder Hantel', 'row'], ['Schulterdrücken mit Band oder Hantel', 'press'], ['Unterarmstütz, je 30 Sekunden', 'plank'], ['Gegenarm und Gegenbein im Vierfüßlerstand heben', 'bird']] },
 ]
 /** Übungen passend zur Zeit, rund zwei Minuten je Satz mit Pause (Faustregel) */
 export function strength(minutes: number, form = 0): Workout {
   const f = STRENGTH[form % STRENGTH.length], sets = minutes >= 50 ? 4 : minutes >= 30 ? 3 : 2
   const n = Math.min(f.ex.length, Math.max(2, Math.floor((minutes - 5) / (sets * 2))))
   const line = (x: string) => (/Sekunden/.test(x) ? `${sets} × ${x}` : `${sets} × 8 bis 12 ${x}`)
-  return { title: f.title, intensity: 'mit Reserve', steps: '', parts: ['5 min aufwärmen, zum Beispiel mit Gehen und Armkreisen', ...f.ex.slice(0, n).map(line), 'Hör bei jedem Satz auf, wenn noch etwa zwei Wiederholungen gingen'], minutes, blocks: [] }
+  return { title: f.title, intensity: 'mit Reserve', steps: '', parts: ['5 min aufwärmen, zum Beispiel mit Gehen und Armkreisen', ...f.ex.slice(0, n).map(([x]) => line(x)), 'Hör bei jedem Satz auf, wenn noch etwa zwei Wiederholungen gingen'], minutes, blocks: [], moves: f.ex.slice(0, n).map(([, id]) => id), sets }
 }
 
 export interface Variant { id: string; w: Workout }

@@ -27,6 +27,9 @@ import { learn, merge, rules } from './learn'
 import { isSession, withoutGaps } from './performance'
 import { useVo2Store } from '../store/vo2Store'
 import { targets } from './sessions'
+import { planStab, STAB_WEEK } from './stability'
+import { useStabi } from '../store/stabiStore'
+import { mainFocus } from '../utils/stabi'
 import { weatherNote } from './weatherNote'
 import { weekPlan, type PlanDay, type PlanEdit } from './weekPlan'
 
@@ -54,6 +57,8 @@ function useCompute(): CoachNow | null {
   const answers = useFeelLog((s) => s.answers)
   const tap = useFeelLog((s) => s.log.at(-1) ?? null)
   const gaps = useVo2Store((s) => s.g)
+  const stabi = useStabi((s) => s.done)
+  const stabPer = useStabi((s) => s.perWeek) ?? STAB_WEEK
   const edits = useCoachStore((s) => s.edits)
   const planned = useCoachStore((s) => s.planned)
   const insights = useCoachStore((s) => s.insights)
@@ -69,10 +74,13 @@ function useCompute(): CoachNow | null {
     const k = phase && phase.kind !== 'normal' ? phase : null
     const p0 = analyse({ day, now: Date.now(), rows, acts: data.activities, metrics: (d) => dayOf(data, d), readiness: rd, limits, stop, balance: t.bank.balanceH, sleepGoal: goalH ?? t.targetH, shifts, phase: k?.kind ?? null, goals, answers, tap, missing: missing ?? [], insights: live })
     const pain = p0.pain && p0.pain.max >= 2 ? (p0.pain.on === 'run' || p0.pain.on === 'ride' ? p0.pain.on : 'all') : null
-    const w = weekPlan({ day, acts: withoutGaps(data.activities, gaps), rows, readiness: p0.feelsOff && rd?.level !== 'rest' ? 'reduced' : p0.m ? (rd?.level ?? null) : null, rest, limits, stop, late: hour >= LATE, shifts, covered: (d) => !!granted && !!from && !!to && d >= from && d <= to, wakeMin: wakeOn(shifts, day, usualWake(wake), t.targetH), bedMin: t.b.bedMin, sleepH: t.targetH, goals, phase: k, pain, ...strainOf(p0, answers, Date.now()), sick, edits, planned: Object.fromEntries(JSON.parse(pastKey)), ...rules(live, banned) })
+    const st = strainOf(p0, answers, Date.now())
+    const w = weekPlan({ day, acts: withoutGaps(data.activities, gaps), rows, readiness: p0.feelsOff && rd?.level !== 'rest' ? 'reduced' : p0.m ? (rd?.level ?? null) : null, rest, limits, stop, late: hour >= LATE, shifts, covered: (d) => !!granted && !!from && !!to && d >= from && d <= to, wakeMin: wakeOn(shifts, day, usualWake(wake), t.targetH), bedMin: t.b.bedMin, sleepH: t.targetH, goals, phase: k, pain, ...st, sick, edits, planned: Object.fromEntries(JSON.parse(pastKey)), ...rules(live, banned) })
     const eftp = rows.findLast((r) => r.eftp != null)?.eftp ?? null
-    return { p: withPlan(p0, w), w, insights: live, data, limits, bed: toClock(t.b.bedMin), targets: (d) => targets(d.kind, d.sport, { acts: data.activities, day, run, ride, eftp }), weather: (d) => weatherNote(hours, d) }
-  }, [data, rows, rd, rest, limits, stop, t, missing, shifts, from, to, granted, wake, goalH, goals, phase, sick, answers, tap, edits, pastKey, live, banned, run, ride, hours, day, hour, gaps])
+    const main = mainFocus(data.activities, day)
+    const stab = planStab({ day, days: w.days, done: stabi, per: stabPer, phase: k?.kind ?? null, ill: st.ill || !!st.feverTill, late: hour >= LATE, main: main === 'knee' ? 'knee' : 'hip' })
+    return { p: withPlan(p0, w), w, stab, insights: live, data, limits, bed: toClock(t.b.bedMin), targets: (d) => targets(d.kind, d.sport, { acts: data.activities, day, run, ride, eftp }), weather: (d) => weatherNote(hours, d) }
+  }, [data, rows, rd, rest, limits, stop, t, missing, shifts, from, to, granted, wake, goalH, goals, phase, sick, answers, tap, edits, pastKey, live, banned, run, ride, hours, day, hour, gaps, stabi, stabPer])
 }
 
 /** einmal in App eingebaut: rechnet, merkt den Plan des Tages und prüft einmal täglich die Erkenntnisse */

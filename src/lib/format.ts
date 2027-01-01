@@ -26,6 +26,7 @@ const TYPES: Record<string, string> = {
   Swim: 'Schwimmen',
   WeightTraining: 'Kraft',
   Workout: 'Workout',
+  Stability: 'Stabi',
   Yoga: 'Yoga',
   Pilates: 'Pilates',
   Crossfit: 'Crossfit',

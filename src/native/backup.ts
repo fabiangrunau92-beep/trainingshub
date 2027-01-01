@@ -10,7 +10,7 @@ import { isNative } from './native'
 
 const SKIP = new Set(['fh-query-cache'])
 /** Speicher im Format { state, version }; die übrigen fh-Einträge sind kurze Merker */
-const STORES = new Set(['backup', 'calib', 'coach', 'extras', 'facts', 'faith', 'feel', 'health', 'home', 'journal', 'look', 'lumo-body', 'notify', 'pages', 'security', 'settings', 'shifts', 'smart', 'stabi', 'update', 'vo2'].map((x) => `fh-${x}`))
+const STORES = new Set(['backup', 'calib', 'coach', 'extras', 'facts', 'faith', 'feel', 'gear', 'health', 'home', 'journal', 'look', 'lumo-body', 'notify', 'pages', 'security', 'settings', 'shifts', 'smart', 'stabi', 'update', 'vo2'].map((x) => `fh-${x}`))
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
 const enc = new TextEncoder()
 

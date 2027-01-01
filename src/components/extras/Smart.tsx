@@ -9,6 +9,7 @@ import { de1 } from '../../lib/format'
 import { tick } from '../../lib/haptics'
 import { useTonight } from '../../lib/useTonight'
 import { useSettings } from '../../store/settingsStore'
+import { GEAR_KIND, useGearStore } from '../../store/gearStore'
 import { useSmart, type FieldMetric } from '../../store/smartStore'
 import { useUi } from '../../store/uiStore'
 import { colors, ui } from '../../theme/tokens'
@@ -145,10 +146,11 @@ export function GearCard() {
   const setLife = useSmart((s) => s.setGearLife)
   const [edit, setEdit] = useState<string | null>(null)
   const list = (data ?? []).filter((g) => !g.retired)
+  const own = useGearStore((s) => s.own)
   return (
     <Card title="Ausrüstung">
       {isError && <p className="text-sm text-label">Ausrüstung konnte nicht geladen werden.</p>}
-      {!isError && !list.length && <p className="text-sm text-label">Keine aktive Ausrüstung in Intervals. Lege Schuhe und Räder dort an, dann zählt die App die Kilometer.</p>}
+      {!isError && !list.length && !own.length && <p className="text-sm text-label">Keine aktive Ausrüstung in Intervals. Lege Schuhe und Räder dort an, dann zählt die App die Kilometer.</p>}
       <ul className="space-y-2.5">
         {list.map((g) => {
           const lim = life[g.id] ?? g.limitKm ?? defaultLife(g.type, g.name)
@@ -175,6 +177,7 @@ export function GearCard() {
           )
         })}
       </ul>
+      {own.length > 0 && <ul className={`space-y-1.5 ${list.length ? 'mt-3 border-t border-line pt-3' : ''}`}>{own.map((g) => <li key={g.id} className="flex items-baseline justify-between gap-3 text-sm"><span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{g.name}</span><span className="shrink-0 text-[12px] text-label">{GEAR_KIND[g.kind]}</span></li>)}</ul>}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Lebensdauer (km)">
         <div className="flex flex-wrap gap-2 p-1">
           {[300, 500, 700, 800, 1000, 2500, 3000, 4000, 6000, 10000].map((k) => (

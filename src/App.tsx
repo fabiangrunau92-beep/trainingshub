@@ -17,6 +17,7 @@ import { InfoSheet } from './components/InfoSheet'
 import { SettingsPage } from './components/Settings'
 import { MorningBrief } from './components/extras/MorningBrief'
 import { NotifyScheduler } from './components/extras/NotifyScheduler'
+import { StabPage } from './components/extras/StabPage'
 import { AppLock } from './components/extras/AppLock'
 import { refreshHealth, useHealthAutoSync } from './native/healthSync'
 import { usePulseShare } from './native/pulseShare'
@@ -221,6 +222,7 @@ export default function App() {
       {hasKey && <CoachSync />}
       {hasKey && <LookSync />}
       <CoachPage />
+      <StabPage />
       {hasKey && <MorningBrief />}
       {hasKey && <NotifyScheduler />}
       <UpdateSheet />

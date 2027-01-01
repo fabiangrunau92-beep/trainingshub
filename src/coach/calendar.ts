@@ -1,5 +1,6 @@
 /** Trainingskalender: was an einem Tag war oder geplant ist. Vergangenes kommt aus den Einheiten, Kommendes aus dem Wochenplan. */
 import { addDaysIso, type Activity } from '../utils/biometricsEngine'
+import { STABI } from '../utils/ownSessions'
 import { SPORT_RE } from '../utils/sport'
 import { guessEffort, isSession, topEffort, type Effort } from './performance'
 import type { Phase } from '../store/extrasStore'
@@ -36,8 +37,8 @@ export const monthOf = (d: string) => {
 }
 
 const sportOf = (a: Activity) => (['run', 'ride', 'strength'] as const).find((s) => SPORT_RE[s].test(a.type)) ?? 'other'
-/** Auch kurze Einheiten und andere Sportarten stehen im Kalender; Gehen erst ab 30 Minuten und nicht als Arbeitsweg */
-const shown = (a: Activity) => (a.durationSec ?? 0) >= (/walk|hik/i.test(a.type) ? 1800 : 300) && !(a.commute && sportOf(a) === 'other')
+/** Auch kurze Einheiten und andere Sportarten stehen im Kalender; Gehen erst ab 30 Minuten und nicht als Arbeitsweg, Stabi hat ein eigenes Zeichen */
+const shown = (a: Activity) => a.type !== STABI && (a.durationSec ?? 0) >= (/walk|hik/i.test(a.type) ? 1800 : 300) && !(a.commute && sportOf(a) === 'other')
 const mins = (l: Activity[]) => Math.round(l.reduce((s, a) => s + (a.durationSec ?? 0), 0) / 60)
 
 export function calDays(dates: string[], i: { day: string; acts: Activity[]; plan: PlanDay[]; planned: Record<string, Planned>; edits: PlanEdit[]; phase?: Phase | null; sick?: { end: string; days: number } | null }): CalDay[] {

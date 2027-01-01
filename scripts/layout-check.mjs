@@ -459,6 +459,38 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       if ((await phaseNow()) !== null) bad('Phase endet nicht', k)
     }
     const page = p.locator('[data-plan]'), plan = page.locator('[data-daypanel]'), cal = page.locator('[data-calendar]')
+    // Becken und Fuß: Zeile im Kalender, Übungsseite mit und ohne Hilfsmittel, Ablauf, Abschluss
+    const row = p.locator('button[data-stabrow]:visible').first()
+    if (!(await row.count())) bad('Stabi-Zeile fehlt', 'Kalender')
+    else {
+      await row.scrollIntoViewIfNeeded(); await shot('stab-kalender'); await row.click(); await p.waitForTimeout(700); await shot('stab')
+      const page = p.locator('[data-stabpage]')
+      const look = async (k) => { for (const x of await page.evaluate(audit)) report.push({ w, z, theme, where: `Übungsseite › ${k}`, ...x }) }
+      await look('auf')
+      await page.locator('[data-i]').first().click(); await p.waitForTimeout(300); await look('Erklärung'); await shot('stab-i'); await page.locator('[data-i]').first().click()
+      for (const k of ['Balance-Kissen', 'Bänder', 'Yoga-Klötze']) await page.getByRole('button', { name: k, exact: true }).click().catch(() => bad('Hilfsmittel fehlt', k))
+      await page.locator('h3').last().scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await look('mit Hilfsmitteln'); await shot('stab-kit')
+      await page.getByRole('button', { name: '15 Minuten starten' }).click().catch(() => bad('Startet nicht', 'Übungsseite'))
+      const run = p.getByRole('dialog', { name: 'Stabi-Routine' })
+      for (let i = 0; i < 20 && (await run.getByRole('button', { name: 'Nächste Übung' }).count()); i++) {
+        for (const x of await run.evaluate(audit)) report.push({ w, z, theme, where: `Becken und Fuß › ${i + 1}`, ...x })
+        if (i === 3) await shot('stab-lauf')
+        await run.getByRole('button', { name: 'Nächste Übung' }).click()
+      }
+      for (const x of await run.evaluate(audit)) report.push({ w, z, theme, where: 'Becken und Fuß › Ende', ...x })
+      await shot('stab-ende')
+      await p.keyboard.press('Escape'); await p.waitForTimeout(500)
+      if (await page.count()) { await p.keyboard.press('Escape'); await p.waitForTimeout(500) }
+    }
+    // geplante Kraft: dieselbe Seite mit Sätzen
+    const power = p.locator('[data-day][data-state="planned"][aria-label*="Kraft"]:visible').first()
+    if (await power.count()) {
+      if ((await power.getAttribute('aria-expanded')) !== 'true') await power.click()
+      await p.locator('[data-moves]').first().click().catch(() => bad('Übungen fehlen', 'Kraft')); await p.waitForTimeout(600); await shot('kraft')
+      for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: 'Übungsseite › Kraft', ...x })
+      await p.keyboard.press('Escape'); await p.waitForTimeout(500); await shot('kraft-tag')
+      await power.click()
+    }
     // Nachfrage des Coaches mit allen Themen, Schmerz bis zur Körperfigur
     await page.locator('[data-feel-more]').click().catch(() => bad('Themen fehlen', 'Schmerzen, Stress'))
     await p.waitForTimeout(250); await audited('Themen')
@@ -547,7 +579,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
   await p.waitForTimeout(600)
   for (const s of SETTINGS) {
     await p.getByRole('button', { name: s, exact: true }).first().click().catch(() => {})
-    await check(`Einstellungen › ${s}`)
+    await check(`Einstellungen › ${s}`); if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/einst-${s}-${w}-${theme.split('+')[0]}.png` })
   }
   await p.getByRole('button', { name: 'Nach Update suchen' }).click().catch(() => {})
   const upd = p.getByRole('dialog', { name: 'App-Update' })

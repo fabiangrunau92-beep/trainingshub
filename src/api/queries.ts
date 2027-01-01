@@ -6,7 +6,7 @@ import { markHrIssues, withRunEf } from '../utils/hrQuality'
 import { cachePersister, idb } from '../lib/cacheStore'
 import { defaultShouldDehydrateQuery, QueryClient, useQuery, type Query } from '@tanstack/react-query'
 import { isToday } from 'date-fns'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { fitFtp } from '../utils/ftp'
 import { useSettings } from '../store/settingsStore'
 import { ageOn } from '../utils/age'
@@ -14,6 +14,8 @@ import { dayOf, erasOf } from './dayCache'
 import { cleanWeights } from '../utils/weightQuality'
 import { cleanRhr } from '../utils/rhrQuality'
 import { eraOf } from '../utils/eras'
+import { isOwn, withOwn } from '../utils/ownSessions'
+import { useStabi, type StabiDone } from '../store/stabiStore'
 import { cleanFitness, mergeRemoved, uniqueActivities, uniqueDays } from '../utils/unique'
 import { useCalib } from '../store/calibStore'
 import { useHealth } from '../store/healthStore'
@@ -56,29 +58,33 @@ export function useIntervals() {
   const key = useSettings((s) => s.apiKey)
   const athleteId = useSettings((s) => s.athleteId)
   const queryKey = ['intervals', athleteId, key.slice(-4)]
+  const done = useStabi((s) => s.done)
+  const kg = useSettings((s) => s.manual.weight) ?? null
+  const select = useCallback((d: IntervalsData) => cleanHr(d, done, kg), [done, kg])
   return useQuery({
     queryKey,
     queryFn: ({ signal }) => fetchIntervals(key, athleteId, signal, queryClient.getQueryData<IntervalsData>(queryKey)),
     enabled: !!key,
     // bei Rückkehr in die App holt native/autoRefresh diese Daten, sonst liefen zwei Abrufe zugleich
     refetchOnWindowFocus: false,
-    select: cleanHr,
+    select,
   })
 }
 
 /**
  * Einziger Zugang zu den Rohdaten: Sperre gegen Doppelte (utils/unique), CTL/ATL ohne Doppelte,
- * Puls-Ausreißer markieren und aus Puls-Trends nehmen, unmögliche Ruhepulswerte entfernen (Cache bleibt roh, Ergebnis gemerkt je Datenstand)
+ * in der App geübte Einheiten dazu (utils/ownSessions), Puls-Ausreißer markieren und aus Puls-Trends nehmen, unmögliche Ruhepulswerte entfernen (Cache bleibt roh, Ergebnis gemerkt je Datenstand)
  */
-let hrMemo: [IntervalsData | null, IntervalsData | null] = [null, null]
-function cleanHr(d: IntervalsData): IntervalsData {
-  if (hrMemo[0] === d) return hrMemo[1]!
+let hrMemo: { k: unknown[]; v: IntervalsData } | null = null
+function cleanHr(d: IntervalsData, done: StabiDone[], kg: number | null): IntervalsData {
+  const k = [d, done, kg]
+  if (hrMemo && k.every((x, i) => x === hrMemo!.k[i])) return hrMemo.v
   const u = uniqueActivities(d.activities)
   const removed = mergeRemoved(d.removed, u.removed)
   // Schwelle zuerst: Die Zeit über der Pulsschwelle fehlt nach dem Aussortieren der Puls-Ausreißer
   const f = fitFtp(cleanRhr(cleanWeights(cleanFitness(uniqueDays(d.wellness), removed))), u.kept)
-  const out = { ...d, removed, activities: withRunEf(markHrIssues(f.activities)), wellness: f.wellness }
-  hrMemo = [d, out]
+  const out = { ...d, removed, activities: withOwn(withRunEf(markHrIssues(f.activities)), done, (day) => lastWeight(f.wellness, day) ?? kg), wellness: f.wellness }
+  hrMemo = { k, v: out }
   return out
 }
 
@@ -512,7 +518,7 @@ export function useActivityDetail(id: string | null) {
   return useQuery({
     queryKey: ['actdetail', id],
     queryFn: ({ signal }) => fetchActivityDetail(key, id as string, signal),
-    enabled: !!key && !!id,
+    enabled: !!key && !!id && !isOwn({ id }),
     staleTime: 3600000,
     gcTime: 3600000,
     retry: 1,
@@ -550,7 +556,7 @@ export function useStreams(id: string | null) {
       const raw = await fetchStreams(key, id as string, signal)
       return raw ? analyseStreams(raw) : null
     },
-    enabled: !!key && !!id,
+    enabled: !!key && !!id && !isOwn({ id }),
     staleTime: 3600000,
     gcTime: 15 * 60000,
     retry: 1,

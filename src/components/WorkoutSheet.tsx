@@ -17,6 +17,8 @@ import { GROUPS, hrBroken, isFoot, isRide, nextTime, paceOf, workoutInsights, ty
 import { workoutStory } from '../utils/workoutStory'
 import { Feedback, useAskAbout } from '../coach/Feedback'
 import { useCoachStore } from '../store/coachStore'
+import { useStabi } from '../store/stabiStore'
+import { isOwn } from '../utils/ownSessions'
 import { ShareButton } from './extras/ShareStudio'
 import { BarRows, FindingList, Fold, Rows } from './Findings'
 import { LumoFace } from './lumo/LumoFace'
@@ -50,8 +52,23 @@ export function WorkoutSheet() {
   return (
     <Sheet open={!!a} onClose={() => openWorkout(null)} title={a ? a.name || typeDe(a.type) : ''} tint={a ? sportColor(a.type) : undefined}>
       {/* key: jede Einheit beginnt wieder mit der Analyse */}
-      {a && <Body key={a.id} a={a} />}
+      {a && (isOwn(a) ? <OwnBody key={a.id} a={a} close={() => openWorkout(null)} /> : <Body key={a.id} a={a} />)}
     </Sheet>
+  )
+}
+
+/** in der App geübt: keine Aufzeichnung, deshalb nur Dauer und Schätzungen */
+function OwnBody({ a, close }: { a: Activity; close: () => void }) {
+  const remove = useStabi((s) => s.remove)
+  const [sure, setSure] = useState(false)
+  const key: [string, string][] = [['Dauer', `${Math.round((a.durationSec ?? 0) / 60)} min`], ...(a.kcal ? [['Kalorien', `${a.kcal}`] as [string, string]] : []), ['Last', `${Math.round(activityLoad(a) ?? 0)}`]]
+  return (
+    <>
+      <p className="mb-2 text-xs text-label">{typeDe(a.type)} · {a.date.split('-').reverse().join('.')} · {a.start.slice(11, 16)}</p>
+      <dl className="mb-3 grid grid-cols-3 gap-1.5">{key.map(([k, v]) => <div key={k} className="panel px-2 py-2"><dt className="mb-0.5 flex items-center gap-1 text-[12px] leading-tight text-label"><KeyIcon k={k} />{k}</dt><dd className="num text-sm whitespace-nowrap">{v}</dd></div>)}</dl>
+      <p className="mb-4 text-[14px] leading-snug">Mit dem Timer der App geübt. Kalorien und Last sind aus Dauer und Gewicht geschätzt, weil keine Pulswerte dazu vorliegen.</p>
+      <button type="button" onClick={() => { tick(); if (!sure) return setSure(true); remove(a.start); close() }} className="min-h-11 w-full rounded-md border border-line text-[13px] font-semibold active:bg-line/60">{sure ? 'Zum Löschen noch einmal tippen' : 'Eintrag löschen'}</button>
+    </>
   )
 }
 

@@ -40,7 +40,7 @@ export interface Distribution {
 export const buckets = (n: number): [number, number] => (n >= 7 ? [2, 4] : n === 6 ? [2, 4] : n === 5 ? [2, 3] : [1, 2])
 
 /** zählt in Intervals nicht zur Ausdauer: Kraft, Workout und Yoga */
-export const NO_CARDIO = /^(WeightTraining|Workout|Yoga)$/i
+export const NO_CARDIO = /^(WeightTraining|Workout|Yoga|Stability)$/i
 const has = (z: number[] | null) => !!z?.some((s) => s > 0)
 /** Zonenzeiten einer Einheit wie „Kombinierte Zonen“ in Intervals: Leistung, wo gemessen, sonst Puls */
 export const zonesOf = (a: Activity): number[] | null => (NO_CARDIO.test(a.type) ? null : has(a.powerZoneSecs) ? a.powerZoneSecs : has(a.hrZoneSecs) ? a.hrZoneSecs : null)

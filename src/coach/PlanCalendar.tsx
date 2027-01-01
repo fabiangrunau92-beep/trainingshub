@@ -16,6 +16,7 @@ import { nb } from '../utils/nb'
 import { KIND_LABEL, shiftOn, type ShiftKind } from '../utils/shifts'
 import { calDays, calSum, mondayOf, monthOf, monthStart, weekOf, type CalDay } from './calendar'
 import type { CoachNow } from './coachNow'
+import { StabDayRow, StabMark, StabRow } from './StabRow'
 import { Bars, LEVELS, Session, SPORT } from './DaySession'
 import { withoutGaps, type Effort } from './performance'
 import { periodText, reviewText, weekText } from './voice'
@@ -64,7 +65,7 @@ export function PlanCalendar({ now }: { now: CoachNow }) {
   const title = week ? (off === 0 ? 'Diese Woche' : off === 1 ? 'Nächste Woche' : off === -1 ? 'Letzte Woche' : `Woche ab ${fmt(start, { day: 'numeric', month: 'long' })}`) : fmt(start, { month: 'long', year: 'numeric' })
   const r = reviewText(w), ctl = now.p.load.ctl
   return (
-    <Card title="Kalender" action={<Segmented label="Ansicht" value={view} options={[{ v: 'week', t: 'Woche' }, { v: 'month', t: 'Monat' }]} onChange={(v) => (setView(v), setOff(0), setOpen(null))} />} info={<><Legend /><p>Jede aufgezeichnete Einheit erscheint von selbst, sobald sie in Intervals ankommt. Danach wird der Plan für die nächsten sieben Tage neu gerechnet, aus deinen letzten sechs Wochen, den Tageslimits, der Erholung, dem Dienstplan und deinem Ziel. Ausgefallenes wird nicht angehängt.</p><p>Wie hart es war, steht in den Zonenzeiten, nach Leistung und sonst nach Puls: hart ab 8 Minuten im harten Bereich oder 20 Minuten ab Zone 4, zügig ab 20 Minuten im mittleren und harten Bereich. Ohne Zonen, zum Beispiel bei Kraft, schätze ich es aus der Trainingslast gegenüber deinen üblichen Einheiten. Das sind eigene Faustregeln.</p><p>Das Wochenziel ist das Geschaffte plus das, was bis Sonntag noch geplant ist. Es ändert sich also mit dem Plan.</p><p>{PERIOD_LABEL[w.period]}: {periodText(w).slice(PERIOD_LABEL[w.period].length + 2)} Zwischen zwei harten Einheiten plane ich mindestens 48 Stunden Abstand, auch das ist eine Faustregel.</p>{w.ctlEnd != null && ctl != null && <p>Setzt du alles so um, liegt deine Fitness danach bei etwa {w.ctlEnd} Punkten, heute sind es {Math.round(ctl)}. Das ist eine Schätzung.</p>}</>}>
+    <Card title="Kalender" action={<Segmented label="Ansicht" value={view} options={[{ v: 'week', t: 'Woche' }, { v: 'month', t: 'Monat' }]} onChange={(v) => (setView(v), setOff(0), setOpen(null))} />} info={<><Legend /><p>Jede aufgezeichnete Einheit erscheint von selbst, sobald sie in Intervals ankommt. Danach wird der Plan für die nächsten sieben Tage neu gerechnet, aus deinen letzten sechs Wochen, den Tageslimits, der Erholung, dem Dienstplan und deinem Ziel. Ausgefallenes wird nicht angehängt.</p><p>Wie hart es war, steht in den Zonenzeiten, nach Leistung und sonst nach Puls: hart ab 8 Minuten im harten Bereich oder 20 Minuten ab Zone 4, zügig ab 20 Minuten im mittleren und harten Bereich. Ohne Zonen, zum Beispiel bei Kraft, schätze ich es aus der Trainingslast gegenüber deinen üblichen Einheiten. Das sind eigene Faustregeln.</p><p>Das Wochenziel ist das Geschaffte plus das, was bis Sonntag noch geplant ist. Es ändert sich also mit dem Plan.</p><p>Becken, Fuß und Stabi plane ich zusätzlich, mit mindestens einem Tag Abstand und möglichst nicht vor einer harten Einheit oder nach einer Dienstnacht. Zwei Einheiten sind für Becken und Fuß, jede dritte ist für Knie oder Hüfte, je nach deinem Hauptsport. Die Zeit zählt nicht zum Wochenziel, Kalorien und Belastung schon zum Tag.</p><p>{PERIOD_LABEL[w.period]}: {periodText(w).slice(PERIOD_LABEL[w.period].length + 2)} Zwischen zwei harten Einheiten plane ich mindestens 48 Stunden Abstand, auch das ist eine Faustregel.</p>{w.ctlEnd != null && ctl != null && <p>Setzt du alles so um, liegt deine Fitness danach bei etwa {w.ctlEnd} Punkten, heute sind es {Math.round(ctl)}. Das ist eine Schätzung.</p>}</>}>
       <div data-calendar={view}>
         <div className="mb-3 flex items-center justify-between gap-2">
           <Nav label={week ? 'Woche zurück' : 'Monat zurück'} off={start <= first} onClick={() => go(-1)}><ChevronLeft size={20} aria-hidden /></Nav>
@@ -76,12 +77,14 @@ export function PlanCalendar({ now }: { now: CoachNow }) {
         </div>
 
         <WeekBar days={days} goal={week && start <= day && last >= day} />
+        {off === 0 && <StabRow now={now} />}
 
         <div className={`-mx-2 grid grid-cols-7 ${week ? 'gap-1' : 'gap-[3px]'}`}>
           {!week && WD.map((d) => <span key={d} className="pb-1 text-center text-[12px] text-label">{d}</span>)}
           {days.map((d, i) => {
-            const shift = shiftOn(shifts, d.date), full = `${fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}: ${d.off && d.state === 'rest' ? OFF[d.off] : STATE[d.state]}${d.sport ? `, ${SPORT[d.sport].t}` : ''}${d.minutes ? `, ${d.minutes} Minuten` : ''}${d.level ? `, ${LEVELS.find((l) => l.v === d.level)!.t}` : ''}${shift ? `, ${KIND_LABEL[shift.kind]}` : ''}`
-            const p = { d, today: d.date === day, on: open === d.date, shift: shift ? DUTY[shift.kind] : null, label: full, onClick: () => pick(d.date) }
+            const stab = now.stab?.done.includes(d.date) ? ('done' as const) : now.stab?.days.some((x) => x.date === d.date) ? ('plan' as const) : null
+            const shift = shiftOn(shifts, d.date), full = `${fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}: ${d.off && d.state === 'rest' ? OFF[d.off] : STATE[d.state]}${d.sport ? `, ${SPORT[d.sport].t}` : ''}${d.minutes ? `, ${d.minutes} Minuten` : ''}${d.level ? `, ${LEVELS.find((l) => l.v === d.level)!.t}` : ''}${stab ? `, Stabi ${stab === 'done' ? 'gemacht' : 'geplant'}` : ''}${shift ? `, ${KIND_LABEL[shift.kind]}` : ''}`
+            const p = { d, stab, today: d.date === day, on: open === d.date, shift: shift ? DUTY[shift.kind] : null, label: full, onClick: () => pick(d.date) }
             return week ? <WeekCell key={d.date} {...p} wd={WD[i]} /> : <MonthCell key={d.date} {...p} col={i === 0 ? ((at(d.date).getDay() + 6) % 7) + 1 : undefined} />
           })}
         </div>
@@ -98,7 +101,7 @@ function Nav({ label, off, onClick, children }: { label: string; off: boolean; o
   return <button type="button" aria-label={label} disabled={off} onClick={onClick} className="grid size-11 shrink-0 place-items-center rounded-full border border-line active:bg-line/60 disabled:opacity-30">{children}</button>
 }
 
-interface CellProps { d: CalDay; today: boolean; on: boolean; shift: string | null; label: string; onClick: () => void }
+interface CellProps { d: CalDay; stab: 'done' | 'plan' | null; today: boolean; on: boolean; shift: string | null; label: string; onClick: () => void }
 /** Fläche: Training leicht getönt, Pause fast leer, heute mit Rahmen, offener Tag gestrichelt */
 const face = (d: CalDay, c: string, today: boolean, on: boolean) => ({
   background: on ? alpha(colors.strain, 24) : d.sport && d.state !== 'missed' && d.state !== 'moved' ? alpha(c, d.state === 'done' ? 20 : 11) : alpha(colors.line, d.state === 'open' ? 0 : 35),
@@ -106,7 +109,7 @@ const face = (d: CalDay, c: string, today: boolean, on: boolean) => ({
   borderStyle: d.state === 'open' && !on ? 'dashed' : 'solid',
 })
 
-function WeekCell({ d, today, on, shift, label, onClick, wd }: CellProps & { wd: string }) {
+function WeekCell({ d, stab, today, on, shift, label, onClick, wd }: CellProps & { wd: string }) {
   const { I, c, t } = lookOf(d), dim = !d.sport || d.state === 'missed' || d.state === 'moved'
   return (
     <button type="button" data-day={d.date} data-state={d.state} aria-label={label} aria-expanded={on} aria-current={today ? 'date' : undefined} onClick={onClick} className="flex min-w-0 flex-col items-center text-center">
@@ -118,18 +121,18 @@ function WeekCell({ d, today, on, shift, label, onClick, wd }: CellProps & { wd:
         {d.sport && d.minutes > 0 && <span className={`mt-1.5 leading-none ${dim ? 'text-label' : ''}`}><span className="num block text-[16px]">{d.minutes}</span><span className="text-[12px] text-label">min</span></span>}
         <span className="mt-auto flex flex-col items-center gap-1.5 pt-1">{d.level && <Bars l={d.level} />}{d.state !== 'planned' && <Mark s={d.state} size={16} />}</span>
       </span>
-      <span className="mt-1 h-4 text-[12px] leading-4 font-semibold text-label">{shift}</span>
+      <span className="mt-1 flex h-4 items-center gap-0.5 text-[12px] leading-4 font-semibold text-label">{stab && <StabMark done={stab === 'done'} />}{shift}</span>
     </button>
   )
 }
 
-function MonthCell({ d, today, on, shift, label, onClick, col }: CellProps & { col?: number }) {
+function MonthCell({ d, stab, today, on, shift, label, onClick, col }: CellProps & { col?: number }) {
   const { I, c } = lookOf(d), dim = !d.sport || d.state === 'missed' || d.state === 'moved'
   return (
     <button type="button" data-day={d.date} data-state={d.state} aria-label={label} aria-expanded={on} aria-current={today ? 'date' : undefined} onClick={onClick} className="flex h-[3.75rem] min-w-0 flex-col items-center justify-between rounded-md border-[1.5px] px-0.5 py-1 active:opacity-80" style={{ ...face(d, c, today, on), gridColumnStart: col }}>
       <span className="flex w-full items-center justify-center gap-1 text-[12px] leading-4"><span className={`num ${dim && !today ? 'font-normal text-label' : ''}`} style={today ? { color: colors.strain } : undefined}>{+d.date.slice(8)}</span>{shift && <span className="text-label">{shift}</span>}</span>
       <span className="grid h-6 place-items-center">{d.state === 'missed' || d.state === 'moved' ? <Mark s={d.state} size={15} /> : I && (d.sport || d.off) ? <I size={17} color={d.sport ? c : colors.label} strokeWidth={d.state === 'done' ? 2.4 : 1.6} aria-hidden /> : null}</span>
-      <span className="flex h-1 gap-[3px]" aria-hidden>{d.level && LEVELS.slice(0, LEVELS.findIndex((l) => l.v === d.level) + 1).map((l) => <span key={l.v} className="tone size-1 rounded-full" style={{ background: LEVELS.find((x) => x.v === d.level)!.c }} />)}</span>
+      <span className="flex h-1 items-center gap-[3px]" aria-hidden>{stab && <span data-stab={stab} className="h-1 w-2 rounded-full" style={{ background: stab === 'done' ? colors.recGreen : colors.violet }} />}{d.level && LEVELS.slice(0, LEVELS.findIndex((l) => l.v === d.level) + 1).map((l) => <span key={l.v} className="tone size-1 rounded-full" style={{ background: LEVELS.find((x) => x.v === d.level)!.c }} />)}</span>
     </button>
   )
 }
@@ -141,6 +144,7 @@ function Legend() {
       {(['done', 'planned', 'moved', 'missed'] as const).map((s) => <span key={s} className="flex items-center gap-1.5"><Mark s={s} size={14} />{STATE[s]}</span>)}
       {LEVELS.map((l) => <span key={l.v} className="flex items-center gap-1.5"><Bars l={l.v} />{l.t}</span>)}
       {(Object.keys(DUTY) as ShiftKind[]).map((k) => <span key={k} className="flex items-center gap-1.5"><b>{DUTY[k]}</b>{KIND_LABEL[k]}</span>)}
+      <span className="flex items-center gap-1.5"><StabMark done={false} />Stabi geplant</span><span className="flex items-center gap-1.5"><StabMark done />gemacht</span>
     </div>
   )
 }
@@ -195,6 +199,7 @@ function EffortLine({ d }: { d: CalDay }) {
 /** Der angetippte Tag: Aufgezeichnetes, Geplantes und alles, was sich daran ändern lässt */
 function DayPanel({ d, now, duty }: { d: CalDay; now: CoachNow; duty: ShiftKind | null }) {
   const openWorkout = useUi((s) => s.openWorkout)
+  const stab = now.stab?.days.find((x) => x.date === d.date)
   const was = d.was?.sport ? `${d.was.minutes} min ${SPORT[d.was.sport].t}` : null
   const sub = [d.sport ? SPORT[d.sport].t : d.state === 'rest' ? (d.off ? OFF[d.off] : 'Pause') : null, d.minutes ? `${d.minutes} min${d.state === 'planned' && d.level ? ` ${LEVELS.find((l) => l.v === d.level)!.t.toLowerCase()}` : ''}` : null, duty && KIND_LABEL[duty]].filter(Boolean).join(', ')
   const text = d.state === 'missed' ? `Geplant waren ${was ?? 'eine Einheit'}, aufgezeichnet wurde keine Einheit.` : d.state === 'moved' ? 'Diese Einheit hast du auf einen anderen Tag gelegt.' : d.state === 'open' ? 'So weit plane ich noch nicht, denn der Plan richtet sich nach deinen nächsten Tagen.' : d.state === 'done' && !d.plan && was ? `Geplant waren ${was}${d.was!.sport === 'strength' ? '' : `, ${LEVELS.find((l) => l.v === levelOf(d.was!.kind))!.t.toLowerCase()}`}.` : !d.plan && !d.acts.length ? 'An diesem Tag ist kein Training aufgezeichnet.' : null
@@ -212,6 +217,7 @@ function DayPanel({ d, now, duty }: { d: CalDay; now: CoachNow; duty: ShiftKind 
       {d.state === 'done' && <EffortLine d={d} />}
       {text && <p className="text-[14px] leading-normal">{nb(text)}</p>}
       {d.plan && <Session key={d.date} d={d.plan} now={now} />}
+      {stab && <StabDayRow s={stab} />}
     </div>
   )
 }
