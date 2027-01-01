@@ -43,25 +43,6 @@ export function Ampel({ zone, size = 12 }: { zone: AcwrZone | null; size?: numbe
   )
 }
 
-export function AcwrTile() {
-  const a = useAcwr()
-  const rows = useDaily(useUi((s) => s.date), 8)
-  const ramp = rows.length === 8 && rows[7].ctl != null && rows[0].ctl != null ? rows[7].ctl - rows[0].ctl : null
-  return (
-    <div className="card flex h-full items-center gap-3 p-3.5">
-      <Ampel zone={a?.zone ?? null} />
-      <div className="min-w-0">
-        <p className="label">Belastungsampel</p>
-        <p className="num text-xl" style={{ color: a ? ACWR_COLOR[a.zone] : colors.label }}>{a ? d2(a.ratio) : '–'}</p>
-        <p className="text-[12px] leading-snug text-label">
-          {a ? ACWR_TEXT[a.zone] : '28 Tage nötig'} · letzte Woche zu deinem Gewohnten
-          {ramp != null && <> · Fitness {ramp >= 0 ? '+' : ''}{de1(ramp)} pro Woche</>}
-        </p>
-      </div>
-    </div>
-  )
-}
-
 /* ------------------------------ Koffein-Uhr ------------------------------ */
 export function CaffeineTile() {
   const doses = useSmart((s) => s.caffeine)

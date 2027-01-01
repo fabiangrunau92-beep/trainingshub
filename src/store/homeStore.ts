@@ -5,7 +5,6 @@ import type { ChapterDef } from '../utils/chapters'
 export type WidgetId =
   | 'hero'
   | 'advice'
-  | 'today'
   | 'now'
   | 'values'
   | 'training'
@@ -16,22 +15,13 @@ export type WidgetId =
   | 'gratitude'
   | 'stille'
   | 'sleepPlan'
-  | 'league'
   | 'lumo'
   | 'leagues'
   | 'records'
-  | 'readiness'
-  | 'insights'
-  | 'tip'
   | 'week'
-  | 'energy'
   | 'points'
   | 'fitAge'
-  | 'hrv'
-  | 'rhr'
   | 'resp'
-  | 'sleepDur'
-  | 'sleepNeed'
   | 'weight'
   | 'steps'
   | 'floors'
@@ -40,11 +30,6 @@ export type WidgetId =
   | 'form'
   | 'strainChart'
   | 'activities'
-  | 'journal'
-  | 'habits'
-  | 'goal'
-  | 'limits'
-  | 'suggest'
   | 'window'
   | 'felt'
   | 'yearago'
@@ -60,7 +45,6 @@ export type WidgetId =
   | 'field2'
   | 'field3'
   | 'field4'
-  | 'acwr'
   | 'durability'
   | 'changes'
   | 'hc'
@@ -69,6 +53,15 @@ export type WidgetId =
   | 'look'
   | 'clash'
   | 'find'
+
+/** Gestrichen mit v21: stand alles schon in „Heute“, „Werte“, „Training“ oder auf der eigenen Seite; das Journal ersetzt die Frage des Coaches. Dahinter steht die Kachel, die den Wert weiter zeigt */
+const GONE = {
+  tip: 'now', suggest: 'now', limits: 'now', acwr: 'now', readiness: 'now', today: 'now',
+  hrv: 'values', rhr: 'values', energy: 'values',
+  goal: 'hero', sleepDur: 'hero', sleepNeed: 'sleepPlan',
+  insights: 'advice', league: 'leagues', journal: 'felt', habits: 'felt',
+} satisfies Record<string, WidgetId>
+type AnyId = WidgetId | keyof typeof GONE
 
 export type WidgetSize = 'half' | 'full'
 
@@ -101,12 +94,12 @@ export const HOME_CHAPTERS: ChapterDef[] = [
   { id: 'more', title: 'Gut zu wissen' },
 ]
 const CHAPTER_WIDGETS: Record<string, WidgetId[]> = {
-  now: ['hero', 'look', 'phase', 'sabbath', 'now', 'clash', 'today', 'lumo', 'limits', 'suggest', 'tip', 'readiness', 'goal', 'acwr', 'review'],
-  help: ['advice', 'window', 'insights', 'caffeine', 'stille'],
-  feel: ['felt', 'feel', 'journal', 'habits', 'gratitude'],
-  body: ['values', 'energy', 'hrv', 'rhr', 'resp', 'spo2', 'hc', 'weight', 'fitAge', 'field1', 'field2', 'field3', 'field4'],
-  night: ['sleepPlan', 'sleepDur', 'sleepNeed'],
-  done: ['training', 'activities', 'week', 'weekstory', 'strainChart', 'kcal', 'steps', 'floors', 'commute', 'points', 'form', 'durability', 'changes', 'league', 'leagues', 'records', 'challenges', 'gear', 'yearago', 'find'],
+  now: ['hero', 'look', 'phase', 'sabbath', 'now', 'clash', 'lumo', 'review'],
+  help: ['advice', 'window', 'caffeine', 'stille'],
+  feel: ['felt', 'feel', 'gratitude'],
+  body: ['values', 'resp', 'spo2', 'hc', 'weight', 'fitAge', 'field1', 'field2', 'field3', 'field4'],
+  night: ['sleepPlan'],
+  done: ['training', 'activities', 'week', 'weekstory', 'strainChart', 'kcal', 'steps', 'floors', 'commute', 'points', 'form', 'durability', 'changes', 'leagues', 'records', 'challenges', 'gear', 'yearago', 'find'],
   more: ['ask', 'fact', 'verse', 'blessing', 'psalm'],
 }
 const CH_OF = Object.fromEntries(Object.entries(CHAPTER_WIDGETS).flatMap(([c, l]) => l.map((id) => [id, c]))) as Record<WidgetId, string>
@@ -116,7 +109,7 @@ export const homeChapter = (id: string): string | undefined => CH_OF[id as Widge
 export const DEFAULT_WIDGETS: WidgetItem[] = (['hero', 'look', 'phase', 'sabbath', 'now', 'clash', 'advice', 'window', 'felt', 'values', 'training', 'kcal', 'floors', 'yearago', 'find', 'fact'] as WidgetId[]).map((id) => ({ id, size: 'full' }))
 
 /** Standardkacheln bis v12: beim Aufräumen entfernt, selbst hinzugefügte bleiben erhalten */
-export const OLD_DEFAULTS: WidgetId[] = ['hero', 'today', 'lumo', 'advice', 'phase', 'readiness', 'review', 'sabbath', 'limits', 'suggest', 'insights', 'tip', 'energy', 'points', 'week', 'weekstory', 'hrv', 'rhr', 'sleepDur', 'fitAge', 'activities', 'stille', 'gratitude']
+export const OLD_DEFAULTS: AnyId[] = ['hero', 'today', 'lumo', 'advice', 'phase', 'readiness', 'review', 'sabbath', 'limits', 'suggest', 'insights', 'tip', 'energy', 'points', 'week', 'weekstory', 'hrv', 'rhr', 'sleepDur', 'fitAge', 'activities', 'stille', 'gratitude']
 
 export const DEFAULT_PREFS: HomePrefs = {
   heroStyle: 'rings',
@@ -161,10 +154,11 @@ export const useHome = create<HomeState>()(
     }),
     {
       name: 'fh-home',
-      version: 20,
+      version: 21,
       // v2: Trainingsbereitschaft + Hinweise nach den Ringen einfügen
       migrate: (p, v) => {
-        const st = p as { widgets?: WidgetItem[] }
+        type Old = { id: AnyId; size: WidgetSize }
+        const st = p as { widgets?: Old[] }
         if (v < 2 && st?.widgets) {
           const w = st.widgets.filter((x) => x.id !== 'readiness' && x.id !== 'insights')
           const at = Math.max(0, w.findIndex((x) => x.id === 'hero') + 1)
@@ -186,7 +180,7 @@ export const useHome = create<HomeState>()(
         }
         if (v < 7 && st?.widgets) {
           const at = Math.max(0, st.widgets.findIndex((x) => x.id === 'readiness') + 1)
-          const add = (['review', 'sabbath', 'suggest'] as WidgetId[]).filter((id) => !st.widgets!.some((x) => x.id === id))
+          const add = (['review', 'sabbath', 'suggest'] as AnyId[]).filter((id) => !st.widgets!.some((x) => x.id === id))
           st.widgets.splice(at, 0, ...add.reverse().map((id) => ({ id, size: 'full' as WidgetSize })))
         }
         if (v < 8 && st?.widgets && !st.widgets.some((x) => x.id === 'phase')) {
@@ -202,7 +196,7 @@ export const useHome = create<HomeState>()(
         if (v < 10 && st?.widgets) st.widgets = st.widgets.filter((x) => !['verse', 'blessing', 'psalm'].includes(x.id))
         // v11: Heute-Leiste nach den Ringen, Wochengeschichte nach der Woche
         if (v < 11 && st?.widgets) {
-          const ins = (id: WidgetId, after: WidgetId) => {
+          const ins = (id: AnyId, after: AnyId) => {
             if (st.widgets!.some((x) => x.id === id)) return
             const i = st.widgets!.findIndex((x) => x.id === after)
             st.widgets!.splice(i < 0 ? st.widgets!.length : i + 1, 0, { id, size: 'full' })
@@ -244,9 +238,9 @@ export const useHome = create<HomeState>()(
         }
         // v19: nach Themen geordnet, jede Kachel bleibt erhalten
         if (v < 19 && st?.widgets) {
-          const order = [...DEFAULT_WIDGETS.map((x) => x.id), ...Object.values(CHAPTER_WIDGETS).flat()]
+          const order: AnyId[] = [...DEFAULT_WIDGETS.map((x) => x.id), ...Object.values(CHAPTER_WIDGETS).flat()]
           const ch = HOME_CHAPTERS.map((c) => c.id)
-          const key = (x: WidgetItem) => ch.indexOf(homeChapter(x.id) ?? 'more') * 1000 + order.indexOf(x.id)
+          const key = (x: Old) => ch.indexOf(homeChapter(x.id) ?? 'more') * 1000 + order.indexOf(x.id)
           st.widgets = [...st.widgets].sort((a, b) => key(a) - key(b))
         }
         // v20: seit dem letzten Blick, Widerspruch zweier Werte, Fundstück
@@ -256,6 +250,15 @@ export const useHome = create<HomeState>()(
             const i = st.widgets.findIndex((x) => x.id === after)
             st.widgets.splice(i < 0 ? st.widgets.length : i + 1, 0, { id, size: 'full' })
           }
+        }
+        // v21: doppelte Kacheln und Journal weg; fehlt die Kachel mit demselben Wert, rückt sie an die Stelle
+        if (v < 21 && st?.widgets) {
+          const has = new Set<AnyId>(st.widgets.map((x) => x.id))
+          st.widgets = st.widgets.flatMap((x): Old[] => {
+            if (!(x.id in GONE)) return [x]
+            const id = GONE[x.id as keyof typeof GONE]
+            return has.has(id) ? [] : (has.add(id), [{ id, size: 'full' }])
+          })
         }
         return st as never
       },

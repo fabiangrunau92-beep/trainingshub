@@ -31,7 +31,6 @@ import { initNative } from './native/native'
 import { autoBackup } from './native/backup'
 import { useBackup } from './store/securityStore'
 import { useHome } from './store/homeStore'
-import { JournalSheet } from './components/JournalSheet'
 import { WeekStrip } from './components/WeekStrip'
 import { tick } from './lib/haptics'
 import { initUpdater } from './lib/updater'
@@ -208,7 +207,6 @@ export default function App() {
         </PullToRefresh>
       </main>
       <BottomNav />
-      <JournalSheet />
       <WorkoutSheet />
       <InfoSheet />
       <Tour />

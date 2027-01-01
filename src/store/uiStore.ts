@@ -20,7 +20,6 @@ interface UiState {
   tabDir: number
   date: Date
   notice: string | null
-  journalOpen: boolean
   workoutId: string | null
   info: InfoKey | null
   period: Period
@@ -44,7 +43,6 @@ interface UiState {
   infoDirect: boolean
   openInfoDirect: (k: InfoKey) => void
   setDate: (d: Date) => void
-  setJournalOpen: (open: boolean) => void
   openWorkout: (id: string | null) => void
   setTab: (tab: TabId) => void
   notify: (msg: string) => void
@@ -70,7 +68,6 @@ export const useUi = create<UiState>((set) => ({
   tabDir: 0,
   date: startOfDay(new Date()),
   notice: null,
-  journalOpen: false,
   workoutId: null,
   info: null,
   period: 'day',
@@ -93,7 +90,6 @@ export const useUi = create<UiState>((set) => ({
   infoDirect: false,
   openInfoDirect: (info) => set({ info, infoDirect: true, analysis: null }),
   setDate: (d) => set({ date: startOfDay(d) > startOfDay(new Date()) ? startOfDay(new Date()) : startOfDay(d) }),
-  setJournalOpen: (journalOpen) => set({ journalOpen }),
   openWorkout: (workoutId) => set({ workoutId }),
   setTab: (tab) => set((s) => go(s, tab)),
   notify: (msg) => {

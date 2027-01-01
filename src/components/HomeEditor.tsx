@@ -20,10 +20,10 @@ function Item({ w }: { w: WidgetItem }) {
       <button type="button" aria-label={`${def.title} verschieben`} onPointerDown={(e) => (tick(), ctrl.start(e))} className="grid h-11 w-9 touch-none place-items-center text-label">
         <GripVertical size={18} />
       </button>
-      <span className="w-20 shrink-0 overflow-hidden rounded-md border border-line">
+      <span className="w-14 shrink-0 overflow-hidden rounded-md border border-line">
         <Thumb id={w.id} mini />
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{def.title}</span>
+      <span className="min-w-0 flex-1 py-1 text-sm leading-tight font-semibold hyphens-auto">{def.title}</span>
       <button type="button" onClick={() => (tick(), remove(w.id))} className="grid h-9 w-9 place-items-center rounded-full bg-rec-red/15 text-rec-red" aria-label={`${def.title} entfernen`}>
         <Minus size={16} />
       </button>
@@ -86,12 +86,12 @@ function Thumb({ id, mini }: { id: WidgetId; mini?: boolean }) {
 }
 
 const CATS: [string, WidgetId[]][] = [
-  ['Überblick', ['hero', 'now', 'values', 'training', 'readiness', 'insights', 'tip', 'week', 'lumo', 'phase', 'changes', 'strainChart', 'activities', 'ask']],
+  ['Überblick', ['hero', 'now', 'values', 'training', 'week', 'lumo', 'phase', 'changes', 'strainChart', 'activities', 'ask']],
   ['Freie Datenfelder', ['field1', 'field2', 'field3', 'field4']],
-  ['Erholung & Schlaf', ['hrv', 'rhr', 'resp', 'spo2', 'sleepDur', 'sleepNeed', 'sleepPlan', 'energy', 'clash', 'felt', 'feel', 'caffeine']],
-  ['Training', ['acwr', 'durability', 'form', 'goal', 'points', 'limits', 'suggest', 'window', 'yearago', 'find', 'commute', 'gear', 'records']],
-  ['Körper & Ziele', ['fitAge', 'weight', 'steps', 'floors', 'kcal', 'league', 'leagues', 'challenges', 'review']],
-  ['Glaube & Journal', ['verse', 'blessing', 'psalm', 'gratitude', 'stille', 'sabbath', 'journal', 'habits']],
+  ['Erholung & Schlaf', ['resp', 'spo2', 'sleepPlan', 'clash', 'felt', 'feel', 'caffeine']],
+  ['Training', ['durability', 'form', 'points', 'window', 'yearago', 'find', 'commute', 'gear', 'records']],
+  ['Körper & Ziele', ['fitAge', 'weight', 'steps', 'floors', 'kcal', 'leagues', 'challenges', 'review']],
+  ['Glaube', ['verse', 'blessing', 'psalm', 'gratitude', 'stille', 'sabbath']],
 ]
 
 /** Bearbeitungsmenü der Startseite */

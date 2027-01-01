@@ -33,7 +33,7 @@ A.push(...[...YEARS].reverse().map((d, k) => ({ ...A[k], id: 'y' + k, start_date
 // Vorhersage für heute und morgen: vormittags nass, ab Mittag trocken
 const WX = { hourly: { time: [0, 1].flatMap((o) => Array.from({ length: 24 }, (_, h) => `${new Date(Date.now() + o * 864e5).toLocaleDateString('sv')}T${String(h).padStart(2, '0')}:00`)), temperature_2m: Array.from({ length: 48 }, (_, i) => 2 + 6 * Math.sin((((i % 24) - 6) / 24) * Math.PI)), precipitation_probability: Array.from({ length: 48 }, (_, i) => (i % 24 < 11 ? 75 : 10)), wind_speed_10m: Array(48).fill(34), weather_code: Array(48).fill(2) } }
 // Antworten auf die Frage am Morgen (erfunden), auf Wunsch auch für heute
-const FEELS = (today) => Object.fromEntries(Array.from({ length: 24 }, (_, i) => i).filter((i) => i % 6 !== 5 && (today || i > 0)).map((i) => [new Date(Date.now() - i * 864e5).toLocaleDateString('sv'), { feeling: 1 + ((i * 7) % 5), stress: null, alcohol: false, lateCaffeine: false, lateMeal: false, screenLate: false, note: '' }]))
+const FEELS = (today) => Object.fromEntries(Array.from({ length: 24 }, (_, i) => i).filter((i) => i % 6 !== 5 && (today || i > 0)).map((i) => [new Date(Date.now() - i * 864e5).toLocaleDateString('sv'), { feeling: 1 + ((i * 7) % 5), stress: null, alcohol: i > 0 && i % 2 > 0, lateCaffeine: false, lateMeal: i % 9 === 4, screenLate: false, note: i % 7 === 3 ? 'Langer Tag, spät nach Hause gekommen und noch eine ganze Weile gelesen' : '', ...(i ? { evening: Date.now() - i * 864e5 } : {}) }]))
 // Eingaben „So fühle ich mich“ und Antworten auf Fragen über 40 Tage (erfunden), auf Wunsch auch für heute
 const TAPS = (today) => {
   const K = ['tired', 'good', 'power', 'normal', 'exhausted', 'stressed'], log = [], answers = []
@@ -269,6 +269,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     if (t === 'Heute' && !nokey) {
       const card = p.locator('[data-feel]:visible').first(), rows = () => p.evaluate(() => JSON.parse(localStorage.getItem('fh-feel'))?.state.log.length ?? 0)
       const bad = (el) => report.push({ w, z, theme, where: t, kind: 'Gefühl tippen', el })
+      const shotHome = async (n, scroll = true) => { if (!process.env.SHOT) return; if (scroll) await card.evaluate((e) => e.scrollIntoView({ block: 'center' })); await p.screenshot({ path: `${process.env.SHOT}/${n}-${w}${z !== 1 ? 'x' + z : ''}-${theme.split('+')[0]}.png` }) }
       const n0 = await rows()
       await card.locator('[data-feel-pick="tired"]').click()
       if (!(await card.getByRole('status').innerText()).includes('gespeichert')) bad('keine Bestätigung')
@@ -279,7 +280,25 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       if (await card.locator('[data-feel-pick][aria-pressed="true"]').count()) bad('Auswahl bleibt markiert')
       await card.getByRole('button', { name: /löschen$/ }).first().click()
       if ((await rows()) !== n0 + 1) bad('Löschen wirkt nicht')
+      // Frage nach dem Abend: ein Tipp speichert, Ändern holt die Auswahl zurück
+      const ask = card.locator('[data-evening]'), got = () => p.evaluate(() => JSON.parse(localStorage.getItem('fh-journal'))?.state.entries[new Date().toLocaleDateString('sv')] ?? {})
+      if (!(await ask.count())) bad('Frage nach dem Abend fehlt')
+      else {
+        await shotHome('frage')
+        await ask.nth(1).click()
+        const e = await got()
+        if (!e.evening || !e.alcohol || e.lateMeal) bad('Abend nicht gespeichert')
+        for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Abend beantwortet`, ...x })
+        await shotHome('antwort')
+        await card.getByRole('button', { name: 'Ändern', exact: true }).click(); await ask.nth(2).click()
+        if (!(await got()).lateMeal || (await got()).alcohol) bad('Ändern wirkt nicht')
+      }
       await check(`${t} › Gefühl`)
+      // Kachelauswahl: jede Kachel gezeichnet, keine doppelten mehr
+      await p.getByRole('button', { name: 'Startseite bearbeiten' }).click(); await p.getByRole('button', { name: 'Kacheln und Stil' }).click(); await p.waitForTimeout(600)
+      for (const x of await p.evaluate(audit)) report.push({ w, z, theme, where: `${t} › Kachelauswahl`, ...x })
+      await shotHome('auswahl', false)
+      await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.getByRole('button', { name: 'Bearbeiten beenden' }).click()
     }
     // Dienste im Vergleich: jede Zeile aufgeklappt prüfen
     const duty = p.locator('[data-duty]:visible')
@@ -397,6 +416,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     for (let i = 0; i < 9 && await notes.count(); i++) await notes.first().click().catch(() => {})
     await p.waitForTimeout(250); await audited('Belege')
     await p.getByRole('tab', { name: 'Über dich', exact: true }).first().click(); await p.waitForTimeout(400); await shot('gelernt')
+    if (await p.locator('[data-habit]').count()) { await p.locator('[data-habit]').first().evaluate((e) => e.scrollIntoView({ block: 'center' })); await shot('abende') } else if (w !== 390) bad('Karte fehlt', 'Alkohol, spätes Essen')
     await p.getByRole('tab', { name: 'Deine Woche', exact: true }).first().click(); await p.waitForTimeout(300)
     await page.locator('[data-chat]').click(); await p.waitForTimeout(600)
     const dlg = p.getByRole('dialog', { name: 'Coach' })

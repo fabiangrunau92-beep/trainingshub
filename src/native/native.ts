@@ -48,7 +48,7 @@ export async function nativeVersion(): Promise<number> {
 }
 
 const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age', report: 'report', year: 'report', plan: 'coach' }
-const OPEN: Record<string, OpenTarget> = { morning: 'morning', add: 'add', journal: 'journal', goals: 'goals', review: 'review', settings: 'settings', coach: 'coach' }
+const OPEN: Record<string, OpenTarget> = { morning: 'morning', add: 'add', goals: 'goals', review: 'review', settings: 'settings', coach: 'coach' }
 
 /** Widget-Platz → Ziel: aus dem gewählten Inhalt ableiten */
 function widgetTarget(slot: string): string {
@@ -68,7 +68,7 @@ export function route(url: string) {
   const [, host, arg] = m
   const ui = useUi.getState()
   const go = (t: string) => {
-    if (t === 'feel') ui.openFeel()
+    if (t === 'feel' || t === 'journal') ui.openFeel()
     else if (TAB[t]) ui.setTab(TAB[t])
     else if (OPEN[t]) setTimeout(() => openUi(OPEN[t]), 300)
   }
@@ -80,23 +80,12 @@ export function route(url: string) {
   else if (host === 'setup' && arg === 'smoketest-key' && !useSettings.getState().apiKey) useSettings.getState().setApiKey(arg)
 }
 
-/** Geteilter Inhalt: Text → Journal-Notiz vorschlagen; Dateien → Hinweis, wo ein Backup eingelesen wird */
+/** Geteilter Inhalt: Notizen gibt es nicht mehr; bei Dateien steht dabei, wo ein Backup eingelesen wird */
 function onShare(s: SharePayload | null) {
   if (!s) return
-  const ui = useUi.getState()
-  if (s.text) {
-    try {
-      sessionStorage.setItem('fh-shared-text', s.text.slice(0, 2000))
-    } catch {
-      /* ignorieren */
-    }
-    // ist das Journal schon offen, hängt es den Text an, ohne Getipptes zu verlieren
-    window.dispatchEvent(new Event('fh-shared'))
-    ui.setJournalOpen(true)
-    ui.notify('Geteilten Text übernommen')
-  } else if (s.uris?.length) {
-    ui.notify('Dateien lassen sich so nicht übernehmen. Ein Backup öffnest du in den Einstellungen unter Daten.')
-  }
+  const { notify } = useUi.getState()
+  if (s.text) notify('Texte aus anderen Apps kann ich nicht übernehmen.')
+  else if (s.uris?.length) notify('Dateien lassen sich so nicht übernehmen. Ein Backup öffnest du in den Einstellungen unter Daten.')
 }
 
 let started = false

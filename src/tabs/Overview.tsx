@@ -1,7 +1,6 @@
 import { onOpenUi } from '../native/bus'
 import { RestDayView, useQuietRest } from '../components/extras/RestDay'
 import { PhaseButton } from '../components/extras/Phase'
-import { useShallow } from 'zustand/react/shallow'
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, GripVertical, Palette, Pencil, Plus, X } from 'lucide-react'
@@ -60,7 +59,7 @@ function Tile({ w, edit }: { w: WidgetItem; edit: boolean }) {
 /** Startseite: Kacheln; Bearbeiten-Modus mit Drag & Drop direkt im Raster */
 export function Overview() {
   const date = useUi((s) => s.date)
-  const { setJournalOpen, setHomeEditOpen } = useUi(useShallow((s) => ({ setJournalOpen: s.setJournalOpen, setHomeEditOpen: s.setHomeEditOpen })))
+  const setHomeEditOpen = useUi((s) => s.setHomeEditOpen)
   const { widgets: saved, prefs, setWidgets } = useHome()
   // jedes Thema steht zusammen, auch wenn Kacheln später dazukamen
   const groups = byChapter(saved.map((w) => w.id), homeChapter)
@@ -70,7 +69,6 @@ export function Overview() {
   const [edit, setEdit] = useState(false)
   const [add, setAdd] = useState(false)
   useEffect(() => onOpenUi('add', () => setAdd(true)), [])
-  useEffect(() => onOpenUi('journal', () => setJournalOpen(true)), [setJournalOpen])
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(TouchSensor, { activationConstraint: { distance: 4 } }))
   const onEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return

@@ -334,7 +334,7 @@ export function SettingsPage() {
 
             <Section title="Sicherheit">
               <LockRow />
-              <Row label="Automatisches Backup" hint="täglich verschlüsselt auf dem Gerät (Labor, Impfungen, Journal, Einstellungen)">
+              <Row label="Automatisches Backup" hint="täglich verschlüsselt auf dem Gerät (Labor, Impfungen, Antworten, Einstellungen)">
                 <Toggle on={backupOn} onChange={setBackupOn} label="Backup" />
               </Row>
             </Section>

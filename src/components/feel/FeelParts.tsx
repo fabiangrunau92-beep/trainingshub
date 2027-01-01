@@ -1,7 +1,9 @@
 import { Check, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { success, tick } from '../../lib/haptics'
+import { isoDay } from '../../api/intervals'
 import { useFeelLog } from '../../store/feelStore'
+import { EVENINGS, eveningOf, useJournal } from '../../store/journalStore'
 import { useToday } from '../../lib/clock'
 import { useSettings } from '../../store/settingsStore'
 import { useUi } from '../../store/uiStore'
@@ -12,6 +14,7 @@ import { localDay } from '../../utils/shifts'
 import { Card } from '../Card'
 import { LumoFace } from '../lumo/LumoFace'
 import { useLumoLook } from '../lumo/useLook'
+import { EveningAsk, EveningDone, EveningForm, EVENING_Q, useEveningOpen } from './Evening'
 import { FollowUp } from './Learned'
 import { FEEL_COLOR, FEEL_FILL, LEVEL_FILL } from './look'
 import { saveTap, useFeelNow, type FeelNow } from './useFeel'
@@ -69,6 +72,10 @@ export function FeelCard({ home = false }: { home?: boolean }) {
   const look = useLumoLook('home')
   const [saved, setSaved] = useState<{ k: FeelId; t: number } | null>(null)
   const [more, setMore] = useState(false)
+  const evening = useEveningOpen()
+  const [told, setTold] = useState<'done' | 'edit' | null>(null)
+  const day = isoDay(useToday())
+  useEffect(() => setTold(null), [day])
   useEffect(() => {
     if (!saved) return
     const id = setTimeout(() => setSaved(null), SHOWN_MS)
@@ -92,14 +99,15 @@ export function FeelCard({ home = false }: { home?: boolean }) {
         {n.today.length > 0 && (
           <ul className="mt-2 divide-y divide-line border-t border-line pt-1" data-feel-log aria-label="Heute eingetragen">{n.today.slice(-HOME_ROWS).reverse().map((p) => <TapRow key={p.t} p={p} />)}</ul>
         )}
-        {home ? n.ask && (
+        {evening || told === 'edit' ? <EveningAsk done={() => setTold('done')} /> : told === 'done' && <EveningDone change={() => setTold('edit')} />}
+        {home ? n.ask && !evening && (
           <button type="button" data-feel-open onClick={open} className="mt-2 flex min-h-11 w-full items-center gap-2 border-t border-line pt-2 text-left text-[13.5px] font-semibold">
             <span className="min-w-0 flex-1">{n.ask.q}</span>
             <ChevronRight size={16} className="shrink-0 text-label" aria-hidden />
           </button>
         ) : (
           <>
-            {n.b.advice.pending ? <FollowUp b={n.b} /> : n.ask && <AskRow ask={n.ask} />}
+            {evening ? null : n.b.advice.pending ? <FollowUp b={n.b} /> : n.ask && <AskRow ask={n.ask} />}
             <button type="button" data-feel-more aria-expanded={more} onClick={() => (tick(), setMore(!more))} className="mt-2 flex min-h-11 w-full items-center gap-2 border-t border-line pt-2 text-left text-[13.5px] font-semibold">
               <span className="min-w-0 flex-1">Schmerzen, Stress oder etwas anderes?</span>
               <ChevronRight size={16} className={`shrink-0 text-label transition-transform ${more ? 'rotate-90' : ''}`} aria-hidden />
@@ -206,8 +214,18 @@ function TopicList() {
   const answers = useFeelLog((s) => s.answers)
   const [open, setOpen] = useState<TopicId | null>(null)
   const today = localDay(useToday().getTime())
+  const night = useJournal((s) => eveningOf(s.entries[today]))
+  const [late, setLate] = useState(false)
   return (
       <ul className="info-in divide-y divide-line">
+        <li>
+          <button type="button" data-topic="evening" aria-expanded={late} onClick={() => (tick(), setLate(!late))} className="flex min-h-12 w-full items-center gap-2.5 py-1.5 text-left">
+            <span className="min-w-0 flex-1 text-[14px] font-semibold">Alkohol, spätes Essen</span>
+            {night != null && <span className="text-right text-[13px] text-label">{EVENINGS[night].t}</span>}
+            {late ? <X size={16} className="shrink-0 text-label" aria-hidden /> : night != null ? <Pencil size={14} className="shrink-0 text-label" aria-hidden /> : <Plus size={16} className="shrink-0 text-label" aria-hidden />}
+          </button>
+          {late && <div className="pb-3"><p className="mb-2 text-[13.5px] text-label">{EVENING_Q}</p><EveningForm done={() => setLate(false)} /></div>}
+        </li>
         {TOPICS.map((x) => {
           const a = answers.findLast((q) => q.q === x.id && localDay(q.t) === today)
           const on = open === x.id

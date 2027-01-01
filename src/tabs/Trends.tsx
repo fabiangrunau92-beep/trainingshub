@@ -1,28 +1,24 @@
 import { ChartBox } from '../components/ChartBox'
 import { TIP } from '../components/chartTip'
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useBody, useDaily, useSeries } from '../api/queries'
+import { useBody, useDaily } from '../api/queries'
 import { SummitScene } from '../components/Illustrations'
 import { CountUp } from '../components/CountUp'
 import { StrainRecoveryCard } from '../components/PairCharts'
 import { Card } from '../components/Card'
-import { useJournal } from '../store/journalStore'
 import { useUi } from '../store/uiStore'
 import { colors } from '../theme/tokens'
-import { habitImpact, MIN_HABIT_N } from '../utils/trends'
 
 const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
 const tip = TIP
 const axis = { tick: { fill: colors.label, fontSize: 11 }, tickLine: false, axisLine: false } as const
 
-/** Verläufe: Fitnesspunkte, Tageslast und Erholung, Journal-Analyse (im Tab Belastung) */
+/** Verläufe: Fitnesspunkte, Tageslast und Erholung (im Tab Belastung) */
 export function Trends() {
   const date = useUi((s) => s.date)
-  const entries = useJournal((s) => s.entries)
   const openInfo = useUi((s) => s.openInfo)
   const body = useBody(date)
   const pts = useDaily(date, 90).map((w) => ({ label: short(w.date), ctl: w.ctl != null ? Math.round(w.ctl) : null }))
-  const impact = habitImpact(useSeries(date, 90), entries)
 
   return (
     <div className="space-y-3">
@@ -55,24 +51,6 @@ export function Trends() {
       </Card>
 
       <StrainRecoveryCard ranges />
-
-      <Card title="Journal-Analyse (90 Tage)" info={<p>Ø Erholung am Morgen danach, mit und ohne im Vergleich. Zusammenhang, keine Ursache.</p>}>
-        <ul className="space-y-2 text-sm">
-          {impact.map((h) => (
-            <li key={h.key} className="flex items-center justify-between gap-2">
-              <span>{h.label}</span>
-              {h.delta == null ? (
-                <span className="text-xs text-label">ab {MIN_HABIT_N}× mit und ohne ({h.withN}/{h.withoutN})</span>
-              ) : (
-                <span className="num" style={{ color: h.delta >= 0 ? colors.recGreen : colors.recRed }}>
-                  {h.delta >= 0 ? '+' : '−'}{Math.abs(h.delta)} Punkte Erholung
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Card>
-
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useIntervals } from '../api/queries'
 import { Card, Skeleton } from '../components/Card'
+import { HabitCard, OldNotesCard } from '../components/feel/Evening'
 import { AdviceCheckCard } from '../components/feel/Learned'
 import { FEEL_FILL, LEVEL_FILL } from '../components/feel/look'
 import { CausesCard, CourseCard, ProfilesCard, TopicsCard } from '../components/feel/Patterns'
@@ -11,6 +12,7 @@ import { Sections } from '../components/Sections'
 import { success, tick } from '../lib/haptics'
 import { useCoachStore } from '../store/coachStore'
 import { useFeelLog } from '../store/feelStore'
+import { EVENINGS, eveningOf, useJournal } from '../store/journalStore'
 import { colors } from '../theme/tokens'
 import { BIG, type Big } from '../utils/bigQuestions'
 import { PAIN_ON, spotName, topicOf, type Answer } from '../utils/feelAsk'
@@ -26,10 +28,13 @@ const btn = 'min-h-11 rounded-md border border-line px-3 text-[13px] font-semibo
 
 function LogCard() {
   const { answers, log, unanswer, remove } = useFeelLog()
+  const { entries, answer } = useJournal()
+  const late = Object.entries(entries).filter(([, e]) => e.evening != null).sort(([, a], [, b]) => a.evening! - b.evening!)
   const [n, setN] = useState(8)
   const all: { t: number; key: string; name: string; v: string; fill: string; del: () => void }[] = [
     ...log.slice(-n).map((p) => ({ t: p.t, key: `f${p.t}`, name: 'Gefühl', v: FEEL_T[p.k], fill: FEEL_FILL[p.k], del: () => remove(p.t) })),
     ...answers.slice(-n).map((a: Answer) => ({ t: a.t, key: `${a.q}${a.t}${a.at ?? ''}`, name: a.at ? spotName(a.at) : topicOf(a.q).t, v: `${topicOf(a.q).o[a.v]}${a.on ? `, ${PAIN_ON.find((o) => o.id === a.on)!.s}` : ''}`, fill: LEVEL_FILL[a.v], del: () => unanswer(a) })),
+    ...late.slice(-n).map(([d, e]) => ({ t: e.evening!, key: `e${d}`, name: 'Alkohol, spätes Essen', v: EVENINGS[eveningOf(e)!].t, fill: colors.label, del: () => answer(d, null) })),
   ].sort((a, b) => b.t - a.t)
   if (!all.length) return null
   return (
@@ -43,7 +48,7 @@ function LogCard() {
           </li>
         ))}
       </ul>
-      {log.length + answers.length > n && <button type="button" onClick={() => setN(n + 20)} className="mt-2 min-h-11 text-[13px] font-semibold text-label">Ältere zeigen</button>}
+      {log.length + answers.length + late.length > n && <button type="button" onClick={() => setN(n + 20)} className="mt-2 min-h-11 text-[13px] font-semibold text-label">Ältere zeigen</button>}
     </Card>
   )
 }
@@ -168,7 +173,7 @@ function MemoryCard() {
 
 const CH = [
   { id: 'know', title: 'Was weiß ich über dich?' },
-  { id: 'feel', title: 'Was steckt hinter deinem Gefühl?', lead: 'Aus deinen Antworten auf „Wie fühlst du dich?“, verglichen mit Schlaf, Training und Dienst.' },
+  { id: 'feel', title: 'Was zeigen deine Antworten?', lead: 'Was du mir sagst, verglichen mit Schlaf, Training, Dienst und Erholung.' },
   { id: 'keep', title: 'Was merke ich mir?' },
 ]
 
@@ -192,10 +197,12 @@ export function AboutMe({ now }: { now: CoachNow | null }) {
         { id: 'causes', ch: 'feel', title: 'Was dein Gefühl beeinflusst', node: <CausesCard b={b} /> },
         { id: 'topics', ch: 'feel', title: 'Beschwerden und Kopf', node: <TopicsCard b={b} /> },
         { id: 'profiles', ch: 'feel', title: 'So sehen diese Tage aus', node: <ProfilesCard b={b} /> },
+        { id: 'habits', ch: 'feel', title: 'Alkohol, spätes Essen und Erholung', node: <HabitCard /> },
         { id: 'course', ch: 'feel', title: 'Dein Tagesverlauf', node: <CourseCard b={b} /> },
         { id: 'advice', ch: 'feel', title: 'Haben meine Ratschläge geholfen?', node: <AdviceCheckCard b={b} /> },
         { id: 'notes', ch: 'keep', title: 'Deine Rückmeldungen', node: <NotesCard now={now} /> },
         { id: 'log', ch: 'keep', title: 'Deine letzten Eingaben', node: <LogCard /> },
+        { id: 'oldnotes', ch: 'keep', title: 'Frühere Notizen', node: <OldNotesCard /> },
         p.no.length > 0 && {
           id: 'no',
           ch: 'keep',
