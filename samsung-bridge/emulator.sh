@@ -4,6 +4,8 @@ set -u
 O=samsung-bridge/app/build/outputs/apk; P=io.github.fabiangrunau92.zeppbridge
 mkdir -p bridge-out
 adb install -r $O/debug/app-debug.apk && adb install -r $O/androidTest/debug/app-debug-androidTest.apk || exit 1
+# Meldungen des Emulators selbst („Pixel Launcher reagiert nicht“) verdecken sonst die App
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner | tee bridge-out/test.txt
 fail=0

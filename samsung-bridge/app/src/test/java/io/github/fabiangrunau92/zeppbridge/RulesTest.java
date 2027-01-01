@@ -57,6 +57,25 @@ public class RulesTest {
     }
 
     @Test
+    public void schritteJeStundeOhneDoppelte() {
+        java.time.ZoneId z = java.time.ZoneId.of("Europe/Berlin");
+        long day = java.time.LocalDate.of(2027, 1, 1).atStartOfDay(z).toInstant().toEpochMilli(), m = 60000L;
+        // 8:30 bis 9:30 geht über die Stunde; 9:00 bis 10:00 überschneidet sich zur Hälfte; der letzte Eintrag steht doppelt
+        Integer[] h = Rules.stepsByHour(List.of(
+            new long[] { day + 540 * m, day + 600 * m, 600 },
+            new long[] { day + 510 * m, day + 570 * m, 1001 },
+            new long[] { day + 720 * m, day + 721 * m, 50 },
+            new long[] { day + 720 * m, day + 721 * m, 50 }), z).get("2027-01-01");
+        assertEquals(1351, Rules.sum(h));
+        assertEquals(801, (h[9] == null ? 0 : h[9]), 1);
+        assertEquals(50, (int) h[12]);
+        // über Mitternacht
+        java.util.Map<String, Integer[]> n = Rules.stepsByHour(List.of(new long[] { day - 30 * m, day + 30 * m, 100 }), z);
+        assertEquals(50, Rules.sum(n.get("2026-12-31")));
+        assertEquals(50, Rules.sum(n.get("2027-01-01")));
+    }
+
+    @Test
     public void pulsFormatWieFitnessHub() {
         Integer[] h = new Integer[24];
         h[0] = 48;

@@ -98,18 +98,18 @@ final class Health {
     }
 
     private <T extends Record> List<T> read(Class<T> k, Instant from) throws Exception {
-        List<T> l = read(k, from, true);
-        return l.isEmpty() ? read(k, from, false) : l;
+        List<T> l = read(k, from, zepp());
+        return l.isEmpty() ? read(k, from, null) : l;
     }
 
-    private <T extends Record> List<T> read(Class<T> k, Instant from, boolean onlyZepp) throws Exception {
+    private <T extends Record> List<T> read(Class<T> k, Instant from, DataOrigin only) throws Exception {
         List<T> out = new ArrayList<>();
         long page = -1;
         do {
             ReadRecordsRequestUsingFilters.Builder<T> b = new ReadRecordsRequestUsingFilters.Builder<>(k)
                 .setTimeRangeFilter(new TimeInstantRangeFilter.Builder().setStartTime(from).setEndTime(Instant.now()).build())
                 .setPageSize(1000);
-            if (onlyZepp) b.addDataOrigins(zepp());
+            if (only != null) b.addDataOrigins(only);
             if (page != -1) b.setPageToken(page);
             else b.setAscending(true);
             CompletableFuture<ReadRecordsResponse<T>> f = new CompletableFuture<>();
@@ -146,31 +146,21 @@ final class Health {
         }
     }
 
-    /** Schritte je Stunde ab dem Tag, nur von Zepp: Das Handy zählt selbst mit und käme sonst als fremde Reihe dazu */
-    Map<String, Integer[]> steps(LocalDate from) throws Exception {
-        Map<String, Integer[]> m = new TreeMap<>();
-        if (!has(c, STEPS)) return m;
-        AggregateRecordsRequest<Long> q = new AggregateRecordsRequest.Builder<Long>(
-            new TimeInstantRangeFilter.Builder().setStartTime(from.atStartOfDay(zone).toInstant()).setEndTime(Instant.now()).build())
-            .addAggregationType(StepsRecord.STEPS_COUNT_TOTAL).addDataOriginsFilter(stepsFrom()).build();
-        CompletableFuture<List<AggregateRecordsGroupedByDurationResponse<Long>>> f = new CompletableFuture<>();
-        hc.aggregateGroupByDuration(q, Duration.ofHours(1), Runnable::run, to(f));
-        for (AggregateRecordsGroupedByDurationResponse<Long> r : f.get(60, TimeUnit.SECONDS)) {
-            Long v = r.get(StepsRecord.STEPS_COUNT_TOTAL);
-            if (v == null || v <= 0) continue;
-            ZonedDateTime t = r.getStartTime().atZone(zone);
-            Integer[] h = m.computeIfAbsent(t.toLocalDate().toString(), k -> new Integer[24]);
-            // bei der Zeitumstellung kommt eine Stunde doppelt vor
-            h[t.getHour()] = (h[t.getHour()] == null ? 0 : h[t.getHour()]) + v.intValue();
-        }
-        return m;
-    }
-
     /** nur der Test im Emulator setzt hier die eigene App ein */
     static String stepsApp = ZEPP;
 
-    private static DataOrigin stepsFrom() {
-        return new DataOrigin.Builder().setPackageName(stepsApp).build();
+    /**
+     * Schritte je Stunde ab dem Tag, nur von Zepp: Das Handy zählt selbst mit und käme sonst als fremde Reihe dazu.
+     * Aus den Einträgen statt als Summe von Health Connect, denn die lässt Apps weg, die nicht in der Reihenfolge der Quellen stehen.
+     */
+    Map<String, Integer[]> steps(LocalDate from) throws Exception {
+        if (!has(c, STEPS)) return new TreeMap<>();
+        List<long[]> l = new ArrayList<>();
+        for (StepsRecord r : read(StepsRecord.class, from.atStartOfDay(zone).toInstant(), new DataOrigin.Builder().setPackageName(stepsApp).build()))
+            l.add(new long[] { r.getStartTime().toEpochMilli(), r.getEndTime().toEpochMilli(), r.getCount() });
+        Map<String, Integer[]> m = Rules.stepsByHour(l, zone);
+        m.keySet().removeIf(d -> d.compareTo(from.toString()) < 0);
+        return m;
     }
 
     /** Zeitpunkt des neuesten Pulswerts nach `from`, 0 = keiner */

@@ -1,7 +1,14 @@
 package io.github.fabiangrunau92.zeppbridge;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 /** Reine Regeln ohne Android, damit sie sich testen lassen. */
 final class Rules {
@@ -118,6 +125,42 @@ final class Rules {
             s.append(o.equals("----") ? there.substring(i, i + 4) : o);
         }
         return s.toString();
+    }
+
+    /**
+     * Einträge {Beginn, Ende, Schritte} auf die Stunden verteilen, anteilig nach Zeit. Überschneiden sich Einträge,
+     * zählt die gemeinsame Zeit nur einmal; es gilt der frühere, bei gleichem Beginn der längere.
+     */
+    static Map<String, Integer[]> stepsByHour(List<long[]> in, ZoneId zone) {
+        List<long[]> l = new ArrayList<>(in);
+        l.sort((a, b) -> a[0] != b[0] ? Long.compare(a[0], b[0]) : Long.compare(b[1], a[1]));
+        Map<String, double[]> sum = new TreeMap<>();
+        long done = Long.MIN_VALUE;
+        for (long[] r : l) {
+            long len = Math.max(1, r[1] - r[0]), end = r[0] + len;
+            for (long t = Math.max(r[0], done); t < end; ) {
+                ZonedDateTime z = Instant.ofEpochMilli(t).atZone(zone);
+                long next = Math.min(end, z.truncatedTo(ChronoUnit.HOURS).plusHours(1).toInstant().toEpochMilli());
+                sum.computeIfAbsent(z.toLocalDate().toString(), k -> new double[24])[z.getHour()] += (double) r[2] * (next - t) / len;
+                t = next;
+            }
+            done = Math.max(done, end);
+        }
+        Map<String, Integer[]> out = new TreeMap<>();
+        for (Map.Entry<String, double[]> e : sum.entrySet()) {
+            Integer[] h = new Integer[24];
+            double total = 0;
+            long given = 0;
+            // fortlaufend runden, damit die Tagessumme stimmt
+            for (int i = 0; i < 24; i++) {
+                total += e.getValue()[i];
+                int v = (int) (Math.round(total) - given);
+                given += v;
+                if (v > 0) h[i] = v;
+            }
+            out.put(e.getKey(), h);
+        }
+        return out;
     }
 
     static int sum(Integer[] h) {
