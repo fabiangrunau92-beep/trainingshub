@@ -1,9 +1,10 @@
 /**
- * Morgen-Abfrage: wenige Ja-Nein-Fragen zum Vortag und höchstens eine Nachfrage zum Körper, jeden Morgen neu gewählt.
+ * Morgen-Abfrage: Ja-Nein-Fragen zum Vortag und Nachfragen zum Körper, jeden Morgen neu gewählt, so viele wie nötig.
  *
- * Vorbild ist das Tagebuch von WHOOP, dort wählt man die Fragen selbst. Hier wählt die App: nach den Werten des Morgens,
- * dem Training von gestern, den Themen aus dem Gespräch mit dem Coach und danach, was sie schon weiß.
- * Gelernt wird nur aus gegebenen Antworten; eine offene Frage gilt nie als Nein. Alle Punkte sind eigene Regeln.
+ * Nötig ist eine Frage, wenn es heute einen Anlass gibt (Werte des Morgens, Training von gestern, Thema aus dem Gespräch
+ * mit dem Coach) oder wenn die App dazu noch lernt. Ist eine Gewohnheit geklärt, kommt sie ohne Anlass nur noch alle
+ * sieben Tage. So wird die Abfrage mit der Zeit von selbst kürzer. Vorbild ist das Tagebuch von WHOOP.
+ * Gelernt wird nur aus gegebenen Antworten; eine offene Frage gilt nie als Nein. Alle Punkte und Grenzen sind eigene Regeln.
  */
 import { filled, HABITS, type HabitKey, type JournalEntry } from '../store/journalStore'
 import { normalize } from './ask'
@@ -25,9 +26,8 @@ export const HABIT_Q: Record<HabitKey, string> = {
   mobility: 'Gestern gedehnt oder Stabi gemacht?',
 }
 
-/** höchstens so viele Fragen je Morgen; nach drei leeren Abfragen hintereinander weniger */
-export const PER_MORNING = 4
-const TIRED = 2
+/** Geklärtes und mehrfach Offengelassenes kommt ohne Anlass erst nach so vielen Tagen wieder */
+export const PAUSE = 7
 /** so lange wirkt ein Gespräch nach */
 const CHAT_DAYS = 7
 /** Fragen nach dem laufenden Tag passen morgens noch nicht */
@@ -72,30 +72,27 @@ export const habitOf = (e: JournalEntry | undefined, k: HabitKey): boolean | nul
   return (k === 'lateCaffeine' || k === 'screenLate') && filled(e) ? e[k] : null
 }
 
-/** Was die Antworten schon zeigen, hebt oder senkt den Nutzen der nächsten Frage */
-function value(k: HabitKey, i: MorningInput, past: [string, JournalEntry][]): number {
+/** Lernt die App zu dieser Gewohnheit noch? `v` = Rang in der Liste, `due` = auch ohne Anlass fragen */
+function value(k: HabitKey, i: MorningInput, past: [string, JournalEntry][]): { v: number; due: boolean } {
   const got = past.flatMap(([d, e]) => { const v = habitOf(e, k); return v == null ? [] : [{ d, v }] })
-  const last = got.at(-1), im = i.impact.find((x) => x.key === k)
-  let v = last ? Math.min(12, ((Date.parse(i.day) - Date.parse(last.d)) / 864e5) * 2) : 12
-  const l10 = got.slice(-10)
-  // immer dieselbe Antwort: bringt kaum Neues, kommt deshalb seltener
-  if (l10.length === 10 && l10.every((x) => x.v === l10[0].v)) v -= 14
-  // beides kam schon vor, für den Vergleich fehlen noch Tage
-  else if (im && im.withN > 0 && im.withoutN > 0 && Math.min(im.withN, im.withoutN) < MIN_SIDE) v += 8
-  if (im?.clear) v -= 6
-  else if (im && im.withN >= 15 && im.withoutN >= 15) v -= 10
+  const im = i.impact.find((x) => x.key === k), l10 = got.slice(-10)
+  // geklärt: klarer Unterschied, trotz vieler Antworten keiner, oder immer dieselbe Antwort
+  const settled = !!im?.clear || (!!im && im.withN >= 15 && im.withoutN >= 15) || (l10.length === 10 && l10.every((x) => x.v === l10[0].v))
   // zuletzt mehrmals gezeigt und offen gelassen
+  const seen = past.filter(([, e]) => e.shown?.includes(k))
   let open = 0
-  for (const [, e] of past.filter(([, e]) => e.shown?.includes(k)).reverse()) { if (habitOf(e, k) != null) break; open++ }
-  return v - Math.min(3, open) * 10
+  for (const [, e] of [...seen].reverse()) { if (habitOf(e, k) != null) break; open++ }
+  const last = [got.at(-1)?.d, seen.at(-1)?.[0]].filter((d): d is string => !!d).sort().at(-1)
+  const ago = last ? (Date.parse(i.day) - Date.parse(last)) / 864e5 : Infinity
+  // beides kam schon vor, für den Vergleich fehlen noch Tage
+  const close = !!im && im.withN > 0 && im.withoutN > 0 && Math.min(im.withN, im.withoutN) < MIN_SIDE
+  return { v: (close ? 8 : 0) - Math.min(3, open) * 4, due: ago >= PAUSE || (!settled && open < 3) }
 }
 
 /** Die Fragen für diesen Morgen; leer, wenn heute schon gefragt wurde */
 export function morningAsks(i: MorningInput): MorningAsk[] {
   if (i.entries[i.day]?.shown) return []
   const past = Object.entries(i.entries).filter(([d]) => d < i.day && d >= addDaysIso(i.day, -120)).sort(([a], [b]) => a.localeCompare(b))
-  const l3 = past.filter(([, e]) => e.shown).slice(-3)
-  const n = l3.length === 3 && l3.every(([, e]) => !Object.keys(e.asked ?? {}).length) ? TIRED : PER_MORNING
   const themes = chatThemes(i.chat, i.now)
   const talked = (t: string) => `Weil du zuletzt beim Coach nach ${t} gefragt hast.`
 
@@ -103,7 +100,7 @@ export function morningAsks(i: MorningInput): MorningAsk[] {
     const t = themes.find((x) => x.topics.includes(a.id))
     // ohne Anlass aus Werten, Training oder Gespräch keine Nachfrage
     return a.why !== REGULAR || t ? [{ kind: 'topic', id: a.id, q: a.q, why: a.why !== REGULAR ? a.why : talked(t!.t), ...(a.at ? { at: a.at } : {}) }] : []
-  }).slice(0, 1) // höchstens eine mit vier Antworten, den Rest fragt später die Karte des Coaches
+  })
 
   const why: Partial<Record<HabitKey, [number, string]>> = {}
   const because = (k: HabitKey, p: number, t: string) => { if (!why[k] || why[k]![0] < p) why[k] = [p, t] }
@@ -112,9 +109,9 @@ export function morningAsks(i: MorningInput): MorningAsk[] {
   if (i.hrvZ != null && i.hrvZ <= -1) for (const [k, p] of [['alcohol', 28], ['lateMeal', 24], ['calm', 16]] as const) because(k, p, 'Deine HRV ist niedriger als sonst.')
   for (const t of themes) t.habits.forEach((k, n) => because(k, 25 - n * 2, talked(t.t)))
   const habits = HABITS.filter((h) => habitOf(i.entries[i.day], h.key) == null && (h.key !== 'refuel' || i.trained))
-    .map((h, k) => ({ key: h.key, v: value(h.key, i, past) + (why[h.key]?.[0] ?? 0) - k * 0.5 }))
+    .map((h, k) => { const x = value(h.key, i, past), w = why[h.key]; return { key: h.key, due: x.due || !!w, v: x.v + (w ? 100 + w[0] : 0) - k * 0.5 } })
+    .filter((h) => h.due)
     .sort((a, b) => b.v - a.v)
-    .slice(0, n - topics.length)
     .map((h): MorningAsk => ({ kind: 'habit', id: h.key, q: HABIT_Q[h.key], why: why[h.key]?.[1] ?? null }))
   return [...habits, ...topics]
 }

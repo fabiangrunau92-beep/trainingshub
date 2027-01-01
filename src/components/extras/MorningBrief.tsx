@@ -46,7 +46,7 @@ export function SabbathCard() {
   )
 }
 
-/** Morgen-Check: beim ersten Öffnen am Tag (bis 14 Uhr) – erst das Gefühl und wenige passende Fragen, dann Bereitschaft, Schlaf, Limit, Zeitfenster */
+/** Morgen-Check: beim ersten Öffnen am Tag (bis 14 Uhr) – erst das Gefühl und passende Fragen, dann Bereitschaft, Schlaf, Limit, Zeitfenster */
 export function MorningBrief() {
   const today = useClockNow()
   const shifts = useShifts((s) => s.shifts)

@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { isoDay } from '../../api/intervals'
 import { success, tick } from '../../lib/haptics'
 import { useCoachStore } from '../../store/coachStore'
@@ -27,7 +27,7 @@ function useMorningAsks(today: Date, on: boolean): MorningAsk[] {
   }, [on, n, entries, chat, impact, day])
 }
 
-/** Wenige Fragen auf einer Seite, jede mit einem Tipp; offen lassen ist erlaubt */
+/** Alle Fragen auf einer Seite, jede mit einem Tipp; offen lassen ist erlaubt */
 function MorningQuiz({ list: now, day }: { list: MorningAsk[]; day: string }) {
   // die Auswahl steht, solange das Blatt offen ist, auch wenn eine Antwort die Reihenfolge ändern würde
   const [list] = useState(now)
@@ -36,9 +36,14 @@ function MorningQuiz({ list: now, day }: { list: MorningAsk[]; day: string }) {
   const morning = useJournal((s) => s.morning)
   const some = Object.keys(v).length + told.length > 0
   const save = () => (success(), morning(day, list.flatMap((a) => (a.kind === 'habit' ? [a.id] : [])), v))
+  // mit X oder Zurück geschlossen: gegebene Antworten gehen nicht verloren
+  const keep = useRef({ v, save: () => {} })
+  useEffect(() => { keep.current = { v, save: () => morning(day, list.flatMap((a) => (a.kind === 'habit' ? [a.id] : [])), v) } })
+  useEffect(() => () => { if (Object.keys(keep.current.v).length && !useJournal.getState().entries[day]?.shown) keep.current.save() }, [day])
   return (
     <div data-quiz>
-      <h3 className="headline text-[18px] leading-tight font-bold">Kurz gefragt</h3>
+      <h3 className="headline text-[18px] leading-tight font-bold">{list.length === 1 ? 'Eine kurze Frage' : `${list.length} kurze Fragen`}</h3>
+      {list.length > 5 && <p className="mt-1 text-[13px] leading-snug text-label">Am Anfang frage ich mehr. Was ich über dich weiß, kommt seltener.</p>}
       <ul className="mt-2 divide-y divide-line">
         {list.map((a, k) => (
           <li key={a.id} data-quiz-q={a.id} className="py-3">
