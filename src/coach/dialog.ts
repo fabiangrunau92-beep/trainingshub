@@ -24,6 +24,7 @@ import { SOURCES } from './sources'
 import { makeFixer, plain, wordsOf } from './lang'
 import { MORE, study } from './talk'
 import { ABOUT, prefer, type Memo } from './about'
+import { ALIAS, foreign, offer, picked } from './clarify'
 import { FOLLOW, KNOW } from './knowledge'
 import { explainDay } from './session'
 import { lookup, untraced } from './values'
@@ -313,7 +314,7 @@ const INTENTS: Intent[] = [
   { id: 'disagree', re: /^ (nein|doch|quatsch|das stimmt nicht|stimmt nicht|falsch|sehe ich anders|so ein unsinn) /, go: (c) => ({ topic: 'wrong', text: `${v(c, 'dis', ['Dann liege ich wohl daneben. Ich sehe nur, was gemessen wurde, und du weißt, wie es dir geht.', 'Gut, dass du es sagst. Meine Werte zeigen nur einen Teil.', 'Dann zählt deine Sicht, ich kenne nur die Zahlen.'])} Sag mir, was nicht passt: zu lang, zu hart, falscher Tag oder falsche Sportart? Dann ändere ich den Plan.`, data: [], next: ['Mach es kürzer.', 'Mach es lockerer.', 'Lieber frei.'] }) },
 
   // Was du erzählst
-  { id: 'badnight', re: / (schlecht|kaum|wenig|mies|nicht) (\w+ )?geschlafen /, not: / (warum|wieso|wie oft|wie viel\w*) /, go: (c) => { const d = c.w.days[0], hard = isHardKind(d.kind) && !d.done; return { topic: 'sleep', text: join([c.p.sleep.now != null && c.p.sleep.now >= 7 ? `Gemessen wurden ${f1(c.p.sleep.now)} Stunden, aber dein Eindruck zählt auch.` : null, hard ? 'Dann würde ich das Harte heute weglassen, es läuft dir nicht davon. Soll ich den Tag auf locker stellen?' : 'Mach heute, was sich gut anfühlt, und geh heute Abend etwas früher ins Bett. Bei einer einzelnen Nacht würde ich nichts am Plan ändern.']), data: [], next: ['Wann soll ich ins Bett?', 'Was soll ich heute trainieren?'], ...(hard ? { actions: [{ t: 'Ja, heute locker', do: 'edit' as const, day: d.date, a: 'easy' as const }] } : {}) } } },
+  { id: 'badnight', re: / (schlecht|kaum|wenig|mies|nicht) (\w+ )?geschlafen | (trotz|nach|mit|bei) (\w+ )?(schlecht\w*|wenig|kurz\w*|kaum|mies\w*) (schlaf|nacht) /, not: / (warum|wieso|wie oft|wie viel\w*) /, go: (c) => { const d = c.w.days[0], hard = isHardKind(d.kind) && !d.done; return { topic: 'sleep', text: join([c.p.sleep.now != null && c.p.sleep.now >= 7 ? `Gemessen wurden ${f1(c.p.sleep.now)} Stunden, aber dein Eindruck zählt auch.` : null, hard ? 'Dann würde ich das Harte heute weglassen, es läuft dir nicht davon. Soll ich den Tag auf locker stellen?' : 'Mach heute, was sich gut anfühlt, und geh heute Abend etwas früher ins Bett. Bei einer einzelnen Nacht würde ich nichts am Plan ändern.']), data: [], next: ['Wann soll ich ins Bett?', 'Was soll ich heute trainieren?'], ...(hard ? { actions: [{ t: 'Ja, heute locker', do: 'edit' as const, day: d.date, a: 'easy' as const }] } : {}) } } },
   { id: 'alcohol', re: / (alkohol|bier|wein|getrunken|gefeiert|party) /, not: / (wie oft|wie viel\w*|wasser) /, go: () => ({ topic: 'recovery', text: 'Alkohol am Abend stört in Studien die Erholung im Schlaf, je mehr, desto stärker. Niedrigere HRV oder ein höherer Ruhepuls können heute also daher kommen und müssen nichts mit dem Training zu tun haben. Ich würde es heute locker angehen.', data: ['Pietilä 2018, doi 10.2196/mental.9519'], next: ['Was soll ich heute trainieren?', 'Wie ist meine Erholung?'] }) },
   // Wissen, das oft gefragt wird
   { id: 'bed', re: / (ins bett|schlafen gehen|bettzeit) /, go: (c) => ({ topic: 'sleep', text: c.bed ? `Gegen ${c.bed} Uhr wäre gut. Darin stecken dein Schlafbedarf, der fehlende Schlaf der letzten Tage und wann du morgen aufstehst.` : 'Dafür fehlen mir gerade Schlafwerte.', data: c.bed ? ['Schlafkonto, Aufstehzeit und Dienstplan'] : [], next: ['Wie schlafe ich zurzeit?'] }) },
@@ -389,13 +390,16 @@ const INTENTS: Intent[] = [
   { id: 'why', re: / (warum|wieso|weshalb|wie kommt das|erklaer\w*|genauer|mehr dazu) /, go: (c) => (c.s.trim().split(' ').length > 4 && !/ (das|dann|so) $/.test(c.s) ? null : why(c)) },
 ]
 
-const JUDGE = new Set(['lazy', 'badrun', 'overtrained', 'recovery', 'ftp', 'why-slow', 'progress', 'good', 'improve', 'sleep', 'tired', 'rhr', 'hrv', 'getbetter', 'amfit', 'pulsenormal', 'whenrested', 'sleptwell'])
+const JUDGE = new Set(['readyhard', 'lazy', 'badrun', 'overtrained', 'recovery', 'ftp', 'why-slow', 'progress', 'good', 'improve', 'sleep', 'tired', 'rhr', 'hrv', 'getbetter', 'amfit', 'pulsenormal', 'whenrested', 'sleptwell'])
 
 /** jede Antwort geht durch den Prüfer; Studientexte sind schon geprüft und bleiben im Wortlaut */
 export function reply(q: string, i: DialogInput): Reply {
   const r = answer(q, i), asked = new Set(i.chat.filter((m) => m.by === 'you').slice(-4).map((m) => normalize(m.text)).concat(normalize(q)))
   const text = r.seen ? sentences(r.text).filter((x) => !untraced(x, r.seen!).length).join(' ') || 'Dazu habe ich gerade keinen sicheren Wert.' : r.text
-  return { ...r, text: r.topic === 'study' ? text : guard(text, groundOf(i.p)), next: r.next.filter((x) => !asked.has(normalize(x))) }
+  const final = r.topic === 'study' ? text : guard(text, groundOf(i.p)), said = lastCoach(i.chat)
+  // andere Frage, gleiche Antwort: nicht noch einmal denselben Absatz
+  if (said?.text === final && final.length > 90 && !ALONE.test(r.topic) && !r.topic.startsWith('v:') && normalize(q) !== normalize([...i.chat].reverse().find((m) => m.by === 'you')?.text ?? '')) return { ...r, text: 'Da bleibt es bei dem, was ich gerade gesagt habe. Mehr geben deine Daten dazu im Moment nicht her.', next: r.next.filter((x) => !asked.has(normalize(x))) }
+  return { ...r, text: final, next: r.next.filter((x) => !asked.has(normalize(x))) }
 }
 
 /** nach diesen Themen zählt nur die erste Antwort */
@@ -414,6 +418,9 @@ export function answer(q: string, i: DialogInput): Reply {
   const one = resolve(q, i)
   if (one) return one
   const last = lastCoach(i.chat)?.topic ?? null, c: Ctx = { ...i, s: normalize(q), q, last }
+  // erst nachfragen, dann passen
+  const ask = foreign(c) ?? offer({ ...c, s: fixerOf().fix(plain(c.s)).s }, normalize)
+  if (ask) return ask
   return { topic: last ?? 'none', text: v(c, q, ['Das habe ich nicht verstanden, und raten möchte ich nicht. Frag es gern anders.', 'Darauf habe ich keine gute Antwort. Ich kenne mich mit deinem Training, deiner Erholung und deinem Schlaf aus.', 'Da komme ich nicht mit. Versuch es mit anderen Worten oder nimm eine der Fragen unten.']), data: [], next: ['Was kannst du?', ...STARTERS.slice(0, 3)] }
 }
 
@@ -426,17 +433,31 @@ let fixer: ReturnType<typeof makeFixer> | null = null
 const fixerOf = () => (fixer ??= makeFixer(intents().flatMap((x) => wordsOf(x.re))))
 
 function resolve(q: string, i: DialogInput): Reply | null {
-  const raw = plain(normalize(q)), fix = fixerOf().fix(raw)
+  const raw = plain(normalize(q)), choice = picked(raw, lastCoach(i.chat)?.topic ?? null)
+  if (choice) return resolve(choice, { ...i, chat: i.chat.slice(0, -1) })
+  if (choice === '') return { topic: 'none', text: 'Dann sag es mir bitte mit anderen Worten. Ein ganzer Satz hilft mir am meisten.', data: [], next: STARTERS.slice(0, 3) }
+  const fix = fixerOf().fix(raw)
   const r = understand(plain(fix.s), q, i)
   // ein Wort stark geändert: sagen, wie es verstanden wurde
   const far = fix.words.filter((w) => w.far)
   return r && far.length && !r.text.startsWith('Ich nehme an') ? { ...r, text: `Ich lese „${far.map((w) => w.from).join('“ und „')}“ als „${far.map((w) => w.to).join('“ und „')}“. ${r.text}` } : r ?? (fix.words.length ? understand(raw, q, i) : null)
 }
 
+/** „Und gestern?“ nach Schlaf, Ruhepuls oder Erholung meint denselben Wert */
+function whenAgain(s: string, last: string | null, p: Picture): string | null {
+  const m = /^ (und |aber )?(wie war es |was war )?(gestern|vorgestern|letzte woche|diese woche|letzten monat) $/.exec(s)
+  if (!m || !last) return null
+  const area = last.startsWith('f:') ? has(p, last.slice(2) as FindingId)?.area : null
+  const t = last === 'sleep' || area === 'schlaf' ? 'schlaf' : last === 'rhr' ? 'ruhepuls' : last === 'recovery' ? 'erholungswert' : null
+  return t && `wie war mein ${t} ${m[3]}`
+}
+
 function understand(s0: string, q: string, i: DialogInput): Reply | null {
   // Füllwörter stören die Muster nur
   const s = s0.replace(/ (denn|eigentlich|mal|bitte|gerade|halt|eben|momentan|aktuell|zurzeit|einfach|vielleicht)(?= )/g, '')
   const last = lastCoach(i.chat)?.topic ?? null
+  const same = ALIAS.find(([re]) => re.test(s))?.[1] ?? whenAgain(s, last, i.p)
+  if (same) return understand(plain(normalize(same)), same, i)
   const c: Ctx = { ...i, s, q, last }
   // reine Nachfrage: immer zum letzten Thema
   if (/^ (und |aber |ja )?(warum|wieso|weshalb)( (ist|denkst|meinst|sagst|glaubst) (das|du|es)( (so|das))?| das| denn| nicht)? $/.test(s)) return (FOLLOW.go(c, /^/.exec('')!) ?? explainDay(c) ?? why(c))
