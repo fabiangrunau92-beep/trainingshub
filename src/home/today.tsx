@@ -85,6 +85,7 @@ export function NowCard() {
           </span>
         )}
       </SayLine>
+      <LimitsWithAmpel hideSamePause={!!stop} />
       {today && (
         <div className="mt-3 space-y-2">
           <div className="grid grid-cols-2 gap-2">
@@ -94,7 +95,6 @@ export function NowCard() {
           {ask && <button type="button" onClick={() => (tick(), openWorkout(ask.id))} className="flex min-h-11 w-full items-center gap-2 text-left text-[13px] text-label active:bg-line/40"><span className="min-w-0 flex-1">Wie war „{ask.name || typeDe(ask.type)}“? Kurz bewerten</span><ChevronRight size={16} className="shrink-0" aria-hidden /></button>}
         </div>
       )}
-      <LimitsWithAmpel hideSamePause={!!stop} />
       {w && (
         <p className="mt-3 border-t border-line pt-2.5 font-serif text-[13px] leading-snug italic">
           {w.t} <span className="text-[12px] text-label not-italic">frei nach {w.ref}</span>
@@ -147,14 +147,13 @@ export function ValuesCard() {
   const jr = useJudge('rhr', m?.restingHR)
   const n = (v: number | null | undefined) => (v == null ? '–' : String(Math.round(v)))
   return (
-    <Card title="HRV, Puls und Energie" className="pb-2">
+    <Card title="HRV, Puls und Energie" info={<p>Die helle Fläche zeigt deinen Normalbereich.</p>} className="pb-2">
       <div className="-mt-2 divide-y divide-line">
         <ValueRow id="hrv" name="HRV" value={n(m?.hrv)} unit="ms" chip={jh?.chip} tone={jh ? TONE_COLOR[LEVEL_TONE[jh.level]] : undefined} chart={<DayChart points={pts('hrv')} color={colors.recGreen} band={band(m?.hrvBase)} minSpan={16} />} onClick={() => openAnalysis('hrv')} />
         <ValueRow id="rhr" name="Ruhepuls" value={n(m?.restingHR)} unit="bpm" chip={jr?.chip} tone={jr ? TONE_COLOR[LEVEL_TONE[jr.level]] : undefined} chart={<DayChart points={pts('rhr')} color={colors.recRed} band={band(m?.rhrBase)} minSpan={8} />} onClick={() => openAnalysis('rhr')} />
         {b?.vo2.best != null && <ValueRow info="vo2" name="VO₂max" value={n(rough ? null : b.vo2.best)} unit="ml/kg/min" chip={b.vo2.list[0].name === 'Aus dem Labor' ? 'aus dem Labor' : b.vo2.list[0].key === 'watch' ? 'von der Uhr' : b.vo2.list[0].key === 'train' ? `geschätzt, ± ${Math.round(b.vo2Train!.half)}` : `${b.vo2Clean} von ${MIN_N} Einheiten`} chart={vs.some((p) => p.v != null) ? <DayChart points={vs} color={colors.strain2} minSpan={6} /> : undefined} onClick={() => openInfo('vo2')} />}
         <ValueRow info="energy" name="Energie" value={n(e)} unit="%" chip={e == null ? undefined : e >= 60 ? 'Gut' : e >= 30 ? 'Mittel' : 'Niedrig'} tone={e == null ? undefined : e >= 60 ? colors.recGreen : e >= 30 ? colors.recYellow : colors.recRed} right={<BatteryScene level={e} size={44} />} onClick={() => openInfo('energy')} />
       </div>
-      <p className="mt-1 border-t border-line pt-2 text-[12px] text-label">Die helle Fläche zeigt deinen Normalbereich.</p>
     </Card>
   )
 }

@@ -13,7 +13,6 @@ import type { DailyRow } from '../api/queries'
 import type { Goal, PhaseKind } from '../store/extrasStore'
 import { addDaysIso, type Activity, type WellnessDay } from './biometricsEngine'
 import { GOAL_LABEL, isEvent } from './goal'
-import { rankOf, RANKS } from './rank'
 import { d0, dm, hmH, type MetricKey, type Report } from './report'
 import { missing, lack, LACK_H, signs, STEPS_GOOD, word } from './reportCoach'
 import { SPORT_RE } from './sport'
@@ -47,7 +46,7 @@ export interface Way {
 export interface Coach {
   head: string
   now: string[]
-  stats: { ctl: number; rank: string; form: number | null; rested: 'frisch' | 'im Gleichgewicht' | 'müde' | null; perWeek: number } | null
+  stats: { ctl: number; form: number | null; rested: 'frisch' | 'im Gleichgewicht' | 'müde' | null; perWeek: number } | null
   week: { text: string; days: WeekDay[] }
   month: string
   way: Way | null
@@ -186,12 +185,9 @@ export function coachReport(o: CoachInput): Coach | null {
     a.push(moved && d14 > 0 ? `Du bist ${often} dran, und deine Fitnesspunkte sind in den letzten zwei Wochen gestiegen. Stark!` : moved ? `Du bist ${often} dran. Um deinen Stand zu halten, reicht das gerade nicht ganz.` : `Du bist ${often} dran, und das reicht, um deinen Stand zu halten.`)
   }
   if (ctl != null) {
-    const rank = rankOf(ctl)
-    const next = RANKS[rank.id + 1]
-    const gap = next ? next.min - Math.round(ctl) : null
     const year = o.days.filter((x) => x.ctl != null && x.date <= day && x.date > addDaysIso(day, -365))
     const top = year.reduce<WellnessDay | null>((m, x) => (!m || x.ctl! > m.ctl! ? x : m), null)
-    a.push(gap != null && gap > 0 && gap <= 5 ? `Du stehst bei ${points(ctl).replace('Punkt', 'Fitnesspunkt')}, und bis zur Stufe „${next.name}“ ${gap === 1 ? 'fehlt dir nur noch einer' : `fehlen dir nur noch ${word(gap)}`}.` : `Du stehst bei ${points(ctl).replace('Punkt', 'Fitnesspunkt')}, das ist die Stufe „${rank.name}“.`)
+    a.push(`Du stehst bei ${points(ctl).replace('Punkt', 'Fitnesspunkt')}.`)
     if (top && year.length > 180 && top.date < addDaysIso(day, -14) && top.ctl! >= ctl * 1.25) a.push(`Im ${monthName(top.date, day)} warst du schon mal bei ${d0(top.ctl!)}, da hast du aber auch deutlich mehr gemacht.`)
     else if (top && year.length > 180 && ctl >= top.ctl! - 0.5) a.push('So hoch warst du seit einem Jahr nicht.')
   }
@@ -283,13 +279,12 @@ export function coachReport(o: CoachInput): Coach | null {
     if (falls) need = n != null ? { n, holds } : null
     const then = n != null ? plan(n) : null
     const t: string[] = []
-    const next = RANKS.find((x) => x.min > Math.round(ctl))
     if (falls) {
       t.push(`Wenn du so weitermachst wie in den letzten vier Wochen, landest du ${monthEnd(day)} bei etwa ${points(end)}.`)
       if (then && n && !holds) t.push(`Mit ${units(n)} die Woche, so lang wie sonst auch, wären es immerhin etwa ${d0(then[AHEAD])}.`)
       else if (then && n) t.push(Math.round(then[AHEAD]) > Math.round(ctl) ? `Mit ${units(n)} die Woche, so lang wie sonst auch, drehst du das um und kommst auf etwa ${d0(then[AHEAD])}.` : `Mit ${units(n)} die Woche, so lang wie sonst auch, hältst du deinen Stand.`)
     } else {
-      t.push(rises ? `Wenn du so weitermachst, stehst du ${monthEnd(day)} bei etwa ${points(end)}${next && Math.round(end) >= next.min ? ` und damit schon auf der Stufe „${next.name}“` : ''}.` : `Wenn du so weitermachst, bleibst du in den nächsten vier Wochen etwa da, wo du jetzt stehst.`)
+      t.push(rises ? `Wenn du so weitermachst, stehst du ${monthEnd(day)} bei etwa ${points(end)}.` : `Wenn du so weitermachst, bleibst du in den nächsten vier Wochen etwa da, wo du jetzt stehst.`)
       if (then && n) t.push(`Mit ${units(n)} die Woche wären sogar etwa ${d0(then[AHEAD])} drin.`)
     }
     const goal = (o.goals ?? []).filter((g) => isEvent(g.kind) && g.kind !== 'fitness' && g.date > day).sort((x, y) => x.date.localeCompare(y.date))[0]
@@ -321,7 +316,7 @@ export function coachReport(o: CoachInput): Coach | null {
   return {
     head,
     now: [join(a), join(b)].filter(Boolean),
-    stats: ctl == null ? null : { ctl, rank: rankOf(ctl).name, form: tsb, rested, perWeek: (month.length / 30) * 7 },
+    stats: ctl == null ? null : { ctl, form: tsb, rested, perWeek: (month.length / 30) * 7 },
     week: { text: join(c), days },
     month: join(e),
     way,

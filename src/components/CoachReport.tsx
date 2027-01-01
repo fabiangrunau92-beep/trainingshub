@@ -45,7 +45,7 @@ export function CoachNow({ c, day }: { c: Coach; day: string }) {
       </div>
       {c.stats && (
         <dl className="mt-4 grid grid-cols-[1.25fr_1fr_1fr] gap-2">
-          <Stat label="Fitness" value={Math.round(c.stats.ctl)} sub={c.stats.rank.replace(/(\S)(sportler)/, '$1\u00ad$2')} c={colors.strain2} />
+          <Stat label="Fitness" value={Math.round(c.stats.ctl)} sub="Punkte" c={colors.strain2} />
           <Stat label="Form" value={c.stats.form == null ? '–' : `${c.stats.form > 0.5 ? '+' : c.stats.form < -0.5 ? '−' : ''}${Math.abs(Math.round(c.stats.form))}`} sub={c.stats.rested === 'im Gleichgewicht' ? 'in Balance' : (c.stats.rested ?? 'kein Wert')} c={c.stats.rested ? FORM[c.stats.rested] : colors.label} />
           <Stat label="Training" value={`${(Math.round(c.stats.perWeek * 10) / 10).toLocaleString('de-DE')}×`} sub="je Woche" c={colors.strain} />
         </dl>

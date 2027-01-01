@@ -129,7 +129,7 @@ function BodyMap({ pick }: { pick: (id: string) => void }) {
       {(['front', 'back'] as const).map((v) => (
         <div key={v} className="min-w-0">
           <p className="mb-1 text-center text-[12px] text-label">{v === 'front' ? 'Vorn' : 'Hinten'}</p>
-          <div className="relative mx-auto aspect-[1/2] w-full max-w-[9.5rem]">
+          <div className="relative mx-auto aspect-[1/2] w-full max-w-[11rem]">
             <svg viewBox="0 0 100 200" className="absolute inset-0 h-full w-full" fill="none" stroke={colors.line} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <circle cx="50" cy="14" r="11" fill={colors.line} stroke="none" />
               <path d="M50 25v10" strokeWidth="9" />
@@ -139,12 +139,12 @@ function BodyMap({ pick }: { pick: (id: string) => void }) {
               <path d="M37 191h-5M63 191h5" strokeWidth="11" />
             </svg>
             {BODY[v].map((p) => (
-              <button key={p.id} type="button" data-spot={p.id} aria-label={spotName(p.id)} onClick={() => (tick(), pick(p.id))} className="absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
-                <span className="h-3 w-3 rounded-full border-2" style={{ borderColor: colors.card, background: 'var(--g-red)' }} />
+              <button key={p.id} type="button" data-spot={p.id} aria-label={spotName(p.id)} onClick={() => (tick(), pick(p.id))} className="absolute grid aspect-square w-[24%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+                <span className="h-3.5 w-3.5 rounded-full border-2" style={{ borderColor: colors.card, background: 'var(--g-red)' }} />
               </button>
             ))}
           </div>
-          <div className="mx-auto mt-0.5 flex max-w-[9.5rem] justify-between text-[12px] text-label" aria-hidden>
+          <div className="mx-auto mt-0.5 flex max-w-[11rem] justify-between text-[12px] text-label" aria-hidden>
             <span>{v === 'front' ? 'rechts' : 'links'}</span>
             <span>{v === 'front' ? 'links' : 'rechts'}</span>
           </div>

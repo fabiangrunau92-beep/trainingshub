@@ -53,9 +53,9 @@ function Now({ now }: { now: CoachNow }) {
       page="coach"
       items={[
         { id: 'hero', title: 'Einschätzung', node: <Hero now={now} /> },
+        { id: 'week', title: 'Trainingskalender', node: <PlanCalendar now={now} /> },
         { id: 'feedback', title: 'Rückmeldung zur letzten Einheit', node: <FeedbackCard /> },
         { id: 'feel', title: 'Wie fühlst du dich?', node: <FeelCard /> },
-        { id: 'week', title: 'Trainingskalender', node: <PlanCalendar now={now} /> },
         { id: 'ride', title: 'Am Rad besser werden', node: <RideCard now={now} /> },
         more.length > 0 && { id: 'more', title: 'Was mir sonst auffällt', node: <Card title="Was mir sonst auffällt" className="pb-1"><div className="-mt-1 divide-y divide-line">{more.map((f) => <Row key={f.id} f={f} now={now} />)}</div></Card> },
         { id: 'ask', title: 'Worüber sollen wir reden?', node: <Card title="Worüber sollen wir reden?"><Starters list={STARTERS.slice(1, 5)} onPick={(q) => (ask(q, now), open('chat'))} /></Card> },

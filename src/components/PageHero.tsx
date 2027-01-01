@@ -109,7 +109,7 @@ export function PageHero({ id, title, sub }: { id: HeroId; title: string; sub: s
       )}
       {hs.bubble && (
         <motion.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.9 }} className="absolute top-2 left-2 max-w-[52%]">
-          <p className="relative rounded-md rounded-br-none bg-white/95 px-2.5 py-1.5 text-[12px] leading-snug font-semibold text-[#1C2030] shadow">
+          <p className="relative rounded-md rounded-br-none border border-line bg-card px-2.5 py-1.5 text-[12px] leading-snug font-semibold text-text shadow">
             {hs.bubble}
           </p>
         </motion.div>

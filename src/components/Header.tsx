@@ -35,7 +35,7 @@ export function Header({ syncing, lastSync, onRefresh }: Props) {
             tick()
             onRefresh()
           }}
-          className="flex min-w-0 max-w-full items-center gap-1.5 justify-self-start rounded-full py-1 pr-1.5 pl-1.5 active:bg-line/70"
+          className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 justify-self-start rounded-full py-1 pr-1.5 pl-1.5 active:bg-line/70"
           aria-label="Jetzt synchronisieren"
         >
           <span className="relative flex h-2 w-2 shrink-0 max-[359px]:hidden">

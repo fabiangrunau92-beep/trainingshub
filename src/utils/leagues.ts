@@ -9,7 +9,7 @@ import { SPORT_RE } from './sport'
 
 export const TIERS = 12
 const SPORT = ['Einsteiger', 'Gelegenheitssportler', 'Freizeitsportler', 'Hobbysportler', 'Engagierter Hobbysportler', 'Ambitionierter Hobbysportler', 'Amateursportler', 'Ambitionierter Amateur', 'Wettkampfsportler', 'Leistungssportler', 'Elite', 'Profi']
-const SLEEP = ['Nachteule', 'Kurzschläfer', 'Unruhiger Schläfer', 'Gelegenheitsschläfer', 'Solider Schläfer', 'Regelmäßiger Schläfer', 'Erholsamer Schläfer', 'Guter Schläfer', 'Sehr guter Schläfer', 'Schlafkünstler', 'Schlafmeister', 'Schlaf-Elite']
+const SLEEP = ['Schlafneuling', 'Unsteter Schläfer', 'Unruhiger Schläfer', 'Gelegenheitsschläfer', 'Solider Schläfer', 'Regelmäßiger Schläfer', 'Erholsamer Schläfer', 'Guter Schläfer', 'Sehr guter Schläfer', 'Schlafkünstler', 'Schlafmeister', 'Schlaf-Elite']
 // Namen für die Werte, nicht für den Zustand des Körpers (Regel des Coaches: nie „ausgelaugt“ oder „gut erholt“ behaupten)
 const RECOVERY = ['Ganz am Anfang', 'Erste Schritte', 'Im Kommen', 'Wechselhaft', 'Auf gutem Weg', 'Stabil', 'Solide', 'Gute Werte', 'Sehr gute Werte', 'Robust', 'Top-Werte', 'Spitzenwerte']
 export const LEAGUE_COLORS = ['#8A94A6', '#7FA7B8', '#6BC3D3', '#55C2A8', '#4CC38A', '#7CC36A', '#A7C45A', '#4E9FE0', '#7D8CE8', '#A98BE8', '#D59BE0', '#E3B05F']
