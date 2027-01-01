@@ -27,11 +27,11 @@ const G: Record<TabId, React.ReactNode> = {
       <path d="M9 16.5v-3M12 16.5v-6M15 16.5v-4.5M9 7h3" />
     </>
   ),
-  feel: (
+  coach: (
     <>
-      <path d="M12 20.5a8.5 8.5 0 1 1 8.4-9.8" />
-      <path d="M8.3 14.2c.9 1.4 2.2 2.1 3.7 2.1M9 9.4v.8M15 9.4v.8" />
-      <path d="M17.8 14.4v6M14.8 17.4h6" />
+      <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+      <path d="M8 3.5v4M16 3.5v4M4 10.5h16" />
+      <path d="m9 15.3 2.1 2 3.9-4" />
     </>
   ),
 }
@@ -39,12 +39,12 @@ const G: Record<TabId, React.ReactNode> = {
 /** sieben Symbole; ausgeschrieben steht nur der offene Reiter, sonst wäre es auf schmalen Handys zu eng */
 const TABS: { id: TabId; label: string; color: string }[] = [
   { id: 'overview', label: 'Heute', color: colors.text },
+  { id: 'coach', label: 'Coach', color: colors.recYellow },
   { id: 'sleep', label: 'Schlaf', color: colors.sleep },
   { id: 'recovery', label: 'Erholung', color: colors.recGreen },
   { id: 'strain', label: 'Training', color: colors.strain },
   { id: 'age', label: 'Fitness', color: colors.strain2 },
   { id: 'report', label: 'Bericht', color: colors.violet },
-  { id: 'feel', label: 'Gefühl', color: colors.recYellow },
 ]
 
 export function BottomNav() {

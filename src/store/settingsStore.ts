@@ -24,7 +24,7 @@ interface SettingsState {
   /** Schriftgröße der ganzen App */
   textScale: 1 | 1.08 | 1.16
   /** Reiter beim Start */
-  startTab: 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report' | 'feel'
+  startTab: 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report' | 'coach'
   setPref: <K extends 'lumoName' | 'textScale' | 'startTab'>(k: K, v: SettingsState[K]) => void
   /** Design der Kacheln */
   theme: ThemePref
@@ -96,9 +96,14 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: 'fh-settings',
-      version: 2,
+      version: 3,
       // v2: schlichter Seitenkopf statt Szenenbild (in Aussehen wieder einschaltbar)
-      migrate: (p, v) => (v < 2 ? { ...(p as object), heroes: false } : p) as never,
+      // v3: „Gefühl“ ist kein eigener Reiter mehr, der Coach fragt danach
+      migrate: (p, v) => {
+        const s = { ...(p as { startTab?: string }), ...(v < 2 ? { heroes: false } : {}) }
+        if (s.startTab === 'feel') s.startTab = 'coach'
+        return s as never
+      },
       partialize: (s) => (keyInStore ? s : { ...s, apiKey: '' }),
       merge: (p, c) => ({ ...c, ...(p as object) }),
     },

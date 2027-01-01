@@ -105,6 +105,12 @@ describe('Schwierige Lagen', () => {
     expect(b.ids).not.toContain('chance')
     expect(isHardKind(a.plan.days[0].kind)).toBe(true)
     expect(isHardKind(b.plan.days[0].kind)).toBe(false)
+    // „Erschöpft“ getippt wirkt genauso, eine spätere bessere Eingabe oder eine von gestern nicht
+    const worn = world({ ...fine, tap: { t, k: 'exhausted' } })
+    expect(worn.ids).toContain('feels')
+    expect(isHardKind(worn.plan.days[0].kind)).toBe(false)
+    expect(world({ ...fine, tap: { t, k: 'good' } }).ids).not.toContain('feels')
+    expect(world({ ...fine, tap: { t: t - 864e5, k: 'exhausted' } }).ids).not.toContain('feels')
     expect(reply('Ich bin müde', a.dialog).actions?.[0]).toMatchObject({ a: 'easy' })
   })
   it('negative Form ohne weitere Zeichen: kein Übertraining', () => {

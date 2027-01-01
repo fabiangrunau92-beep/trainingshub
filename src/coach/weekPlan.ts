@@ -26,6 +26,8 @@ import { isHardKind, minFor, workout, type PlanKind, type PlanSport } from './se
 export const PLAN_DAYS = 7
 export const HARD_GAP = 2
 export const MAX_RUN = 3
+/** höchster Anteil Läufe an den Ausdauereinheiten, solange kein Laufziel ansteht */
+export const RUN_MAX = 0.6
 
 export type PeriodId = 'pause' | 'restart' | 'regen' | 'taper' | 'specific' | 'build' | 'base'
 export const PERIOD_LABEL: Record<PeriodId, string> = { pause: 'Pause', restart: 'Wiedereinstieg', regen: 'Regenerationswoche', taper: 'Wettkampfvorbereitung', specific: 'Spezifische Phase', build: 'Aufbau', base: 'Grundlage' }
@@ -40,7 +42,12 @@ const PERIOD: Record<PeriodId, { vol: number; hard: number }> = {
   base: { vol: 1.05, hard: 1 },
 }
 
-export type EditKind = 'accept' | 'skip' | 'short' | 'easy' | 'sport' | 'alt' | 'move'
+export type EditKind = 'accept' | 'skip' | 'short' | 'easy' | 'mid' | 'hard' | 'sport' | 'alt' | 'move'
+/** selbst gewählte Intensität */
+export type Level = 'easy' | 'mid' | 'hard'
+const LEVEL: Record<Level, PlanKind> = { easy: 'easy', mid: 'tempo', hard: 'intervals' }
+const isLevel = (a: EditKind): a is Level => a in LEVEL
+export const levelOf = (k: PlanKind): Level => (k === 'intervals' ? 'hard' : k === 'tempo' ? 'mid' : 'easy')
 /** Wunsch zu einem Tag; der letzte gilt */
 export interface PlanEdit { day: string; a: EditKind; to?: string; at: number; /** was verschoben wurde */ kind?: PlanKind; sport?: PlanSport }
 
@@ -71,6 +78,18 @@ export interface PlanDay {
   known: boolean
   done: boolean
   edit: EditKind | null
+  /** Rat des Coaches zur Intensität; gewählt wird selbst */
+  advice: Level | null
+  /** geplante Art vor der eigenen Wahl */
+  base: PlanKind
+  /** selbst gewählt, aber ungünstig: zu nah an einer harten Einheit, Erholung, Dienst oder Termin */
+  risk: 'gap' | 'form' | 'day' | null
+  /** Obergrenze fürs Laufen an diesem Tag in km, aus den echten Läufen */
+  maxKm: number | null
+  /** die andere Ausdauersportart wäre an dem Tag auch möglich */
+  swap: boolean
+  /** Grund für diese Obergrenze */
+  capWhy: string | null
 }
 
 export type MissKind = 'missed' | 'swapped' | 'more' | 'less' | 'done' | 'extra'
@@ -207,6 +226,10 @@ export function weekPlan(i: PlanInput): WeekPlan {
   const noRide = i.pain === 'ride' || i.pain === 'all'
   let share = cardio42.length ? runs / cardio42.length : known('run') ? 1 : 0
   if (ev) share = /^ride/.test(ev.kind) ? Math.min(share, 0.3) : ev.kind === 'fitness' ? share : Math.max(share, 0.6)
+  // Ziel „am Rad besser werden“: genug Fahrten, und harte wie lange Einheiten zuerst aufs Rad, weil dort der Aufprall fehlt.
+  // Ein Laufziel geht vor. Anteil und Reihenfolge sind eigene Regeln.
+  const rideFirst = known('ride') && !noRide && !(ev && ev.kind !== 'fitness' && !/^ride/.test(ev.kind))
+  if (rideFirst) share = Math.min(share, RUN_MAX)
   if (noRun || !known('run')) share = 0
   else if (noRide || !known('ride')) share = 1
   const noSport = (noRun || !known('run')) && (noRide || !known('ride'))
@@ -216,7 +239,9 @@ export function weekPlan(i: PlanInput): WeekPlan {
   const loadOf = (k: PlanKind, s: PlanSport | null, m: number) => (!s ? 0 : Math.round(m * rate[s] * (k === 'intervals' ? 1.4 : k === 'tempo' ? 1.25 : k === 'easy' ? 0.85 : 1)))
   const speed = (s: 'run' | 'ride') => { const l = l90.filter((a) => SPORT_RE[s].test(a.type) && a.avgSpeed).map((a) => a.avgSpeed!); return l.length ? med(l) : s === 'run' ? 2.1 : 6.5 }
 
-  const edit = (d: string) => i.edits.filter((e) => e.day === d).at(-1) ?? null
+  // Intensität und übrige Wünsche gelten nebeneinander: „Hart“ und „Kürzer“ heben sich nicht auf
+  const edit = (d: string) => i.edits.filter((e) => e.day === d && !isLevel(e.a)).at(-1) ?? null
+  const level = (d: string) => i.edits.filter((e) => e.day === d && isLevel(e.a)).at(-1) ?? null
   const moved = (d: string) => i.edits.filter((e) => e.a === 'move' && e.to === d && edit(e.day) === e).at(-1) ?? null
 
   /* ---- 1. Was geht an welchem Tag? ---- */
@@ -255,21 +280,24 @@ export function weekPlan(i: PlanInput): WeekPlan {
   const far = (d: string) => [...hardDays].every((h) => Math.abs(between(h, d)) >= gapDays)
   const busy = (d: string) => pick.has(d) || (d === i.day && doneToday)
   const open = (s: Slot) => !s.off && !busy(s.d) && !(s.d === i.day && doneToday)
+  const risk = new Map<string, PlanDay['risk']>()
   for (const s of slots) {
-    const own = edit(s.d)
+    const own = edit(s.d), lv = level(s.d)
     // übernommene Einheiten bleiben stehen, solange der Tag sie hergibt
-    const m = moved(s.d) ?? (own?.a === 'accept' ? own : null)
+    const m = moved(s.d) ?? (own?.a === 'accept' ? own : null) ?? (lv?.kind ? lv : null)
     if (!m?.kind || m.kind === 'rest' || s.off || !open(s)) continue
     const ok = !isHardKind(m.kind) || (s.hardOk && far(s.d))
     pick.set(s.d, { kind: ok ? m.kind : 'easy', why: ok ? 'hardwish' : 'easyafter' })
-    if (ok && isHardKind(m.kind)) hardDays.add(s.d)
+    const hard = lv ? isHardKind(LEVEL[lv.a as Level]) : ok && isHardKind(m.kind)
+    if (hard && lv) risk.set(s.d, !far(s.d) ? 'gap' : s.hardOk ? null : s.d === i.day && (i.readiness === 'reduced' || i.readiness === 'rest') ? 'form' : 'day')
+    if (hard) hardDays.add(s.d)
   }
   let eased = false
   const hardIn = () => [...hardDays].filter((d) => d >= i.day).length + (rev.some((r) => r.state === 'more' && between(r.date, i.day) <= 2) ? 1 : 0)
   // die letzten drei Tage zählen mit, damit nach zwei harten Tagen nicht gleich zwei weitere folgen
   const recent = [...hardDays].filter((d) => d < i.day && d >= addDaysIso(i.day, -3)).length
   while (hardIn() + Math.max(0, recent - 1) < hardWant) {
-    const c = slots.filter((s) => open(s) && s.hardOk && far(s.d) && !['easy', 'alt', 'skip'].includes(edit(s.d)?.a ?? '')).map((s) => {
+    const c = slots.filter((s) => open(s) && s.hardOk && far(s.d) && !['alt', 'skip'].includes(edit(s.d)?.a ?? '') && !level(s.d)).map((s) => {
       const k = between(i.day, s.d)
       const next = slots[k + 1]
       return { s, v: (s.free ? 2 : 0) - k * 0.25 + (k === 0 ? (i.readiness === 'high' ? 1.5 : 0) : 0) - (next?.shift?.kind === 'nacht' ? 0.5 : 0) + (s.max >= 90 ? 0.5 : 0) }
@@ -303,6 +331,7 @@ export function weekPlan(i: PlanInput): WeekPlan {
   for (let k = strPast ? 1 : 0; k < strWant; k++) if (!place('strength', 'strength', (s) => -near(s.d) * 0.3 - between(i.day, s.d) * 0.05 - (isHardKind(pick.get(addDaysIso(s.d, 1))?.kind ?? 'rest') ? 2 : 0), (s) => s.d !== i.day || (i.readiness !== 'reduced' && i.readiness !== 'rest'))) break
 
   /* ---- 3. Minuten, Sportart, Limits, Form der Reihe nach ---- */
+  const runBreak = !i.acts.some((a) => SPORT_RE.run.test(a.type) && a.date < i.day && a.date >= addDaysIso(i.day, -30))
   const mix = { run: 0, all: 0 }
   const sim: Activity[] = [...i.acts]
   let ctl = ctl0 ?? 0, atl = atl0 ?? 0
@@ -314,7 +343,7 @@ export function weekPlan(i: PlanInput): WeekPlan {
   const form = Math.floor(Date.parse(i.day) / 864e5 / 7)
   const days = slots.map((s, k): PlanDay => {
     const e = edit(s.d)
-    const base = { date: s.d, shift: s.shift, win: s.win, known: s.known, edit: e && e.a !== 'move' ? e.a : moved(s.d) ? ('move' as const) : null, note: null as string | null, done: false }
+    const base = { date: s.d, shift: s.shift, win: s.win, known: s.known, edit: e && e.a !== 'move' ? e.a : moved(s.d) ? ('move' as const) : level(s.d)?.a ?? null, note: null as string | null, done: false, advice: null as Level | null, base: 'rest' as PlanKind, risk: risk.get(s.d) ?? null, maxKm: null as number | null, capWhy: null as string | null, swap: false }
     const rest = (why: Why, note: string | null = null): PlanDay => ({ ...base, kind: 'rest', sport: null, title: why === 'event' ? ev.name : 'Ruhetag', minutes: 0, intensity: '', steps: '', parts: [], load: 0, why, note })
     const step = (l: number) => { ctl += (l - ctl) / 42; atl += (l - atl) / 7 }
     if (k === 0 && doneToday) {
@@ -326,7 +355,6 @@ export function weekPlan(i: PlanInput): WeekPlan {
     const p = pick.get(s.d)
     if (s.off || !p) { step(0); return s.off ? rest(s.off.why, s.off.note) : rest(s.shift?.kind === 'nacht' ? 'night' : 'filler') }
     let { kind, why } = p
-    if (e?.a === 'easy' && kind !== 'strength') { kind = 'easy'; why = 'wish' }
     if (e?.a === 'alt') {
       step(loadOf('strength', 'strength', 20))
       return { ...base, kind: 'strength', sport: 'strength', title: 'Stabi oder Kraft', minutes: 20, intensity: 'kontrolliert', steps: '', parts: ['20 min Rumpf und Hüfte, zum Beispiel die Stabi-Routine im Reiter Training'], load: loadOf('strength', 'strength', 20), why: 'alt' }
@@ -339,17 +367,26 @@ export function weekPlan(i: PlanInput): WeekPlan {
     // Form in der Simulation zu tief: aus hart wird locker
     if (isHardKind(kind) && ctl0 != null && ctl - atl < -Math.max(15, ctl * 0.45)) { kind = 'easy'; why = 'easyform'; eased = true }
     if (why === 'easy') why = hardDays.has(addDaysIso(s.d, -1)) ? 'easyafter' : isHardKind(pick.get(addDaysIso(s.d, 1))?.kind ?? 'rest') ? 'easybefore' : 'easy'
-    const lim = k === 0 ? i.limits : dayLimits(sim, s.d, { pause: null, injured: i.phase?.kind === 'injured', duty: dutyForm(i.shifts, s.d) })
-    const room = (sp: 'run' | 'ride') => { const l = lim.find((x) => x.sport === sp); return !l || l.max === 0 ? 0 : Math.max(0, l.maxMin - (k === 0 ? Math.round(mins(today)) : 0)) }
+    const limForm = { pause: null, injured: i.phase?.kind === 'injured', duty: dutyForm(i.shifts, s.d) }
+    // geplante Läufe dürfen die Obergrenze nicht selbst hochschrauben: Es gilt höchstens, was die echten Läufe hergeben
+    const real = k === 0 ? [] : dayLimits(i.acts, s.d, limForm)
+    const lim = k === 0 ? i.limits : dayLimits(sim, s.d, limForm).map((l) => { const r = real.find((x) => x.sport === l.sport); return r && r.max < l.max ? r : l })
+    // nach langer Laufpause nie zwei Lauftage hintereinander
+    const runsOff = runBreak && sim.some((a) => SPORT_RE.run.test(a.type) && a.date === addDaysIso(s.d, -1))
+    const room = (sp: 'run' | 'ride') => { const l = lim.find((x) => x.sport === sp); return !l || l.max === 0 || (sp === 'run' && runsOff) ? 0 : Math.max(0, l.maxMin - (k === 0 ? Math.round(mins(today)) : 0)) }
     // harte und lange Einheiten zuerst in der Hauptsportart, sonst nach Anteil
     const want: 'run' | 'ride' = share >= 1 ? 'run' : share <= 0 ? 'ride' : (mix.run + (share >= 0.5 ? 0.5 : 0)) / (mix.all + 0.5) < share ? 'run' : 'ride'
-    let sp = e?.a === 'sport' ? (want === 'run' ? 'ride' : 'run') : want
+    const bikeFits = rideFirst && (isHardKind(kind) || kind === 'long') && room('ride') >= (kind === 'long' ? 45 : minFor(kind, 'ride', form))
+    // eine gewählte Intensität hält auch die Sportart fest; ein späterer Sportwechsel dreht sie um
+    const lv = level(s.d), own = lv?.sport === 'run' || lv?.sport === 'ride' ? lv.sport : null
+    const main = own ?? (bikeFits ? 'ride' : want)
+    let sp = e?.a === 'sport' && !(own && lv!.at > e.at) ? (main === 'run' ? 'ride' : 'run') : main
     if (moved(s.d)?.sport === 'run' || moved(s.d)?.sport === 'ride') sp = moved(s.d)!.sport as 'run' | 'ride'
     const other = sp === 'run' ? 'ride' : 'run'
     const barred = (x: 'run' | 'ride') => !known(x) || (x === 'run' ? noRun : noRide)
     if (barred(sp) || room(sp) < 15) { if (!barred(other) && room(other) >= 15) sp = other; else { step(0); const l = lim.find((x) => x.sport === sp); return rest('limit', l?.why ?? null) } }
     // reicht das Limit hier nicht für die harte Einheit, in der anderen Sportart aber schon, wechselt sie dorthin
-    if (isHardKind(kind) && !e && !moved(s.d) && room(sp) < minFor(kind, sp, form) && !barred(other) && room(other) >= minFor(kind, other, form)) sp = other
+    if (isHardKind(kind) && !e && !own && !moved(s.d) && room(sp) < minFor(kind, sp, form) && !barred(other) && room(other) >= minFor(kind, other, form)) sp = other
     const cap = Math.min(room(sp), isHardKind(kind) && s.win?.hardUntil != null ? s.win.hardUntil - s.win.from : s.max)
     let m = isHardKind(kind) ? Math.max(sp === 'ride' ? 65 : 45, easyMin) : kind === 'long' ? Math.max(easyMin * 1.5, 45) : easyMin
     if (e?.a === 'short') m *= 0.6
@@ -359,7 +396,21 @@ export function weekPlan(i: PlanInput): WeekPlan {
       if (cap >= minFor(kind, sp, form)) m = minFor(kind, sp, form)
       else { kind = 'easy'; why = e?.a === 'short' ? 'wish' : 'limit'; base.note = lim.find((x) => x.sport === sp)?.why ?? null }
     } else if (m < want0 - 5 && room(sp) <= s.max) base.note = lim.find((x) => x.sport === sp)?.why ?? null
-    const w = workout(kind as 'easy', sp, Math.max(15, down5(m)), form)!
+    const minutes = Math.max(15, down5(m))
+    base.base = kind
+    base.advice = base.risk ? 'easy' : levelOf(kind)
+    if (lv) {
+      // Rat und Wahl gleich: die Einheit bleibt, wie sie geplant war
+      if (levelOf(kind) !== lv.a) kind = LEVEL[lv.a as Level]
+      why = 'wish'
+    }
+    // zu kurz für den üblichen Aufbau: Dauer und Intensität stehen, den Ablauf legt man selbst fest
+    const w = workout(kind as 'easy', sp, minutes, form) ?? { title: `${kind === 'tempo' ? 'Zügige' : 'Harte'} Einheit`, intensity: kind === 'tempo' ? 'Zone 3' : 'Zone 4–5', steps: `- ${minutes}m ${kind === 'tempo' ? 'Z3' : 'Z4'}${sp === 'run' ? ' HR' : ''}`, parts: [], minutes }
+    const alt = sp === 'run' ? 'ride' : 'run'
+    base.swap = !barred(alt) && room(alt) >= 15
+    const lr = lim.find((x) => x.sport === 'run')
+    if (sp === 'run' && lr) base.capWhy = lr.why
+    if (sp === 'run' && lr) base.maxKm = Math.round(Math.max(0, lr.max - (k === 0 ? lr.done : 0)) * 10) / 10
     const load = loadOf(kind, sp, w.minutes)
     step(load)
     mix.all++

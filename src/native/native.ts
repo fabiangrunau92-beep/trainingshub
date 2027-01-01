@@ -46,7 +46,7 @@ export async function nativeVersion(): Promise<number> {
   }
 }
 
-const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age', report: 'report', year: 'report', feel: 'feel' }
+const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age', report: 'report', year: 'report', plan: 'coach' }
 const OPEN: Record<string, OpenTarget> = { morning: 'morning', add: 'add', journal: 'journal', goals: 'goals', review: 'review', settings: 'settings', coach: 'coach' }
 
 /** Widget-Platz → Ziel: aus dem gewählten Inhalt ableiten */
@@ -67,7 +67,8 @@ export function route(url: string) {
   const [, host, arg] = m
   const ui = useUi.getState()
   const go = (t: string) => {
-    if (TAB[t]) ui.setTab(TAB[t])
+    if (t === 'feel') ui.openFeel()
+    else if (TAB[t]) ui.setTab(TAB[t])
     else if (OPEN[t]) setTimeout(() => openUi(OPEN[t]), 300)
   }
   if (host === 'widget') go(widgetTarget(arg))

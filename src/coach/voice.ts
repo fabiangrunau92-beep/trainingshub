@@ -201,13 +201,19 @@ export function proof(f: Finding): string[] {
 
 /* ------------------------------ Einheiten und Woche ------------------------------ */
 
-const NOUN: Record<string, string> = { run: 'Lauf', ride: 'Rad' }
 /** „45 min locker laufen“ */
 export function sessionWord(d: PlanDay): string {
   if (d.kind === 'rest') return 'Pause'
   if (d.sport === 'strength') return `${d.minutes} min Kraft`
-  return isHardKind(d.kind) ? `${d.title} (${d.minutes} min, ${NOUN[d.sport!]})` : `${d.minutes} min ${d.kind === 'long' ? 'ruhig und lang' : 'locker'} ${d.sport === 'run' ? 'laufen' : 'Rad fahren'}`
+  return `${d.minutes} min ${d.kind === 'intervals' ? 'hart' : d.kind === 'tempo' ? 'zügig' : d.kind === 'long' ? 'ruhig und lang' : 'locker'} ${d.sport === 'run' ? 'laufen' : 'Rad fahren'}`
 }
+
+/** Ehrlicher Hinweis, wenn die eigene Wahl ungünstig liegt */
+export const riskText = (d: PlanDay): string | null =>
+  d.risk === 'gap' ? 'Das liegt zu nah an einer anderen harten Einheit. Ich rate zu locker, damit genug Abstand bleibt.'
+  : d.risk === 'form' ? 'Dein Erholungswert oder dein Gefühl spricht heute dagegen. Ich rate zu locker.'
+  : d.risk === 'day' ? 'Dienst oder Termin lassen an diesem Tag wenig Luft. Ich rate zu locker.'
+  : null
 
 /** Warum dieser Tag so geplant ist */
 export function whyDay(d: PlanDay, w: WeekPlan): string {

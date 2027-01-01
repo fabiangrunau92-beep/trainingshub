@@ -16,7 +16,7 @@ import { Chip } from './Chip'
 const TONE = { niedrig: colors.recGreen, mittel: colors.recYellow, hoch: colors.recRed } as const
 const INFO = [
   'Von der App errechnet, keine Messung: Sie hat aus deinen eigenen Stunden gelernt, welcher Puls bei dir zu wie vielen Schritten gehört. 1 heißt genau wie üblich, jede übliche Schwankung darüber zählt einen Punkt mehr.',
-  'Auch Kaffee, Essen, Wärme oder ein Infekt heben den Puls. Trainingsstunden und die Stunde danach bleiben deshalb leer. Tippst du unter Gefühl „Gestresst“ ein, zählt die Stunde mindestens als hoch.',
+  'Auch Kaffee, Essen, Wärme oder ein Infekt heben den Puls. Trainingsstunden und die Stunde danach bleiben deshalb leer. Tippst du beim Coach „Gestresst“ ein, zählt die Stunde mindestens als hoch.',
 ]
 
 /** Stress über den Tag, Farbe nach Höhe, Dienst und Training als Flächen, jetzt gestrichelt */

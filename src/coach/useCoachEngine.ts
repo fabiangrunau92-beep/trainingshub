@@ -49,6 +49,7 @@ function useCompute(): CoachNow | null {
   const goals = useExtras((s) => s.goals)
   const phase = useExtras((s) => s.phase)
   const answers = useFeelLog((s) => s.answers)
+  const tap = useFeelLog((s) => s.log.at(-1) ?? null)
   const edits = useCoachStore((s) => s.edits)
   const planned = useCoachStore((s) => s.planned)
   const insights = useCoachStore((s) => s.insights)
@@ -62,12 +63,12 @@ function useCompute(): CoachNow | null {
   return useMemo(() => {
     if (!data || !rows.length || !t) return null
     const k = phase && phase.kind !== 'normal' ? phase : null
-    const p0 = analyse({ day, now: Date.now(), rows, acts: data.activities, metrics: (d) => dayOf(data, d), readiness: rd, limits, stop, balance: t.bank.balanceH, sleepGoal: goalH ?? t.targetH, shifts, phase: k?.kind ?? null, goals, answers, missing: missing ?? [], insights: live })
+    const p0 = analyse({ day, now: Date.now(), rows, acts: data.activities, metrics: (d) => dayOf(data, d), readiness: rd, limits, stop, balance: t.bank.balanceH, sleepGoal: goalH ?? t.targetH, shifts, phase: k?.kind ?? null, goals, answers, tap, missing: missing ?? [], insights: live })
     const pain = p0.pain && p0.pain.max >= 2 ? (p0.pain.on === 'run' || p0.pain.on === 'ride' ? p0.pain.on : 'all') : null
     const w = weekPlan({ day, acts: data.activities, rows, readiness: p0.feelsOff && rd?.level !== 'rest' ? 'reduced' : p0.m ? (rd?.level ?? null) : null, rest, limits, stop, late: hour >= LATE, shifts, covered: (d) => !!granted && !!from && !!to && d >= from && d <= to, wakeMin: wakeOn(shifts, day, usualWake(wake), t.targetH), bedMin: t.b.bedMin, sleepH: t.targetH, goals, phase: k, pain, edits, planned: Object.fromEntries(JSON.parse(pastKey)), ...rules(live, banned) })
     const eftp = rows.findLast((r) => r.eftp != null)?.eftp ?? null
     return { p: withPlan(p0, w), w, insights: live, data, bed: toClock(t.b.bedMin), targets: (d) => targets(d.kind, d.sport, { acts: data.activities, day, run, ride, eftp }), weather: (d) => weatherNote(hours, d) }
-  }, [data, rows, rd, rest, limits, stop, t, missing, shifts, from, to, granted, wake, goalH, goals, phase, answers, edits, pastKey, live, banned, run, ride, hours, day, hour])
+  }, [data, rows, rd, rest, limits, stop, t, missing, shifts, from, to, granted, wake, goalH, goals, phase, answers, tap, edits, pastKey, live, banned, run, ride, hours, day, hour])
 }
 
 /** einmal in App eingebaut: rechnet, merkt den Plan des Tages und prüft einmal täglich die Erkenntnisse */
@@ -113,8 +114,8 @@ export function runAction(a: Action) {
     const d = useCoachNow.getState().now?.w.days.find((x) => x.date === a.day)
     s.edit(editOf(a.day, a.a, d, a.to))
   } else if (a.do === 'phase') useExtras.getState().setPhase(a.kind === 'normal' ? null : { kind: a.kind, since: isoDay(new Date()) })
-  else if (a.to === 'feel') { useUi.getState().openCoach(null); useUi.getState().setTab('feel') }
+  else if (a.to === 'feel') useUi.getState().openFeel()
   else useUi.getState().openCoach(a.to)
 }
 /** Übernehmen und Verschieben halten fest, was für eine Einheit gemeint war */
-export const editOf = (day: string, a: PlanEdit['a'], d?: PlanDay, to?: string): PlanEdit => ({ day, a, at: Date.now(), ...(to ? { to } : {}), ...((a === 'accept' || a === 'move') && d ? { kind: d.kind, ...(d.sport ? { sport: d.sport } : {}) } : {}) })
+export const editOf = (day: string, a: PlanEdit['a'], d?: PlanDay, to?: string): PlanEdit => ({ day, a, at: Date.now(), ...(to ? { to } : {}), ...((a === 'accept' || a === 'move' || a === 'easy' || a === 'mid' || a === 'hard') && d ? { kind: a === 'accept' || a === 'move' ? d.kind : d.base, ...(d.sport ? { sport: d.sport } : {}) } : {}) })

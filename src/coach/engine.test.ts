@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { has } from './coachEngine'
+import { rideGoal, rideText } from './rideGoal'
 import { isHardKind } from './sessions'
 import { act, back, DAY, regular, shift, world } from './testData'
 import type { Planned } from './weekPlan'
@@ -127,5 +128,61 @@ describe('Wochenplan', () => {
   it('nennt ohne Zonen und Schwelle keine erfundenen Bereiche', () => {
     const x = world({ train: (k) => regular(k).map((a) => ({ ...a, hrZones: null, avgWatts: null, powerZoneSecs: null })) })
     for (const d of x.plan.days) { const t = x.dialog.targets(d); expect(t.hr).toBeNull(); expect(t.watt).toBeNull() }
+  })
+})
+
+describe('Grober Plan: Dauer vom Coach, Intensität selbst gewählt', () => {
+  const pickDay = (w: ReturnType<typeof world>['plan'], f: (d: (typeof w)['days'][number]) => boolean) => w.days.find((d) => !d.done && (d.sport === 'run' || d.sport === 'ride') && f(d))!
+  it('die eigene Wahl gilt, Dauer und Sportart bleiben, der Rat bleibt sichtbar', () => {
+    const d = pickDay(world().plan, (x) => !isHardKind(x.kind))
+    const e = { day: d.date, a: 'hard' as const, at: 1, kind: d.base, sport: d.sport! }
+    const x = world({ edits: [e] }).plan.days.find((y) => y.date === d.date)!
+    expect(x).toMatchObject({ kind: 'intervals', sport: d.sport, advice: 'easy' })
+    expect(Math.abs(x.minutes - d.minutes)).toBeLessThanOrEqual(10)
+    // „Kürzer“ hebt die Wahl nicht auf
+    const s = world({ edits: [e, { day: d.date, a: 'short', at: 2 }] }).plan.days.find((y) => y.date === d.date)!
+    expect(s.kind).toBe('intervals')
+    expect(s.minutes).toBeLessThan(d.minutes)
+  })
+  it('hart direkt nach hart: erlaubt, aber mit Hinweis', () => {
+    const w = world().plan, h = w.days.findIndex((d) => isHardKind(d.kind) && !d.done)
+    const next = w.days[h + 1] ?? w.days[h - 1]
+    const x = world({ edits: [{ day: w.days[h].date, a: 'hard', at: 1, kind: w.days[h].base, sport: w.days[h].sport! }, { day: next.date, a: 'hard', at: 2, kind: 'easy', sport: 'ride' }] }).plan
+    expect(x.days.some((d) => d.risk === 'gap' && d.advice === 'easy')).toBe(true)
+  })
+  it('geplante Läufe schrauben die Obergrenze nicht hoch', () => {
+    const w = world({ train: (k) => (k > 0 && k % 2 === 0 ? [act(back(k), 'Run', 30)] : []) })
+    const longest = Math.max(...w.acts.filter((a) => a.type === 'Run').map((a) => a.distanceM! / 1000))
+    const caps = w.plan.days.flatMap((d) => (d.maxKm != null ? [d.maxKm] : []))
+    expect(caps.length).toBeGreaterThan(1)
+    expect(Math.max(...caps)).toBeLessThanOrEqual(longest * 1.1 + 0.01)
+  })
+  it('nach Monaten ohne Lauf: höchstens 2 km und keine zwei Lauftage hintereinander', () => {
+    const w = world({ train: (k) => (k > 120 && k % 2 === 0 ? [act(back(k), 'Run', 50)] : []) }).plan
+    const runs = w.days.map((d, k) => (d.sport === 'run' ? k : -1)).filter((k) => k >= 0)
+    expect(runs.length).toBeGreaterThan(0)
+    for (const k of runs) expect(w.days[k].maxKm!).toBeLessThanOrEqual(2)
+    expect(runs.some((k, j) => j > 0 && k - runs[j - 1] === 1)).toBe(false)
+  })
+})
+
+describe('Am Rad besser werden', () => {
+  // viermal Laufen, einmal Rad die Woche
+  const mostlyRun = (k: number) => { if (k <= 0) return []; const d = back(k), wd = new Date(d + 'T12:00:00Z').getUTCDay(); return wd === 2 ? [act(d, 'Ride', 80)] : [1, 3, 5, 0].includes(wd) ? [act(d, 'Run', 45)] : [] }
+  it('plant auch bei viel Laufen genug Fahrten, harte und lange zuerst am Rad', () => {
+    const days = world({ train: mostlyRun }).plan.days.filter((d) => d.sport === 'run' || d.sport === 'ride')
+    const rides = days.filter((d) => d.sport === 'ride')
+    expect(rides.length / days.length).toBeGreaterThanOrEqual(0.4)
+    expect(days.filter((d) => isHardKind(d.kind) || d.kind === 'long').every((d) => d.sport === 'ride')).toBe(true)
+  })
+  it('ein Laufziel geht vor', () => {
+    const days = world({ train: mostlyRun, goals: [{ id: 'g', kind: 'marathon', name: 'Marathon', date: addDaysIso(DAY, 60) }] as never }).plan.days
+    expect(days.filter((d) => d.sport === 'run').length).toBeGreaterThan(days.filter((d) => d.sport === 'ride').length)
+  })
+  it('Schwelle heute gegen vor sechs Wochen', () => {
+    const w = world(), well = w.data.wellness.map((x, i, l) => ({ ...x, eftp: i > l.length - 20 ? 231 : 225 }))
+    const g = rideGoal(w.acts, well, w.plan, DAY)!
+    expect(g).toMatchObject({ ftp: 231, delta: 6 })
+    expect(rideText(g)[0]).toBe('Deine geschätzte Schwelle ist in sechs Wochen um 6 Watt gestiegen.')
   })
 })

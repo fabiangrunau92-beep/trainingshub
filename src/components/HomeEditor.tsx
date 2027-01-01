@@ -88,8 +88,8 @@ function Thumb({ id, mini }: { id: WidgetId; mini?: boolean }) {
 const CATS: [string, WidgetId[]][] = [
   ['Überblick', ['hero', 'now', 'values', 'training', 'readiness', 'insights', 'tip', 'week', 'lumo', 'phase', 'changes', 'strainChart', 'activities', 'ask']],
   ['Freie Datenfelder', ['field1', 'field2', 'field3', 'field4']],
-  ['Erholung & Schlaf', ['hrv', 'rhr', 'resp', 'spo2', 'sleepDur', 'sleepNeed', 'sleepPlan', 'energy', 'felt', 'feel', 'caffeine']],
-  ['Training', ['acwr', 'durability', 'form', 'goal', 'points', 'limits', 'suggest', 'window', 'yearago', 'commute', 'gear', 'records']],
+  ['Erholung & Schlaf', ['hrv', 'rhr', 'resp', 'spo2', 'sleepDur', 'sleepNeed', 'sleepPlan', 'energy', 'clash', 'felt', 'feel', 'caffeine']],
+  ['Training', ['acwr', 'durability', 'form', 'goal', 'points', 'limits', 'suggest', 'window', 'yearago', 'find', 'commute', 'gear', 'records']],
   ['Körper & Ziele', ['fitAge', 'weight', 'steps', 'floors', 'kcal', 'league', 'leagues', 'challenges', 'review']],
   ['Glaube & Journal', ['verse', 'blessing', 'psalm', 'gratitude', 'stille', 'sabbath', 'journal', 'habits']],
 ]
