@@ -1,19 +1,22 @@
 name: KI-Ideenrunde
 
+# Eine Runde startet nur, wenn die Commit-Nachricht [runde] enthält.
+# Die Ablage legt fertige Ergebnisse im Branch ki-ergebnis ab (Fabian, 01.01.2027: ab jetzt immer).
 on:
   push:
     branches: [ki-ideen]
 
-permissions:
-  contents: read
-
-concurrency:
-  group: ki-ideen
+permissions: {}
 
 jobs:
   ideen:
+    if: contains(github.event.head_commit.message, '[runde]')
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    permissions:
+      contents: read
+    concurrency:
+      group: ki-ideen
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,3 +38,28 @@ jobs:
           name: ideen
           path: ideen.md
           if-no-files-found: ignore
+
+  # eigener Job mit Schreibrecht: führt keinen Code der App und keine KI-Antwort aus, kopiert nur Textdateien
+  ablage:
+    needs: ideen
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: ki-ablage
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone -q --depth 1 -b ki-ergebnis "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" ablage
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ideen&per_page=30" -q '.artifacts[] | select(.expired | not) | .workflow_run.id' | sort -u | while read -r lauf; do
+            ls ablage | grep -q -- "-$lauf.md" && continue
+            gh run download "$lauf" -R "$GITHUB_REPOSITORY" -n ideen -D "neu-$lauf" && cp "neu-$lauf/ideen.md" "ablage/$(date +%F)-$lauf.md"
+          done
+          cd ablage
+          git add -- '*.md'
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Ergebnis der KI-Runde"
+          git push -q origin ki-ergebnis

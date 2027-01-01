@@ -1,0 +1,2 @@
+Aufgabe 5: Prüfe das Design der ganzen App.
+Die Bilder (falls du sie sehen kannst) zeigen Startseite, Coach, Wochenplan und Gespräch im dunklen und im hellen Design, mit erfundenen Daten. Dazu bekommst du Farben, Karten und Seiten als Code. Wo ist die Rangfolge unklar, wo steht zu viel, was wirkt beliebig oder uneinheitlich, was ist mit einer Hand am Handy schlecht zu bedienen? Nenne die 6 wichtigsten Verbesserungen: Stelle mit Datei, Problem, genaue Änderung (Maße, Farbe aus den vorhandenen Variablen, Reihenfolge), Wirkung. Kein kompletter Neuentwurf. Höchstens 900 Wörter.

@@ -6,7 +6,7 @@ const APP = process.argv[2]
 const API = process.env.API_BASE || 'https://openrouter.ai/api/v1'
 const KEY = process.env.OPENROUTER_API_KEY
 const MAX = 5 // KIs je Runde
-const ANFRAGEN = 32 // frei sind 50 am Tag, die erste Runde heute hat schon einen Teil verbraucht
+const ANFRAGEN = 45 // frei sind 50 am Tag, jede Runde an einem eigenen Tag starten
 const WAIT = Number(process.env.WAIT_MS ?? 4000) // höchstens 20 Anfragen je Minute
 const LIEBER = ['z-ai/glm', 'google/gemma-4-31b', 'nvidia/nemotron-3-ultra', 'prime-intellect/', 'particle-ai/', 'langchain/', 'recursive/']
 const UNPASSEND = /decider|toolcall|transcribe|voice|tts|span|guard|embed|rerank|liquid|nano|lite|^~|^openrouter\//
@@ -31,7 +31,15 @@ const CODE = {
   2: () => block([...utils('brain', 'drivers', 'effect', 'metricInsights', 'patterns', 'science', 'sleepPerf', 'readiness', 'limits', 'insights'), 'src/coach/learn.ts']),
   3: () => `\nDATEIEN:\n${['src/components', 'src/components/extras', 'src/coach', 'src/utils'].flatMap(dateien).join('\n')}`,
   4: () => block([...dateien('src/tabs'), 'src/home/today.tsx']),
+  5: () => block(['src/theme/tokens.ts', 'src/index.css', 'src/components/Card.tsx', 'src/components/BottomNav.tsx', 'src/components/Header.tsx', 'src/components/PageHero.tsx', 'src/home/today.tsx', 'src/tabs/Overview.tsx', 'src/tabs/Coach.tsx', 'src/coach/WeekView.tsx', 'src/components/feel/FeelParts.tsx']),
+  6: () => block(['src/tabs/Coach.tsx', ...['WeekView.tsx', 'RideCard.tsx', 'rideGoal.ts', 'AboutMe.tsx', 'weekPlan.ts', 'sessions.ts', 'voice.ts'].map((f) => `src/coach/${f}`), ...utils('limits'), 'src/components/feel/FeelParts.tsx']),
+  7: () => block([...utils('leagues', 'rank'), 'src/components/League.tsx', 'src/store/lumoStore.ts', 'src/components/lumo/useLumo.ts', 'src/components/lumo/LumoCard.tsx', 'src/components/lumo/HeroScene.tsx', 'src/tabs/Fitness.tsx']),
 }
+
+/** Bilder mit erfundenen Daten, nur für Modelle, die sehen können */
+const BILDER = { 5: ['1-dunkel.jpg', '2-hell.jpg'], 6: ['1-dunkel.jpg', '2-hell.jpg'], 7: ['3-stufen.jpg', '1-dunkel.jpg'] }
+const sieht = new Set()
+const mitBild = (model, nr, text) => !sieht.has(model) || !BILDER[nr] ? text : [{ type: 'text', text }, ...BILDER[nr].map((f) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${readFileSync(new URL(`bilder/${f}`, import.meta.url)).toString('base64')}` } }))]
 
 const schlaf = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -59,6 +67,7 @@ async function kandidaten() {
   const frei = (await r.json()).data.filter((m) =>
     m.id.endsWith(':free') && !UNPASSEND.test(m.id) && m.context_length >= 200_000 &&
     (m.architecture?.output_modalities ?? ['text']).join() === 'text')
+  for (const m of frei) if (m.architecture?.input_modalities?.includes('image')) sieht.add(m.id)
   const rang = (m) => { const i = LIEBER.findIndex((p) => m.id.startsWith(p)); return i < 0 ? LIEBER.length : i }
   frei.sort((a, b) => rang(a) - rang(b) || (b.created ?? 0) - (a.created ?? 0))
   const anbieter = new Set() // je Anbieter ein Modell, damit die Ideen verschieden sind
@@ -93,7 +102,7 @@ for (const a of aufgaben) {
     try {
       const text = await frag(model,
         'Du bist ein erfahrener Sportwissenschaftler und App-Entwickler und prüfst gründlich. Antworte auf Deutsch. Erfinde keine Funktionen, Dateien oder Studien. Was du nicht sicher weißt, kennzeichnest du.',
-        `${auftrag}\n\n${a.text}\n\nDie App:\n${material}`)
+        mitBild(model, a.nr, `${auftrag}\n\n${a.text}\n\nDie App:\n${material}`))
       antworten.push({ nr: a.nr, model, text })
       if (a === aufgaben[0]) dabei.push(model)
       console.log(`Antwort von ${model}`)

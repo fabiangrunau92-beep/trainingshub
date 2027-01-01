@@ -1,2 +1,0 @@
-Aufgabe 1: Mach den Coach besser.
-Lies den Code des Coaches. Welche Lagen erkennt er falsch, gar nicht oder zu spät? Wo plant der Wochenplan unklug, etwa bei Nachtdienst, nach Krankheit, bei wenig Schlaf, vor einem Ziel? Wo klingt er hölzern oder sagt Selbstverständliches? Nenne die 6 wichtigsten Verbesserungen. Je Verbesserung: Problem mit Datei und Funktion, neue Regel so genau, dass man sie programmieren kann, ein Beispiel vorher und nachher. Höchstens 900 Wörter.
