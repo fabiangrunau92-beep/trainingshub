@@ -224,7 +224,7 @@ final class Sync {
             }
             for (String r : refused) ms.getJSONObject(r).put("refused", true);
             // erst was Intervals wirklich hat, gilt als übertragen
-            Map<String, JSONObject> now = byDay(iv.wellness(oldest, today.toString()));
+            Map<String, JSONObject> now = byDay(iv.wellness(java.util.Collections.min(put.keySet()), today.toString()));
             for (Map.Entry<String, JSONObject> e : put.entrySet()) {
                 JSONObject got = now.get(e.getKey()), b = e.getValue();
                 if (b.has(Rules.PULSE) && (got == null || !b.getString(Rules.PULSE).equals(got.optString(Rules.PULSE)))) {

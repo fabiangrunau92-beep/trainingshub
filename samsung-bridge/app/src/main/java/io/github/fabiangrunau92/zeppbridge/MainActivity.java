@@ -545,10 +545,11 @@ public class MainActivity extends Activity {
             c.addView(r, wide(10));
         }
 
-        LinearLayout e = section("Selbst einstellen", "„Morgens“ ist das Fenster, in dem die Nacht ankommen soll. „Nachts“ geht von 22 Uhr bis zum Beginn dieses Fensters.");
+        LinearLayout e = section("Selbst einstellen", "„Morgens“ ist das Fenster, in dem die Nacht ankommen soll. „Nachts“ geht von 22 Uhr bis zum Beginn dieses Fensters.\n\n„Mitdenken“: Sind Schlaf, Ruhepuls und HRV da, reicht auch morgens der ruhige Takt. Fehlt nach dem Schlaf noch etwas, sieht die Brücke bis zu vier Stunden lang im Morgentakt nach, auch mittags nach einem Nachtdienst. Die Prozente oben rechnen ohne Mitdenken.");
         every(e, "Morgens", Conf.MORNING, new int[] { 15, 30, 60 }, x -> Rules.runsPerDay(from, to, x, da, ni));
         every(e, "Tagsüber", Conf.DAY, new int[] { 15, 30, 60, 120, 180, 0 }, x -> Rules.runsPerDay(from, to, mo, x, ni));
         every(e, "Nachts", Conf.NIGHT, new int[] { 30, 60, 120, 0 }, x -> Rules.runsPerDay(from, to, mo, da, x));
+        sw(e, "Mitdenken", "Schnell, bis die Nacht vollständig da ist, danach ruhig", Conf.SMART);
         line(e, "Morgens ab", from + " Uhr", BLUE, v -> choose("Morgens ab", 8, from - 1, i -> i + 1 + " Uhr", i -> {
             Conf.num(this, Conf.FROM, i + 1);
             changed();

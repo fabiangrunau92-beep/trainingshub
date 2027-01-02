@@ -57,6 +57,16 @@ public class RulesTest {
     }
 
     @Test
+    public void mitdenken() {
+        assertEquals("Nacht da: morgens ruhig", 60, Rules.adapt(15, 15, 60, true, false));
+        assertEquals("noch nichts da", 15, Rules.adapt(15, 15, 60, false, false));
+        assertEquals("mittags fehlt die HRV", 15, Rules.adapt(60, 15, 60, false, true));
+        assertEquals("Pause bleibt Pause", 0, Rules.adapt(0, 15, 60, false, true));
+        assertEquals("tagsüber Pause gewählt", 60, Rules.adapt(15, 15, 0, true, false));
+        assertEquals("tagsüber schneller als morgens", 30, Rules.adapt(30, 30, 15, true, false));
+    }
+
+    @Test
     public void genauEineQuelle() {
         java.util.Map<String, Integer> d = new java.util.TreeMap<>(java.util.Map.of("uhr", 3, "waage", 9));
         assertEquals("uhr", Rules.pick("", "uhr", d));

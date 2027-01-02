@@ -9,7 +9,7 @@ import java.util.Set;
 final class Conf {
 
     static final String MORNING = "every_morning", DAY = "every_day", NIGHT = "every_night", FROM = "from", TO = "to",
-        WIFI = "wifi", LOW = "low", STALE = "stale", NUDGE = "nudge", AUTO = "auto_update";
+        WIFI = "wifi", LOW = "low", STALE = "stale", NUDGE = "nudge", AUTO = "auto_update", SMART = "smart";
 
     static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("conf", Context.MODE_PRIVATE);
@@ -33,7 +33,7 @@ final class Conf {
     }
 
     static boolean is(Context c, String k) {
-        return sp(c).getBoolean(k, false);
+        return sp(c).getBoolean(k, SMART.equals(k));
     }
 
     static void is(Context c, String k, boolean v) {
@@ -62,6 +62,23 @@ final class Conf {
 
     static int every(Context c, int hour) {
         return Rules.every(hour, num(c, FROM), num(c, TO), num(c, MORNING), num(c, DAY), num(c, NIGHT));
+    }
+
+    /** Abstand jetzt; berücksichtigt, was von der letzten Nacht noch fehlt */
+    static int now(Context c, org.json.JSONObject st) {
+        int e = every(c, java.time.LocalTime.now().getHour());
+        org.json.JSONObject ms = st.optJSONObject("metrics");
+        if (!is(c, SMART) || ms == null || !java.time.LocalDate.now().toString().equals(st.optString("day"))) return e;
+        boolean all = !st.optBoolean("asleep"), sleep = false;
+        for (Rules.Metric m : Rules.Metric.values()) {
+            org.json.JSONObject x = ms.optJSONObject(m.name());
+            if (!m.strict || x == null || !Value.of(m).on(c)) continue;
+            if (m == Rules.Metric.SLEEP) sleep = x.has("iv") || x.has("hc");
+            // was nie kommt oder nicht passt, hält den schnellen Takt nicht wach
+            if (x.optInt("seen") > 0 && !x.has("iv") && !"DIFF".equals(x.optString("check"))) all = false;
+        }
+        boolean recent = System.currentTimeMillis() - st.optLong("sleepAt") < 4 * 3600000L;
+        return Rules.adapt(e, num(c, MORNING), num(c, DAY), all && sleep, !all && sleep && recent);
     }
 
     static double runs(Context c) {

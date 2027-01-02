@@ -46,12 +46,14 @@ public class SyncWorker extends Worker {
     public Result doWork() {
         Context c = getApplicationContext();
         SharedPreferences sp = Sync.prefs(c);
-        if (!Rules.due(Conf.every(c, LocalTime.now().getHour()), System.currentTimeMillis() - sp.getLong("okAt", 0))) return Result.success();
+        if (!Rules.due(Conf.now(c, Sync.status(c)), System.currentTimeMillis() - sp.getLong("okAt", 0))) return Result.success();
         // ohne diese Freigabe darf die App nur lesen, solange sie offen ist
         if (Health.has(c, Health.BACKGROUND) && Sync.run(c, false)) {
             JSONObject st = Sync.status(c);
             stale(c, sp, st);
-            if (Nudge.due(c, st.has("sleepAt") && !st.optBoolean("asleep"))) Nudge.run(c);
+            if (Nudge.due(c, st.has("sleepAt") && !st.optBoolean("asleep"))) {
+                if ("login".equals(Nudge.run(c))) Notes.show(c, 4, "Anmeldung bei Intervals abgelaufen", "Tippen und in „Mehr“ neu anmelden", new android.content.Intent(c, MainActivity.class).putExtra("tab", 3));
+            }
         } else stuck(c, sp);
         update(c, sp);
         return Result.success();

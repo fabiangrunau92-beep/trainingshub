@@ -109,6 +109,16 @@ final class Rules {
         return hour >= from && hour < to ? morning : hour >= 22 || hour < from ? night : day;
     }
 
+    /**
+     * Mitdenken: Ist die Nacht vollständig da, reicht auch morgens der ruhige Takt. Fehlt noch etwas davon,
+     * gilt der schnelle auch außerhalb des Morgens, etwa nach dem Schlaf am Tag nach einem Nachtdienst.
+     */
+    static int adapt(int every, int morning, int day, boolean complete, boolean waiting) {
+        if (every == 0) return 0;
+        if (waiting) return Math.min(every, morning);
+        return complete ? Math.max(every, day == 0 ? 60 : day) : every;
+    }
+
     /** etwas Spielraum, weil Android die Läufe verschiebt */
     static boolean due(int every, long agoMs) {
         return every > 0 && (agoMs < 0 || agoMs >= every * 48000L);
