@@ -11,6 +11,10 @@ import android.health.connect.HealthConnectManager;
 import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsResponse;
 import android.health.connect.TimeInstantRangeFilter;
+import android.health.connect.changelog.ChangeLogTokenRequest;
+import android.health.connect.changelog.ChangeLogTokenResponse;
+import android.health.connect.changelog.ChangeLogsRequest;
+import android.health.connect.changelog.ChangeLogsResponse;
 import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.BloodGlucoseRecord;
 import android.health.connect.datatypes.BloodPressureRecord;
@@ -106,6 +110,49 @@ final class Health {
                 f.completeExceptionally(e);
             }
         };
+    }
+
+    private static Class<? extends Record> type(Value v) {
+        return switch (v) {
+            case PULSE, SLEEP_HR -> HeartRateRecord.class;
+            case STEPS -> StepsRecord.class;
+            case SLEEP -> SleepSessionRecord.class;
+            case RHR -> RestingHeartRateRecord.class;
+            case HRV -> HeartRateVariabilityRmssdRecord.class;
+            case SPO2 -> OxygenSaturationRecord.class;
+            case RESP -> RespiratoryRateRecord.class;
+            case VO2 -> Vo2MaxRecord.class;
+            case WEIGHT -> WeightRecord.class;
+            case BODY_FAT -> BodyFatRecord.class;
+            case BP -> BloodPressureRecord.class;
+            case GLUCOSE -> BloodGlucoseRecord.class;
+            case WATER -> HydrationRecord.class;
+            case FOOD -> NutritionRecord.class;
+        };
+    }
+
+    /** eingeschaltete und freigegebene Werte; ändert sich die Auswahl, gilt das alte Lesezeichen nicht mehr */
+    String watched() {
+        StringBuilder s = new StringBuilder();
+        for (Value v : Value.values()) if (v.on(c)) s.append(v.name()).append(' ');
+        return s.toString();
+    }
+
+    /** Lesezeichen in Health Connect, ab dem später nach Änderungen gefragt wird */
+    String bookmark() throws Exception {
+        ChangeLogTokenRequest.Builder b = new ChangeLogTokenRequest.Builder();
+        for (Value v : Value.values()) if (v.on(c)) b.addRecordType(type(v));
+        CompletableFuture<ChangeLogTokenResponse> f = new CompletableFuture<>();
+        hc.getChangeLogToken(b.build(), Runnable::run, to(f));
+        return f.get(60, TimeUnit.SECONDS).getToken();
+    }
+
+    /** eine einzige kleine Frage statt aller Werte der letzten zwei Wochen */
+    boolean changed(String bookmark) throws Exception {
+        CompletableFuture<ChangeLogsResponse> f = new CompletableFuture<>();
+        hc.getChangeLogs(new ChangeLogsRequest.Builder(bookmark).setPageSize(1).build(), Runnable::run, to(f));
+        ChangeLogsResponse r = f.get(60, TimeUnit.SECONDS);
+        return !r.getUpsertedRecords().isEmpty() || !r.getDeletedLogs().isEmpty() || r.hasMorePages();
     }
 
     /** Was welche App liefert: Paketname → Werte und Zeitpunkt des neuesten Eintrags */

@@ -180,6 +180,10 @@ public class SyncTest {
         calls.clear();
         assertTrue(Sync.run(c, false));
         assertEquals(List.of(), calls);
+        assertEquals("eine kleine Frage genügt", "nichts geändert", Sync.status(c).optString("quiet"));
+        insert(List.of(new StepsRecord.Builder(meta, st.plusSeconds(120), st.plusSeconds(180), 10).build()));
+        assertTrue(Sync.run(c, false));
+        assertTrue("neue Schritte kommen an", days.get(t).getString("FhSchritte").contains("04dc"));
         assertTrue(Power.today(c).getInt("runs") >= 4);
 
         // abgeschalteter Wert wird nicht gesendet

@@ -22,7 +22,7 @@ reiter() {
   for t in 0 1 2 3; do
     adb shell am start -S -W -n $P/.MainActivity --ei tab $t >/dev/null; sleep 3; frei
     adb exec-out screencap -p > bridge-out/$1-$t-a.png
-    for u in b c; do adb shell input swipe 500 1900 500 400 500; sleep 1; adb exec-out screencap -p > bridge-out/$1-$t-$u.png; done
+    for u in b c; do adb shell input swipe 500 1500 500 500 500; sleep 1; adb exec-out screencap -p > bridge-out/$1-$t-$u.png; done
   done
 }
 adb shell wm size 1080x2340; adb shell wm density 480; sleep 3

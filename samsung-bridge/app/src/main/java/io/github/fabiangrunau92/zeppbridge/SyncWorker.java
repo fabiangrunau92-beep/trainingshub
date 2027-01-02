@@ -52,9 +52,20 @@ public class SyncWorker extends Worker {
             JSONObject st = Sync.status(c);
             stale(c, sp, st);
             if (Nudge.due(c, st.has("sleepAt") && !st.optBoolean("asleep"))) Nudge.run(c);
-        }
+        } else stuck(c, sp);
         update(c, sp);
         return Result.success();
+    }
+
+    /** einmal am Tag melden, wenn die Übertragung selbst klemmt: Schlüssel abgelehnt, Freigabe entzogen, Netz weg */
+    private static void stuck(Context c, SharedPreferences sp) {
+        int max = Conf.num(c, Conf.STALE), h = LocalTime.now().getHour();
+        String day = LocalDate.now().toString();
+        long ok = sp.getLong("okAt", 0);
+        if (max == 0 || ok == 0 || h < 8 || h >= 22 || day.equals(sp.getString("stuckDay", "")) || System.currentTimeMillis() - ok < max * 3600000L) return;
+        sp.edit().putString("stuckDay", day).apply();
+        String why = Health.has(c, Health.BACKGROUND) ? Sync.status(c).optString("error", "") : "Das Lesen im Hintergrund ist nicht mehr erlaubt.";
+        Notes.show(c, 3, "Die Brücke überträgt gerade nicht", why.isEmpty() ? "Tippen zum Nachsehen" : why, new android.content.Intent(c, MainActivity.class));
     }
 
     /** einmal am Tag melden, wenn Zepp zu lange nichts geliefert hat */

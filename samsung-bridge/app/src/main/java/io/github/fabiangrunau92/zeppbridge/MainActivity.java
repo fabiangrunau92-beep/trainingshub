@@ -248,6 +248,14 @@ public class MainActivity extends Activity {
             sub = err;
             color = ROSE;
             btn = "Noch einmal versuchen";
+            if (err.contains("API-Schlüssel")) {
+                btn = "Zur Einrichtung";
+                act = () -> {
+                    go(3);
+                    setup = true;
+                    draw();
+                };
+            }
         } else if (!Health.has(this, Health.BACKGROUND)) {
             head = "Läuft nur, wenn du sie öffnest";
             sub = "Das Lesen im Hintergrund ist noch nicht erlaubt.";
@@ -267,6 +275,10 @@ public class MainActivity extends Activity {
         } else if (!night) {
             head = ok == 0 ? "Noch nicht übertragen" : "Puls ist da, Schlaf noch nicht";
             sub = ok == 0 ? "Der erste Lauf kann eine Minute dauern." : "Die Brücke sieht von selbst wieder nach.";
+            color = YELLOW;
+        } else if (!missing(ms).isEmpty()) {
+            head = "Schlaf ist da, " + missing(ms) + " noch nicht";
+            sub = "Zepp hat das noch nicht an Health Connect gegeben. Die Brücke sieht von selbst wieder nach.";
             color = YELLOW;
         } else {
             head = "Die Nacht ist angekommen";
@@ -303,6 +315,16 @@ public class MainActivity extends Activity {
     private static boolean here(JSONObject ms, Rules.Metric m) {
         JSONObject x = ms.optJSONObject(m.name());
         return x != null && x.has("iv");
+    }
+
+    /** Nachtwerte, die Zepp sonst liefert und die heute noch fehlen */
+    private String missing(JSONObject ms) {
+        StringBuilder s = new StringBuilder();
+        for (Rules.Metric m : new Rules.Metric[] { Rules.Metric.RHR, Rules.Metric.HRV }) {
+            JSONObject x = ms.optJSONObject(m.name());
+            if (x != null && Value.of(m).on(this) && x.optInt("seen") > 0 && !x.has("iv") && !x.has("hc")) s.append(s.length() == 0 ? "" : " und ").append(m.label);
+        }
+        return s.toString();
     }
 
     /** der Weg der Werte: drei Stationen mit ihrem letzten Lebenszeichen */
@@ -616,7 +638,7 @@ public class MainActivity extends Activity {
             t.setEnabled(job.isEmpty());
         }
 
-        LinearLayout w = section("Hinweise", "Höchstens eine Mitteilung am Tag und nur zwischen 8 und 22 Uhr.");
+        LinearLayout w = section("Hinweise", "Je Ursache höchstens eine Mitteilung am Tag und nur zwischen 8 und 22 Uhr. Dieselbe Zeit gilt, wenn die Brücke selbst nicht mehr übertragen kann, zum Beispiel weil eine Freigabe fehlt.");
         int stale = Conf.num(this, Conf.STALE);
         int[] opt = { 3, 6, 12, 24, 0 };
         line(w, "Melden, wenn Zepp nichts liefert", stale == 0 ? "aus" : "nach " + stale + " h", BLUE, v -> {

@@ -93,6 +93,21 @@ final class Sync {
         if (!h.available()) throw new IllegalStateException("Diese App braucht Android 14 oder neuer.");
         if (!Health.any(c)) throw new IllegalStateException("Health Connect ist noch nicht freigegeben.");
         LocalDate today = LocalDate.now();
+        boolean fresh = System.currentTimeMillis() - sp.getLong("netAt", 0) < 3 * 3600000L;
+        String watched = h.watched(), mark = null;
+        try {
+            // läuft die Nacht noch, entscheidet die Uhrzeit mit, dann immer ganz lesen
+            if (!force && fresh && st.has("metrics") && !st.optBoolean("asleep") && !sp.getString("print", "").isEmpty()
+                && watched.equals(sp.getString("watched", "")) && !h.changed(sp.getString("mark", ""))) {
+                st.put("quiet", "nichts geändert");
+                return;
+            }
+            // vor dem Lesen setzen: was währenddessen dazukommt, zählt beim nächsten Mal als neu
+            mark = h.bookmark();
+        } catch (Exception e) {
+            // ohne Lesezeichen wird eben alles gelesen
+            android.util.Log.w("ZeppBridge", e);
+        }
         boolean first = !sp.getBoolean("first", false);
         Map<String, Integer[]> pulse = h.pulse(today.minusDays(first ? FIRST - 1 : NEXT - 1));
         if (!Value.PULSE.on(c)) pulse = Map.of();
@@ -115,9 +130,9 @@ final class Sync {
         for (Map.Entry<String, Integer[]> e : pulse.entrySet()) all.append(e.getKey()).append(Rules.encode(e.getValue()));
         for (Map.Entry<String, Integer[]> e : steps.entrySet()) all.append(e.getKey()).append(Rules.encodeSteps(e.getValue()));
         String print = Integer.toHexString(all.toString().hashCode()) + all.length();
-        boolean fresh = System.currentTimeMillis() - sp.getLong("netAt", 0) < 3 * 3600000L;
         if (!force && fresh && st.has("metrics") && print.equals(sp.getString("print", ""))) {
-            st.put("quiet", true);
+            sp.edit().putString("mark", mark).putString("watched", watched).apply();
+            st.put("quiet", "nichts zu senden");
             return;
         }
         st.remove("quiet");
@@ -239,7 +254,7 @@ final class Sync {
             }
             for (String k : old) mine.remove(k);
         }
-        SharedPreferences.Editor ed = sp.edit().putString("mine", mine.toString()).putString("print", print).putLong("netAt", System.currentTimeMillis());
+        SharedPreferences.Editor ed = sp.edit().putString("mine", mine.toString()).putString("print", print).putString("mark", mark).putString("watched", watched).putLong("netAt", System.currentTimeMillis());
         if (!pulse.isEmpty()) ed.putBoolean("first", true);
         // Protokoll: wann der Schlaf von heute zum ersten Mal da war
         if (h.sleepArrived != null && !today.toString().equals(sp.getString("seenDay", ""))) ed.putString("seenDay", today.toString()).putLong("seenAt", Instant.now().toEpochMilli());
