@@ -489,6 +489,7 @@ public class MainActivity extends Activity {
         title("Takt", null);
         int mo = Conf.num(this, Conf.MORNING), da = Conf.num(this, Conf.DAY), ni = Conf.num(this, Conf.NIGHT), from = Conf.num(this, Conf.FROM), to = Conf.num(this, Conf.TO);
         LinearLayout c = section("Wie oft nachsehen?", "Die Prozentzahl ist geschätzt: Zahl der Läufe × gemessene Dauer eines Laufs plus 6 Sekunden Funk, mit angenommenen 250 mA Mehrverbrauch. Android verrät Apps ihren echten Verbrauch nicht.\n\nAndroid darf jeden Lauf verschieben, besonders wenn das Handy lange still liegt. Kürzer als 15 Minuten geht ohne Dauerbetrieb nicht.\n\nHat Health Connect nichts Neues, bleibt das Netz aus. Öfter nachsehen kostet dann kaum etwas.");
+        text(c, "Geschätzter Akku am Tag steht rechts.", 15, DIM, false);
         for (int i = 0; i < 3; i++) {
             int[] p = PRESET[i];
             boolean on = mo == p[0] && da == p[1] && ni == p[2];
@@ -497,7 +498,7 @@ public class MainActivity extends Activity {
             r.setPadding(dp(14), dp(12), dp(14), dp(12));
             LinearLayout h = new LinearLayout(this);
             half(h, NAME[i], 17, on ? BLUE : INK, true, Gravity.START);
-            half(h, pct(Rules.runsPerDay(from, to, p[0], p[1], p[2])), 16, on ? BLUE : INK, true, Gravity.END);
+            half(h, percent(Power.percent(this, Rules.runsPerDay(from, to, p[0], p[1], p[2]))), 16, on ? BLUE : INK, true, Gravity.END);
             r.addView(h, wide(0));
             text(r, "morgens " + every(p[0]) + ", tagsüber " + every(p[1]) + ", nachts " + every(p[2]), 14, DIM, false);
             tap(r, v -> {

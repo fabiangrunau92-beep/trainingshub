@@ -205,6 +205,7 @@ final class Sync {
                 sp.edit().putString("refusedDay", today.toString()).putStringSet("refused", refused).apply();
                 iv.put(a);
             }
+            for (String r : refused) ms.getJSONObject(r).put("refused", true);
             // erst was Intervals wirklich hat, gilt als übertragen
             Map<String, JSONObject> now = byDay(iv.wellness(oldest, today.toString()));
             for (Map.Entry<String, JSONObject> e : put.entrySet()) {
@@ -221,6 +222,7 @@ final class Sync {
                     if (!m.same(num(got, m.field), num(b, m.field))) {
                         if (m.strict) throw new IllegalStateException("Intervals hat " + m.label + " nicht gespeichert.");
                         refused.add(m.name());
+                        ms.getJSONObject(m.name()).put("refused", true);
                         sp.edit().putString("refusedDay", today.toString()).putStringSet("refused", refused).apply();
                         continue;
                     }

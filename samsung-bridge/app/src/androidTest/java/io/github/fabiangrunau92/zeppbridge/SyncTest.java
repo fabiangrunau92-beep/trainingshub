@@ -39,6 +39,7 @@ public class SyncTest {
         for (String t : new String[] { "HEART_RATE", "SLEEP", "RESTING_HEART_RATE", "HEART_RATE_VARIABILITY", "STEPS", "WEIGHT", "OXYGEN_SATURATION", "HYDRATION", "NUTRITION" })
             for (String rw : new String[] { "READ_", "WRITE_" })
                 InstrumentationRegistry.getInstrumentation().getUiAutomation().grantRuntimePermission(pkg, "android.permission.health." + rw + t);
+        InstrumentationRegistry.getInstrumentation().getUiAutomation().grantRuntimePermission(pkg, Health.BACKGROUND);
         srv = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
         Intervals.base = "http://127.0.0.1:" + srv.getLocalPort();
         new Thread(() -> {

@@ -22,13 +22,14 @@ reiter() {
   for t in 0 1 2 3; do
     adb shell am start -S -W -n $P/.MainActivity --ei tab $t >/dev/null; sleep 3; frei
     adb exec-out screencap -p > bridge-out/$1-$t-a.png
-    for u in b c; do adb shell input swipe 300 1500 300 500 600; sleep 1; adb exec-out screencap -p > bridge-out/$1-$t-$u.png; done
+    for u in b c; do adb shell input swipe 500 1900 500 400 500; sleep 1; adb exec-out screencap -p > bridge-out/$1-$t-$u.png; done
   done
 }
+adb shell wm size 1080x2340; adb shell wm density 480; sleep 3
 reiter normal
-adb shell settings put system font_scale 1.3; adb shell wm density 480; sleep 3
+adb shell settings put system font_scale 1.3; sleep 3
 reiter gross
-adb shell settings put system font_scale 1.0; adb shell wm density reset; sleep 2
+adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset; sleep 2
 # Update aus der App heraus, von dieser Fassung auf die nächste
 VOR=$(adb shell dumpsys package $P | grep -m1 -o 'versionCode=[0-9]*')
 adb push bridge-next.apk /data/local/tmp/next.apk; adb shell chmod 644 /data/local/tmp/next.apk
