@@ -34,8 +34,11 @@ export async function perf(p, url, tabs) {
 
   const m = Object.fromEntries(tabs.map((t) => [t, { tab: [], block: [], slow: [], idle: [] }]))
   for (let i = 0; i < RUNS; i++) for (const t of tabs) {
+    // sonst bliebe ab der zweiten Runde der Bericht offen und zählte als Fitness
+    if (t === 'Fitness' && i) await p.evaluate(() => [...document.querySelectorAll('main [role="tab"]')].find((e) => e.textContent.trim() === 'Stand')?.click())
     m[t].tab.push(await p.evaluate((name) => new Promise((ok, no) => {
-      const el = [...document.querySelectorAll('nav [role="tab"]')].find((e) => (e.getAttribute('aria-label') || e.innerText).trim() === name)
+      // Bericht ist ein Unterreiter von Fitness, das in der Reihe direkt davor kommt
+      const el = [...document.querySelectorAll(name === 'Bericht' ? 'main [role="tab"]' : 'nav [role="tab"]')].filter((e) => e.offsetParent !== null).find((e) => (e.getAttribute('aria-label') || e.innerText).trim() === name)
       if (!el) return no(new Error('Reiter fehlt: ' + name))
       const t0 = performance.now()
       el.click()
