@@ -34,7 +34,7 @@ export function Coach() {
   const isToday = useUi((s) => isTodaySelected(s.date))
   return (
     <div className="space-y-3" data-plan>
-      <SubTabs value={sub} onChange={setSub} options={[{ v: 'now', t: 'Deine Woche' }, { v: 'me', t: 'Über dich' }]} />
+      <SubTabs value={sub} onChange={setSub} options={[{ v: 'now', t: 'Wochenplan' }, { v: 'me', t: 'Über dich' }]} />
       {!isToday && <p className="px-1 text-[13px] text-label">Hier geht es immer um heute und die nächsten sieben Tage, egal welcher Tag oben gewählt ist.</p>}
       {sub === 'me' ? <AboutMe now={now} /> : !now ? <Card><p className="text-sm text-label">Ich lade noch deine Daten. Ohne Verbindung zu Intervals und ohne gespeicherte Werte kann ich dich nicht einschätzen.</p></Card> : <Now now={now} />}
     </div>

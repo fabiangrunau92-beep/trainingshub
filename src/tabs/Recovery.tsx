@@ -130,7 +130,7 @@ function RecoveryDay() {
           { id: 'clash', ch: 'why', title: 'Zwei Werte widersprechen sich', node: <ClashCard /> },
           { id: 'factors', ch: 'why', title: 'Was heute zählt', node: <RecoveryFactors /> },
           { id: 'mini', ch: 'why', title: '7 Tage', node: <WeekCurves series={series7} /> },
-          { id: 'pair', ch: 'why', title: 'Erholung und Schlaf', node: <RecoverySleepCard /> },
+          { id: 'pair', ch: 'why', title: 'Erholung und Schlaf', hint: 'beides nebeneinander, 7 Tage', more: true, node: <RecoverySleepCard /> },
           { id: 'trends', ch: 'why', title: 'Kurven', hint: 'HRV und Ruhepuls, 7 Tage bis 1 Jahr', more: true, node: (
             <div className="space-y-2.5">
       <div className="flex justify-end">
@@ -177,7 +177,7 @@ function RecoveryDay() {
           { id: 'insights', ch: 'do', title: 'Hinweise', node: <InsightsCard /> },
           { id: 'readiness', ch: 'do', title: 'Trainingsbereitschaft', hint: 'Erholung und Form zusammen', more: true, node: <ReadinessCard /> },
           duty && { id: 'duty', ch: 'duty', title: 'Dienste im Vergleich', node: <DutyCompareCard /> },
-          { id: 'month', ch: 'trend', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="recovery" /> },
+          { id: 'month', ch: 'trend', title: 'Auswertung der letzten 4 Wochen', hint: 'was sich verändert hat', more: true, node: <MonthCard page="recovery" /> },
           { id: 'patterns', ch: 'trend', title: 'Deine Muster', hint: 'was dir guttut und was bremst', more: true, node: <PatternsCard /> },
           { id: 'learn', ch: 'trend', title: 'Lernt dich kennen', hint: 'wie gut der Wert zu dir passt', more: true, node: <LearnCard /> },
           { id: 'league', ch: 'trend', title: 'Rang Erholung', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="recovery" /> },

@@ -86,7 +86,7 @@ export function CoachWeek({ text, days, goal, running }: { text: string; days: W
   const sleep = known('sleep')
   const min = days.reduce((s, d) => s + d.train, 0)
   return (
-    <Card title="Deine Woche" info={<p>Training zählt Aufnahmen ab 10 Minuten. Spaziergänge stecken in den Schritten. Der laufende Tag zählt noch nicht zum Schnitt der Schritte. Kräftig gefärbt sind Tage ab {STEPS_GOOD.toLocaleString('de-DE')} Schritten und Nächte ab deinem Ziel von {hmH(goal)} Stunden.</p>}>
+    <Card title="Letzte 7 Tage" info={<p>Training zählt Aufnahmen ab 10 Minuten. Spaziergänge stecken in den Schritten. Der laufende Tag zählt noch nicht zum Schnitt der Schritte. Kräftig gefärbt sind Tage ab {STEPS_GOOD.toLocaleString('de-DE')} Schritten und Nächte ab deinem Ziel von {hmH(goal)} Stunden.</p>}>
       <p className={BODY}>{nb(text)}</p>
       <div className="mt-3 divide-y divide-line border-t border-line pt-1">
         <Strip to="train" name="Training" value={min ? `${hmH(min / 60)} h` : 'keins'} color={colors.strain} list={days.map((d) => d.train)} strong={() => true} />

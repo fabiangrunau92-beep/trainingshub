@@ -86,9 +86,8 @@ function SleepBankCard({ b, month }: { b: SleepBank; month: BankMonth | null }) 
   // ohne eine gemessene Nacht in dieser Woche gleich den Monat zeigen
   const range = pick ?? (b.measured ? 7 : 30)
   return (
-    <Card to="sleepH" className="overflow-hidden">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="label">Schlafkonto</h2>
+    <Card title="Schlafkonto" to="sleepH" className="overflow-hidden">
+      <div className="mb-3 empty:hidden">
         {month && <Segmented label="Zeitraum Schlafkonto" value={range} onChange={setRange} options={[{ v: 7, t: '7 Nächte' }, { v: 30, t: '30 Nächte' }]} />}
       </div>
       {range === 30 && month ? <BankMonthView b={month} /> : <BankWeekView b={b} />}
@@ -247,8 +246,8 @@ function SleepDay() {
       </Card>
           ) },
           { id: 'rhythm', ch: 'rhythm', title: 'Schlafrhythmus', node: <SleepRhythmCard /> },
-          { id: 'month', ch: 'effect', title: 'Auswertung der letzten 4 Wochen', node: <MonthCard page="sleep" /> },
-          { id: 'perf', ch: 'effect', title: 'Schlaf und Leistung', node: <SleepPerfCard /> },
+          { id: 'month', ch: 'effect', title: 'Auswertung der letzten 4 Wochen', hint: 'was sich verändert hat', more: true, node: <MonthCard page="sleep" /> },
+          { id: 'perf', ch: 'effect', title: 'Schlaf und Leistung', hint: 'wie du nach kurzen und langen Nächten trainierst', more: true, node: <SleepPerfCard /> },
           { id: 'league', ch: 'effect', title: 'Rang Schlaf', hint: 'deine Stufe von 12', more: true, node: <LeagueCard d="sleep" /> },
           { id: 'fact', title: 'Wissen', node: <FactCard slot="sleep" topics={T_SLEEP} /> },
           versesOn && { id: 'verse', title: 'Nachtgedanke', last: true, node: (

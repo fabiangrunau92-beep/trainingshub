@@ -1,4 +1,4 @@
-import { RotateCcw, Trash2 } from 'lucide-react'
+import { ChevronDown, RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useIntervals } from '../api/queries'
 import { Card, Skeleton } from '../components/Card'
@@ -7,7 +7,7 @@ import { AdviceCheckCard } from '../components/feel/Learned'
 import { FEEL_FILL, LEVEL_FILL } from '../components/feel/look'
 import { CausesCard, CourseCard, ProfilesCard, TopicsCard } from '../components/feel/Patterns'
 import { useFeelBrain, useProfileFacts } from '../components/feel/useFeel'
-import { Fold, Rows } from '../components/Findings'
+import { Rows } from '../components/Findings'
 import { Sections } from '../components/Sections'
 import { success, tick } from '../lib/haptics'
 import { useCoachStore } from '../store/coachStore'
@@ -69,41 +69,50 @@ function FactRow({ f }: { f: Fact }) {
 
 const STATE = { clear: { t: 'aus deinen Daten', c: colors.recGreen }, none: { t: 'kein klarer Unterschied', c: colors.label }, open: { t: 'noch offen', c: colors.recYellow } } as const
 
-/** Fünf Fragen: Antwort aus den Daten; solange sie fehlt, die eigene Einschätzung */
+/** Fünf Fragen: sichtbar ist nur die klare Antwort, Antippen zeigt Zahlen und die eigene Einschätzung */
 function BigCard({ list }: { list: Big[] }) {
   const own = useFeelLog((s) => s.own)
   const setOwn = useFeelLog((s) => s.setOwn)
+  const [open, setOpen] = useState<string | null>(null)
   return (
     <Card title="Fünf Fragen über dich">
-      <ul className="-my-3 divide-y divide-line">
+      <ul className="-my-1 divide-y divide-line">
         {list.map((x) => {
           const q = BIG.find((b) => b.id === x.id)!
-          const mine = own[x.id]
+          const mine = own[x.id], on = open === x.id
           return (
-            <li key={x.id} data-big={x.id} className="py-3">
-              <p className="text-[15px] leading-snug font-semibold">{q.q}</p>
-              <p className="mt-0.5 text-[12px] font-semibold" style={{ color: STATE[x.state].c }}>{STATE[x.state].t}</p>
-              <p className="mt-1 text-[14px] leading-snug">{x.t}</p>
-              {mine != null && (
-                <p className="flex items-center gap-2 text-[13px] text-label">
-                  <span className="min-w-0 flex-1">Deine Einschätzung: {q.o[mine]}</span>
-                  <button type="button" onClick={() => (tick(), setOwn(x.id, null))} className="min-h-11 shrink-0 text-[12px] underline">Ändern</button>
-                </p>
-              )}
-              {mine == null && x.state !== 'clear' && (
-                <div className="mt-2.5">
-                  <p className="mb-1.5 text-[13px] text-label">{q.ask}</p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {q.o.map((t, k) => <button key={t} type="button" onClick={() => (success(), setOwn(x.id, k))} className="min-h-11 rounded-md border border-line px-2 py-1.5 text-[13px] leading-tight font-semibold active:bg-line">{t}</button>)}
-                  </div>
-                </div>
-              )}
-              {x.rows.length > 0 && (
-                <div className="mt-2.5">
-                  <Fold id={`big-${x.id}`} title="Zahlen dazu" text={x.base}>
-                    <Rows rows={x.rows} />
-                    {x.id !== 'duty' && <p className="mt-2 text-[12px] text-label">{x.id === 'signs' ? 'Links die drei Tage vor schlechten Tagen, rechts die übrigen. ' : ''}HRV und Ruhepuls gegen deinen Schnitt: 0 ist normal, −1 eine übliche Schwankung {x.id === 'signs' ? 'darunter' : 'schlechter'}.</p>}
-                  </Fold>
+            <li key={x.id} data-big={x.id}>
+              <button type="button" aria-expanded={on} onClick={() => (tick(), setOpen(on ? null : x.id))} className="flex min-h-12 w-full items-center gap-2 py-3 text-left active:bg-line/40">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] leading-snug font-semibold">{q.q}</span>
+                  {on || x.state !== 'clear' ? <span className="mt-0.5 block text-[12px] font-semibold" style={{ color: STATE[x.state].c }}>{STATE[x.state].t}</span> : <span className="mt-1 block text-[14px] leading-snug">{x.t}</span>}
+                </span>
+                <ChevronDown size={16} className={`shrink-0 text-label ${on ? 'rotate-180' : ''}`} aria-hidden />
+              </button>
+              {on && (
+                <div className="space-y-2.5 pb-3.5">
+                  <p className="text-[14px] leading-snug">{x.t}</p>
+                  {mine != null && (
+                    <p className="flex items-center gap-2 text-[13px] text-label">
+                      <span className="min-w-0 flex-1">Deine Einschätzung: {q.o[mine]}</span>
+                      <button type="button" onClick={() => (tick(), setOwn(x.id, null))} className="min-h-11 shrink-0 text-[12px] underline">Ändern</button>
+                    </p>
+                  )}
+                  {mine == null && x.state !== 'clear' && (
+                    <div>
+                      <p className="mb-1.5 text-[13px] text-label">{q.ask}</p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {q.o.map((t, k) => <button key={t} type="button" onClick={() => (success(), setOwn(x.id, k))} className="min-h-11 rounded-md border border-line px-2 py-1.5 text-[13px] leading-tight font-semibold active:bg-line">{t}</button>)}
+                      </div>
+                    </div>
+                  )}
+                  {x.rows.length > 0 && (
+                    <div className="panel px-3 py-2.5 text-[13px] leading-snug">
+                      <p className="mb-1.5 text-label">{x.base}</p>
+                      <Rows rows={x.rows} />
+                      {x.id !== 'duty' && <p className="mt-2 text-[12px] text-label">{x.id === 'signs' ? 'Links die drei Tage vor schlechten Tagen, rechts die übrigen. ' : ''}HRV und Ruhepuls gegen deinen Schnitt: 0 ist normal, −1 eine übliche Schwankung {x.id === 'signs' ? 'darunter' : 'schlechter'}.</p>}
+                    </div>
+                  )}
                 </div>
               )}
             </li>
@@ -216,14 +225,14 @@ export function AboutMe({ now }: { now: CoachNow | null }) {
         ...groups.map(({ g, l }) => ({ id: g, ch: 'know', title: g, more: true, hint: `${l.length} ${l.length === 1 ? 'Aussage' : 'Aussagen'} aus deinen Daten`, node: <Card title={g}><ul className="-my-3 divide-y divide-line">{l.map((f) => <FactRow key={f.id} f={f} />)}</ul></Card> })),
         p.gaps.length > 0 && { id: 'gaps', ch: 'know', title: 'Das weiß ich noch nicht', more: true, hint: 'Was mir dafür fehlt', node: <Card title="Das weiß ich noch nicht"><Rows rows={p.gaps.map((x) => [x.t, x.need])} /></Card> },
         { id: 'causes', ch: 'feel', title: 'Was dein Gefühl beeinflusst', node: <CausesCard b={b} /> },
-        { id: 'topics', ch: 'feel', title: 'Beschwerden und Kopf', node: <TopicsCard b={b} /> },
-        { id: 'profiles', ch: 'feel', title: 'So sehen diese Tage aus', node: <ProfilesCard b={b} /> },
-        { id: 'habits', ch: 'feel', title: 'Gewohnheiten und Erholung', node: <HabitCard /> },
-        { id: 'course', ch: 'feel', title: 'Dein Tagesverlauf', node: <CourseCard b={b} /> },
-        { id: 'advice', ch: 'feel', title: 'Haben meine Ratschläge geholfen?', node: <AdviceCheckCard b={b} /> },
+        { id: 'topics', ch: 'feel', title: 'Beschwerden und Kopf', more: true, node: <TopicsCard b={b} /> },
+        { id: 'profiles', ch: 'feel', title: 'So sehen diese Tage aus', hint: 'gute und schlechte Tage im Vergleich', more: true, node: <ProfilesCard b={b} /> },
+        { id: 'habits', ch: 'feel', title: 'Gewohnheiten und Erholung', hint: 'was Alkohol oder spätes Essen ausmacht', more: true, node: <HabitCard /> },
+        { id: 'course', ch: 'feel', title: 'Dein Tagesverlauf', hint: 'dein Gefühl über den Tag', more: true, node: <CourseCard b={b} /> },
+        { id: 'advice', ch: 'feel', title: 'Haben meine Ratschläge geholfen?', more: true, node: <AdviceCheckCard b={b} /> },
         { id: 'memos', ch: 'keep', title: 'Das hast du mir gesagt', node: <MemoCard /> },
         { id: 'notes', ch: 'keep', title: 'Deine Rückmeldungen', node: <NotesCard now={now} /> },
-        { id: 'log', ch: 'keep', title: 'Deine letzten Eingaben', node: <LogCard /> },
+        { id: 'log', ch: 'keep', title: 'Deine letzten Eingaben', hint: 'ansehen oder löschen', more: true, node: <LogCard /> },
         { id: 'oldnotes', ch: 'keep', title: 'Frühere Notizen', node: <OldNotesCard /> },
         p.no.length > 0 && {
           id: 'no',
@@ -242,7 +251,7 @@ export function AboutMe({ now }: { now: CoachNow | null }) {
             </Card>
           ),
         },
-        { id: 'memory', ch: 'keep', title: 'Gespeichertes löschen', node: <MemoryCard /> },
+        { id: 'memory', ch: 'keep', title: 'Gespeichertes löschen', hint: 'was nur auf diesem Handy liegt', more: true, node: <MemoryCard /> },
       ]}
     />
   )

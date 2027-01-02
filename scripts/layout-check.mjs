@@ -70,7 +70,7 @@ const COMBOS = {
   390: ['light'],
 }
 const TABS = ['Heute', 'Coach', 'Schlaf', 'Erholung', 'Training', 'Fitness', 'Bericht'].filter((t) => !process.env.TAB || t === process.env.TAB)
-const SUBS = { Training: ['Übersicht', 'Laufen', 'Rad', 'Kraft'], Fitness: ['Stand', 'Rekorde', 'Körper'], Bericht: ['30 Tage', 'Dein Jahr'], Coach: ['Deine Woche', 'Über dich'] }
+const SUBS = { Training: ['Übersicht', 'Laufen', 'Rad', 'Kraft'], Fitness: ['Stand', 'Rekorde', 'Körper'], Bericht: ['30 Tage', 'Dein Jahr'], Coach: ['Wochenplan', 'Über dich'] }
 const SETTINGS = ['Ich', 'Aussehen', 'Extras', 'System']
 
 const audit = (el0) => {
@@ -509,8 +509,8 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     await p.keyboard.press('Escape'); await p.waitForTimeout(600)
     if (await p.getByRole('dialog').count()) bad('Zurück schließt den Coach nicht', 'Start')
     await p.locator('[data-coach]:visible').first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await shot('start-tag')
-    await p.locator('[data-coach]:visible').first().click().catch(() => bad('Coach nicht erreichbar', 'Deine Woche'))
-    await p.waitForTimeout(600); await shot('coach'); await check('Coach › Deine Woche')
+    await p.locator('[data-coach]:visible').first().click().catch(() => bad('Coach nicht erreichbar', 'Wochenplan'))
+    await p.waitForTimeout(600); await shot('coach'); await check('Coach › Wochenplan')
     // krank und wieder gesund: dieselbe Phase wie auf der Startseite, der Plan macht so lange Pause
     const phaseNow = () => p.evaluate(() => JSON.parse(localStorage.getItem('fh-extras'))?.state.phase?.kind ?? null)
     for (const [k, off] of [['sick', true], ['injured', false], ['vacation', true], ['stress', false], ['travel', false]]) {
@@ -621,8 +621,12 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
       await p.keyboard.press('Escape'); await p.waitForTimeout(500)
     }
     await p.getByRole('tab', { name: 'Über dich', exact: true }).first().click(); await p.waitForTimeout(400); await shot('gelernt')
+    // Gewohnheiten liegen zugeklappt, erste der fünf Fragen öffnen und mitprüfen
+    await p.locator('[data-big] > button').nth(1).click().catch(() => bad('Frage öffnet nicht', 'Fünf Fragen')); await p.waitForTimeout(300); await audited('Frage offen')
+    await p.locator('[data-more="habits"]:visible').click().catch(() => {}); await p.waitForTimeout(500)
     if (await p.locator('[data-habit]').count()) { await p.locator('[data-habit]').first().evaluate((e) => e.scrollIntoView({ block: 'center' })); await shot('abende') } else if (w !== 390) bad('Karte fehlt', 'Alkohol, spätes Essen')
-    await p.getByRole('tab', { name: 'Deine Woche', exact: true }).first().click(); await p.waitForTimeout(300)
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400)
+    await p.getByRole('tab', { name: 'Wochenplan', exact: true }).first().click(); await p.waitForTimeout(300)
     await page.locator('[data-chat]').click(); await p.waitForTimeout(600)
     const dlg = p.getByRole('dialog', { name: 'Coach' })
     await shot('gespraech0'); await audited('Gespräch leer')
@@ -641,7 +645,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
     await p.getByRole('tab', { name: 'Über dich', exact: true }).first().click(); await p.waitForTimeout(400)
     const memo = p.getByText('dass ich montags nach dem Frühdienst').first()
     if (await memo.count()) { await memo.evaluate((e) => e.scrollIntoView({ block: 'center' })); await audited('Merkzettel'); await shot('merkzettel') } else bad('Karte fehlt', 'Das hast du mir gesagt')
-    await p.getByRole('tab', { name: 'Deine Woche', exact: true }).first().click(); await p.waitForTimeout(300)
+    await p.getByRole('tab', { name: 'Wochenplan', exact: true }).first().click(); await p.waitForTimeout(300)
     if (await dlg.count()) bad('Seite schließt nicht', 'Zurück')
   }
   if (process.env.TAB === 'Coach') { await p.close(); continue }

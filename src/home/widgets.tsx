@@ -349,7 +349,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   advice: { title: 'Verbessern', desc: 'Achtung, Tipps und was gut läuft', sizes: ['full'], Comp: HomeAdvice },
   verse: { title: 'Tagesvers', desc: 'Bibelvers passend zum Tag', sizes: ['full', 'half'], Comp: VerseTile },
   fact: { title: 'Wissen', desc: 'Studie oder Fakt des Tages, passend zu deinen Werten', sizes: ['full'], Comp: () => <FactCard slot="home" /> },
-  week: { title: 'Deine Woche', desc: 'Training, Schritte, Schlaf und Erholung gegen die Vorwoche', sizes: ['full'], Comp: WeekTile },
+  week: { title: 'Wochenvergleich', desc: 'Training, Schritte, Schlaf und Erholung gegen die Vorwoche', sizes: ['full'], Comp: WeekTile },
   points: { title: 'Fitnesspunkte', desc: 'Trainingsbelastung (CTL), keine Leistung', sizes: ['half', 'full'], Comp: Points },
   fitAge: { title: 'Fitness-Alter', desc: 'Schätzung aus Schlaf, Bewegung, Training und Puls', sizes: ['half', 'full'], Comp: FitAge },
   resp: { title: 'Atemfrequenz', desc: 'mit Trend', sizes: ['half', 'full'], Comp: () => { const m = useM(); return <MetricTile a="respiration" k="respiration" title="Atemfrequenz" info="resp" value={m?.respiration ?? null} unit="/min" f={(d) => d.respiration} color={colors.strain2} better={null} /> } },

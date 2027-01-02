@@ -221,7 +221,7 @@ function MonthReport() {
       chapters={CHAPTERS}
       items={[
         c && { id: 'now', ch: 'now', title: 'Dein Stand', node: <CoachNow c={c} day={end} /> },
-        c && { id: 'week', ch: 'week', title: 'Deine Woche', node: <CoachWeek text={c.week.text} days={c.week.days} goal={goal} running={isTodaySelected(date)} /> },
+        c && { id: 'week', ch: 'week', title: 'Letzte 7 Tage', node: <CoachWeek text={c.week.text} days={c.week.days} goal={goal} running={isTodaySelected(date)} /> },
         { id: 'look', ch: 'week', title: 'Seit deinem letzten Blick', node: <LastLookCard /> },
         c?.way && { id: 'way', ch: 'way', title: 'Dein Weg', node: <CoachWay way={c.way} day={end} /> },
         !!c?.tips.length && { id: 'tips', ch: 'tips', title: 'Tipps', node: <CoachTips tips={c.tips} /> },

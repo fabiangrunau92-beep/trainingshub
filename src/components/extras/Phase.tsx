@@ -164,8 +164,8 @@ export function PhaseButton() {
   const p = PHASES[phase?.kind ?? 'normal']
   return (
     <>
-      <button type="button" onClick={() => (tick(), setOpen(true))} className="flex min-h-9 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs font-semibold" aria-label="Phase wählen">
-        <p.I size={14} style={{ color: p.c }} /> {p.t}
+      <button type="button" onClick={() => (tick(), setOpen(true))} className="flex min-h-9 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs font-semibold" aria-label={phase ? `${p.t}, ändern` : 'Krank, Urlaub oder etwas anderes eintragen'}>
+        {phase ? <p.I size={14} style={{ color: p.c }} /> : <Thermometer size={14} className="text-label" />} {phase ? p.t : 'Krank?'}
       </button>
       <PhasePicker open={open} onClose={() => setOpen(false)} />
     </>

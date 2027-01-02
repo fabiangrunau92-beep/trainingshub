@@ -111,7 +111,7 @@ export function NowCard() {
       <LimitsWithAmpel hideSamePause={!!stop} />
       {today && (
         <div className="mt-3 space-y-2">
-          <button type="button" onClick={() => (tick(), openCoach('today'))} data-coach className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-text px-2 text-[13px] font-semibold text-bg active:opacity-80"><CalendarDays size={16} aria-hidden />Deine Woche</button>
+          <button type="button" onClick={() => (tick(), openCoach('today'))} data-coach className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-text px-2 text-[13px] font-semibold text-bg active:opacity-80"><CalendarDays size={16} aria-hidden />Wochenplan</button>
           {ask && <button type="button" onClick={() => (tick(), openWorkout(ask.id))} className="flex min-h-11 w-full items-center gap-2 text-left text-[13px] text-label active:bg-line/40"><span className="min-w-0 flex-1">Wie war „{ask.name || typeDe(ask.type)}“? Kurz bewerten</span><ChevronRight size={16} className="shrink-0" aria-hidden /></button>}
         </div>
       )}
@@ -288,7 +288,7 @@ export function WeekTile() {
     ]
   }, [rows, acts, end])
   return (
-    <Card title="Deine Woche" info={<p>Montag bis heute. Die Prozente zeigen den Abstand zu denselben Tagen der letzten Woche. Die Schritte von heute zählen erst morgen in den Schnitt.</p>}>
+    <Card title="Wochenvergleich" info={<p>Montag bis heute. Die Prozente zeigen den Abstand zu denselben Tagen der letzten Woche. Die Schritte von heute zählen erst morgen in den Schnitt.</p>}>
       <div className="grid grid-cols-2 gap-x-4 gap-y-3">
         {cells.map((c) => (
           <button key={c.title} type="button" data-go={c.to} onClick={() => (tick(), openValue(c.to))} className="min-w-0 rounded-md text-left active:bg-line/50">
