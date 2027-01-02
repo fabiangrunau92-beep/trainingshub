@@ -392,20 +392,23 @@ public class MainActivity extends Activity {
         return num(v, m.dec) + unit;
     }
 
-    /** wann der Schlaf an den letzten Morgen in Intervals stand */
+    /** wann Schlaf und HRV an den letzten Morgen in Intervals standen */
     private void mornings(SharedPreferences sp) {
         JSONObject log;
         try {
-            log = new JSONObject(sp.getString("log", "{}"));
+            log = new JSONObject(sp.getString("arrived", "{}"));
         } catch (org.json.JSONException e) {
             return;
         }
         if (log.length() == 0) return;
-        LinearLayout l = section("Wann war der Schlaf da?", "Uhrzeit, zu der die Brücke den Schlaf zum ersten Mal in Intervals gesehen hat. So siehst du, ob ein anderer Takt etwas bringt.");
+        LinearLayout l = section("Wann war die Nacht da?", "Uhrzeit, zu der die Brücke Schlaf und HRV zum ersten Mal in Intervals gesehen hat. So siehst du, ob ein anderer Takt etwas bringt.\n\nZepp gibt die HRV oft später weiter als den Schlaf. Schneller als Zepp kann die Brücke nicht sein.");
         for (int i = 0; i < 7; i++) {
             java.time.LocalDate d = java.time.LocalDate.now().minusDays(i);
-            if (!log.has(d.toString())) continue;
-            line(l, i == 0 ? "Heute" : i == 1 ? "Gestern" : d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d.M.", Locale.GERMANY)), clock(log.optLong(d.toString())), INK, null);
+            JSONObject t = log.optJSONObject(d.toString());
+            if (t == null) continue;
+            text(l, i == 0 ? "Heute" : i == 1 ? "Gestern" : d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d.M.", Locale.GERMANY)), 14, DIM, false).setPadding(0, dp(8), 0, 0);
+            for (Rules.Metric m : new Rules.Metric[] { Rules.Metric.SLEEP, Rules.Metric.HRV })
+                line(l, m.label, t.has(m.name()) ? clock(t.optLong(m.name())) : "nicht gesehen", t.has(m.name()) ? INK : YELLOW, null);
         }
     }
 

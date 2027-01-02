@@ -260,16 +260,19 @@ final class Sync {
         if (!pulse.isEmpty()) ed.putBoolean("first", true);
         // Protokoll: wann der Schlaf von heute zum ersten Mal da war
         if (h.sleepArrived != null && !today.toString().equals(sp.getString("seenDay", ""))) ed.putString("seenDay", today.toString()).putLong("seenAt", Instant.now().toEpochMilli());
-        // Ankunftszeit der letzten sieben Morgen
-        if (ms.getJSONObject(Rules.Metric.SLEEP.name()).has("iv")) {
-            JSONObject log = new JSONObject(sp.getString("log", "{}")), keep = new JSONObject();
-            if (!log.has(today.toString())) log.put(today.toString(), System.currentTimeMillis());
-            for (int i = 0; i < 7; i++) {
-                String d = today.minusDays(i).toString();
-                if (log.has(d)) keep.put(d, log.getLong(d));
-            }
-            ed.putString("log", keep.toString());
+        // Ankunftszeiten der letzten sieben Morgen, Schlaf und HRV getrennt: Zepp gibt die HRV später weiter
+        JSONObject log = new JSONObject(sp.getString("arrived", "{}")), keep = new JSONObject();
+        for (int i = 0; i < 7; i++) {
+            String d = today.minusDays(i).toString();
+            if (log.has(d)) keep.put(d, log.get(d));
         }
+        for (Rules.Metric m : new Rules.Metric[] { Rules.Metric.SLEEP, Rules.Metric.HRV }) {
+            if (!ms.getJSONObject(m.name()).has("iv")) continue;
+            if (!keep.has(today.toString())) keep.put(today.toString(), new JSONObject());
+            JSONObject t = keep.getJSONObject(today.toString());
+            if (!t.has(m.name())) t.put(m.name(), System.currentTimeMillis());
+        }
+        ed.putString("arrived", keep.toString());
         ed.apply();
         JSONObject day = there.get(today.toString());
         st.put("score", num(day, "sleepScore") != null);
