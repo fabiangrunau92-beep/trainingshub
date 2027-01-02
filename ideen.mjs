@@ -28,7 +28,7 @@ function ueberblick() {
 }
 const SEITEN = ['Overview', 'Coach', 'Sleep', 'Recovery', 'Strain', 'Fitness', 'Points', 'Records', 'FitnessAge', 'Report'].map((f) => `src/tabs/${f}.tsx`)
 const CODE = {
-  1: () => block(['src/App.tsx', ...SEITEN, ...['BottomNav', 'Header', 'Sections', 'Settings'].map((f) => `src/components/${f}.tsx`), 'src/store/homeStore.ts', 'src/home/today.tsx']),
+  1: () => block(['src/App.tsx', ...SEITEN, ...['BottomNav', 'Header', 'Sections', 'Settings'].map((f) => `src/components/${f}.tsx`), 'src/store/homeStore.ts', 'src/home/TileGrid.tsx', 'src/home/MiniTile.tsx', 'src/home/today.tsx']),
   2: () => block([...SEITEN, 'src/home/today.tsx', 'src/store/homeStore.ts', 'src/components/Sections.tsx', 'src/components/feel/FeelParts.tsx', 'src/coach/PlanCalendar.tsx', 'src/coach/AboutMe.tsx']),
   3: () => block(['src/theme/tokens.ts', 'src/index.css', ...['Card', 'BottomNav', 'Header', 'PageHero', 'Sections'].map((f) => `src/components/${f}.tsx`), 'src/home/today.tsx', 'src/home/widgets.tsx', 'src/tabs/Coach.tsx', 'src/tabs/Sleep.tsx', 'src/tabs/Recovery.tsx', 'src/coach/PlanCalendar.tsx', 'src/coach/DaySession.tsx', 'src/components/feel/FeelParts.tsx']),
 }
