@@ -47,8 +47,8 @@ export async function nativeVersion(): Promise<number> {
   }
 }
 
-const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age', report: 'report', year: 'report', plan: 'coach' }
-const OPEN: Record<string, OpenTarget> = { morning: 'morning', add: 'add', goals: 'goals', review: 'review', settings: 'settings', coach: 'coach' }
+const TAB: Record<string, TabId> = { home: 'overview', overview: 'overview', sleep: 'sleep', recovery: 'recovery', training: 'strain', strain: 'strain', fitness: 'age', age: 'age', plan: 'coach' }
+const OPEN: Record<string, OpenTarget> = { report: 'report', year: 'report', morning: 'morning', add: 'add', goals: 'goals', review: 'review', settings: 'settings', coach: 'coach' }
 
 /** Widget-Platz → Ziel: aus dem gewählten Inhalt ableiten */
 function widgetTarget(slot: string): string {

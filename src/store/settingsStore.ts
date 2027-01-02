@@ -24,7 +24,7 @@ interface SettingsState {
   /** Schriftgröße der ganzen App */
   textScale: 1 | 1.08 | 1.16
   /** Reiter beim Start */
-  startTab: 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report' | 'coach'
+  startTab: 'overview' | 'sleep' | 'recovery' | 'strain' | 'age' | 'coach'
   setPref: <K extends 'lumoName' | 'textScale' | 'startTab'>(k: K, v: SettingsState[K]) => void
   /** Design der Kacheln */
   theme: ThemePref
@@ -102,6 +102,7 @@ export const useSettings = create<SettingsState>()(
       migrate: (p, v) => {
         const s = { ...(p as { startTab?: string }), ...(v < 2 ? { heroes: false } : {}) }
         if (s.startTab === 'feel') s.startTab = 'coach'
+        if (s.startTab === 'report') s.startTab = 'age'
         return s as never
       },
       partialize: (s) => (keyInStore ? s : { ...s, apiKey: '' }),

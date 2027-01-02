@@ -10,8 +10,8 @@ export type Topic = (typeof TOPICS)[number]
 
 export type Period = 'day' | 'week' | 'month'
 
-export type TabId = 'overview' | 'coach' | 'sleep' | 'recovery' | 'strain' | 'age' | 'report'
-export const TAB_ORDER: TabId[] = ['overview', 'coach', 'sleep', 'recovery', 'strain', 'age', 'report']
+export type TabId = 'overview' | 'coach' | 'sleep' | 'recovery' | 'strain' | 'age'
+export const TAB_ORDER: TabId[] = ['overview', 'coach', 'sleep', 'recovery', 'strain', 'age']
 
 /** Ziele beim Coach: Gespräch als ganze Seite, alles andere im Reiter */
 export type CoachView = 'today' | 'week' | 'chat' | 'learned'
