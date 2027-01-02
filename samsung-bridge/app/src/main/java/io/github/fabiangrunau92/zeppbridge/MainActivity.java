@@ -75,7 +75,9 @@ public class MainActivity extends Activity {
         root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
         root.setOnApplyWindowInsetsListener((v, in) -> {
-            col.setPadding(dp(16), in.getSystemWindowInsetTop() + dp(20), dp(16), dp(24));
+            // oben am Rahmen, nicht im Inhalt: sonst scrollt er unter die Uhrzeit
+            root.setPadding(0, in.getSystemWindowInsetTop(), 0, 0);
+            col.setPadding(dp(16), dp(20), dp(16), dp(24));
             bar.setPadding(0, 0, 0, in.getSystemWindowInsetBottom());
             return in;
         });
@@ -423,6 +425,12 @@ public class MainActivity extends Activity {
         LinearLayout l = section("Was wird übertragen?", "Antippen wählt die Quelle. Je Wert zählt immer genau eine App, damit sich zwei Messungen nicht vermischen.\n\n„Automatisch“ nimmt bei Werten der Uhr Zepp, sonst die App, die an den meisten Tagen liefert.");
         for (Value v : Value.values()) value(l, v, apps);
 
+        Button again = button(l, "Letzte 30 Tage nachtragen", v -> {
+            Sync.prefs(this).edit().remove("first").apply();
+            sync();
+        });
+        again.setEnabled(!busy);
+
         LinearLayout a = section("Welche Apps liefern?", "Jede App, die in Health Connect schreibt, kann Quelle sein. Dafür muss sie dort die Erlaubnis zum Schreiben haben. Gezeigt werden Apps mit Werten aus den letzten zwei Wochen.\n\nEine App, die nicht in Health Connect schreibt, kann die Brücke nicht lesen.");
         List<String> pk = new ArrayList<>();
         apps.keys().forEachRemaining(pk::add);
@@ -511,7 +519,7 @@ public class MainActivity extends Activity {
         title("Takt", null);
         int mo = Conf.num(this, Conf.MORNING), da = Conf.num(this, Conf.DAY), ni = Conf.num(this, Conf.NIGHT), from = Conf.num(this, Conf.FROM), to = Conf.num(this, Conf.TO);
         LinearLayout c = section("Wie oft nachsehen?", "Die Prozentzahl ist geschätzt: Zahl der Läufe × gemessene Dauer eines Laufs plus 6 Sekunden Funk, mit angenommenen 250 mA Mehrverbrauch. Android verrät Apps ihren echten Verbrauch nicht.\n\nAndroid darf jeden Lauf verschieben, besonders wenn das Handy lange still liegt. Kürzer als 15 Minuten geht ohne Dauerbetrieb nicht.\n\nHat Health Connect nichts Neues, bleibt das Netz aus. Öfter nachsehen kostet dann kaum etwas.");
-        text(c, "Geschätzter Akku am Tag steht rechts.", 15, DIM, false);
+        text(c, "Rechts: geschätzter Akku am Tag", 15, DIM, false);
         for (int i = 0; i < 3; i++) {
             int[] p = PRESET[i];
             boolean on = mo == p[0] && da == p[1] && ni == p[2];
@@ -596,6 +604,8 @@ public class MainActivity extends Activity {
 
     private void more() {
         title("Mehr", null);
+        // Offenes und Aufgeklapptes zuerst
+        if (open() > 0 || setup) setup();
         SharedPreferences sp = Sync.prefs(this);
 
         LinearLayout u = section("Updates", "Geladen wird von der GitHub-Seite des Projekts. Die App prüft Prüfsumme, Paket und Nummer, Android prüft die Signatur. Beim ersten Mal fragt Android, ob die Brücke Apps installieren darf.");
@@ -651,6 +661,10 @@ public class MainActivity extends Activity {
         });
         if (!notify(this)) button(w, "Mitteilungen erlauben", v -> requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 3));
 
+        if (open() == 0 && !setup) setup();
+    }
+
+    private void setup() {
         int open = open();
         LinearLayout s = section("Einrichtung", null);
         text(s, open == 0 ? "Alles erledigt." : open == 1 ? "Ein Schritt ist noch offen." : open + " Schritte sind noch offen.", 15, open == 0 ? GREEN : YELLOW, false);
@@ -829,7 +843,10 @@ public class MainActivity extends Activity {
             i.setContentDescription("Erklärung zu " + title);
             tap(i, v -> info(title, why));
             i.setBackground(new InsetDrawable(ripple(0, LINE), dp(8)));
-            h.addView(i, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(48), dp(48));
+            // der Rahmen schließt bündig mit den Werten darunter ab, die Tippfläche bleibt groß
+            p.setMarginEnd(-dp(8));
+            h.addView(i, p);
         }
         c.addView(h, wide(0));
         return c;

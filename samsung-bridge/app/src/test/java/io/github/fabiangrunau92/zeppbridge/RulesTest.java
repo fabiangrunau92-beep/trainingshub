@@ -48,6 +48,15 @@ public class RulesTest {
     }
 
     @Test
+    public void nachEinerPauseWeiterZurueck() {
+        long d = 86400000L;
+        assertEquals(3, Rules.span(d / 2, 3, 30));
+        assertEquals(8, Rules.span(5 * d + 1, 3, 30));
+        assertEquals(30, Rules.span(999 * d, 3, 30));
+        assertEquals(3, Rules.span(-d, 3, 30));
+    }
+
+    @Test
     public void genauEineQuelle() {
         java.util.Map<String, Integer> d = new java.util.TreeMap<>(java.util.Map.of("uhr", 3, "waage", 9));
         assertEquals("uhr", Rules.pick("", "uhr", d));

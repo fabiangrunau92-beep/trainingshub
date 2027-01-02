@@ -114,6 +114,11 @@ final class Rules {
         return every > 0 && (agoMs < 0 || agoMs >= every * 48000L);
     }
 
+    /** so viele Tage zurück wird gelesen: die üblichen und dazu die Zeit seit dem letzten Abgleich */
+    static int span(long agoMs, int usual, int max) {
+        return (int) Math.max(usual, Math.min(max, usual + Math.max(0, agoMs) / 86400000L));
+    }
+
     static double runsPerDay(int from, int to, int morning, int day, int night) {
         double n = 0;
         for (int h = 0; h < 24; h++) {

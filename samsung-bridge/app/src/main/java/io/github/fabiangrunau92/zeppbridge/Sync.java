@@ -109,10 +109,12 @@ final class Sync {
             android.util.Log.w("ZeppBridge", e);
         }
         boolean first = !sp.getBoolean("first", false);
-        Map<String, Integer[]> pulse = h.pulse(today.minusDays(first ? FIRST - 1 : NEXT - 1));
+        // nach einer Pause (Handy aus, Schlüssel abgelehnt) so weit zurück, dass keine Lücke bleibt
+        int span = first ? FIRST : Rules.span(System.currentTimeMillis() - sp.getLong("netAt", 0), NEXT, FIRST), compare = Math.max(COMPARE, span);
+        Map<String, Integer[]> pulse = h.pulse(today.minusDays(span - 1));
         if (!Value.PULSE.on(c)) pulse = Map.of();
-        Map<String, Integer[]> steps = h.steps(today.minusDays(NEXT - 1));
-        Map<String, EnumMap<Rules.Metric, Double>> days = h.days(today.minusDays(COMPARE - 1));
+        Map<String, Integer[]> steps = h.steps(today.minusDays(span - 1));
+        Map<String, EnumMap<Rules.Metric, Double>> days = h.days(today.minusDays(compare - 1));
         if (h.sleepArrived != null) st.put("sleepAt", h.sleepArrived.toEpochMilli());
         if (h.lastPulse != null) {
             st.put("pulseAt", h.lastPulse.toEpochMilli());
@@ -137,7 +139,7 @@ final class Sync {
         }
         st.remove("quiet");
 
-        String oldest = today.minusDays(first ? FIRST - 1 : COMPARE - 1).toString();
+        String oldest = today.minusDays(compare - 1).toString();
         Map<String, JSONObject> there = byDay(iv.wellness(oldest, today.toString()));
         JSONObject mine = new JSONObject(sp.getString("mine", "{}"));
         Map<String, JSONObject> put = new HashMap<>();
