@@ -342,6 +342,7 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
   if (process.env.SEITEN) {
     await p.setViewportSize({ width: w, height: +process.env.HOCH || 2400 })
     for (const t of TABS) {
+      if (t === 'Bericht') await p.getByRole('tab', { name: 'Fitness', exact: true }).first().click()
       await p.getByRole('tab', { name: t, exact: true }).first().click()
       for (const s of SUBS[t] ?? ['']) {
         if (s) await p.getByRole('tab', { name: s, exact: true }).first().click().catch(() => {})
@@ -354,8 +355,9 @@ for (const { w, z, nokey } of process.env.ONLY ? [SIZES[+process.env.ONLY]] : SI
   }
   if (process.env.TAB === 'Morgen') { await morning(); await p.close(); continue }
   for (const t of TABS) {
+    if (t === 'Bericht') await p.getByRole('tab', { name: 'Fitness', exact: true }).first().click({ timeout: 5000 }).catch(() => {})
     await p.getByRole('tab', { name: t, exact: true }).first().click({ timeout: 5000 }).catch(() => report.push({ w, z, theme, where: t, kind: 'Reiter fehlt', el: t }))
-    // sieben Symbole: jedes groß genug zum Tippen
+    // sechs Reiter: jeder groß genug zum Tippen
     for (const q of await p.locator('nav [role="tab"]').evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((r) => [r.width, r.height]))) if (q[0] < (w < 344 ? 40 : 44) || q[1] < 48) report.push({ w, z, theme, where: t, kind: 'Reiter zu schmal', el: `${Math.round(q[0])} × ${Math.round(q[1])}` })
     console.log("  ", t); await check(t)
     // Übersicht: die wichtigen Werte stehen da; verlegte Karten stehen auf ihrer Seite

@@ -13,9 +13,10 @@ import { LabsCard, VaccineCard } from '../components/extras/Health'
 import { WeightClassCard } from '../components/extras/WeightClassCard'
 import { Points } from './Points'
 import { Records } from './Records'
+import { Report } from './Report'
 
-type Sub = 'points' | 'records' | 'body'
-const LABEL: Record<Sub, string> = { points: 'Stand', records: 'Rekorde', body: 'Körper' }
+type Sub = 'points' | 'records' | 'body' | 'report'
+const LABEL: Record<Sub, string> = { points: 'Stand', records: 'Rekorde', body: 'Körper', report: 'Bericht' }
 
 const CHAPTERS = [
   { id: 'age', title: 'Wie jung ist dein Körper?' },
@@ -25,7 +26,7 @@ const CHAPTERS = [
 ]
 const T_BODY: FactTopic[] = ['body', 'food', 'health', 'supp', 'skin', 'aging']
 
-/** Fitness-Reiter: Stand (Rang, Verlauf, Ziele) · Rekorde · Körper (Fitness-Alter, Gewicht, Schritte) */
+/** Fitness-Reiter: Stand (Rang, Verlauf, Ziele) · Rekorde · Körper (Fitness-Alter, Gewicht, Schritte) · Bericht */
 export function Fitness() {
   const [sub, setSub] = useState<Sub>('points')
   const setTab = useUi((s) => s.setTab)
@@ -39,14 +40,17 @@ export function Fitness() {
       }),
     [setTab],
   )
+  useEffect(() => onOpenUi('report', () => (setTab('age'), setSub('report'))), [setTab])
   useEffect(() => onOpenUi('body', () => (setTab('age'), setSub('body'))), [setTab])
   return (
     <div className="space-y-2.5">
-      <SubTabs value={sub} options={(['points', 'records', 'body'] as Sub[]).map((v) => ({ v, t: LABEL[v] }))} onChange={setSub} />
+      <SubTabs value={sub} options={(['points', 'records', 'body', 'report'] as Sub[]).map((v) => ({ v, t: LABEL[v] }))} onChange={setSub} />
       {sub === 'points' ? (
         <Points />
       ) : sub === 'records' ? (
         <Records />
+      ) : sub === 'report' ? (
+        <Report />
       ) : (
         <Sections
           page="body"

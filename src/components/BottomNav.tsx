@@ -21,12 +21,6 @@ const G: Record<TabId, React.ReactNode> = {
       <path d="M8 6H4.5c0 3 1.3 4.5 3.7 4.7M16 6h3.5c0 3-1.3 4.5-3.7 4.7M12 14v3M8.5 19.5h7M10 19.5c0-1.5.7-2.5 2-2.5s2 1 2 2.5" />
     </>
   ),
-  report: (
-    <>
-      <rect x="5" y="3.5" width="14" height="17" rx="2.5" />
-      <path d="M9 16.5v-3M12 16.5v-6M15 16.5v-4.5M9 7h3" />
-    </>
-  ),
   coach: (
     <>
       <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
@@ -36,7 +30,7 @@ const G: Record<TabId, React.ReactNode> = {
   ),
 }
 
-/** sieben Symbole; ausgeschrieben steht nur der offene Reiter, sonst wäre es auf schmalen Handys zu eng */
+/** sechs Reiter, alle mit Namen: mehr passen auf schmalen Handys nicht nebeneinander */
 const TABS: { id: TabId; label: string; color: string }[] = [
   { id: 'overview', label: 'Heute', color: colors.text },
   { id: 'coach', label: 'Coach', color: colors.glow },
@@ -44,7 +38,6 @@ const TABS: { id: TabId; label: string; color: string }[] = [
   { id: 'recovery', label: 'Erholung', color: colors.recGreen },
   { id: 'strain', label: 'Training', color: colors.strain },
   { id: 'age', label: 'Fitness', color: colors.strain2 },
-  { id: 'report', label: 'Bericht', color: colors.violet },
 ]
 
 export function BottomNav() {
@@ -67,15 +60,15 @@ export function BottomNav() {
                   setTab(id)
                 }
               }}
-              className={`relative flex flex-col items-center justify-center gap-0.5 ${active ? 'min-w-14 flex-none px-1' : 'min-w-0 flex-1'}`}
+              className={`relative flex flex-col items-center justify-center gap-0.5 min-w-0 flex-1`}
             >
               {active && (
-                <motion.span layoutId="tab-pill" className="absolute top-1.5 h-8 w-12 rounded-xl" style={{ background: `linear-gradient(180deg, ${alpha(color, 20)}, ${alpha(color, 7)})`, boxShadow: `inset 0 0 0 1px ${alpha(color, 18)}` }} transition={{ duration: 0.35, ease: easeOutExpo }} />
+                <motion.span layoutId="tab-pill" className="absolute top-1 h-8 w-12 rounded-xl" style={{ background: `linear-gradient(180deg, ${alpha(color, 20)}, ${alpha(color, 7)})`, boxShadow: `inset 0 0 0 1px ${alpha(color, 18)}` }} transition={{ duration: 0.35, ease: easeOutExpo }} />
               )}
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke={active ? color : colors.label} strokeWidth={active ? 1.8 : 1.6} strokeLinecap="round" strokeLinejoin="round" className={`relative ${active ? 'nav-on mt-1' : ''}`} aria-hidden>
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke={active ? color : colors.label} strokeWidth={active ? 1.8 : 1.6} strokeLinecap="round" strokeLinejoin="round" className={`relative ${active ? 'nav-on' : ''}`} aria-hidden>
                 {G[id]}
               </svg>
-              {active && <span className="relative text-[12px] font-semibold tracking-tight whitespace-nowrap text-text">{label}</span>}
+              <span className={`relative text-[12px] tracking-tight whitespace-nowrap ${active ? 'font-semibold text-text' : 'text-label'}`}>{label}</span>
             </button>
           )
         })}
