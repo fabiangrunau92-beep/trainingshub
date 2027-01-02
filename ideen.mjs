@@ -6,7 +6,7 @@ const APP = process.argv[2]
 const API = process.env.API_BASE || 'https://openrouter.ai/api/v1'
 const KEY = process.env.OPENROUTER_API_KEY
 const MAX = 4 // KIs je Runde
-const ANFRAGEN = 26 // zweite Runde am selben Tag, frei sind 50
+const ANFRAGEN = 16 // dritte Runde am selben Tag, frei sind 50
 const WAIT = Number(process.env.WAIT_MS ?? 4000) // höchstens 20 Anfragen je Minute
 const LIEBER = ['z-ai/glm', 'google/gemma-4-31b', 'nvidia/nemotron-3-ultra', 'prime-intellect/', 'particle-ai/', 'langchain/', 'recursive/']
 const UNPASSEND = /decider|toolcall|transcribe|voice|tts|span|guard|embed|rerank|liquid|nano|lite|^~|^openrouter\//
@@ -26,11 +26,9 @@ function ueberblick() {
   const kacheln = lies('src/home/widgets.tsx').split('\n').flatMap((z) => { const m = /title: '([^']+)', desc: '([^']+)'/.exec(z); return m ? [`${m[1]}: ${m[2]}`] : [] })
   return `README:\n${lies('README.md')}\n\nKENNZAHLEN:\n${kennzahlen.join('; ')}\n\nWÄHLBARE KACHELN DER STARTSEITE:\n${kacheln.join('\n')}`
 }
-const bruecke = () => `\nCODE DER BRÜCKE (Auszug, Stand im Bau):\n${readFileSync(new URL('material/bruecke.md', import.meta.url), 'utf8').split('\n').filter((z) => !PERSON.test(z)).join('\n')}`
+const material = (n) => readFileSync(new URL(`material/${n}`, import.meta.url), 'utf8').split('\n').filter((z) => !PERSON.test(z)).join('\n')
 const CODE = {
-  1: bruecke,
-  2: bruecke,
-  3: () => `${ueberblick()}\n${block(['dialog', 'talk', 'lang', 'clarify', 'about', 'knowledge', 'session', 'values', 'weekPlan'].map((f) => `src/coach/${f}.ts`))}`,
+  1: () => `SÄTZE DER APP (erfundene Daten):\n${material('texte.md')}\n\nRICHTWERTE (norms.ts, neu):\n${material('norms.ts.txt')}\n${block(['src/coach/judge.ts', 'src/coach/metrics.ts', 'src/utils/metricInsights.ts', 'src/components/extras/Advice.tsx'])}`,
 }
 
 /** Bilder mit erfundenen Daten, nur für Modelle, die sehen können */

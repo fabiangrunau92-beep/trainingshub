@@ -1,0 +1,93 @@
+/**
+ * Allgemeine Richtwerte zum Einordnen eigener Werte, für Coach, Karten und Tipps gemeinsam.
+ *
+ * Jede Funktion bekommt einen Wert und gibt Platz, Satz und Tipp zurück. Die Sätze gelten für gesunde Erwachsene und sind
+ * keine Diagnose. Sie ersetzen nie den Vergleich mit dem eigenen Schnitt, sondern stehen daneben. HRV und Erholungswert
+ * haben keinen allgemeinen Richtwert und fehlen deshalb hier mit Absicht.
+ */
+/**
+ * Offizielle Empfehlungen und Richtwerte. Jede Seite wurde am 02.01.2027 aufgerufen (oder in der gespeicherten Fassung
+ * gelesen), die Zahlen in hier und in coach/gesund.ts stehen dort. `at` ist DOI oder Adresse der Seite.
+ */
+export const GUIDES = {
+  who: { by: 'WHO 2020, Empfehlungen zur Bewegung', at: 'doi 10.1136/bjsports-2020-102955' },
+  whofood: { by: 'WHO, Gesunde Ernährung', at: 'who.int' },
+  esc: { by: 'Europäische Kardiologen 2024, Blutdruck', at: 'doi 10.1093/eurheartj/ehae178' },
+  bundbp: { by: 'gesund.bund.de, Bluthochdruck', at: 'gesund.bund.de/bluthochdruck' },
+  bundback: { by: 'gesund.bund.de, Rückenschmerzen', at: 'gesund.bund.de/ruecken-und-kreuzschmerzen' },
+  iqwigstroke: { by: 'gesundheitsinformation.de, Schlaganfall', at: 'gesundheitsinformation.de' },
+  dgewater: { by: 'DGE, Wasser trinken', at: 'dge.de' },
+  dgefood: { by: 'DGE 2024, Gut essen und trinken', at: 'dge.de' },
+  dgeprotein: { by: 'DGE, Referenzwert Protein', at: 'dge.de/wissenschaft/referenzwerte/protein' },
+  dgesport: { by: 'DGE 2020, Protein im Sport', at: 'doi 10.5960/dzsm.2020.450' },
+  dgefibre: { by: 'DGE, Ballaststoffe', at: 'dge.de' },
+  dgevitd: { by: 'DGE, Referenzwert Vitamin D', at: 'dge.de/wissenschaft/referenzwerte/vitamin-d' },
+  dgealcohol: { by: 'DGE 2024, Positionspapier Alkohol', at: 'dge.de' },
+  bfr: { by: 'BfR, Koffein', at: 'bfr.bund.de' },
+  atsugar: { by: 'Gesundheitsportal Österreich, Diabetes', at: 'gesundheit.gv.at' },
+  atldl: { by: 'Gesundheitsportal Österreich, LDL-Cholesterin', at: 'gesundheit.gv.at' },
+  atheat: { by: 'Gesundheitsportal Österreich, Hitzschlag', at: 'gesundheit.gv.at' },
+  msdfever: { by: 'MSD Manual, Fieber bei Erwachsenen', at: 'msdmanuals.com' },
+  nhso2: { by: 'NHS England, Sauerstoff zu Hause messen', at: 'england.nhs.uk' },
+  adacpulse: { by: 'ADAC Gesundheit, Puls', at: 'adac.de' },
+  vzbmi: { by: 'Verbraucherzentrale, Body-Mass-Index', at: 'verbraucherzentrale.de' },
+  insomnia: { by: 'Europäische Leitlinie Schlafstörung 2017', at: 'doi 10.1111/jsr.12594' },
+  sleep7: { by: 'Hirshkowitz 2015, Expertengremium Schlaf', at: 'doi 10.1016/j.sleh.2014.12.010' },
+} satisfies Record<string, { by: string; at: string }>
+export type GuideKey = keyof typeof GUIDES
+
+export interface Norm {
+  /** −1 unter, 0 im, 1 über dem empfohlenen oder üblichen Bereich */
+  place: -1 | 0 | 1
+  /** ob das günstig ist: good, ok oder worth = hier lohnt sich etwas */
+  tone: 'good' | 'ok' | 'worth' | 'doctor'
+  text: string
+  tip: string | null
+  by: string[]
+}
+const n0 = (v: number) => Math.round(v).toLocaleString('de-DE')
+const old = (age?: number | null) => age != null && age >= 60
+
+/** Bereich, in dem der Nutzen zusätzlicher Schritte abflacht (Paluch 2022) */
+export const stepRange = (age?: number | null): [number, number] => (old(age) ? [6000, 8000] : [8000, 10000])
+const STEPS_BY = ['Paluch 2022, doi 10.1016/S2468-2667(21)00302-9', 'Ding 2025, doi 10.1016/S2468-2667(25)00164-1']
+/** Schritte am Tag, am besten als Schnitt über Wochen */
+export function stepsNorm(perDay: number, age?: number | null): Norm {
+  const [a, b] = stepRange(age), by = STEPS_BY
+  if (perDay >= b) return { place: 1, tone: 'good', by, tip: null, text: `Auch allgemein ist das viel. Der gesundheitliche Nutzen flacht in den großen Auswertungen ${old(age) ? 'ab 60 ' : 'unter 60 '}bei ${n0(a)} bis ${n0(b)} Schritten ab.` }
+  if (perDay >= a) return { place: 0, tone: 'good', by, tip: null, text: `Das ist auch allgemein ein richtig guter Wert, denn bei ${n0(a)} bis ${n0(b)} Schritten ist der größte Teil des gesundheitlichen Nutzens schon drin.` }
+  if (perDay >= 7000) return { place: 0, tone: 'ok', by, tip: 'Ein kurzer Weg mehr am Tag bringt dich in den besten Bereich.', text: 'Das ist auch allgemein solide. Schon 7.000 Schritte am Tag gingen in einer großen Auswertung mit deutlich geringerem Sterberisiko einher als 2.000.' }
+  return { place: -1, tone: 'worth', by, tip: 'Gerade hier lohnt sich jeder zusätzliche Weg, zum Beispiel 1.000 Schritte mehr, das sind rund zehn Minuten Gehen.', text: `Allgemein ist da noch Luft nach oben, denn der Nutzen wächst bis etwa ${n0(a)} Schritte am Tag.` }
+}
+/** Schlafdauer in Stunden, als Schnitt */
+export function sleepNorm(h: number, age?: number | null): Norm {
+  const top = age != null && age >= 65 ? 8 : 9, by = [`${GUIDES.sleep7.by}, ${GUIDES.sleep7.at}`]
+  if (h < 7) return { place: -1, tone: h < 6.5 ? 'worth' : 'ok', by, tip: 'Am einfachsten geht es über die Bettzeit: 20 bis 30 Minuten früher, und das an möglichst vielen Tagen.', text: `Empfohlen werden für Erwachsene 7 bis ${top} Stunden, das hier liegt darunter.` }
+  if (h > top) return { place: 1, tone: 'ok', by, tip: null, text: `Das ist mehr als die üblichen 7 bis ${top} Stunden. Nach kurzen Nächten oder viel Training ist das kein Grund zur Sorge.` }
+  return { place: 0, tone: 'good', by, tip: null, text: `Das passt auch allgemein, denn empfohlen werden für Erwachsene 7 bis ${top} Stunden.` }
+}
+/** Ruhepuls in Schlägen pro Minute, als Schnitt */
+export function restPulseNorm(bpm: number): Norm {
+  const by = [`${GUIDES.adacpulse.by}, ${GUIDES.adacpulse.at}`]
+  if (bpm > 100) return { place: 1, tone: 'doctor', by, tip: 'Miss in Ruhe noch einmal nach. Bleibt er so hoch, lass es ärztlich abklären.', text: 'In Ruhe sind Werte über 100 auch allgemein hoch.' }
+  if (bpm > 80) return { place: 1, tone: 'ok', by, tip: 'Regelmäßiges Ausdauertraining senkt ihn über Monate.', text: 'Üblich sind bei Erwachsenen etwa 60 bis 80 Schläge, das hier liegt etwas darüber.' }
+  if (bpm >= 60) return { place: 0, tone: 'ok', by, tip: null, text: 'Das liegt im üblichen Bereich von etwa 60 bis 80 Schlägen.' }
+  if (bpm >= 40) return { place: -1, tone: 'good', by, tip: null, text: 'Das ist niedriger als die üblichen 60 bis 80 Schläge. Bei Menschen, die Ausdauer trainieren, ist das normal, solange du dich gut fühlst.' }
+  return { place: -1, tone: 'doctor', by, tip: 'Lass so niedrige Werte einmal ärztlich anschauen, auch wenn du dich gut fühlst.', text: 'Unter 40 Schläge in Ruhe sind auch für Sportliche ungewöhnlich wenig. Es kann auch ein Messfehler sein.' }
+}
+/** Ausdauer pro Woche: lockere Minuten plus doppelt gezählte harte */
+export function activeNorm(easyMin: number, hardMin = 0): Norm {
+  const m = easyMin + 2 * hardMin, by = [`${GUIDES.who.by}, ${GUIDES.who.at}`]
+  if (m < 150) return { place: -1, tone: 'worth', by, tip: 'Auch zügiges Gehen zählt dazu, es muss kein Training sein.', text: 'Die Weltgesundheitsorganisation empfiehlt 150 bis 300 Minuten lockere bis mittlere Bewegung pro Woche, davon ist das noch ein Stück entfernt.' }
+  if (m <= 300) return { place: 0, tone: 'good', by, tip: null, text: 'Damit erfüllst du die Empfehlung der Weltgesundheitsorganisation von 150 bis 300 Minuten lockerer bis mittlerer Bewegung pro Woche.' }
+  return { place: 1, tone: 'good', by, tip: null, text: 'Das ist mehr als die 150 bis 300 Minuten, die die Weltgesundheitsorganisation pro Woche empfiehlt.' }
+}
+/** Blutdruck, eine Messung */
+export function pressureNorm(sys: number, dia: number): Norm {
+  const by = [`${GUIDES.esc.by}, ${GUIDES.esc.at}`, `${GUIDES.bundbp.by}, ${GUIDES.bundbp.at}`]
+  if (sys >= 180 || dia >= 110) return { place: 1, tone: 'doctor', by, text: 'Das ist sehr hoch.', tip: 'Setz dich hin, miss nach fünf Minuten noch einmal und mach heute keinen Sport. Bleibt es so, ruf noch heute in einer Praxis oder unter 116117 an. Kommen Brustschmerzen, Atemnot, Sehstörungen, Lähmungen oder starke Kopfschmerzen dazu, ruf die 112.' }
+  if (sys >= 140 || dia >= 90) return { place: 1, tone: 'doctor', by, text: 'Das liegt über der Grenze von 140 zu 90, ab der man von Bluthochdruck spricht. Eine einzelne Messung reicht dafür aber nicht.', tip: 'Miss ein paar Tage lang morgens und abends in Ruhe und zeig die Werte in einer Praxis.' }
+  if (sys >= 120 || dia >= 70) return { place: 1, tone: 'ok', by, text: 'Das ist kein Bluthochdruck. Die europäischen Kardiologen nennen Werte ab 120 zu 70 aber schon leicht erhöht.', tip: 'Bewegung, weniger Salz und wenig Alkohol helfen, ihn niedrig zu halten.' }
+  if (sys < 100) return { place: -1, tone: 'ok', by, text: 'Das ist eher niedrig. Ohne Beschwerden ist das meist harmlos.', tip: 'Ist dir oft schwindlig, lass es ärztlich abklären.' }
+  return { place: 0, tone: 'good', by, text: 'Das ist ein guter Wert, unter 120 zu 70 gilt der Blutdruck als nicht erhöht.', tip: null }
+}

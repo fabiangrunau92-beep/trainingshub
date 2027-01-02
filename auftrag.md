@@ -1,4 +1,4 @@
-Zwei Apps gehören zusammen. „Fitness Hub“ ist ein Trainings-, Schlaf- und Erholungscoach für Menschen, die laufen und Rad fahren, auch im Schichtdienst. Die „Brücke“ ist eine kleine zweite Android-App auf dem Handy, mit dem die Uhr verbunden ist: Sie liest Health Connect und schreibt die Werte nach Intervals.icu, von wo Fitness Hub sie holt.
+„Fitness Hub“ ist eine private Android-App: Trainings-, Schlaf- und Erholungscoach für Menschen, die laufen und Rad fahren, auch im Schichtdienst.
 
 Vorgaben für alle Aufgaben:
 - Alles soll automatisch laufen. Keine Tagebuch- oder Kalenderpflege.

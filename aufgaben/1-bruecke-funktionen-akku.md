@@ -1,7 +1,0 @@
-Aufgabe 1: Mach die Brücke zuverlässiger, sparsamer und nützlicher.
-Lage: Android 14 bis 16, Samsung. Die Uhren-App schreibt Puls, Schlaf, Ruhepuls, HRV und Schritte nach Health Connect. WorkManager liest morgens etwa alle 15 Minuten, tags stündlich, nachts nicht. Ins Netz geht die App nur, wenn sich etwas geändert hat. Spätestens um 7 Uhr morgens sollen Schlaf, Ruhepuls und HRV in Intervals stehen. Intervals holt die Werte der Uhren-App selbst erst, wenn jemand die Website besucht. Gerade im Bau: wählbarer Takt mit Akku-Schätzung, Quelle je Wert, mehr Werte (Gewicht, Körperfett, SpO2, Blutdruck, Essen, Wasser), unsichtbarer Website-Besuch, Updates in der App, Warnung bei ausbleibenden Werten.
-1. Lies den Code und nenne echte Fehler und Lücken mit Datei und Stelle: doppelte oder gemischte Quellen, Zeitumstellung, Nachtdienst und Tagschlaf, zwei Schlafphasen, Datumsgrenze, abgebrochene Läufe, Android-Einschränkungen im Hintergrund.
-2. Wie spart man Akku, ohne dass die Werte später ankommen? Nenne konkrete Android-Mittel (zum Beispiel Änderungs-Token von Health Connect, Standby-Gruppen, WorkManager-Bedingungen) und rechne mit klaren Annahmen vor, was es bringt. Kein Wecker-Recht, kein dauerhafter Dienst, außer du kannst begründen, dass es sich lohnt.
-3. Nenne die 8 wichtigsten fehlenden Funktionen nach Nutzen: je eine genaue Regel, was sie an Akku kostet und was schiefgehen kann.
-4. Welche anderen Apps schreiben sicher nach Health Connect, und welche ihrer Werte fehlen in der Liste? Nenne bei jeder, wie sicher du bist.
-Höchstens 1100 Wörter.
