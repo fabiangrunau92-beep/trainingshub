@@ -27,11 +27,45 @@ public class RulesTest {
     }
 
     @Test
-    public void morgensHaeufigerSonstStuendlich() {
-        assertTrue(Rules.due(6, 15 * 60000L));
-        assertFalse(Rules.due(14, 15 * 60000L));
-        assertTrue(Rules.due(14, 60 * 60000L));
-        assertFalse(Rules.due(2, 15 * 60000L));
+    public void taktNachTageszeit() {
+        assertEquals(15, Rules.every(6, 4, 11, 15, 60, 0));
+        assertEquals(60, Rules.every(11, 4, 11, 15, 60, 0));
+        assertEquals(0, Rules.every(22, 4, 11, 15, 60, 0));
+        assertEquals(0, Rules.every(3, 4, 11, 15, 60, 0));
+        assertTrue(Rules.due(15, 15 * 60000L));
+        assertFalse(Rules.due(60, 15 * 60000L));
+        assertTrue("Android darf etwas früher kommen", Rules.due(60, 50 * 60000L));
+        assertFalse("Pause", Rules.due(0, 999 * 60000L));
+        assertTrue("Uhr zurückgestellt", Rules.due(60, -5));
+    }
+
+    @Test
+    public void akkuAusLaeufenUndDauer() {
+        // 7 h alle 15 min und 11 h stündlich
+        assertEquals(39, Rules.runsPerDay(4, 11, 15, 60, 0), 1e-9);
+        // 39 Läufe zu 4 s, je 6 s Funk danach, 250 mA
+        assertEquals(27.08, Rules.mah(39, 4), 0.01);
+    }
+
+    @Test
+    public void genauEineQuelle() {
+        java.util.Map<String, Integer> d = new java.util.TreeMap<>(java.util.Map.of("uhr", 3, "waage", 9));
+        assertEquals("uhr", Rules.pick("", "uhr", d));
+        assertEquals("waage", Rules.pick("", null, d));
+        assertEquals("waage", Rules.pick("waage", "uhr", d));
+        assertNull("gewählte App liefert nicht: kein stiller Wechsel", Rules.pick("weg", "uhr", d));
+        assertNull(Rules.pick("", "uhr", java.util.Map.of()));
+    }
+
+    @Test
+    public void zusatzwerteBrauchenKeinenVergleichAberKeinenWiderspruch() {
+        assertTrue(Rules.write(Metric.WEIGHT, Check.WAIT, 71.3, null, null));
+        assertFalse(Rules.write(Metric.WEIGHT, Check.WAIT, 71.3, 72.0, null));
+        assertFalse(Rules.write(Metric.WEIGHT, Check.DIFF, 71.3, null, null));
+        assertFalse("unsinnig", Rules.write(Metric.WEIGHT, Check.OK, 3.0, null, null));
+        assertTrue(Rules.write(Metric.WEIGHT, Check.OK, 71.3, 71.2, 71.2));
+        assertFalse(Rules.write(Metric.WEIGHT, Check.OK, 71.3, 71.3, 71.3));
+        assertEquals(71.3, Metric.WEIGHT.round(71.34), 1e-9);
     }
 
     @Test

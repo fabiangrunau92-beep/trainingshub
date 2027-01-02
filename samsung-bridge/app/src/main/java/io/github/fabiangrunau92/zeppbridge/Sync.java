@@ -8,8 +8,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -25,11 +27,25 @@ final class Sync {
     }
 
     /** Ergebnis steht in den Einstellungen der App („status“), damit auch Läufe im Hintergrund sichtbar sind */
-    static synchronized boolean run(Context c) {
+    static boolean run(Context c) {
+        return run(c, true);
+    }
+
+    static JSONObject status(Context c) {
+        try {
+            return new JSONObject(prefs(c).getString("status", "{}"));
+        } catch (org.json.JSONException e) {
+            return new JSONObject();
+        }
+    }
+
+    /** ohne force bleibt das Netz aus, wenn Health Connect seit dem letzten Mal nichts Neues hat: das spart am meisten Akku */
+    static synchronized boolean run(Context c, boolean force) {
         SharedPreferences sp = prefs(c);
         String key = Secret.get(c);
         if (key.isEmpty()) return false;
         boolean ok = false;
+        Power power = new Power();
         try {
             // Werte von heute bleiben sichtbar, wenn nur dieser Durchgang scheitert
             JSONObject st = new JSONObject(sp.getString("status", "{}"));
@@ -38,12 +54,12 @@ final class Sync {
             st.remove("error");
             st.put("at", System.currentTimeMillis());
             try {
-                work(c, sp, new Intervals(key), st);
+                work(c, sp, new Intervals(key), st, force);
                 ok = true;
             } catch (Intervals.Refused e) {
                 st.put("error", e.getMessage());
                 // Feld beim nächsten Mal neu prüfen
-                sp.edit().remove("field").remove("fieldSteps").apply();
+                sp.edit().remove("field").remove("fieldSteps").remove("print").apply();
             } catch (IOException e) {
                 st.put("error", "Keine Verbindung zu Intervals, nächster Versuch später.");
             } catch (Exception e) {
@@ -55,6 +71,7 @@ final class Sync {
             ed.apply();
         } catch (org.json.JSONException ignored) {
         }
+        power.done(c);
         return ok;
     }
 
@@ -71,17 +88,39 @@ final class Sync {
         return m;
     }
 
-    private static void work(Context c, SharedPreferences sp, Intervals iv, JSONObject st) throws Exception {
+    private static void work(Context c, SharedPreferences sp, Intervals iv, JSONObject st, boolean force) throws Exception {
         Health h = new Health(c);
         if (!h.available()) throw new IllegalStateException("Diese App braucht Android 14 oder neuer.");
         if (!Health.any(c)) throw new IllegalStateException("Health Connect ist noch nicht freigegeben.");
         LocalDate today = LocalDate.now();
         boolean first = !sp.getBoolean("first", false);
         Map<String, Integer[]> pulse = h.pulse(today.minusDays(first ? FIRST - 1 : NEXT - 1));
+        if (!Value.PULSE.on(c)) pulse = Map.of();
         Map<String, Integer[]> steps = h.steps(today.minusDays(NEXT - 1));
         Map<String, EnumMap<Rules.Metric, Double>> days = h.days(today.minusDays(COMPARE - 1));
         if (h.sleepArrived != null) st.put("sleepAt", h.sleepArrived.toEpochMilli());
-        if (h.lastPulse != null) st.put("pulseAt", h.lastPulse.toEpochMilli());
+        if (h.lastPulse != null) {
+            st.put("pulseAt", h.lastPulse.toEpochMilli());
+            sp.edit().putLong("pulseAt", h.lastPulse.toEpochMilli()).apply();
+        }
+        JSONObject apps = new JSONObject();
+        for (Map.Entry<String, EnumMap<Value, Long>> e : h.apps.entrySet()) {
+            JSONObject o = new JSONObject();
+            for (Map.Entry<Value, Long> v : e.getValue().entrySet()) o.put(v.getKey().name(), v.getValue());
+            apps.put(e.getKey(), o);
+        }
+        sp.edit().putString("apps", apps.toString()).apply();
+
+        StringBuilder all = new StringBuilder(today.toString()).append(h.asleep).append(days);
+        for (Map.Entry<String, Integer[]> e : pulse.entrySet()) all.append(e.getKey()).append(Rules.encode(e.getValue()));
+        for (Map.Entry<String, Integer[]> e : steps.entrySet()) all.append(e.getKey()).append(Rules.encodeSteps(e.getValue()));
+        String print = Integer.toHexString(all.toString().hashCode()) + all.length();
+        boolean fresh = System.currentTimeMillis() - sp.getLong("netAt", 0) < 3 * 3600000L;
+        if (!force && fresh && st.has("metrics") && print.equals(sp.getString("print", ""))) {
+            st.put("quiet", true);
+            return;
+        }
+        st.remove("quiet");
 
         String oldest = today.minusDays(first ? FIRST - 1 : COMPARE - 1).toString();
         Map<String, JSONObject> there = byDay(iv.wellness(oldest, today.toString()));
@@ -102,20 +141,24 @@ final class Sync {
             if (!Rules.empty(s) && !s.equals(old)) body(put, e.getKey()).put(Rules.STEPS, s);
         }
 
+        // was Intervals heute schon abgelehnt hat, hält die übrigen Werte nicht auf
+        Set<String> refused = new HashSet<>();
+        if (today.toString().equals(sp.getString("refusedDay", ""))) refused.addAll(sp.getStringSet("refused", Set.of()));
         JSONObject ms = new JSONObject();
         for (Rules.Metric m : Rules.Metric.values()) {
             List<double[]> pairs = new ArrayList<>();
             for (Map.Entry<String, EnumMap<Rules.Metric, Double>> e : days.entrySet()) {
                 Double a = e.getValue().get(m), b = num(there.get(e.getKey()), m.field);
                 // selbst Geschriebenes beweist nichts; der laufende Tag kann sich noch ändern
-                if (a == null || b == null || b <= 0 || e.getKey().equals(today.toString()) || Rules.same(b, num(mine, e.getKey() + m.field))) continue;
+                if (a == null || b == null || b <= 0 || e.getKey().equals(today.toString()) || m.same(b, num(mine, e.getKey() + m.field))) continue;
                 pairs.add(new double[] { a, b });
             }
             Rules.Check k = Rules.check(m, pairs);
             for (Map.Entry<String, EnumMap<Rules.Metric, Double>> e : days.entrySet()) {
                 Double v = e.getValue().get(m);
-                if (h.asleep && e.getKey().equals(today.toString())) continue;
-                if (Rules.write(m, k, v, num(there.get(e.getKey()), m.field), num(mine, e.getKey() + m.field))) body(put, e.getKey()).put(m.field, Math.round(v));
+                if (h.asleep && m.night && e.getKey().equals(today.toString())) continue;
+                if (refused.contains(m.name())) continue;
+                if (Rules.write(m, k, v, num(there.get(e.getKey()), m.field), num(mine, e.getKey() + m.field))) body(put, e.getKey()).put(m.field, m.dec == 0 ? (Object) Math.round(v) : (Object) m.round(v));
             }
             EnumMap<Rules.Metric, Double> t = days.get(today.toString());
             JSONObject x = new JSONObject().put("check", k.name()).put("n", pairs.size());
@@ -123,6 +166,7 @@ final class Sync {
             double diff = 0;
             for (EnumMap<Rules.Metric, Double> v : days.values()) if (v.get(m) != null) seen++;
             for (double[] p : pairs) diff += Math.abs(p[0] - p[1]) / pairs.size();
+            if (refused.contains(m.name())) x.put("refused", true);
             x.put("seen", seen).put("diff", diff);
             if (t != null && t.get(m) != null) x.put("hc", t.get(m));
             Double tv = num(there.get(today.toString()), m.field);
@@ -147,7 +191,20 @@ final class Sync {
                 iv.ensureField(Rules.STEPS, "Schritte", "die Schritte");
                 sp.edit().putBoolean("fieldSteps", true).apply();
             }
-            iv.put(a);
+            try {
+                iv.put(a);
+            } catch (Intervals.Refused e) {
+                // ein einzelnes Feld kann Intervals stören: Zusatzwerte für heute weglassen, das Wichtige noch einmal senden
+                boolean extra = false;
+                for (JSONObject b : put.values()) for (Rules.Metric m : Rules.Metric.values()) if (!m.strict && b.has(m.field)) {
+                    b.remove(m.field);
+                    refused.add(m.name());
+                    extra = true;
+                }
+                if (!extra || e.code == 401 || e.code == 403 || e.code == 429 || e.code >= 500) throw e;
+                sp.edit().putString("refusedDay", today.toString()).putStringSet("refused", refused).apply();
+                iv.put(a);
+            }
             // erst was Intervals wirklich hat, gilt als übertragen
             Map<String, JSONObject> now = byDay(iv.wellness(oldest, today.toString()));
             for (Map.Entry<String, JSONObject> e : put.entrySet()) {
@@ -161,7 +218,12 @@ final class Sync {
                     throw new IllegalStateException("Intervals hat die Schritte nicht gespeichert.");
                 }
                 for (Rules.Metric m : Rules.Metric.values()) if (b.has(m.field)) {
-                    if (!Rules.same(num(got, m.field), num(b, m.field))) throw new IllegalStateException("Intervals hat " + m.label + " nicht gespeichert.");
+                    if (!m.same(num(got, m.field), num(b, m.field))) {
+                        if (m.strict) throw new IllegalStateException("Intervals hat " + m.label + " nicht gespeichert.");
+                        refused.add(m.name());
+                        sp.edit().putString("refusedDay", today.toString()).putStringSet("refused", refused).apply();
+                        continue;
+                    }
                     mine.put(e.getKey() + m.field, b.get(m.field));
                     if (e.getKey().equals(today.toString())) ms.getJSONObject(m.name()).put("iv", b.get(m.field)).put("mine", true);
                 }
@@ -175,11 +237,23 @@ final class Sync {
             }
             for (String k : old) mine.remove(k);
         }
-        SharedPreferences.Editor ed = sp.edit().putString("mine", mine.toString());
+        SharedPreferences.Editor ed = sp.edit().putString("mine", mine.toString()).putString("print", print).putLong("netAt", System.currentTimeMillis());
         if (!pulse.isEmpty()) ed.putBoolean("first", true);
         // Protokoll: wann der Schlaf von heute zum ersten Mal da war
         if (h.sleepArrived != null && !today.toString().equals(sp.getString("seenDay", ""))) ed.putString("seenDay", today.toString()).putLong("seenAt", Instant.now().toEpochMilli());
+        // Ankunftszeit der letzten sieben Morgen
+        if (ms.getJSONObject(Rules.Metric.SLEEP.name()).has("iv")) {
+            JSONObject log = new JSONObject(sp.getString("log", "{}")), keep = new JSONObject();
+            if (!log.has(today.toString())) log.put(today.toString(), System.currentTimeMillis());
+            for (int i = 0; i < 7; i++) {
+                String d = today.minusDays(i).toString();
+                if (log.has(d)) keep.put(d, log.getLong(d));
+            }
+            ed.putString("log", keep.toString());
+        }
         ed.apply();
+        JSONObject day = there.get(today.toString());
+        st.put("score", num(day, "sleepScore") != null);
         st.put("asleep", h.asleep).put("metrics", ms).put("sent", sent).put("pulseDays", pulse.size()).put("steps", Rules.sum(steps.get(today.toString())));
     }
 

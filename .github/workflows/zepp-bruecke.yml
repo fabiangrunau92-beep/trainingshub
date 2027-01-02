@@ -2,7 +2,7 @@ name: Zepp-Brücke (Samsung)
 
 on:
   push:
-    branches: [zepp-bruecke, zepp-bruecke-signatur]
+    branches: [zepp-bruecke, zepp-bruecke-test]
   workflow_dispatch:
 
 permissions:
@@ -35,6 +35,11 @@ jobs:
         run: |
           chmod +x android/gradlew
           android/gradlew -p samsung-bridge testDebugUnitTest assembleRelease assembleDebug assembleDebugAndroidTest --no-daemon
+          # gleiche App mit der nächsten Nummer, um das Update im Emulator wirklich auszuführen
+          O=samsung-bridge/app/build/outputs/apk/debug
+          cp $O/app-debug.apk jetzt.apk
+          GITHUB_RUN_NUMBER=$((GITHUB_RUN_NUMBER + 1)) android/gradlew -p samsung-bridge assembleDebug --no-daemon
+          mv $O/app-debug.apk bridge-next.apk && mv jetzt.apk $O/app-debug.apk
       - name: Signatur prüfen
         run: |
           IST=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs samsung-bridge/app/build/outputs/apk/release/app-release.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
@@ -74,3 +79,6 @@ jobs:
           cp samsung-bridge/app/build/outputs/apk/release/app-release.apk ZeppBruecke-latest.apk
           gh release view apk-zepp-bruecke >/dev/null 2>&1 || gh release create apk-zepp-bruecke --target "$GITHUB_SHA" --prerelease --title "Zepp-Brücke fürs Samsung" --notes "Überträgt Werte aus Health Connect an Intervals."
           gh release upload apk-zepp-bruecke ZeppBruecke-latest.apk --clobber
+          # erst die App, dann die Ankündigung: sonst fände ein Handy die Nummer vor der Datei
+          jq -n --argjson code "$GITHUB_RUN_NUMBER" --arg sha256 "$(sha256sum ZeppBruecke-latest.apk | cut -d' ' -f1)" --rawfile notes samsung-bridge/NEU.txt '{code: $code, sha256: $sha256, notes: ($notes | rtrimstr("\n"))}' > version.json
+          gh release upload apk-zepp-bruecke version.json --clobber

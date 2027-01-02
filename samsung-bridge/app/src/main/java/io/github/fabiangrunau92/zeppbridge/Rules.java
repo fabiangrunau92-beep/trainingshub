@@ -13,26 +13,67 @@ import java.util.TreeMap;
 /** Reine Regeln ohne Android, damit sie sich testen lassen. */
 final class Rules {
 
-    /** Tageswerte, die Intervals sonst selbst von Zepp holt: Feldname, erlaubte Abweichung, sinnvoller Bereich */
+    /**
+     * Tageswerte für Felder in Intervals: Feldname, erlaubte Abweichung beim Vergleich, sinnvoller Bereich, Nachkommastellen.
+     * strict: Intervals holt den Wert auch selbst von Zepp, geschrieben wird erst nach bestandenem Vergleich.
+     * night: gehört zur Nacht und wird erst gesendet, wenn sie vorbei ist.
+     */
     enum Metric {
-        SLEEP("sleepSecs", "Schlaf", 15 * 60, 3 * 3600, 16 * 3600),
-        RHR("restingHR", "Ruhepuls", 2, 25, 120),
-        HRV("hrv", "HRV", 3, 5, 250);
+        SLEEP("sleepSecs", "Schlaf", 15 * 60, 3 * 3600, 16 * 3600, 0, true, true),
+        RHR("restingHR", "Ruhepuls", 2, 25, 120, 0, true, true),
+        HRV("hrv", "HRV", 3, 5, 250, 0, true, true),
+        SLEEP_HR("avgSleepingHR", "Puls im Schlaf", 3, 25, 150, 0, false, true),
+        WEIGHT("weight", "Gewicht", 0.5, 25, 300, 1, false, false),
+        BODY_FAT("bodyFat", "Körperfett", 1, 2, 70, 1, false, false),
+        SPO2("spO2", "Sauerstoff im Blut", 1.5, 60, 100, 1, false, true),
+        RESP("respiration", "Atemfrequenz", 1.5, 4, 60, 1, false, true),
+        VO2("vo2max", "VO2max", 1.5, 10, 95, 1, false, false),
+        SYS("systolic", "Blutdruck oben", 5, 60, 260, 0, false, false),
+        DIA("diastolic", "Blutdruck unten", 5, 30, 180, 0, false, false),
+        GLUCOSE("bloodGlucose", "Blutzucker", 0.5, 1, 35, 1, false, false),
+        WATER("hydrationVolume", "Getrunken", 0.3, 0.05, 15, 2, false, false),
+        KCAL("kcalConsumed", "Gegessen", 100, 1, 15000, 0, false, false),
+        CARBS("carbohydrates", "Kohlenhydrate", 15, 1, 2000, 0, false, false),
+        PROTEIN("protein", "Eiweiß", 10, 1, 1000, 0, false, false),
+        FAT("fatTotal", "Fett", 10, 1, 1000, 0, false, false);
 
         final String field, label;
         final double tol, min, max;
+        final int dec;
+        final boolean strict, night;
 
-        Metric(String field, String label, double tol, double min, double max) {
+        Metric(String field, String label, double tol, double min, double max, int dec, boolean strict, boolean night) {
             this.field = field;
             this.label = label;
             this.tol = tol;
             this.min = min;
             this.max = max;
+            this.dec = dec;
+            this.strict = strict;
+            this.night = night;
         }
 
         boolean ok(Double v) {
             return v != null && v >= min && v <= max;
         }
+
+        double round(double v) {
+            double f = Math.pow(10, dec);
+            return Math.round(v * f) / f;
+        }
+
+        boolean same(Double a, Double b) {
+            return a != null && b != null && Math.abs(a - b) < 0.5 * Math.pow(10, -dec);
+        }
+    }
+
+    /** Quelle eines Werts: gewählte App, sonst die bevorzugte, sonst die mit den meisten Tagen; null = keine */
+    static String pick(String want, String prefer, Map<String, Integer> days) {
+        if (!want.isEmpty()) return days.containsKey(want) ? want : null;
+        if (prefer != null && days.containsKey(prefer)) return prefer;
+        String best = null;
+        for (Map.Entry<String, Integer> e : days.entrySet()) if (best == null || e.getValue() > days.get(best)) best = e.getKey();
+        return best;
     }
 
     enum Check { WAIT, OK, DIFF }
@@ -51,23 +92,42 @@ final class Rules {
         return hit >= Math.ceil(pairs.size() * 0.8) ? Check.OK : Check.DIFF;
     }
 
-    static boolean same(Double a, Double b) {
-        return a != null && b != null && Math.abs(a - b) < 0.5;
-    }
-
     /**
      * Schreiben nur in ein leeres Feld oder über einen Wert, den die App selbst geschrieben hat und der sich geändert hat.
      * Was Zepp oder Fabian eingetragen haben, bleibt immer stehen.
      */
     static boolean write(Metric m, Check c, Double hc, Double there, Double mine) {
-        if (c != Check.OK || !m.ok(hc)) return false;
+        if (c == Check.DIFF || (m.strict && c != Check.OK) || !m.ok(hc)) return false;
         if (there == null || there <= 0) return true;
-        return same(there, mine) && !same(there, hc);
+        return m.same(there, mine) && !m.same(there, hc);
     }
 
-    /** von 4 bis 11 Uhr bei jedem Aufruf (etwa alle 15 min), damit die Nacht beim Aufstehen da ist; sonst stündlich */
-    static boolean due(int hour, long agoMs) {
-        return (hour >= 4 && hour < 11) || agoMs < 0 || agoMs >= 50 * 60000L;
+    // ---------- Takt und Akku ----------
+
+    /** gewählter Abstand in Minuten für diese Stunde; 0 = Pause. Nacht ist von 22 Uhr bis zum Morgenfenster. */
+    static int every(int hour, int from, int to, int morning, int day, int night) {
+        return hour >= from && hour < to ? morning : hour >= 22 || hour < from ? night : day;
+    }
+
+    /** etwas Spielraum, weil Android die Läufe verschiebt */
+    static boolean due(int every, long agoMs) {
+        return every > 0 && (agoMs < 0 || agoMs >= every * 48000L);
+    }
+
+    static double runsPerDay(int from, int to, int morning, int day, int night) {
+        double n = 0;
+        for (int h = 0; h < 24; h++) {
+            int e = every(h, from, to, morning, day, night);
+            if (e > 0) n += 60.0 / e;
+        }
+        return n;
+    }
+
+    /** Annahme: So lange ein Lauf dauert und 6 Sekunden danach (Funk) zieht das Handy etwa 250 mA mehr */
+    static final double MA = 250, TAIL = 6;
+
+    static double mah(double runs, double secondsPerRun) {
+        return runs * (secondsPerRun + TAIL) * MA / 3600;
     }
 
     /**

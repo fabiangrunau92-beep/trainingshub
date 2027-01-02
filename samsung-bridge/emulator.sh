@@ -14,11 +14,30 @@ frei() {
   done
 }
 adb logcat -c
-adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner | tee bridge-out/test.txt
+adb shell am instrument -w -r -e notClass $P.UpdateTest $P.test/androidx.test.runner.AndroidJUnitRunner | tee bridge-out/test.txt
 fail=0
 grep -q "^OK (" bridge-out/test.txt || fail=1
-# Ansicht nach dem Test (debug, mit Werten), dann frische Release-App
-adb shell am start -W -n $P/.MainActivity; sleep 6; frei; adb exec-out screencap -p > bridge-out/1-werte.png
+# alle Reiter mit Werten, oben und nach unten gewischt; danach dasselbe mit großer Schrift
+reiter() {
+  for t in 0 1 2 3; do
+    adb shell am start -S -W -n $P/.MainActivity --ei tab $t >/dev/null; sleep 3; frei
+    adb exec-out screencap -p > bridge-out/$1-$t-a.png
+    for u in b c; do adb shell input swipe 300 1500 300 500 600; sleep 1; adb exec-out screencap -p > bridge-out/$1-$t-$u.png; done
+  done
+}
+reiter normal
+adb shell settings put system font_scale 1.3; adb shell wm density 480; sleep 3
+reiter gross
+adb shell settings put system font_scale 1.0; adb shell wm density reset; sleep 2
+# Update aus der App heraus, von dieser Fassung auf die nächste
+VOR=$(adb shell dumpsys package $P | grep -m1 -o 'versionCode=[0-9]*')
+adb push bridge-next.apk /data/local/tmp/next.apk; adb shell chmod 644 /data/local/tmp/next.apk
+adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
+timeout 90 adb shell am instrument -w -r -e class $P.UpdateTest $P.test/androidx.test.runner.AndroidJUnitRunner | tee bridge-out/update.txt
+sleep 5; NACH=$(adb shell dumpsys package $P | grep -m1 -o 'versionCode=[0-9]*')
+echo "Update: $VOR -> $NACH, $(adb logcat -d | grep -c UPDATE-BEREIT) mal bereit" | tee -a bridge-out/update.txt
+adb logcat -d | grep -q UPDATE-BEREIT || fail=1
+[ "$VOR" != "$NACH" ] || fail=1
 adb logcat -d | grep -A14 ZeppBridge
 adb uninstall $P.test; adb uninstall $P
 adb install $O/release/app-release.apk || fail=1

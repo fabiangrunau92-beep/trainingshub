@@ -29,12 +29,14 @@ public class SyncTest {
     final List<String> calls = Collections.synchronizedList(new ArrayList<>());
     final JSONArray items = new JSONArray();
     volatile int refuse;
+    /** dieses Feld lehnt der Testserver ab wie Intervals einen unbekannten Wert */
+    volatile String bad = "";
     ServerSocket srv;
 
     @Before
     public void server() throws Exception {
         String pkg = c.getPackageName();
-        for (String t : new String[] { "HEART_RATE", "SLEEP", "RESTING_HEART_RATE", "HEART_RATE_VARIABILITY", "STEPS" })
+        for (String t : new String[] { "HEART_RATE", "SLEEP", "RESTING_HEART_RATE", "HEART_RATE_VARIABILITY", "STEPS", "WEIGHT", "OXYGEN_SATURATION", "HYDRATION", "NUTRITION" })
             for (String rw : new String[] { "READ_", "WRITE_" })
                 InstrumentationRegistry.getInstrumentation().getUiAutomation().grantRuntimePermission(pkg, "android.permission.health." + rw + t);
         srv = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
@@ -46,6 +48,7 @@ public class SyncTest {
             }
         }).start();
         Health.stepsApp = pkg;
+        Conf.sp(c).edit().clear().commit();
         Sync.prefs(c).edit().clear().putString("key", "test").commit();
     }
 
@@ -66,9 +69,12 @@ public class SyncTest {
         String m = line.split(" ")[0], p = line.split(" ")[1];
         calls.add(m + " " + p.split("\\?")[0]);
         String out = "{}";
+        int code = refuse > 0 ? refuse : 200;
         if (p.startsWith("/custom-item")) {
             if (m.equals("POST")) items.put(new JSONObject(in));
             out = items.toString();
+        } else if (m.equals("PUT") && !bad.isEmpty() && in.contains(bad)) {
+            code = 422;
         } else if (m.equals("PUT")) {
             JSONArray a = new JSONArray(in);
             for (int i = 0; i < a.length(); i++) {
@@ -80,7 +86,6 @@ public class SyncTest {
             }
         } else out = new JSONArray(days.values()).toString();
         byte[] o = out.getBytes(StandardCharsets.UTF_8);
-        int code = refuse > 0 ? refuse : 200;
         s.getOutputStream().write(("HTTP/1.1 " + code + " X\r\nContent-Length: " + o.length + "\r\nConnection: close\r\n\r\n").getBytes());
         s.getOutputStream().write(o);
         s.getOutputStream().flush();
@@ -116,6 +121,10 @@ public class SyncTest {
             if (i > 0) days.put(d, new JSONObject().put("id", d).put("sleepSecs", 27000).put("restingHR", 51 + i).put("hrv", 60 + i));
         }
         Instant st = now.minusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.HOURS);
+        // Gewicht und Sauerstoff nur heute, Sauerstoff wird vom Testserver abgelehnt
+        l.add(new WeightRecord.Builder(meta, now.minusSeconds(1800), android.health.connect.datatypes.units.Mass.fromGrams(71340)).build());
+        l.add(new OxygenSaturationRecord.Builder(meta, now.minusSeconds(4000), android.health.connect.datatypes.units.Percentage.fromValue(96)).build());
+        bad = "spO2";
         l.add(new StepsRecord.Builder(meta, st, st.plusSeconds(60), 1234).build());
         // Health Connect kennt die eben erteilte Freigabe manchmal erst nach ein paar Sekunden
         for (int n = 0; ; n++) try {
@@ -150,12 +159,36 @@ public class SyncTest {
         assertTrue(d.getString("FhSchritte"), d.getString("FhSchritte").contains("04d2"));
         assertEquals(96, d.getString("FhSchritte").length());
         assertFalse("das Feld von Zepp bleibt unberührt", d.has("steps"));
+        assertEquals("Nachtpuls aus dem Puls", 60, d.optInt("avgSleepingHR", 60));
+        JSONObject ms = Sync.status(c).getJSONObject("metrics");
+        assertFalse("abgelehnter Wert hält die anderen nicht auf", d.has("spO2"));
+        assertTrue(ms.getJSONObject("SPO2").getBoolean("refused"));
+        // abgelehnt wurden alle Zusatzwerte gemeinsam, morgen folgt ein neuer Versuch
+        Sync.prefs(c).edit().putStringSet("refused", Set.of("SPO2")).commit();
+        assertTrue(Sync.run(c));
+        assertEquals(71.3, days.get(now.minusSeconds(1800).atZone(z).toLocalDate().toString()).getDouble("weight"), 1e-9);
+        assertTrue(Sync.prefs(c).getString("apps", ""), new JSONObject(Sync.prefs(c).getString("apps", "{}")).getJSONObject(c.getPackageName()).has("WEIGHT"));
         assertEquals(2, items.length());
         assertEquals("FhPuls", items.getJSONObject(0).getJSONObject("content").getString("code"));
 
         calls.clear();
         assertTrue(Sync.run(c));
         assertEquals("nichts Neues: nur lesen", List.of("GET /wellness"), calls);
+
+        // im Hintergrund bleibt das Netz dann ganz aus
+        calls.clear();
+        assertTrue(Sync.run(c, false));
+        assertEquals(List.of(), calls);
+        assertTrue(Power.today(c).getInt("runs") >= 4);
+
+        // abgeschalteter Wert wird nicht gesendet
+        days.get(t).remove("sleepSecs");
+        Conf.off(c, Value.SLEEP, true);
+        assertTrue(Sync.run(c));
+        assertFalse(days.get(t).has("sleepSecs"));
+        Conf.off(c, Value.SLEEP, false);
+        assertTrue(Sync.run(c));
+        assertEquals(27000, days.get(t).getInt("sleepSecs"));
 
         // Zepp-Wert trifft später ein: bleibt stehen
         days.get(t).put("restingHR", 54);
@@ -168,5 +201,10 @@ public class SyncTest {
         assertTrue(Sync.prefs(c).getString("status", "").contains("API-Schlüssel"));
         assertFalse("Schlüssel nie in der Meldung", Sync.prefs(c).getString("status", "").contains("test"));
         assertTrue("Werte bleiben sichtbar", Sync.prefs(c).getString("status", "").contains("metrics"));
+
+        // ruhiger Endstand für die Bildschirmfotos: die App startet danach keinen eigenen Lauf
+        refuse = 0;
+        assertTrue(Sync.run(c));
+        Sync.prefs(c).edit().putLong("okAt", System.currentTimeMillis() + 600000L).commit();
     }
 }
