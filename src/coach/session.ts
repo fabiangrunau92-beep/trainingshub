@@ -100,8 +100,8 @@ function pick(c: Ctx): { a: Activity | null; asked: string | null } {
   return { a: on.at(-1) ?? ok.at(-1) ?? null, asked: d && d <= c.p.day && !on.length ? d : null }
 }
 
-function judge(c: Ctx): Reply {
-  const { a, asked } = pick(c), e = new Ev(), next = ['Und woran könnte das liegen?', 'Was soll ich morgen machen?', 'Wie ist meine Erholung?']
+function judge(c: Ctx, one?: Activity): Reply {
+  const { a, asked } = one ? { a: one, asked: null } : pick(c), e = new Ev(), next = ['Und woran könnte das liegen?', 'Was soll ich morgen machen?', 'Wie ist meine Erholung?']
   if (!a) return { topic: 'session', text: 'Ich finde keine Einheit, die ich mir ansehen könnte.', data: [], next: ['Was soll ich heute trainieren?'] }
   const r = compare(a, done(c), e), day = big(rel(a.date, c.p.day)), min = e.n(Math.round((a.durationSec ?? 0) / 60)), w = sportWord(a), far = Math.round((Date.parse(c.p.day) - Date.parse(a.date)) / 864e5) > 6
   const date = far ? `Am ${e.date(a.date)}` : day
@@ -156,6 +156,7 @@ export function explainDay(c: Ctx): Reply | null {
   if (why && met && !/ (wichtig|messen|misst|gemessen|sinnvoll|zeigst) /.test(s) && !SESSION.test(s)) return metricWhy(c, met)
   if (why && !met && n <= 6 && !SESSION.test(s)) { const l = lastValue(c.last), k = l?.k ?? (c.last?.startsWith('m:') ? c.last.slice(2) as Key : null); if (k && LOOK[k]) return metricWhy(c, k, l?.days[0]) }
   if (prev) {
+    if (/^ (und )?(war|ist|wie war) (das|es|der|die|sie) (\w+ )?(gut|schlecht|normal|ok|okay|hart|viel|besser|so)?( als sonst)? ?$/.test(s)) return judge(c, prev)
     if (why && n <= 9 && !/ (pause|hrv|ruhepuls|plan|intervalle|hart) /.test(s)) return reasons(c, prev)
     if (/ (was (soll|sollte|mache|kann) ich|was jetzt|was nun|und jetzt|wie weiter|wie geht es weiter|und morgen|was heisst das fuer morgen) /.test(s)) return tomorrow(c, prev)
   }

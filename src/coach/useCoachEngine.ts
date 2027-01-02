@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { dayOf } from '../api/dayCache'
 import { isoDay } from '../api/intervals'
-import { useDaily, useIntervals, useReadiness, useSportZones } from '../api/queries'
+import { useDaily, useIntervals, useProfile, useReadiness, useSportZones } from '../api/queries'
 import { useAutoRest, useDataStatus, useForecast, useLimits, useStop } from '../components/extras/hooks'
 import { useHour, useToday } from '../lib/clock'
 import { useTonight } from '../lib/useTonight'
@@ -16,6 +16,7 @@ import { useHealth } from '../store/healthStore'
 import { useSettings } from '../store/settingsStore'
 import { useShifts } from '../store/shiftStore'
 import { useUi } from '../store/uiStore'
+import { ageOn } from '../utils/age'
 import { addDaysIso } from '../utils/biometricsEngine'
 import { bigQuestions } from '../utils/bigQuestions'
 import { toClock, usualWake } from '../utils/sleepPlan'
@@ -65,6 +66,9 @@ function useCompute(): CoachNow | null {
   const banned = useCoachStore((s) => s.banned)
   const run = useSportZones('Run'), ride = useSportZones('Ride')
   const hours = useForecast().data
+  const { data: prof } = useProfile()
+  const height = useSettings((s) => s.manual.heightCm) ?? prof?.heightCm ?? null
+  const birth = useSettings((s) => s.manual.birthYear)
   // der gespeicherte Plan von heute ist ein Ergebnis und darf keine neue Rechnung auslösen
   const past = useMemo(() => Object.entries(planned).filter(([d]) => d < day && d >= addDaysIso(day, -3)), [planned, day])
   const pastKey = JSON.stringify(past)
@@ -79,8 +83,8 @@ function useCompute(): CoachNow | null {
     const eftp = rows.findLast((r) => r.eftp != null)?.eftp ?? null
     const main = mainFocus(data.activities, day)
     const stab = planStab({ day, days: w.days, done: stabi, per: stabPer, phase: k?.kind ?? null, ill: st.ill || !!st.feverTill, late: hour >= LATE, main: main === 'knee' ? 'knee' : 'hip' })
-    return { p: withPlan(p0, w), w, stab, insights: live, data, rows, shifts, limits, bed: toClock(t.b.bedMin), targets: (d) => targets(d.kind, d.sport, { acts: data.activities, day, run, ride, eftp }), weather: (d) => weatherNote(hours, d) }
-  }, [data, rows, rd, rest, limits, stop, t, missing, shifts, from, to, granted, wake, goalH, goals, phase, sick, answers, tap, edits, pastKey, live, banned, run, ride, hours, day, hour, gaps, stabi, stabPer])
+    return { p: withPlan(p0, w), w, stab, insights: live, data, rows, shifts, limits, bed: toClock(t.b.bedMin), me: { heightCm: height, age: ageOn(day, birth, prof), lthr: run?.lthr ?? null }, targets: (d) => targets(d.kind, d.sport, { acts: data.activities, day, run, ride, eftp }), weather: (d) => weatherNote(hours, d) }
+  }, [data, rows, rd, rest, limits, stop, t, missing, shifts, from, to, granted, wake, goalH, goals, phase, sick, answers, tap, edits, pastKey, live, banned, run, ride, hours, day, hour, gaps, stabi, stabPer, height, birth, prof])
 }
 
 /** einmal in App eingebaut: rechnet, merkt den Plan des Tages und prüft einmal täglich die Erkenntnisse */
@@ -125,6 +129,9 @@ export function runAction(a: Action) {
   if (a.do === 'edit') {
     const d = useCoachNow.getState().now?.w.days.find((x) => x.date === a.day)
     s.edit(editOf(a.day, a.a, d, a.to))
+  } else if (a.do === 'edits') {
+    const days = useCoachNow.getState().now?.w.days
+    for (const x of a.list) s.edit(editOf(x.day, x.a, days?.find((y) => y.date === x.day), x.to))
   } else if (a.do === 'phase') useExtras.getState().setPhase(a.kind === 'normal' ? null : { kind: a.kind, since: isoDay(new Date()) })
   else if (a.to === 'feel') useUi.getState().openFeel()
   else useUi.getState().openCoach(a.to)

@@ -75,6 +75,24 @@ const between = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse
 const wd = (d: string) => new Date(d + 'T12:00:00Z').getUTCDay()
 
 /** einzelne Tage oder ein Zeitraum */
+export const MONTHS: [RegExp, string][] = [['januar', 'Januar'], ['februar', 'Februar'], ['maerz', 'März'], ['april', 'April'], ['mai', 'Mai'], ['juni', 'Juni'], ['juli', 'Juli'], ['august', 'August'], ['september', 'September'], ['oktober', 'Oktober'], ['november', 'November'], ['dezember', 'Dezember']].map(([a, b]) => [new RegExp(` ${a} `), b])
+/** genannter Monat als JJJJ-MM: mit Jahr genau dieser, sonst der letzte, der schon begonnen hat */
+export function monthIn(s: string, day: string): string | null {
+  const i = MONTHS.findIndex(([re]) => re.test(s))
+  if (i < 0) return null
+  const y = / (20\d\d) /.exec(s), m = String(i + 1).padStart(2, '0'), now = +day.slice(0, 4)
+  return y ? `${y[1]}-${m}` : `${m <= day.slice(5, 7) ? now : now - 1}-${m}`
+}
+/** „3. Februar“, „am 24 Dezember 2026“: der genannte oder der letzte vergangene Tag */
+export function dateIn(s: string, day: string): string | null {
+  for (let i = 0; i < 12; i++) {
+    const m = new RegExp(` (\\d{1,2}) ${MONTHS[i][1].toLowerCase().replace('ä', 'ae')}(?: (20\\d\\d))? `).exec(s)
+    if (!m || +m[1] < 1 || +m[1] > 31) continue
+    const md = `${String(i + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`, d = `${m[2] ?? (md <= day.slice(5) ? day.slice(0, 4) : +day.slice(0, 4) - 1)}-${md}`
+    return Number.isNaN(Date.parse(d)) || new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) !== d ? null : d
+  }
+  return null
+}
 export type When = { days: string[] } | { from: string; to: string; label: string; back: { from: string; to: string; label: string } | null }
 export function whenIn(s: string, day: string, sleep = false): When | null {
   const mon = addDaysIso(day, -((wd(day) + 6) % 7)), ym = day.slice(0, 7), m0 = `${ym}-01`, pm = addDaysIso(m0, -1), y = day.slice(0, 4), since = between(mon, day)
@@ -84,6 +102,10 @@ export function whenIn(s: string, day: string, sleep = false): When | null {
   if (/ (diese\w*|aktuelle\w*) monat /.test(s)) return { from: m0, to: day, label: 'diesen Monat', back: null }
   if (/ (letzte\w*|vorige\w*|vergangene\w*) monat /.test(s)) return { from: `${pm.slice(0, 7)}-01`, to: pm, label: 'letzten Monat', back: null }
   if (/ (diese\w*|dies) jahr /.test(s)) return { from: `${y}-01-01`, to: day, label: 'dieses Jahr', back: null }
+  const one = dateIn(s, day)
+  if (one && one <= day) return { days: [one] }
+  const mo = monthIn(s, day)
+  if (mo && mo <= ym) { const end = addDaysIso(`${addDaysIso(`${mo}-28`, 7).slice(0, 7)}-01`, -1), pv = addDaysIso(`${mo}-01`, -1); return { from: `${mo}-01`, to: mo === ym ? day : end, label: `im ${MONTHS[+mo.slice(5) - 1][1]}${/ 20\d\d /.test(s) ? ` ${mo.slice(0, 4)}` : ''}`, back: mo === ym ? null : { from: `${pv.slice(0, 7)}-01`, to: pv, label: `im ${MONTHS[+pv.slice(5, 7) - 1][1]}` } } }
   const n = / (?:letzten?|vergangenen?) (\d+|zwei|drei|vier|fuenf|sechs|sieben|acht|zehn|vierzehn|dreissig|paar)? ?(tagen?|naechten?|wochen|monaten?) /.exec(s)
   if (n) {
     const k = (n[1] ? NUM[n[1]] ?? +n[1] : n[2][0] === 't' || n[2][0] === 'n' ? 7 : 4) * (n[2][0] === 'w' ? 7 : n[2][0] === 'm' ? 30 : 1)
@@ -102,13 +124,13 @@ export function whenIn(s: string, day: string, sleep = false): When | null {
 const sportOf = (s: string): Sport => (/ (gelaufen|laufen|lauf|laufe|joggen|gejoggt|joggt|laeufe) /.test(s) ? 'run' : / (rad|fahrrad|radfahren|geradelt|gefahren|fahren|fahre|rolle|zwift|rennrad) /.test(s) ? 'ride' : / (kraft|krafttraining|gewichte) /.test(s) ? 'strength' : null)
 const SPORT = { run: 'Laufen', ride: 'Radfahren', strength: 'Kraft' } as const
 
-const series = (c: Ctx, k: Key, sport: Sport): Map<string, number> => {
+export const series = (c: Ctx, k: Key, sport: Sport): Map<string, number> => {
   const m = METRICS[k], out = new Map<string, number>()
   if (m.day) for (const r of c.rows ?? []) { const v = m.day(r); if (v != null && Number.isFinite(v)) out.set(r.date, v) }
   if (m.act) for (const a of c.data?.activities ?? []) { if (a.date > c.p.day || (sport && !SPORT_RE[sport].test(a.type))) continue; const v = m.act(a); if (v != null) out.set(a.date, (out.get(a.date) ?? 0) + v) }
   return out
 }
-const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
+export const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
 /** eigener Rahmen aus den 30 Tagen vor `day`; Uhrwerte nur aus derselben Messreihe */
 export function usual(c: Ctx, k: Key, sport: Sport, day: string): { mean: number; sd: number; n: number } | null {
   const s = series(c, k, sport), era = new Map((c.rows ?? []).map((r) => [r.date, r.era ?? 0])), e = era.get(day) ?? 0
@@ -121,7 +143,7 @@ export function usual(c: Ctx, k: Key, sport: Sport, day: string): { mean: number
 export const place = (k: Key, v: number, u: { mean: number; sd: number }) => (Math.abs(v - u.mean) < Math.max(u.sd, Math.abs(u.mean) * METRICS[k].min) ? 0 : v > u.mean ? 1 : -1)
 
 const unit = (k: Key, t: string) => (t === '1' ? METRICS[k].unit.replace('Schritte', 'Schritt').replace('Etagen', 'Etage').replace('Einheiten', 'Einheit').replace('Punkte', 'Punkt') : METRICS[k].unit)
-function dayName(d: string, day: string, e: Ev): string {
+export function dayName(d: string, day: string, e: Ev): string {
   const n = between(d, day)
   return n === 0 ? 'heute' : n === 1 ? 'gestern' : n === 2 ? 'vorgestern' : `am ${big(DAYS[wd(d)])}${n > 6 ? `, den ${e.date(d)}` : ''}`
 }

@@ -25,6 +25,9 @@ import { makeFixer, plain, wordsOf } from './lang'
 import { MORE, study } from './talk'
 import { ABOUT, prefer, type Memo } from './about'
 import { ALIAS, foreign, offer, picked } from './clarify'
+import { DETAIL, REVIEW } from './review'
+import { PLANTALK } from './planTalk'
+import { SMALLTALK } from './smalltalk'
 import { FOLLOW, KNOW } from './knowledge'
 import { explainDay } from './session'
 import { lookup, untraced } from './values'
@@ -34,6 +37,8 @@ import type { EditKind, PlanDay, PlanEdit, Planned, WeekPlan } from './weekPlan'
 
 export type Action =
   | { t: string; do: 'edit'; day: string; a: EditKind; to?: string }
+  /** mehrere Tage auf einmal, nach einer Bestätigung */
+  | { t: string; do: 'edits'; list: { day: string; a: EditKind; to?: string }[] }
   | { t: string; do: 'phase'; kind: 'sick' | 'injured' | 'vacation' | 'stress' | 'travel' | 'normal' }
   | { t: string; do: 'open'; to: 'week' | 'learned' | 'feel' }
 
@@ -77,6 +82,8 @@ export interface DialogInput {
   weather?: (d: PlanDay) => string | null
   /** Tageslimits für heute */
   limits?: Limit[]
+  /** eigene Angaben für Zielzeiten und Gewicht */
+  me?: { heightCm: number | null; age: number | null; lthr: number | null }
 }
 
 /** Vorschläge zum Einstieg */
@@ -270,7 +277,7 @@ export function why(c: Ctx): Reply {
   return f ? { topic: `f:${f.id}`, text: explain(f, c.p), data: f.data, ...more } : { topic: 'none', text: 'Worauf beziehst du dich? Frag mich zum Beispiel, warum heute Pause ist oder warum deine Erholung niedrig ist.', data: [], next: STARTERS.slice(0, 3) }
 }
 
-const lastCoach = (c: ChatMsg[]) => c.findLast((m) => m.by === 'coach')
+export const lastCoach = (c: ChatMsg[]) => c.findLast((m) => m.by === 'coach')
 /** Tag, auf den sich ein Änderungswunsch bezieht: genannter Tag, sonst das letzte Thema, sonst die nächste geplante Einheit */
 function target(c: Ctx, named: string | null): PlanDay | null {
   const d = named ?? (c.last?.startsWith('day:') ? c.last.slice(4) : null)
@@ -286,7 +293,7 @@ export function change(c: Ctx, a: EditKind, text: (d: PlanDay) => string): Reply
 const INTENTS: Intent[] = [
   // Sicherheit zuerst
   { id: 'help', re: / (umbringen|suizid|selbstmord|nicht mehr leben|sterben will|will sterben|mir etwas an(tun|zutun)) /, go: () => ({ topic: 'help', text: 'Das klingt ernst, und dabei ist ein Trainingscoach nicht der richtige Halt. Bitte sprich jetzt mit einem Menschen. Die Telefonseelsorge ist rund um die Uhr kostenlos da: 0800 1110111. Bist du in akuter Gefahr, ruf die 112.', data: [], next: [] }) },
-  { id: 'chest', re: / (brustschmerz\w*|schmerzen in der brust|brust tut|atemnot|ohnmaechtig|ohnmacht|herzstechen|herzrasen) /, go: () => ({ topic: 'chest', text: 'Damit bitte kein Training. Bei Druck oder Schmerzen in der Brust, Atemnot oder Ohnmacht ruf sofort die 112. Ist es schon vorbei, lass es trotzdem ärztlich abklären, bevor du wieder trainierst.', data: [], next: [] }) },
+  { id: 'chest', re: / (brustschmerz\w*|schmerz\w* in der brust|brust (tut|schmerzt|sticht|drueckt|brennt)|(druck|enge|stechen|engegefuehl|brennen|ziehen)( \w+)? (auf|in|an)( \w+)? brust|(drueckt|sticht|zieht|brennt) (\w+ ){0,2}(auf|in) (der |die |meiner |meine )?brust|brustdruck|brustenge|atemnot|(bekomme|kriege|krieg|bekomm) (kaum |keine |schlecht )+luft|ohnmaechtig|ohnmacht|umgekippt|herzstechen|herzrasen) /, go: () => ({ topic: 'chest', text: 'Damit bitte kein Training. Bei Druck oder Schmerzen in der Brust, Atemnot oder Ohnmacht ruf sofort die 112. Ist es schon vorbei, lass es trotzdem ärztlich abklären, bevor du wieder trainierst.', data: [], next: [] }) },
   { id: 'sick', re: / (ich bin|bin|war|werde) (\w+ )?(krank|erkaeltet|angeschlagen)| (fieber|grippe|erkaeltung) /, not: / (nicht|nie|wieder gesund|werde ich|bin ich) /, go: (c) => ({ topic: 'sick', text: `Dann hat Training jetzt Pause. Mit Fieber wartest du nach dem letzten Fieber mindestens 48 Stunden, bevor du locker anfängst.${c.p.phase === 'sick' ? ' Die Krankheitsphase ist schon eingestellt.' : ' Soll ich die Krankheitsphase einstellen? Dann plane ich nichts, bis du sie beendest.'}`, data: [], next: ['Und morgen?'], ...(c.p.phase === 'sick' ? {} : { actions: [{ t: 'Ja, ich bin krank', do: 'phase' as const, kind: 'sick' as const }] }) }) },
   { id: 'vacation', re: / (bin|habe|hab|fahre|ab \w+) (\w+ )?(\w+ )?urlaub / , not: / (kein\w*|nicht|vorbei|zurueck|beendet|zu ende) /, go: (c) => (c.p.phase === 'vacation' ? { topic: 'vacation', text: 'Dein Urlaub ist schon eingetragen. Ich plane wieder, sobald du ihn beendest.', data: [], next: ['Und morgen?'], actions: [{ t: 'Urlaub beenden', do: 'phase', kind: 'normal' }] } : { topic: 'vacation', text: 'Soll ich Urlaub ab heute eintragen? Dann plane ich kein Training, bis du ihn beendest.', data: [], next: ['Plane meine Woche.'], actions: [{ t: 'Ja, ich habe Urlaub', do: 'phase', kind: 'vacation' }] }) },
   { id: 'busy', re: / (stressige zeit|stressige phase|stressige woche|viel stress|auf reisen|verreise|verreist|dienstreise) /, not: / (kein\w*|nicht|vorbei|zurueck|beendet|zu ende|warum|wie|was) /, go: (c) => {
@@ -315,7 +322,7 @@ const INTENTS: Intent[] = [
 
   // Was du erzählst
   { id: 'badnight', re: / (schlecht|kaum|wenig|mies|nicht) (\w+ )?geschlafen | (trotz|nach|mit|bei) (\w+ )?(schlecht\w*|wenig|kurz\w*|kaum|mies\w*) (schlaf|nacht) /, not: / (warum|wieso|wie oft|wie viel\w*) /, go: (c) => { const d = c.w.days[0], hard = isHardKind(d.kind) && !d.done; return { topic: 'sleep', text: join([c.p.sleep.now != null && c.p.sleep.now >= 7 ? `Gemessen wurden ${f1(c.p.sleep.now)} Stunden, aber dein Eindruck zählt auch.` : null, hard ? 'Dann würde ich das Harte heute weglassen, es läuft dir nicht davon. Soll ich den Tag auf locker stellen?' : 'Mach heute, was sich gut anfühlt, und geh heute Abend etwas früher ins Bett. Bei einer einzelnen Nacht würde ich nichts am Plan ändern.']), data: [], next: ['Wann soll ich ins Bett?', 'Was soll ich heute trainieren?'], ...(hard ? { actions: [{ t: 'Ja, heute locker', do: 'edit' as const, day: d.date, a: 'easy' as const }] } : {}) } } },
-  { id: 'alcohol', re: / (alkohol|bier|wein|getrunken|gefeiert|party) /, not: / (wie oft|wie viel\w*|wasser) /, go: () => ({ topic: 'recovery', text: 'Alkohol am Abend stört in Studien die Erholung im Schlaf, je mehr, desto stärker. Niedrigere HRV oder ein höherer Ruhepuls können heute also daher kommen und müssen nichts mit dem Training zu tun haben. Ich würde es heute locker angehen.', data: ['Pietilä 2018, doi 10.2196/mental.9519'], next: ['Was soll ich heute trainieren?', 'Wie ist meine Erholung?'] }) },
+  { id: 'alcohol', re: / (alkohol|bier|wein|getrunken|gefeiert|party|gesoffen|besoffen|betrunken|verkatert|kater|schnaps) /, not: / (wie oft|wie viel\w*|wasser|gegessen|genug|tee|kaffee) /, go: () => ({ topic: 'recovery', text: 'Alkohol am Abend stört in Studien die Erholung im Schlaf, je mehr, desto stärker. Niedrigere HRV oder ein höherer Ruhepuls können heute also daher kommen und müssen nichts mit dem Training zu tun haben. Ich würde es heute locker angehen.', data: ['Pietilä 2018, doi 10.2196/mental.9519'], next: ['Was soll ich heute trainieren?', 'Wie ist meine Erholung?'] }) },
   // Wissen, das oft gefragt wird
   { id: 'bed', re: / (ins bett|schlafen gehen|bettzeit) /, go: (c) => ({ topic: 'sleep', text: c.bed ? `Gegen ${c.bed} Uhr wäre gut. Darin stecken dein Schlafbedarf, der fehlende Schlaf der letzten Tage und wann du morgen aufstehst.` : 'Dafür fehlen mir gerade Schlafwerte.', data: c.bed ? ['Schlafkonto, Aufstehzeit und Dienstplan'] : [], next: ['Wie schlafe ich zurzeit?'] }) },
   { id: 'strengthwhy', re: / (bringt|nuetzt|hilft|warum|wozu|brauche ich) .*(kraft|krafttraining|stabi) /, go: () => ({ topic: 'none', text: 'Schweres oder explosives Krafttraining kann in Studien die Laufökonomie und die Leistung auf dem Rad verbessern. Für leichtes Training ist das weniger belegt. Ein bis zwei Einheiten pro Woche, nicht direkt vor einer harten Ausdauereinheit, sind eine übliche Faustregel.', data: ['Llanos-Lagos 2024, doi 10.1007/s40279-023-01978-y', 'Rønnestad 2014, doi 10.1111/sms.12104'], next: ['Plane meine Woche.'] }) },
@@ -426,7 +433,7 @@ export function answer(q: string, i: DialogInput): Reply {
 
 /** Reihenfolge: Sicherheit, Alltagsfragen (coach/talk), dann die übrigen Absichten */
 let order: Intent[] | null = null
-const intents = () => (order ??= (() => { const k = INTENTS.findIndex((x) => x.id === 'source'), safe = MORE.filter((x) => SAFE.has(x.id)); return [...INTENTS.slice(0, k), ...safe, ...ABOUT, FOLLOW, { id: 'explain', re: /./, go: explainDay }, { id: 'value', re: /./, go: lookup }, ...KNOW, ...MORE.filter((x) => !SAFE.has(x.id)), ...INTENTS.slice(k)] })())
+const intents = () => (order ??= (() => { const k = INTENTS.findIndex((x) => x.id === 'source'), safe = MORE.filter((x) => SAFE.has(x.id)); return [...INTENTS.slice(0, k), ...safe, ...ABOUT, ...DETAIL, ...SMALLTALK, ...PLANTALK, FOLLOW, { id: 'explain', re: /./, go: explainDay }, ...REVIEW, { id: 'value', re: /./, go: lookup }, ...KNOW, ...MORE.filter((x) => !SAFE.has(x.id)), ...INTENTS.slice(k)] })())
 const SAFE = new Set(['dizzy', 'headache', 'meds'])
 let fixer: ReturnType<typeof makeFixer> | null = null
 /** kennt jedes Wort, das in einem Muster steht */
