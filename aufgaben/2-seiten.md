@@ -1,2 +1,0 @@
-Aufgabe 2: Gehe Seite für Seite durch (Heute, Coach, Schlaf, Erholung, Training, Fitness, Bericht).
-Was will man auf dieser Seite in den ersten drei Sekunden wissen, und steht es oben? Nenne je Seite die beste Reihenfolge der vorhandenen Abschnitte, was sofort sichtbar bleibt, was zugeklappt wird und was auf eine andere Seite gehört. Achte auf lange Textblöcke, doppelte Aussagen, Abschnitte ohne Nutzen für heute und Dinge, denen man nicht ansieht, dass man sie antippen kann. Nutze die echten Namen der Abschnitte aus dem Code. Höchstens 1000 Wörter.

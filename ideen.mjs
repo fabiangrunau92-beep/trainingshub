@@ -6,7 +6,7 @@ const APP = process.argv[2]
 const API = process.env.API_BASE || 'https://openrouter.ai/api/v1'
 const KEY = process.env.OPENROUTER_API_KEY
 const MAX = 4 // KIs je Runde
-const ANFRAGEN = 45 // frei sind 50 am Tag, jede Runde an einem eigenen Tag starten
+const ANFRAGEN = 26 // zweite Runde am selben Tag, frei sind 50
 const WAIT = Number(process.env.WAIT_MS ?? 4000) // höchstens 20 Anfragen je Minute
 const LIEBER = ['z-ai/glm', 'google/gemma-4-31b', 'nvidia/nemotron-3-ultra', 'prime-intellect/', 'particle-ai/', 'langchain/', 'recursive/']
 const UNPASSEND = /decider|toolcall|transcribe|voice|tts|span|guard|embed|rerank|liquid|nano|lite|^~|^openrouter\//
@@ -26,16 +26,15 @@ function ueberblick() {
   const kacheln = lies('src/home/widgets.tsx').split('\n').flatMap((z) => { const m = /title: '([^']+)', desc: '([^']+)'/.exec(z); return m ? [`${m[1]}: ${m[2]}`] : [] })
   return `README:\n${lies('README.md')}\n\nKENNZAHLEN:\n${kennzahlen.join('; ')}\n\nWÄHLBARE KACHELN DER STARTSEITE:\n${kacheln.join('\n')}`
 }
-const SEITEN = ['Overview', 'Coach', 'Sleep', 'Recovery', 'Strain', 'Fitness', 'Points', 'Records', 'FitnessAge', 'Report'].map((f) => `src/tabs/${f}.tsx`)
+const bruecke = () => `\nCODE DER BRÜCKE (Auszug, Stand im Bau):\n${readFileSync(new URL('material/bruecke.md', import.meta.url), 'utf8').split('\n').filter((z) => !PERSON.test(z)).join('\n')}`
 const CODE = {
-  1: () => block(['src/App.tsx', ...SEITEN, ...['BottomNav', 'Header', 'Sections', 'Settings'].map((f) => `src/components/${f}.tsx`), 'src/store/homeStore.ts', 'src/home/TileGrid.tsx', 'src/home/MiniTile.tsx', 'src/home/today.tsx']),
-  2: () => block([...SEITEN, 'src/home/today.tsx', 'src/store/homeStore.ts', 'src/components/Sections.tsx', 'src/components/feel/FeelParts.tsx', 'src/coach/PlanCalendar.tsx', 'src/coach/AboutMe.tsx']),
-  3: () => block(['src/theme/tokens.ts', 'src/index.css', ...['Card', 'BottomNav', 'Header', 'PageHero', 'Sections'].map((f) => `src/components/${f}.tsx`), 'src/home/today.tsx', 'src/home/widgets.tsx', 'src/tabs/Coach.tsx', 'src/tabs/Sleep.tsx', 'src/tabs/Recovery.tsx', 'src/coach/PlanCalendar.tsx', 'src/coach/DaySession.tsx', 'src/components/feel/FeelParts.tsx']),
+  1: bruecke,
+  2: bruecke,
+  3: () => `${ueberblick()}\n${block(['dialog', 'talk', 'lang', 'clarify', 'about', 'knowledge', 'session', 'values', 'weekPlan'].map((f) => `src/coach/${f}.ts`))}`,
 }
 
 /** Bilder mit erfundenen Daten, nur für Modelle, die sehen können */
-const ALLE = ['1-heute-coach-schlaf.jpg', '2-erholung-training.jpg', '3-fitness-bericht.jpg']
-const BILDER = { 1: ALLE, 2: ALLE, 3: ALLE }
+const BILDER = {}
 const sieht = new Set()
 const mitBild = (model, nr, text) => !sieht.has(model) || !BILDER[nr] ? text : [{ type: 'text', text }, ...BILDER[nr].map((f) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${readFileSync(new URL(`bilder/${f}`, import.meta.url)).toString('base64')}` } }))]
 
@@ -75,7 +74,6 @@ async function kandidaten() {
 const auftrag = readFileSync(new URL('auftrag.md', import.meta.url), 'utf8')
 const ordner = new URL('aufgaben/', import.meta.url)
 const aufgaben = readdirSync(ordner).sort().map((f) => ({ nr: f[0], text: readFileSync(new URL(f, ordner), 'utf8') }))
-const basis = ueberblick()
 const fehler = []
 const antworten = [] // { nr, model, text }
 const urteile = []
@@ -91,7 +89,7 @@ function sichern() {
 const dabei = []
 const alle = await kandidaten()
 for (const a of aufgaben) {
-  const material = `${basis}\n${CODE[a.nr]()}`
+  const material = CODE[a.nr]()
   console.log(`Aufgabe ${a.nr}: ${material.length} Zeichen`)
   // die erste Aufgabe zeigt, welche KIs antworten; danach bleiben diese dabei
   for (const model of a === aufgaben[0] ? alle : [...dabei]) {

@@ -1,14 +1,9 @@
-Die App ist ein Trainings-, Schlaf- und Erholungscoach für Menschen, die laufen und Rad fahren, auch im Schichtdienst. Alle Rechnungen laufen auf dem Handy, der Coach besteht aus festen Regeln.
+Zwei Apps gehören zusammen. „Fitness Hub“ ist ein Trainings-, Schlaf- und Erholungscoach für Menschen, die laufen und Rad fahren, auch im Schichtdienst. Die „Brücke“ ist eine kleine zweite Android-App auf dem Handy, mit dem die Uhr verbunden ist: Sie liest Health Connect und schreibt die Werte nach Intervals.icu, von wo Fitness Hub sie holt.
 
-Vorgaben:
-- Alles soll automatisch aus den vorhandenen Daten kommen. Keine Tagebuch- oder Kalenderpflege.
-- In dieser Runde geht es nur um Übersichtlichkeit, Anordnung und Design. Keine neuen Funktionen, Werte oder Kacheln. Umordnen, zusammenlegen, zuklappen, umbenennen und weglassen ist ausdrücklich erwünscht, auch über Seiten hinweg. Höchstens sieben Reiter, weniger ist erlaubt.
-- Ziel in den Worten der Person: „Man soll die App instinktiv benutzen können.“ Sie nutzt ein Handy mit 360 bis 390 Pixel Breite, meist mit einer Hand.
-- Schon entschieden und umgesetzt: Die Startseite „Heute“ ist ein Dashboard mit beweglichen Kacheln, jede Kachel lässt sich antippen, die übrigen Werte sind auf die passenden Seiten umgezogen. Der Coach ist Gesprächspartner und Wochenplaner. Stelle das nicht in Frage, sondern baue darauf auf: Passen die anderen Seiten dazu, und wohin sollte der Tipp auf jede Kachel führen?
-- Bleibt so: die gezeichnete Figur (ohne Bewegung), Erklärungen nur hinter einem i, Fragen als Überschriften, Diagramme ohne abgerundete Spitzen, Schrift nie unter 12 Pixel, keine weißen Knöpfe, wählbare Designs.
-- Im dunklen Design ist der Hintergrundschein seit heute pink, das ist gewollt. Grün, Gelb und Rosa bedeuten gut, mittel und schlecht.
-- Alte Auswertungen dürfen nicht verschwinden, sie dürfen nur eine Ebene tiefer rutschen.
-- Keine Wecker, keine Abzeichen, keine Fußballbegriffe, keine Ranglisten mit anderen, kein Ernährungstagebuch.
-- Kein Server, kein Konto, keine externe KI in der App. Gesundheitsdaten bleiben auf dem Handy.
-- Keine Diagnosen. Keine Aussage ohne Beleg. Nenne nur Studien, bei denen du dir sicher bist, und sag dazu, wenn du unsicher bist. Schätzungen müssen als Schätzung erkennbar sein.
+Vorgaben für alle Aufgaben:
+- Alles soll automatisch laufen. Keine Tagebuch- oder Kalenderpflege.
+- Kein eigener Server, kein neues Konto, keine externe KI in den Apps.
+- Keine Diagnosen. Keine Aussage ohne Beleg. Nenne nur Studien, Schnittstellen und Android-Funktionen, bei denen du dir sicher bist, und sag dazu, wenn du unsicher bist. Schätzungen müssen als Schätzung erkennbar sein.
+- Oberfläche: dunkles Nachtblau, eckig, Rosa statt Rot, Schrift nie unter 12 Pixel, Erklärungen nur hinter einem i, Handy mit 360 bis 390 Pixel Breite und großer Systemschrift.
+- Keine Wecker, keine Abzeichen, keine Ranglisten.
 - Verhältnismäßig bleiben: lieber wenige Vorschläge, die wirklich etwas bringen, mit genauer Regel, Datei und einem Zahlenbeispiel.
